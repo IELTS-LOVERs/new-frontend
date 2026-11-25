@@ -4,7 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { parseAsInteger, parseAsString, useQueryState } from "nuqs"
 import { useQueryClient } from "@tanstack/react-query"
-import { IconBook, IconPlus, IconRefresh } from "@tabler/icons-react"
+import { IconBook, IconFolders, IconPlus, IconRefresh } from "@tabler/icons-react"
 import { toast } from "sonner"
 import { DeleteExamDialog } from "@/components/shared/delete-exam-dialog"
 import { EmptyState } from "@/components/shared/empty-state"
@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ExamCurriculumDialog } from "@/features/exams/components/exam-curriculum-dialog"
+import { TeacherAuthoringNav } from "@/features/exams/components/teacher-authoring-nav"
 import { groupPracticeItemsByBook } from "@/features/practice/lib/practice-grouping"
 import { useCloneExamMutation, useExamsQuery } from "@/hooks/use-exams"
 import { ApiError } from "@/lib/api/client"
@@ -65,6 +66,32 @@ export default function TeacherPracticesPage() {
     parseAsInteger.withDefault(1).withOptions({ shallow: true })
   )
 
+  const normalizedSkill: "all" | SkillType =
+    skill === "reading" ||
+    skill === "listening" ||
+    skill === "writing" ||
+    skill === "all"
+      ? skill
+      : "reading"
+  const normalizedStatus: "all" | "draft" | "published" | "closed" =
+    status === "draft" || status === "published" || status === "closed"
+      ? status
+      : "all"
+  const normalizedGroup = group.trim().slice(0, 120) || "all"
+  const normalizedSearch = search.trim().slice(0, 200)
+  const normalizedSort: ExamListSort =
+    sort === "date_desc" ||
+    sort === "date_asc" ||
+    sort === "title_asc" ||
+    sort === "title_desc" ||
+    sort === "collection_asc"
+      ? sort
+      : "date_desc"
+  const normalizedPage = Math.max(
+    1,
+    Number.isFinite(page) ? Math.trunc(page) : 1
+  )
+
   const [searchInput, setSearchInput] = React.useState(search)
   const [prevSearch, setPrevSearch] = React.useState(search)
 
@@ -97,19 +124,24 @@ export default function TeacherPracticesPage() {
 
   const queryParams = React.useMemo(
     () => ({
-      status:
-        status !== "all"
-          ? (status as "draft" | "published" | "closed")
-          : undefined,
+      status: normalizedStatus !== "all" ? normalizedStatus : undefined,
       kind: "practice" as const,
-      skill: skill !== "all" ? (skill as SkillType) : undefined,
-      collectionName: group !== "all" ? group : undefined,
-      search: search.trim() || undefined,
-      sort: sort as ExamListSort,
-      page,
+      skill: normalizedSkill !== "all" ? normalizedSkill : undefined,
+      collectionName:
+        normalizedGroup !== "all" ? normalizedGroup : undefined,
+      search: normalizedSearch || undefined,
+      sort: normalizedSort,
+      page: normalizedPage,
       limit: PRACTICE_PAGE_SIZE,
     }),
-    [status, skill, group, search, sort, page]
+    [
+      normalizedStatus,
+      normalizedSkill,
+      normalizedGroup,
+      normalizedSearch,
+      normalizedSort,
+      normalizedPage,
+    ]
   )
 
   const examsQuery = useExamsQuery(queryParams, true)
@@ -122,11 +154,11 @@ export default function TeacherPracticesPage() {
   const meta = examsQuery.data?.meta
   const totalPages = meta?.totalPages ?? 1
 
-  const practiceSortMode = toPracticeSortMode(sort)
+  const practiceSortMode = toPracticeSortMode(normalizedSort)
 
   const sortedItems = React.useMemo(
-    () => orderPracticeCatalogItems(items, sort, grouped),
-    [items, sort, grouped]
+    () => orderPracticeCatalogItems(items, normalizedSort, grouped),
+    [items, normalizedSort, grouped]
   )
 
   const groupedSections = React.useMemo(
@@ -168,9 +200,19 @@ export default function TeacherPracticesPage() {
     setPage(null)
   }
 
+  const hasActiveFilters = Boolean(
+    normalizedSearch ||
+      normalizedGroup !== "all" ||
+      normalizedSkill !== "reading" ||
+      normalizedStatus !== "all" ||
+      normalizedSort !== "date_desc"
+  )
+
   const clearFilters = () => {
     setSkill(null)
+    setStatus(null)
     setGroup(null)
+    setSort(null)
     setSearch(null)
     setSearchInput("")
     setPage(null)
@@ -238,28 +280,38 @@ export default function TeacherPracticesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <PageHeader
         breadcrumbs={[
           { label: "Tổng quan", href: "/teacher" },
           { label: "Bài luyện tập" },
         ]}
         title="Quản lý bài luyện tập (Practice)"
-        description="Tạo và quản lý các bài luyện tập IELTS theo từng kỹ năng và nhóm bộ đề."
+        description="Tạo và quản lý bài luyện tập IELTS tự do (không giao qua đợt giao bài). Dùng Quản lý cây bộ đề để tổ chức sách và chuyên đề."
         actions={
-          <Button asChild size="sm" className="gap-1.5 text-xs font-semibold">
-            <Link href="/teacher/exams/new?kind=practice">
-              <IconPlus size={15} />
-              <span>Tạo bài luyện tập mới</span>
-            </Link>
-          </Button>
+          <>
+            <Button variant="outline" size="sm" asChild className="text-xs font-medium">
+              <Link href="/teacher/collections">
+                <IconFolders data-icon="inline-start" aria-hidden />
+                <span>Quản lý cây bộ đề</span>
+              </Link>
+            </Button>
+            <Button asChild size="sm" className="text-xs font-semibold">
+              <Link href="/teacher/exams/new?kind=practice">
+                <IconPlus data-icon="inline-start" aria-hidden />
+                <span>Tạo bài luyện tập mới</span>
+              </Link>
+            </Button>
+          </>
         }
       />
 
+      <TeacherAuthoringNav activeSection="practices" />
+
       <PracticeFilterToolbar
-        skill={skill}
+        skill={normalizedSkill}
         onSkillChange={handleSkillChange}
-        status={status}
+        status={normalizedStatus}
         onStatusChange={(val) => {
           setStatus(val === "all" ? null : val)
           setPage(null)
@@ -267,27 +319,27 @@ export default function TeacherPracticesPage() {
         searchInput={searchInput}
         onSearchInputChange={setSearchInput}
         onSearchSubmit={handleSearchSubmit}
-        group={group}
+        group={normalizedGroup}
         groupOptions={groupOptions}
         onGroupChange={handleGroupChange}
-        sort={sort}
+        sort={normalizedSort}
         onSortChange={handleSortChange}
         grouped={grouped}
         onToggleGrouped={() => setGrouped((value) => !value)}
-        hasActiveFilters={Boolean(search || group !== "all" || skill !== "reading")}
+        hasActiveFilters={hasActiveFilters}
         onClearFilters={clearFilters}
       />
 
       {examsQuery.isLoading ? (
-        <Card className="border-border">
-          <CardContent className="p-6 space-y-3">
+        <Card className="border-border shadow-none">
+          <CardContent className="flex flex-col gap-3 p-6">
             <Skeleton className="h-6 w-48" />
             <Skeleton className="h-40 w-full" />
           </CardContent>
         </Card>
       ) : examsQuery.isError ? (
-        <Card className="border-border">
-          <CardContent className="p-8 text-center space-y-3">
+        <Card className="border-border shadow-none">
+          <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
             <p className="text-sm font-semibold text-foreground">
               Không tải được danh sách bài luyện tập
             </p>
@@ -296,38 +348,69 @@ export default function TeacherPracticesPage() {
                 ? examsQuery.error.message
                 : "Đã xảy ra lỗi khi kết nối server."}
             </p>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => examsQuery.refetch()}
-              className="gap-1.5 text-xs font-medium"
-            >
-              <IconRefresh size={14} />
-              <span>Thử lại</span>
-            </Button>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => examsQuery.refetch()}
+                className="text-xs font-medium"
+              >
+                <IconRefresh data-icon="inline-start" aria-hidden />
+                <span>Thử lại</span>
+              </Button>
+              {hasActiveFilters && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearFilters}
+                  className="text-xs font-medium"
+                >
+                  Xoá bộ lọc
+                </Button>
+              )}
+            </div>
           </CardContent>
         </Card>
       ) : items.length === 0 ? (
-        <EmptyState
-          icon={IconBook}
-          title="Chưa có bài luyện tập nào"
-          description="Bắt đầu tạo bài luyện tập Listening, Reading hoặc Writing theo lộ trình để học sinh tự do ôn luyện."
-          action={
-            <Button size="sm" asChild>
-              <Link href="/teacher/exams/new?kind=practice">
-                <IconPlus size={15} />
-                <span>Tạo bài luyện tập ngay</span>
-              </Link>
-            </Button>
-          }
-        />
+        hasActiveFilters ? (
+          <EmptyState
+            icon={IconBook}
+            title="Không tìm thấy bài luyện tập phù hợp"
+            description="Thử thay đổi từ khoá tìm kiếm, kỹ năng hoặc xoá bộ lọc đang áp dụng."
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={clearFilters}
+              >
+                Xoá bộ lọc
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={IconBook}
+            title="Chưa có bài luyện tập nào"
+            description="Bắt đầu tạo bài luyện tập Listening, Reading hoặc Writing theo lộ trình để học sinh tự do ôn luyện."
+            action={
+              <Button size="sm" asChild>
+                <Link href="/teacher/exams/new?kind=practice">
+                  <IconPlus data-icon="inline-start" aria-hidden />
+                  <span>Tạo bài luyện tập ngay</span>
+                </Link>
+              </Button>
+            }
+          />
+        )
       ) : (
         <PracticeTable
           grouped={grouped}
           sortedItems={sortedItems}
           groupedSections={groupedSections}
           isAdmin={isAdmin}
-          page={page}
+          page={normalizedPage}
           totalPages={totalPages}
           onPageChange={(nextPage) => setPage(nextPage)}
           onClone={handleClone}
@@ -357,6 +440,7 @@ export default function TeacherPracticesPage() {
         open={!!curriculumTarget}
         onOpenChange={(open) => !open && setCurriculumTarget(null)}
         examId={curriculumTarget?.id ?? ""}
+        examTitle={curriculumTarget?.title}
         curriculum={curriculumTarget?.curriculum}
         onSuccess={() => setCurriculumTarget(null)}
       />

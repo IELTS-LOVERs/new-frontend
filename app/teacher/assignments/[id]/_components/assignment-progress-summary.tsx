@@ -77,7 +77,7 @@ export function AssignmentProgressSummary({
         />
       </div>
 
-      <Card className="border-border shadow-xs">
+      <Card className="border-border">
         <CardHeader className="border-b border-border pb-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">

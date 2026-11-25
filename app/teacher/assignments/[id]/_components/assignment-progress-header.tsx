@@ -43,12 +43,21 @@ export function AssignmentProgressHeader({
           </span>
           <AssignmentStatusBadge status={progress.status} />
           {progress.examId && (
-            <Link
-              href={`/teacher/exams/${progress.examId}`}
-              className="text-xs font-medium text-primary hover:underline"
-            >
-              Xem đề thi
-            </Link>
+            <>
+              <Link
+                href={`/teacher/exams/${progress.examId}`}
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                Xem đề thi
+              </Link>
+              <span aria-hidden className="text-muted-foreground">·</span>
+              <Link
+                href={`/teacher/submissions?examId=${progress.examId}`}
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                Xem bài nộp của đề này
+              </Link>
+            </>
           )}
         </span>
       }

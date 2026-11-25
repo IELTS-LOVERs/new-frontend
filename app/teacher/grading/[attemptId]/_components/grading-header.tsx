@@ -7,32 +7,40 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconCircleCheck,
+  IconFileText,
+  IconShield,
 } from "@tabler/icons-react"
 
 export interface GradingHeaderProps {
+  attemptId: string
   studentName: string
   hasTask1: boolean
   hasTask2: boolean
+  eventsCount: number
   queuePosition: number | null
   queueLength: number
   prevAttemptId: string | null
   nextAttemptId: string | null
   isPending: boolean
   hasAnyScore: boolean
-  onRequestSave: () => void
+  onRequestSaveStay: () => void
+  onRequestSaveNext: () => void
 }
 
 export function GradingHeader({
+  attemptId,
   studentName,
   hasTask1,
   hasTask2,
+  eventsCount,
   queuePosition,
   queueLength,
   prevAttemptId,
   nextAttemptId,
   isPending,
   hasAnyScore,
-  onRequestSave,
+  onRequestSaveStay,
+  onRequestSaveNext,
 }: GradingHeaderProps) {
   const taskAvailabilityText =
     hasTask1 && hasTask2
@@ -49,7 +57,7 @@ export function GradingHeader({
         <Button variant="ghost" size="sm" asChild className="gap-2 text-xs">
           <Link href="/teacher/submissions">
             <IconChevronLeft size={16} />
-            <span>Danh sách bài nộp</span>
+            <span>Quay lại danh sách</span>
           </Link>
         </Button>
         <div className="h-4 w-px bg-border" />
@@ -64,7 +72,21 @@ export function GradingHeader({
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <Button variant="outline" size="sm" asChild className="gap-1.5 text-xs">
+          <Link href={`/teacher/submissions/${attemptId}`}>
+            <IconFileText size={14} />
+            <span>Chi tiết bài nộp</span>
+          </Link>
+        </Button>
+        {eventsCount > 0 && (
+          <Button variant="outline" size="sm" asChild className="gap-1.5 text-xs text-destructive">
+            <Link href={`/teacher/submissions/${attemptId}?tab=log`}>
+              <IconShield size={14} />
+              <span>Nhật ký hành vi ({eventsCount})</span>
+            </Link>
+          </Button>
+        )}
         {queuePosition !== null ? (
           <div className="flex items-center gap-1.5">
             <Button
@@ -107,9 +129,19 @@ export function GradingHeader({
           </Badge>
         )}
         <Button
+          variant="outline"
+          size="sm"
+          onClick={onRequestSaveStay}
+          disabled={isPending || !hasAnyScore}
+          title={!hasAnyScore ? "Chọn band điểm cho ít nhất 1 task" : "Lưu điểm và ở lại trang này"}
+          className="gap-1.5 text-xs font-medium"
+        >
+          <span>Lưu &amp; ở lại</span>
+        </Button>
+        <Button
           variant="default"
           size="sm"
-          onClick={onRequestSave}
+          onClick={onRequestSaveNext}
           disabled={isPending || !hasAnyScore}
           title={!hasAnyScore ? "Chọn band điểm cho ít nhất 1 task" : "Lưu & chấm bài tiếp (Ctrl+Enter)"}
           className="gap-1.5 font-semibold"

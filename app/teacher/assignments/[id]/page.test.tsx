@@ -253,5 +253,15 @@ describe("AssignmentProgressPage (/teacher/assignments/[id])", () => {
 
     expect(screen.getByText("Đang thi")).toBeTruthy()
     expect(screen.queryByText("Chờ chấm")).toBeNull()
+
+    const viewExamLink = screen.getByRole("link", { name: "Xem đề thi" })
+    expect(viewExamLink.getAttribute("href")).toBe("/teacher/exams/exam-full")
+
+    const viewSubmissionsLink = screen.getByRole("link", {
+      name: "Xem bài nộp của đề này",
+    })
+    expect(viewSubmissionsLink.getAttribute("href")).toBe(
+      "/teacher/submissions?examId=exam-full"
+    )
   })
 })

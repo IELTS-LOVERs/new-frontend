@@ -6,7 +6,6 @@ import {
   IconBook,
   IconChevronLeft,
   IconChevronRight,
-  IconPencil,
 } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { BandBadge } from "@/components/shared/band-badge"
@@ -197,14 +196,19 @@ export function StudentProgressView({
               }
               action={
                 isStudent ? (
-                  <Button
-                    variant="default"
-                    size="sm"
-                    asChild
-                    className="font-semibold"
-                  >
-                    <Link href="/student/exams">Luyện thi thử ngay</Link>
-                  </Button>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <Button
+                      variant="default"
+                      size="sm"
+                      asChild
+                      className="font-semibold"
+                    >
+                      <Link href="/student/practice">Luyện tập theo kỹ năng</Link>
+                    </Button>
+                    <Button variant="outline" size="sm" asChild>
+                      <Link href="/student/exams">Xem bài thi được giao</Link>
+                    </Button>
+                  </div>
                 ) : undefined
               }
             />
@@ -288,13 +292,22 @@ function ProgressHeader({
               <Link href="/student/results">Xem bảng điểm</Link>
             </Button>
             <Button
+              variant="outline"
               size="sm"
               asChild
               className="h-9 gap-1.5 text-xs font-medium"
             >
-              <Link href="/student/exams">
-                <IconPencil size={15} />
-                Luyện thi thử
+              <Link href="/student/exams">Bài thi được giao</Link>
+            </Button>
+            <Button
+              variant="default"
+              size="sm"
+              asChild
+              className="h-9 gap-1.5 text-xs font-medium"
+            >
+              <Link href="/student/practice">
+                <IconBook size={15} data-icon="inline-start" aria-hidden />
+                Kho luyện tập
               </Link>
             </Button>
           </>
@@ -597,7 +610,7 @@ function AttemptHistory({
                   {attempt.scoringMode === "raw" || attempt.examKind === "practice" ? (
                     attempt.skills?.includes("writing") &&
                     (attempt.totalPoints ?? 0) === 0 ? (
-                      <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                      <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
                         {attempt.writing != null ? `Writing ${formatBand(attempt.writing)}` : "Chờ chấm"}
                       </span>
                     ) : (

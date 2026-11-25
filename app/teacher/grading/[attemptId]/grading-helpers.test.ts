@@ -4,11 +4,14 @@ import {
   clearGradingDraft,
   computePreviewOverall,
   getGradingDraftStorageKey,
+  getNextPendingAttempt,
   loadGradingDraft,
   roundIeltsBand,
   saveGradingDraft,
+  writingReviewToDraft,
   type GradingDraft,
 } from "./grading-helpers"
+import type { PendingWritingSubmission, WritingReview } from "@/lib/api/types"
 
 describe("grading-helpers", () => {
   beforeEach(() => {
@@ -102,5 +105,70 @@ describe("grading-helpers", () => {
     ).not.toThrow()
     expect(() => clearGradingDraft("att-err")).not.toThrow()
     expect(warnSpy).toHaveBeenCalledTimes(2)
+  })
+
+  it("getNextPendingAttempt supports sequential, wrap-around, unqueued, single-item, and empty queues", () => {
+    const makeItem = (attemptId: string): PendingWritingSubmission => ({
+      attemptId,
+      studentName: `Student ${attemptId}`,
+      studentEmail: `${attemptId}@example.com`,
+      examTitle: "Test",
+      submittedAt: "2026-11-25T10:00:00Z",
+      hasSuspiciousActivity: false,
+    })
+
+    const queue = [makeItem("att-1"), makeItem("att-2"), makeItem("att-3")]
+
+    expect(getNextPendingAttempt(queue, "att-1")?.attemptId).toBe("att-2")
+    expect(getNextPendingAttempt(queue, "att-3")?.attemptId).toBe("att-1")
+    expect(getNextPendingAttempt(queue, "att-99")?.attemptId).toBe("att-1")
+    expect(getNextPendingAttempt([makeItem("att-1")], "att-1")).toBeNull()
+    expect(getNextPendingAttempt([], "att-1")).toBeNull()
+
+    const duplicateQueue = [makeItem("att-1"), makeItem("att-1"), makeItem("att-2")]
+    expect(getNextPendingAttempt(duplicateQueue, "att-1")?.attemptId).toBe("att-2")
+    expect(
+      getNextPendingAttempt([makeItem("att-1"), makeItem("att-1")], "att-1")
+    ).toBeNull()
+  })
+
+  it("writingReviewToDraft converts full, partial, zero-score, and null reviews cleanly", () => {
+    expect(writingReviewToDraft(null)).toBeNull()
+    expect(writingReviewToDraft(undefined)).toBeNull()
+
+    const fullReview: WritingReview = {
+      id: "rev-1",
+      attemptId: "att-1",
+      task1: { score: 6, comment: "Clear overview" },
+      task2: { score: 7.5, comment: null },
+      overallWritingScore: 7,
+      generalFeedback: "Good progress",
+      createdAt: "2026-11-25T10:00:00Z",
+      updatedAt: "2026-11-25T10:00:00Z",
+    }
+    expect(writingReviewToDraft(fullReview)).toEqual({
+      task1Score: "6.0",
+      task1Comment: "Clear overview",
+      task2Score: "7.5",
+      task2Comment: "",
+      generalFeedback: "Good progress",
+    })
+
+    const task2OnlyZero: WritingReview = {
+      id: "rev-2",
+      attemptId: "att-2",
+      task2: { score: 0 },
+      overallWritingScore: 0,
+      generalFeedback: null,
+      createdAt: "2026-11-25T10:00:00Z",
+      updatedAt: "2026-11-25T10:00:00Z",
+    }
+    expect(writingReviewToDraft(task2OnlyZero)).toEqual({
+      task1Score: null,
+      task1Comment: "",
+      task2Score: "0.0",
+      task2Comment: "",
+      generalFeedback: "",
+    })
   })
 })

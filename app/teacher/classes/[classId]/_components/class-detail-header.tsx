@@ -1,6 +1,8 @@
 "use client"
 
+import Link from "next/link"
 import {
+  IconCalendar,
   IconChecklist,
   IconCopy,
   IconFileDownload,
@@ -51,6 +53,16 @@ export function ClassDetailHeader({
       description={klass.description}
       actions={
         <>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5 text-xs font-medium"
+            asChild
+          >
+            <Link href={`/teacher/classes/${klass.id}/reports`}>
+              <IconCalendar size={14} /> Báo cáo tuần
+            </Link>
+          </Button>
           <Button
             variant="outline"
             size="sm"

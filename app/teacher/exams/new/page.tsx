@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { parseAsString, useQueryState } from "nuqs"
 import { PageHeader } from "@/components/shared/page-header"
@@ -186,11 +187,12 @@ const PRACTICE_TEMPLATES: ExamTemplate[] = [
   {
     id: "practice_custom",
     name: "Tuỳ chỉnh nhiều phần",
-    description: "Tạo bài luyện tập trống, cho phép tự do thêm nhiều Part/Passage tuỳ ý.",
+    description:
+      "Tạo bài luyện tập trống, cho phép tự do thêm nhiều Part/Passage/Task tuỳ ý trong trình soạn.",
     duration: 30,
-    sections: "Đa phần tuỳ chọn",
+    sections: "Trống · Tuỳ chọn",
     icon: IconSparkles,
-    buildSections: () => [readingSection(1)],
+    buildSections: () => [],
   },
 ]
 
@@ -235,6 +237,18 @@ export default function NewExamPage() {
               ? "Đề thi mới"
               : `Đề thi ${tpl.name}`
 
+    const isSinglePartPractice =
+      effectiveSelected === "practice_reading" ||
+      effectiveSelected === "practice_listening" ||
+      effectiveSelected === "practice_writing_task1" ||
+      effectiveSelected === "practice_writing_task2"
+    const practicePart =
+      effectiveSelected === "practice_writing_task2"
+        ? 2
+        : effectiveSelected === "practice_writing_task1"
+          ? 1
+          : effectivePart
+
     try {
       const created = await createMutation.mutateAsync({
         title: defaultTitle,
@@ -242,14 +256,10 @@ export default function NewExamPage() {
         durationMinutes: tpl.duration,
         kind: isPractice ? "practice" : "mock",
         scoringMode: isPractice ? "raw" : "band",
-        curriculum: isPractice
-          ? {
-              part:
-                effectiveSelected === "practice_writing_task2"
-                  ? 2
-                  : effectivePart,
-            }
-          : undefined,
+        curriculum:
+          isPractice && isSinglePartPractice
+            ? { part: practicePart }
+            : undefined,
         sections,
       })
       toast.success(isPractice ? "Đã tạo bản nháp bài luyện tập" : "Đã tạo bản nháp đề thi", {
@@ -278,14 +288,23 @@ export default function NewExamPage() {
       ]
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <PageHeader
         breadcrumbs={breadcrumbs}
         title={isPractice ? "Tạo bài luyện tập mới (Practice)" : "Tạo đề thi mới (Mock Exam)"}
         description={
           isPractice
-            ? "Bài luyện tập gồm đúng 1 section (Passage hoặc Part) để học sinh tự do ôn luyện từng kỹ năng."
+            ? "Chọn mẫu luyện tập theo từng phần lẻ (Passage/Part/Task), trọn bộ một kỹ năng hoặc tự phối nhiều phần cho học sinh tự do ôn luyện."
             : "Chọn mẫu để khởi tạo bản nháp đề thi chính thức. Bạn có thể thêm/xoá phần và câu hỏi trong trình soạn đề."
+        }
+        actions={
+          <Button variant="outline" size="sm" asChild>
+            <Link href={isPractice ? "/teacher/exams/new" : "/teacher/exams/new?kind=practice"}>
+              {isPractice
+                ? "Chuyển sang tạo Đề thi (Mock)"
+                : "Chuyển sang tạo Bài luyện tập"}
+            </Link>
+          </Button>
         }
       />
 
@@ -298,7 +317,7 @@ export default function NewExamPage() {
               type="button"
               onClick={() => setSelected(tpl.id)}
               className={cn(
-                "rounded-2xl border p-5 text-left transition-all",
+                "rounded-xl border p-5 text-left transition-all",
                 active
                   ? "border-primary bg-primary/5 ring-2 ring-primary/20"
                   : "border-border bg-card hover:border-primary/40"
@@ -330,7 +349,7 @@ export default function NewExamPage() {
       </div>
 
       {showPartPicker && (
-        <Card className="border-primary/25 bg-primary/5 shadow-xs">
+        <Card className="border-primary/25 bg-primary/5 shadow-none">
           <CardHeader className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle className="font-heading text-sm font-bold">
@@ -362,7 +381,7 @@ export default function NewExamPage() {
         </Card>
       )}
 
-      <Card className="border-border shadow-xs">
+      <Card className="border-border shadow-none">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
             <CardTitle className="font-heading text-base font-bold">

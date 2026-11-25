@@ -6,6 +6,14 @@ import type { ClassDetail, MyAssignment } from "@/lib/api/types"
 
 const mockUseClassDetailQuery = vi.fn()
 const mockUseMyAssignmentsQuery = vi.fn()
+let mockTab = "assignments"
+let mockStatus = "all"
+const mockSetTab = vi.fn((next: string | null) => {
+  mockTab = next ?? "assignments"
+})
+const mockSetStatus = vi.fn((next: string | null) => {
+  mockStatus = next ?? "all"
+})
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ classId: "cls-1" }),
@@ -23,9 +31,13 @@ vi.mock("nuqs", () => ({
     withDefault: (def: string) => ({ defaultValue: def }),
   },
   useQueryState: (
-    _key: string,
+    key: string,
     parser: { defaultValue: string }
-  ) => [parser.defaultValue, vi.fn()],
+  ) => {
+    if (key === "tab") return [mockTab, mockSetTab]
+    if (key === "status") return [mockStatus, mockSetStatus]
+    return [parser.defaultValue, vi.fn()]
+  },
 }))
 
 vi.mock("sonner", () => ({
@@ -83,6 +95,8 @@ const makeAssignment = (
 beforeEach(() => {
   mockUseClassDetailQuery.mockReset()
   mockUseMyAssignmentsQuery.mockReset()
+  mockTab = "assignments"
+  mockStatus = "all"
 })
 
 afterEach(() => {
@@ -178,5 +192,80 @@ describe("StudentClassDetailPage", () => {
     expect(screen.getByText("Overall: 7.5")).toBeTruthy()
     // Expired filter pill shows count
     expect(screen.getByRole("button", { name: /Quá hạn \(2\)/i })).toBeTruthy()
+  })
+
+  it("hides assignment status filter pills when tab === 'members'", () => {
+    mockUseClassDetailQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: sampleClass,
+      refetch: vi.fn(),
+    })
+    mockUseMyAssignmentsQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: [
+        makeAssignment({
+          id: "asg-1",
+          examTitle: "Đề 1",
+          submissionStatus: "not_started",
+        }),
+      ],
+      refetch: vi.fn(),
+    })
+
+    const { unmount } = render(<StudentClassDetailPage />)
+    expect(screen.getByRole("button", { name: "Tất cả" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: /Cần làm \(1\)/i })).toBeTruthy()
+    unmount()
+
+    mockTab = "members"
+    render(<StudentClassDetailPage />)
+    expect(screen.queryByRole("button", { name: "Tất cả" })).toBeNull()
+    expect(screen.queryByRole("button", { name: /Cần làm/i })).toBeNull()
+    expect(screen.queryByRole("button", { name: /Quá hạn/i })).toBeNull()
+  })
+
+  it("never renders classmate email PII or Email header in the student-facing Members table", () => {
+    mockTab = "members"
+    mockUseClassDetailQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+      data: {
+        ...sampleClass,
+        studentsCount: 2,
+        students: [
+          {
+            id: "stu-1",
+            email: "me@test.com",
+            fullName: "Học viên A",
+            targetBand: 7.0,
+          },
+          {
+            id: "stu-2",
+            email: "classmate.secret@test.com",
+            fullName: "Bạn Học B",
+            targetBand: 6.5,
+          },
+        ],
+      },
+    })
+    mockUseMyAssignmentsQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: [],
+      refetch: vi.fn(),
+    })
+
+    const { container } = render(<StudentClassDetailPage />)
+
+    expect(screen.getByText("Học viên A")).toBeTruthy()
+    expect(screen.getByText("Bạn")).toBeTruthy()
+    expect(screen.getByText("Bạn Học B")).toBeTruthy()
+    expect(screen.getByText("Band 6.5")).toBeTruthy()
+    expect(screen.queryByText("Email")).toBeNull()
+    expect(container.textContent).not.toContain("classmate.secret@test.com")
+    expect(container.textContent).not.toContain("me@test.com")
   })
 })

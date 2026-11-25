@@ -223,10 +223,6 @@ function ResultDetailView({
               <span>Xem tiến độ</span>
             </Link>
           </Button>
-
-          <Button variant="ghost" size="sm" asChild className="text-xs">
-            <Link href={metrics.backHref}>{metrics.backLabel}</Link>
-          </Button>
         </div>
       </div>
 
@@ -276,7 +272,7 @@ function ResultDetailView({
           </Link>
         </Button>
         <Button variant="outline" size="sm" asChild className="text-xs">
-          <Link href={metrics.backHref}>{metrics.backLabel}</Link>
+          <Link href="/student/results">Tất cả kết quả</Link>
         </Button>
       </div>
     </div>

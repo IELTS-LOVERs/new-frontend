@@ -19,7 +19,7 @@ import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useExamsQuery } from "@/hooks/use-exams"
 import { ApiError } from "@/lib/api/client"
-import type { CollectionDetailExam, SkillType } from "@/lib/api/types"
+import type { CollectionDetailExam, ExamKind, SkillType } from "@/lib/api/types"
 
 export interface AddExamsDialogProps {
   open: boolean
@@ -43,15 +43,41 @@ export function AddExamsDialog({
   onSubmit,
 }: AddExamsDialogProps) {
   const [examSearch, setExamSearch] = React.useState("")
+  const [debouncedSearch, setDebouncedSearch] = React.useState("")
+  const [examKindFilter, setExamKindFilter] = React.useState<"all" | ExamKind>("all")
   const [examSkillFilter, setExamSkillFilter] = React.useState<string>("all")
   const [selectedExamIds, setSelectedExamIds] = React.useState<string[]>([])
   const [targetTestNumber, setTargetTestNumber] = React.useState("1")
   const [targetPart, setTargetPart] = React.useState("1")
 
+  const [wasOpen, setWasOpen] = React.useState(false)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
+      setExamSearch("")
+      setDebouncedSearch("")
+      setExamKindFilter("all")
+      setExamSkillFilter("all")
+      setSelectedExamIds([])
+      setTargetTestNumber("1")
+      setTargetPart("1")
+    }
+  }
+
+  React.useEffect(() => {
+    if (!open) return
+    const trimmed = examSearch.trim().slice(0, 200)
+    const timer = setTimeout(() => {
+      setDebouncedSearch(trimmed)
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [examSearch, open])
+
   const availableExamsQuery = useExamsQuery(
     {
       limit: 100,
-      search: examSearch.trim() || undefined,
+      kind: examKindFilter !== "all" ? examKindFilter : undefined,
+      search: debouncedSearch || undefined,
       skill:
         examSkillFilter !== "all" ? (examSkillFilter as SkillType) : undefined,
     },
@@ -118,20 +144,34 @@ export function AddExamsDialog({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 py-1">
-          <div className="relative flex-1">
+        <div className="flex flex-wrap items-center gap-2 py-1">
+          <div className="relative flex-1 min-w-44">
             <IconSearch className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
             <Input
               value={examSearch}
               onChange={(e) => setExamSearch(e.target.value)}
               placeholder="Tìm đề trong kho..."
+              maxLength={200}
               className="pl-9 h-8 text-xs"
             />
           </div>
           <select
+            aria-label="Lọc loại học liệu"
+            value={examKindFilter}
+            onChange={(e) =>
+              setExamKindFilter(e.target.value as "all" | ExamKind)
+            }
+            className="rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-none h-8"
+          >
+            <option value="all">Tất cả loại</option>
+            <option value="mock">Đề thi (Mock)</option>
+            <option value="practice">Bài luyện tập (Practice)</option>
+          </select>
+          <select
+            aria-label="Lọc kỹ năng"
             value={examSkillFilter}
             onChange={(e) => setExamSkillFilter(e.target.value)}
-            className="rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-xs h-8"
+            className="rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-none h-8"
           >
             <option value="all">Tất cả kỹ năng</option>
             <option value="reading">Reading</option>
@@ -196,6 +236,12 @@ export function AddExamsDialog({
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                      <Badge
+                        variant={ex.kind === "practice" ? "secondary" : "outline"}
+                        className="text-[10px] py-0"
+                      >
+                        {ex.kind === "practice" ? "Luyện tập" : "Đề thi"}
+                      </Badge>
                       <SkillBadges skills={skills} />
                       {isAlreadyInCollection && (
                         <Badge variant="secondary" className="text-[10px] py-0">

@@ -43,6 +43,19 @@ export function randomPassword(length = 10): string {
   return Array.from({ length }, () => chars[Math.floor(Math.random() * chars.length)]).join("")
 }
 
+export function validateAdminPassword(
+  password: string,
+  minLengthMessage = "Mật khẩu tối thiểu 8 ký tự"
+): string | null {
+  if (password.trim().length < 8) {
+    return minLengthMessage
+  }
+  if (password !== password.trim()) {
+    return "Mật khẩu không được chứa khoảng trắng ở đầu hoặc cuối"
+  }
+  return null
+}
+
 export async function copyPasswordToClipboard(
   value: string,
   successMessage: string

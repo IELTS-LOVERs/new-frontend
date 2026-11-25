@@ -45,6 +45,7 @@ import {
 } from "@tabler/icons-react"
 import { toast } from "sonner"
 import { formatDate } from "@/lib/format"
+import { cn } from "@/lib/utils"
 import { useClassDetailQuery, useLeaveClassMutation } from "@/hooks/use-classes"
 import { useMyAssignmentsQuery } from "@/hooks/use-assignments"
 import { useAuthStore } from "@/stores/auth.store"
@@ -154,6 +155,7 @@ function ClassDetailView({
   const router = useRouter()
   const [tab, setTab] = useQueryState("tab", parseAsString.withDefault("assignments"))
   const [filterStatus, setFilterStatus] = useQueryState("status", parseAsString.withDefault("all"))
+  const activeTab = tab === "members" ? "members" : "assignments"
   const [copiedCode, setCopiedCode] = React.useState(false)
   const [isLeaveOpen, setIsLeaveOpen] = React.useState(false)
   const leaveMutation = useLeaveClassMutation(classDetail.id)
@@ -219,7 +221,11 @@ function ClassDetailView({
               className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/40 px-2 py-0.5 font-mono text-[11px] font-semibold text-foreground hover:bg-muted transition-colors"
             >
               <span>Mã: {classDetail.code}</span>
-              {copiedCode ? <IconCircleCheck size={12} className={copiedCode ? "text-emerald-500" : "text-muted-foreground"} /> : <IconCopy size={12} className={copiedCode ? "text-emerald-500" : "text-muted-foreground"} />}
+              {copiedCode ? (
+                <IconCircleCheck size={12} className="text-[var(--success)]" aria-hidden />
+              ) : (
+                <IconCopy size={12} className="text-muted-foreground" aria-hidden />
+              )}
             </button>
             {/* targetBand của lớp chưa có trong model → chưa hiện badge (câu hỏi mở REQ-003) */}
           </div>
@@ -276,7 +282,7 @@ function ClassDetailView({
       </div>
 
       {/* Teacher & Overview Banner */}
-      <Card className="border-border bg-card shadow-xs">
+      <Card className="border-border bg-card shadow-none">
         <CardContent className="p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5">
@@ -285,9 +291,9 @@ function ClassDetailView({
               </div>
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <h3 className="font-heading text-sm sm:text-base font-bold text-foreground">
+                  <h2 className="font-heading text-sm sm:text-base font-bold text-foreground">
                     Giáo viên: {classDetail.teacher?.fullName ?? "—"}
-                  </h3>
+                  </h2>
                   <Badge variant="secondary" className="text-[10px]">
                     Chủ nhiệm
                   </Badge>
@@ -314,7 +320,7 @@ function ClassDetailView({
       </Card>
 
       {/* Main Tabs Workspace */}
-      <Tabs value={tab} onValueChange={setTab} className="space-y-4">
+      <Tabs value={activeTab} onValueChange={setTab} className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-2">
           <TabsList className="bg-muted/50 p-1">
             <TabsTrigger value="assignments" className="gap-2 text-xs">
@@ -328,28 +334,31 @@ function ClassDetailView({
           </TabsList>
 
           {/* Quick status filters for assignments */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { id: "all", label: "Tất cả" },
-              { id: "not_started", label: `Cần làm (${notStartedCount})` },
-              { id: "in_progress", label: `Đang làm (${inProgressCount})` },
-              { id: "submitted", label: `Đã nộp (${completedCount})` },
-              { id: "expired", label: `Quá hạn (${expiredCount})` },
-            ].map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setFilterStatus(f.id)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                  filterStatus === f.id
-                    ? "bg-secondary text-foreground font-semibold"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
+          {activeTab === "assignments" && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { id: "all", label: "Tất cả" },
+                { id: "not_started", label: `Cần làm (${notStartedCount})` },
+                { id: "in_progress", label: `Đang làm (${inProgressCount})` },
+                { id: "submitted", label: `Đã nộp (${completedCount})` },
+                { id: "expired", label: `Quá hạn (${expiredCount})` },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setFilterStatus(f.id)}
+                  className={cn(
+                    "rounded-full px-3 py-1 text-xs font-medium transition-colors",
+                    filterStatus === f.id
+                      ? "bg-secondary text-foreground font-semibold"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
+                  )}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Tab 1: Assignments */}
@@ -440,7 +449,7 @@ function ClassDetailView({
                         <Button
                           variant="default"
                           size="sm"
-                          className="w-full sm:w-auto gap-2 font-semibold text-xs bg-amber-600 hover:bg-amber-700 text-white"
+                          className="w-full sm:w-auto gap-2 font-semibold text-xs"
                           asChild
                         >
                           <Link href={item.attemptId ? `/exam/${item.attemptId}` : `/exam/start/${item.id}`}>
@@ -516,7 +525,6 @@ function ClassDetailView({
               <TableHeader>
                 <TableRow>
                   <TableHead className="text-xs">Học sinh</TableHead>
-                  <TableHead className="text-xs">Email</TableHead>
                   <TableHead className="text-center text-xs w-32">Mục tiêu (Band)</TableHead>
                   <TableHead className="text-right text-xs w-28">Vai trò</TableHead>
                 </TableRow>
@@ -538,9 +546,6 @@ function ClassDetailView({
                             </Badge>
                           )}
                         </div>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground font-mono">
-                        {student.email}
                       </TableCell>
                       <TableCell className="text-center font-mono text-xs font-semibold text-primary">
                         {student.targetBand ? `Band ${student.targetBand}` : "—"}

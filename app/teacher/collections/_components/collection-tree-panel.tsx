@@ -121,9 +121,24 @@ export function CollectionTreePanel({
             </Button>
           </div>
         ) : filteredTree.length === 0 ? (
-          <div className="p-4 text-center text-xs text-muted-foreground">
-            Chưa có bộ đề nào.
-          </div>
+          treeSearch.trim() !== "" ? (
+            <div className="flex flex-col items-center gap-2 p-4 text-center text-xs text-muted-foreground">
+              <span>Không tìm thấy bộ đề khớp từ khoá.</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 text-xs"
+                onClick={() => onTreeSearchChange("")}
+              >
+                Xoá tìm kiếm
+              </Button>
+            </div>
+          ) : (
+            <div className="p-4 text-center text-xs text-muted-foreground">
+              Chưa có bộ đề nào.
+            </div>
+          )
         ) : (
           filteredTree.map((root) => {
             const isSelected = activeColId === root._id

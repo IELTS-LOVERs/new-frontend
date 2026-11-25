@@ -200,4 +200,32 @@ describe("StudentResultDetailPage", () => {
     expect(promptStrong.closest("p")).toBeNull()
     expect(promptStrong.closest("div")).toBeTruthy()
   })
+
+  it("renders metrics.backLabel exactly once and keeps /student/progress and /student/results links", () => {
+    mockUseAttemptResultQuery.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: baseResult,
+      refetch: vi.fn(),
+    })
+    mockUseExamDetailQuery.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: undefined,
+      refetch: vi.fn(),
+    })
+
+    render(<StudentResultDetailPage />)
+
+    const backLinks = screen.getAllByRole("link", { name: /Quay lại/i })
+    expect(backLinks).toHaveLength(1)
+    expect(backLinks[0].getAttribute("href")).toBe("/student/exams")
+
+    const progressLinks = screen.getAllByRole("link", { name: /tiến độ/i })
+    expect(progressLinks.length).toBeGreaterThanOrEqual(2)
+    expect(progressLinks[0].getAttribute("href")).toBe("/student/progress")
+
+    const allResultsLink = screen.getByRole("link", { name: "Tất cả kết quả" })
+    expect(allResultsLink.getAttribute("href")).toBe("/student/results")
+  })
 })

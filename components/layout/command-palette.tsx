@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useRouter, usePathname } from "next/navigation"
+import { useRouter } from "next/navigation"
 import {
   Dialog,
   DialogContent,
@@ -15,12 +15,16 @@ import {
   IconChartBar,
   IconChecklist,
   IconFilePencil,
-  IconFolder,
+  IconFolders,
   IconLayoutDashboard,
+  IconListDetails,
   IconPencil,
+  IconPhoto,
   IconPlus,
+  IconSchool,
   IconSearch,
   IconSettings,
+  IconShield,
   IconSparkles,
   IconUser,
   IconUsers,
@@ -28,6 +32,7 @@ import {
 } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 import { removeAccents } from "@/lib/format"
+import { useAuthStore } from "@/stores/auth.store"
 import { useClassesQuery } from "@/hooks/use-classes"
 import { useExamsQuery } from "@/hooks/use-exams"
 
@@ -42,7 +47,7 @@ interface CommandItem {
 
 const STUDENT_PAGES: CommandItem[] = [
   { id: "s-home", label: "Tổng quan", group: "Điều hướng", href: "/student", icon: IconLayoutDashboard },
-  { id: "s-classes", label: "Lớp học", group: "Điều hướng", href: "/student/classes", icon: IconUser },
+  { id: "s-classes", label: "Lớp học", group: "Điều hướng", href: "/student/classes", icon: IconSchool },
   { id: "s-practice", label: "Luyện tập", group: "Điều hướng", href: "/student/practice", icon: IconBook },
   { id: "s-exams", label: "Đề thi", group: "Điều hướng", href: "/student/exams", icon: IconPencil },
   { id: "s-results", label: "Kết quả", group: "Điều hướng", href: "/student/results", icon: IconAward },
@@ -52,20 +57,36 @@ const STUDENT_PAGES: CommandItem[] = [
 
 const TEACHER_PAGES: CommandItem[] = [
   { id: "t-home", label: "Tổng quan", group: "Điều hướng", href: "/teacher", icon: IconLayoutDashboard },
-  { id: "t-classes", label: "Lớp học", group: "Điều hướng", href: "/teacher/classes", icon: IconUser },
+  { id: "t-analytics", label: "Thống kê & Phân tích", group: "Điều hướng", href: "/teacher/analytics", icon: IconChartBar },
+  { id: "t-classes", label: "Lớp học", group: "Điều hướng", href: "/teacher/classes", icon: IconSchool },
   { id: "t-students", label: "Học viên", group: "Điều hướng", href: "/teacher/students", icon: IconUsers },
-  { id: "t-assign", label: "Đợt giao bài", group: "Điều hướng", href: "/teacher/assignments", icon: IconBook },
+  { id: "t-assign", label: "Giao bài", group: "Điều hướng", href: "/teacher/assignments", icon: IconChecklist },
   { id: "t-submissions", label: "Bài nộp & Chấm điểm", group: "Điều hướng", href: "/teacher/submissions", icon: IconAward },
-  { id: "t-practice", label: "Bài luyện tập", group: "Điều hướng", href: "/teacher/practices", icon: IconBook },
-  { id: "t-exams", label: "Đề thi", group: "Điều hướng", href: "/teacher/exams", icon: IconPencil },
-  { id: "t-questions", label: "Ngân hàng câu hỏi", group: "Điều hướng", href: "/teacher/questions", icon: IconFolder },
-  { id: "t-media", label: "Thư viện Media", group: "Điều hướng", href: "/teacher/media", icon: IconFolder },
-  { id: "t-analytics", label: "Thống kê", group: "Điều hướng", href: "/teacher/analytics", icon: IconChartBar },
+  { id: "t-questions", label: "Ngân hàng câu hỏi", group: "Điều hướng", href: "/teacher/questions", icon: IconListDetails },
+  { id: "t-exams", label: "Kho đề thi", group: "Điều hướng", href: "/teacher/exams", icon: IconPencil },
+  { id: "t-practice", label: "Luyện tập", group: "Điều hướng", href: "/teacher/practices", icon: IconBook },
+  { id: "t-collections", label: "Bộ đề", group: "Điều hướng", href: "/teacher/collections", icon: IconFolders, keywords: "bo de collections" },
+  { id: "t-media", label: "Media", group: "Điều hướng", href: "/teacher/media", icon: IconPhoto },
   { id: "t-settings", label: "Cài đặt", group: "Điều hướng", href: "/teacher/settings", icon: IconSettings },
 ]
 
 const ADMIN_PAGES: CommandItem[] = [
-  { id: "a-users", label: "Quản lý người dùng", group: "Quản trị", href: "/admin/users", icon: IconUser },
+  {
+    id: "a-home",
+    label: "Tổng quan hệ thống",
+    group: "Quản trị",
+    href: "/admin",
+    icon: IconLayoutDashboard,
+    keywords: "admin dashboard tong quan he thong",
+  },
+  {
+    id: "a-users",
+    label: "Quản lý người dùng",
+    group: "Quản trị",
+    href: "/admin/users",
+    icon: IconShield,
+    keywords: "admin users nguoi dung",
+  },
 ]
 
 const QUICK_ACTIONS: CommandItem[] = [
@@ -85,14 +106,15 @@ export function CommandPalette({
   isTeacher: boolean
 }) {
   const router = useRouter()
-  const pathname = usePathname()
+  const user = useAuthStore((s) => s.user)
   const [query, setQuery] = React.useState("")
   const [activeIndex, setActiveIndex] = React.useState(0)
 
-  const isAdmin = pathname.startsWith("/admin")
+  const isAdmin = user?.role === "admin"
+  const canAccessTeacherTools = isAdmin || (isTeacher && user?.role === "teacher")
 
-  const classesQuery = useClassesQuery(open && isTeacher)
-  const examsQuery = useExamsQuery({ limit: 50 }, open && isTeacher)
+  const classesQuery = useClassesQuery(open && canAccessTeacherTools)
+  const examsQuery = useExamsQuery({ limit: 50 }, open && canAccessTeacherTools)
 
   const realClasses = React.useMemo(() => classesQuery.data ?? [], [classesQuery.data])
   const realExams = React.useMemo(() => examsQuery.data?.items ?? [], [examsQuery.data])
@@ -104,7 +126,7 @@ export function CommandPalette({
         label: c.name,
         group: "Lớp học",
         href: `/teacher/classes/${c.id}`,
-        icon: IconUsers,
+        icon: IconSchool,
         keywords: c.code,
       })),
     [realClasses]
@@ -125,13 +147,13 @@ export function CommandPalette({
 
   const allItems = React.useMemo(() => {
     if (isAdmin) {
-      return [...ADMIN_PAGES, ...TEACHER_PAGES, ...classItems, ...examItems]
+      return [...ADMIN_PAGES, ...QUICK_ACTIONS, ...TEACHER_PAGES, ...classItems, ...examItems]
     }
-    if (isTeacher) {
+    if (canAccessTeacherTools) {
       return [...QUICK_ACTIONS, ...TEACHER_PAGES, ...classItems, ...examItems]
     }
     return STUDENT_PAGES
-  }, [isAdmin, isTeacher, classItems, examItems])
+  }, [isAdmin, canAccessTeacherTools, classItems, examItems])
 
   const filtered = React.useMemo(() => {
     const q = removeAccents(query.trim())
@@ -170,6 +192,7 @@ export function CommandPalette({
   }, [filtered])
 
   const flat = groups.flatMap(([, items]) => items)
+  const clampedIndex = flat.length === 0 ? 0 : Math.min(activeIndex, flat.length - 1)
 
   const run = (item: CommandItem) => {
     onOpenChange(false)
@@ -179,13 +202,13 @@ export function CommandPalette({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") {
       e.preventDefault()
-      setActiveIndex((i) => Math.min(flat.length - 1, i + 1))
+      setActiveIndex(flat.length === 0 ? 0 : Math.min(flat.length - 1, clampedIndex + 1))
     } else if (e.key === "ArrowUp") {
       e.preventDefault()
-      setActiveIndex((i) => Math.max(0, i - 1))
+      setActiveIndex(flat.length === 0 ? 0 : Math.max(0, clampedIndex - 1))
     } else if (e.key === "Enter") {
       e.preventDefault()
-      const item = flat[activeIndex]
+      const item = flat[clampedIndex]
       if (item) run(item)
     }
   }
@@ -225,7 +248,7 @@ export function CommandPalette({
                 </p>
                 {items.map((item) => {
                   runningIndex += 1
-                  const isActive = runningIndex === activeIndex
+                  const isActive = runningIndex === clampedIndex
                   const index = runningIndex
                   return (
                     <button

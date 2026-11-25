@@ -3,9 +3,10 @@
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import type { DragEndEvent } from "@dnd-kit/core"
-import { IconMenu2 } from "@tabler/icons-react"
+import { IconMenu2, IconPlus } from "@tabler/icons-react"
 import { toast } from "sonner"
 import { PageHeader } from "@/components/shared/page-header"
+import { TeacherAuthoringNav } from "@/features/exams/components/teacher-authoring-nav"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
@@ -350,39 +351,55 @@ export default function CollectionsManagementPage() {
   }
 
   return (
-    <div className="space-y-4 p-4 sm:p-6">
-      <div className="flex items-center justify-between gap-4">
-        <PageHeader
-          title="Quản lý nhóm bộ đề (Series & Collections)"
-          description="Cơ cấu phân cấp: Bộ đề cha (Cambridge, Vol) → Bộ đề con (Cam 7, Cam 8...) → Test → Part."
-        />
+    <div className="mx-auto flex max-w-7xl flex-col gap-6">
+      <PageHeader
+        breadcrumbs={[
+          { label: "Tổng quan", href: "/teacher" },
+          { label: "Bộ đề" },
+        ]}
+        title="Quản lý cây bộ đề (Collections)"
+        description="Tổ chức cấu trúc thư mục 2 cấp (Bộ đề gốc → Quyển con), xếp thứ tự Test/Part và liên kết cả Đề thi lẫn Bài luyện tập."
+        actions={
+          <>
+            <div className="md:hidden">
+              <Sheet open={mobileSheetOpen} onOpenChange={setMobileSheetOpen}>
+                <SheetTrigger asChild>
+                  <Button variant="outline" size="sm">
+                    <IconMenu2 data-icon="inline-start" aria-hidden />
+                    Bộ đề
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-80 p-4">
+                  <SheetHeader className="mb-2">
+                    <SheetTitle className="text-left text-base">
+                      Danh mục bộ đề
+                    </SheetTitle>
+                  </SheetHeader>
+                  <CollectionTreePanel {...treePanelProps} />
+                </SheetContent>
+              </Sheet>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              className="text-xs font-semibold"
+              onClick={() => handleOpenCreate()}
+            >
+              <IconPlus data-icon="inline-start" aria-hidden />
+              <span>Tạo bộ đề gốc</span>
+            </Button>
+          </>
+        }
+      />
 
-        <div className="md:hidden">
-          <Sheet open={mobileSheetOpen} onOpenChange={setMobileSheetOpen}>
-            <SheetTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1.5">
-                <IconMenu2 className="size-4" />
-                Bộ đề
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-80 p-4">
-              <SheetHeader className="mb-2">
-                <SheetTitle className="text-left text-base">
-                  Danh mục bộ đề
-                </SheetTitle>
-              </SheetHeader>
-              <CollectionTreePanel {...treePanelProps} />
-            </SheetContent>
-          </Sheet>
-        </div>
-      </div>
+      <TeacherAuthoringNav activeSection="collections" />
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-        <Card className="hidden md:block md:col-span-4 lg:col-span-3 p-4 h-[calc(100vh-210px)] sticky top-20 border border-border/80">
+        <Card className="hidden md:block md:col-span-4 lg:col-span-3 p-4 h-[calc(100vh-210px)] sticky top-20 border border-border/80 shadow-none">
           <CollectionTreePanel {...treePanelProps} />
         </Card>
 
-        <div className="col-span-1 md:col-span-8 lg:col-span-9 space-y-5">
+        <div className="col-span-1 md:col-span-8 lg:col-span-9 flex flex-col gap-5">
           <CollectionDetailPanel
             activeCol={activeCol}
             activeRootNode={activeRootNode}

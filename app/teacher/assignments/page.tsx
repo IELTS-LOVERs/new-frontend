@@ -44,7 +44,20 @@ export default function TeacherAssignmentsPage() {
   const [classId, setClassId] = useQueryState("classId", parseAsString.withDefault("all"))
   const [status, setStatus] = useQueryState("status", parseAsString.withDefault("all"))
   const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1))
+  const [action, setAction] = useQueryState("action", parseAsString.withDefault(""))
   const [assignOpen, setAssignOpen] = React.useState(false)
+  const lastHandledActionRef = React.useRef("")
+
+  React.useEffect(() => {
+    if (action !== "assign") {
+      lastHandledActionRef.current = ""
+      return
+    }
+    if (lastHandledActionRef.current === "assign") return
+    lastHandledActionRef.current = "assign"
+    setAssignOpen(true)
+    void setAction(null, { history: "replace" })
+  }, [action, setAction])
   // "Bây giờ" để tính quá hạn — hydrate ngay sau mount + cập nhật mỗi phút
   const [now, setNow] = React.useState(0)
   React.useEffect(() => {
@@ -58,14 +71,23 @@ export default function TeacherAssignmentsPage() {
 
   // ── Data sources ──────────────────────────────────────────────────────────
   const classesQuery = useClassesQuery()
+  const classes = classesQuery.data ?? []
+  const isValidClassId = classId !== "all" && classes.some((c) => c.id === classId)
+  const effectiveClassId =
+    classId === "all"
+      ? undefined
+      : classesQuery.data
+        ? (isValidClassId ? classId : undefined)
+        : classesQuery.isLoading
+          ? undefined
+          : classId
+
   const assignmentsQuery = useTeacherAssignmentsQuery({
-    classId: classId === "all" ? undefined : classId,
+    classId: effectiveClassId,
     status: status === "all" ? undefined : (status as AssignmentStatus),
     page,
     limit: PAGE_SIZE,
   })
-
-  const classes = classesQuery.data ?? []
   const items: AssignmentSummary[] = assignmentsQuery.data?.items ?? []
   const meta = assignmentsQuery.data?.meta
 
@@ -174,10 +196,10 @@ export default function TeacherAssignmentsPage() {
         }
       />
 
-      <Card className="border-border shadow-xs">
+      <Card className="border-border">
         <CardContent className="flex flex-wrap items-center gap-3 p-4">
           <Select
-            value={classId}
+            value={effectiveClassId ?? "all"}
             onValueChange={(v) => {
               setClassId(v === "all" ? null : v)
               setPage(1)
@@ -223,7 +245,7 @@ export default function TeacherAssignmentsPage() {
       </Card>
 
       {isLoading ? (
-        <Card className="border-border shadow-xs p-4 space-y-3">
+        <Card className="border-border p-4 space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <Skeleton key={i} className="h-14 w-full" />
           ))}
@@ -302,7 +324,7 @@ export default function TeacherAssignmentsPage() {
       <AssignDialog
         open={assignOpen}
         onOpenChange={setAssignOpen}
-        initialClassId={classId !== "all" ? classId : undefined}
+        initialClassId={isValidClassId ? classId : undefined}
       />
 
       <ExtendDeadlineDialog

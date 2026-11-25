@@ -7,6 +7,7 @@ import {
   IconCopy,
   IconDots,
   IconEye,
+  IconFolders,
   IconLock,
   IconPencil,
   IconRefresh,
@@ -16,6 +17,7 @@ import { toast } from "sonner"
 import { AttemptsCell } from "@/components/shared/attempts-cell"
 import { EditExamButton } from "@/components/shared/edit-exam-button"
 import { ExamStatusBadge } from "@/components/shared/status-badge"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -29,7 +31,7 @@ import { TableCell, TableRow } from "@/components/ui/table"
 import { useCloseExamMutation, useReopenExamMutation } from "@/hooks/use-exams"
 import { ApiError } from "@/lib/api/client"
 import type { ExamListItem, SkillType } from "@/lib/api/types"
-import { formatDateShort } from "@/lib/format"
+import { SKILL_LABEL, formatDateShort } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 function SkillsCell({ skills }: { skills?: SkillType[] }) {
@@ -41,9 +43,9 @@ function SkillsCell({ skills }: { skills?: SkillType[] }) {
       {skills.map((s) => (
         <span
           key={s}
-          className="inline-flex items-center rounded-md border border-border px-1.5 py-0 text-[10px] font-normal text-muted-foreground"
+          className="inline-flex items-center rounded-md border border-border bg-muted/40 px-1.5 py-0 text-[10px] font-normal text-muted-foreground"
         >
-          {s}
+          {SKILL_LABEL[s]}
         </span>
       ))}
     </div>
@@ -116,13 +118,20 @@ export function ExamListRow({
         />
       </TableCell>
       <TableCell className="font-medium text-foreground">
-        <Link
-          href={`/teacher/exams/${exam.id}`}
-          onClick={(e) => e.stopPropagation()}
-          className="hover:text-primary hover:underline"
-        >
-          {exam.title}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/teacher/exams/${exam.id}`}
+            onClick={(e) => e.stopPropagation()}
+            className="hover:text-primary hover:underline"
+          >
+            {exam.title}
+          </Link>
+          {exam.kind === "practice" && (
+            <Badge variant="secondary" className="text-[10px] font-medium">
+              Luyện tập
+            </Badge>
+          )}
+        </div>
       </TableCell>
       <TableCell>
         <SkillsCell skills={exam.skills} />
@@ -161,7 +170,7 @@ export function ExamListRow({
               className="h-8 text-xs font-semibold"
             />
           )}
-          {exam.status === "published" && (
+          {exam.status === "published" && exam.kind !== "practice" && (
             <Button
               size="sm"
               className="h-8 text-xs font-semibold"
@@ -202,6 +211,13 @@ export function ExamListRow({
                   <DropdownMenuItem onClick={onClone}>
                     <IconCopy size={15} /> Nhân bản
                   </DropdownMenuItem>
+                  {exam.kind === "practice" && (
+                    <DropdownMenuItem asChild>
+                      <Link href="/teacher/collections">
+                        <IconFolders size={15} /> Xếp vào Bộ đề
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem variant="destructive" onClick={onDelete}>
                     <IconTrash size={15} /> Xoá
@@ -228,6 +244,13 @@ export function ExamListRow({
                   <DropdownMenuItem onClick={onClone}>
                     <IconCopy size={15} /> Nhân bản
                   </DropdownMenuItem>
+                  {exam.kind === "practice" && (
+                    <DropdownMenuItem asChild>
+                      <Link href="/teacher/collections">
+                        <IconFolders size={15} /> Xếp vào Bộ đề
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onClick={handleClose}
@@ -260,6 +283,13 @@ export function ExamListRow({
                   <DropdownMenuItem onClick={onClone}>
                     <IconCopy size={15} /> Nhân bản
                   </DropdownMenuItem>
+                  {exam.kind === "practice" && (
+                    <DropdownMenuItem asChild>
+                      <Link href="/teacher/collections">
+                        <IconFolders size={15} /> Xếp vào Bộ đề
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onClick={handleReopen}

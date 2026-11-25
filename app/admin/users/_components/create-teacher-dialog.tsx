@@ -16,7 +16,11 @@ import { Label } from "@/components/ui/label"
 import { useCreateUserMutation } from "@/hooks/use-admin"
 import { ApiError } from "@/lib/api/client"
 import { IconCopy, IconRefresh, IconUserPlus } from "@tabler/icons-react"
-import { copyPasswordToClipboard, randomPassword } from "../user-helpers"
+import {
+  copyPasswordToClipboard,
+  randomPassword,
+  validateAdminPassword,
+} from "../user-helpers"
 
 export interface CreateTeacherDialogProps {
   open: boolean
@@ -31,6 +35,7 @@ export function CreateTeacherDialog({ open, onOpenChange }: CreateTeacherDialogP
   const createUser = useCreateUserMutation()
 
   const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && createUser.isPending) return
     if (!nextOpen) {
       setFullName("")
       setEmail("")
@@ -49,6 +54,7 @@ export function CreateTeacherDialog({ open, onOpenChange }: CreateTeacherDialogP
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    if (createUser.isPending) return
     const trimmedName = fullName.trim()
     const trimmedEmail = email.trim()
     const trimmedPhone = phone.trim()
@@ -61,12 +67,12 @@ export function CreateTeacherDialog({ open, onOpenChange }: CreateTeacherDialogP
       toast.error("Vui lòng nhập email")
       return
     }
-    if (password.trim().length < 8) {
-      toast.error("Mật khẩu tạm thời tối thiểu 8 ký tự")
-      return
-    }
-    if (password !== password.trim()) {
-      toast.error("Mật khẩu không được chứa khoảng trắng ở đầu hoặc cuối")
+    const passwordError = validateAdminPassword(
+      password,
+      "Mật khẩu tạm thời tối thiểu 8 ký tự"
+    )
+    if (passwordError) {
+      toast.error(passwordError)
       return
     }
 
@@ -105,8 +111,8 @@ export function CreateTeacherDialog({ open, onOpenChange }: CreateTeacherDialogP
               gửi cho giáo viên.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3 py-2">
-            <div className="space-y-1.5">
+          <div className="flex flex-col gap-3 py-2">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="teacher-full-name" className="text-xs">
                 Họ và tên
               </Label>
@@ -116,10 +122,11 @@ export function CreateTeacherDialog({ open, onOpenChange }: CreateTeacherDialogP
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Nguyễn Mạnh Hùng"
                 className="h-9 text-sm"
+                disabled={createUser.isPending}
                 required
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="teacher-email" className="text-xs">
                 Email
               </Label>
@@ -130,10 +137,11 @@ export function CreateTeacherDialog({ open, onOpenChange }: CreateTeacherDialogP
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="hung.nguyen@ieltslovers.com"
                 className="h-9 text-sm"
+                disabled={createUser.isPending}
                 required
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="teacher-phone" className="text-xs">
                 Số điện thoại (tuỳ chọn)
               </Label>
@@ -143,9 +151,10 @@ export function CreateTeacherDialog({ open, onOpenChange }: CreateTeacherDialogP
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="0901234567"
                 className="h-9 text-sm"
+                disabled={createUser.isPending}
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="teacher-temp-password" className="text-xs">
                 Mật khẩu tạm thời
               </Label>
@@ -158,6 +167,7 @@ export function CreateTeacherDialog({ open, onOpenChange }: CreateTeacherDialogP
                   placeholder="Tối thiểu 8 ký tự"
                   minLength={8}
                   className="h-9 font-mono text-sm"
+                  disabled={createUser.isPending}
                   required
                 />
                 <Button
@@ -165,9 +175,10 @@ export function CreateTeacherDialog({ open, onOpenChange }: CreateTeacherDialogP
                   variant="outline"
                   size="sm"
                   className="h-9 shrink-0 gap-1.5 px-2.5 text-xs"
+                  disabled={createUser.isPending}
                   onClick={() => setPassword(randomPassword())}
                 >
-                  <IconRefresh size={14} />
+                  <IconRefresh size={14} aria-hidden />
                   <span>Tạo lại</span>
                 </Button>
                 <Button
@@ -175,20 +186,26 @@ export function CreateTeacherDialog({ open, onOpenChange }: CreateTeacherDialogP
                   variant="outline"
                   size="sm"
                   className="h-9 shrink-0 gap-1.5 px-2.5 text-xs"
+                  disabled={createUser.isPending}
                   onClick={handleCopyPassword}
                 >
-                  <IconCopy size={14} />
+                  <IconCopy size={14} aria-hidden />
                   <span>Sao chép</span>
                 </Button>
               </div>
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={createUser.isPending}
+              onClick={() => handleOpenChange(false)}
+            >
               Hủy
             </Button>
             <Button type="submit" className="gap-2 font-semibold" disabled={createUser.isPending}>
-              <IconUserPlus size={15} />
+              <IconUserPlus size={15} aria-hidden />
               {createUser.isPending ? "Đang tạo..." : "Tạo tài khoản"}
             </Button>
           </DialogFooter>

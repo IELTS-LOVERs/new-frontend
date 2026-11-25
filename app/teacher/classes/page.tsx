@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { parseAsString, useQueryState } from "nuqs"
 import {
   IconChecklist,
   IconPlus,
@@ -45,7 +46,21 @@ export default function TeacherClassesPage() {
   const classesQuery = useClassesQuery()
 
   // Dialog states
+  const [action, setAction] = useQueryState("action", parseAsString.withDefault(""))
   const [isCreateOpen, setIsCreateOpen] = React.useState(false)
+  const lastHandledActionRef = React.useRef("")
+
+  React.useEffect(() => {
+    if (action !== "create") {
+      lastHandledActionRef.current = ""
+      return
+    }
+    if (lastHandledActionRef.current === "create") return
+    lastHandledActionRef.current = "create"
+    setIsCreateOpen(true)
+    void setAction(null, { history: "replace" })
+  }, [action, setAction])
+
   const [editingClass, setEditingClass] = React.useState<ClassSummary | null>(null)
   const [deletingClass, setDeletingClass] = React.useState<ClassSummary | null>(null)
   const [deleteBlocked, setDeleteBlocked] = React.useState<ClassSummary | null>(null)
@@ -186,11 +201,22 @@ export default function TeacherClassesPage() {
       </div>
 
       {isLoading ? (
-        <Card className="border-border shadow-xs hidden md:block overflow-hidden p-4 space-y-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-14 w-full" />
-          ))}
-        </Card>
+        <>
+          <Card className="border-border hidden md:block overflow-hidden p-4 space-y-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-14 w-full" />
+            ))}
+          </Card>
+          <div className="space-y-3 md:hidden">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Card key={i} className="border-border p-4 space-y-3">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-8 w-full" />
+                <Skeleton className="h-9 w-full" />
+              </Card>
+            ))}
+          </div>
+        </>
       ) : isError ? (
         <EmptyState
           icon={IconSchool}

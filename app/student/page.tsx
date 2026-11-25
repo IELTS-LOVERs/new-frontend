@@ -29,6 +29,7 @@ import {
   IconSchool,
 } from "@tabler/icons-react"
 import { useStudentDashboardQuery } from "@/hooks/use-dashboard"
+import { useMyAttemptsQuery } from "@/hooks/use-attempts"
 import { useStudentProgressQuery } from "@/hooks/use-analytics"
 import { useClassesQuery } from "@/hooks/use-classes"
 import {
@@ -38,18 +39,24 @@ import {
 import { formatBand, formatDateShort, deadlineLabel, greeting } from "@/lib/format"
 import { formatStudentAttemptScore } from "@/lib/score-format"
 import { useAuthStore } from "@/stores/auth.store"
+import type { MyAttemptItem } from "@/lib/api/attempts"
 import type { MyAssignment, ClassSummary } from "@/lib/api/types"
 
 function teacherNameOf(cls: ClassSummary): string | null {
   return cls.teacher?.fullName ?? null
 }
 
-
+function isUnexpiredInProgress(attempt: MyAttemptItem): boolean {
+  if (attempt.status !== "in_progress") return false
+  const expiresMs = new Date(attempt.expiresAt).getTime()
+  return Number.isFinite(expiresMs) && expiresMs > Date.now()
+}
 
 export default function StudentDashboardPage() {
   const authUser = useAuthStore((s) => s.user)
 
   const dashboardQuery = useStudentDashboardQuery()
+  const myAttemptsQuery = useMyAttemptsQuery({ status: "in_progress", limit: 10 })
   const progressQuery = useStudentProgressQuery()
   const classesQuery = useClassesQuery()
   const warningsQuery = useMyWarningsQuery()
@@ -66,10 +73,52 @@ export default function StudentDashboardPage() {
   const upcoming = (dashboard?.upcomingAssignments ?? []).slice(0, 5)
   const recentAttempts = dashboard?.recentAttempts ?? []
 
-  // Hero "Việc tiếp theo"
-  const inProgressItem = (dashboard?.upcomingAssignments ?? []).find(
-    (a) => a.submissionStatus === "in_progress" && a.attemptId
-  )
+  // Hero "Việc tiếp theo" — ưu tiên attempt đang làm dở còn hạn (cả luyện tập tự do & bài được giao)
+  const inProgressAttempt = (myAttemptsQuery.data?.items ?? []).find(isUnexpiredInProgress)
+  const matchedAssignment = inProgressAttempt
+    ? (dashboard?.upcomingAssignments ?? []).find(
+        (a) =>
+          a.attemptId === inProgressAttempt.id ||
+          (inProgressAttempt.assignmentId != null && a.id === inProgressAttempt.assignmentId)
+      )
+    : undefined
+  const fallbackInProgress = !myAttemptsQuery.isSuccess
+    ? (dashboard?.upcomingAssignments ?? []).find(
+        (a) => a.submissionStatus === "in_progress" && a.attemptId
+      )
+    : undefined
+
+  const heroAttemptExam = inProgressAttempt
+    ? (inProgressAttempt.exam as MyAttemptItem["exam"] | null | undefined)
+    : undefined
+
+  const heroInProgress = inProgressAttempt
+    ? {
+        attemptId: inProgressAttempt.id,
+        title: heroAttemptExam?.title?.trim() || matchedAssignment?.examTitle || "Bài thi",
+        durationMinutes:
+          typeof heroAttemptExam?.durationMinutes === "number" &&
+          heroAttemptExam.durationMinutes > 0
+            ? heroAttemptExam.durationMinutes
+            : (matchedAssignment?.durationMinutes ?? 0),
+        isPractice:
+          inProgressAttempt.examKind === "practice" ||
+          heroAttemptExam?.kind === "practice" ||
+          inProgressAttempt.assignmentId == null,
+        className: matchedAssignment?.className ?? null,
+        deadline: matchedAssignment?.deadline ?? null,
+      }
+    : fallbackInProgress && fallbackInProgress.attemptId
+      ? {
+          attemptId: fallbackInProgress.attemptId,
+          title: fallbackInProgress.examTitle,
+          durationMinutes: fallbackInProgress.durationMinutes,
+          isPractice: fallbackInProgress.examKind === "practice",
+          className: fallbackInProgress.className,
+          deadline: fallbackInProgress.deadline,
+        }
+      : null
+
   const notStartedSorted = (dashboard?.upcomingAssignments ?? [])
     .filter((a) => a.submissionStatus === "not_started")
     .sort((a, b) => {
@@ -140,32 +189,41 @@ export default function StudentDashboardPage() {
           error={dashboardQuery.error}
           onRetry={() => void dashboardQuery.refetch()}
         />
-      ) : inProgressItem ? (
+      ) : heroInProgress ? (
         <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 transition-colors">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1.5 min-w-0">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge status="in_progress" label="Đang làm dở" />
-                <span className="text-xs font-mono text-muted-foreground flex items-center gap-1">
-                  <IconClockHour4 size={14} />
-                  {inProgressItem.durationMinutes} phút làm bài
-                </span>
+                <Badge variant="secondary" className="text-[11px]">
+                  {heroInProgress.isPractice ? "Luyện tập" : "Bài thi được giao"}
+                </Badge>
+                {heroInProgress.durationMinutes > 0 && (
+                  <span className="text-xs font-mono text-muted-foreground flex items-center gap-1">
+                    <IconClockHour4 size={14} aria-hidden />
+                    {heroInProgress.durationMinutes} phút làm bài
+                  </span>
+                )}
               </div>
               <h2 className="font-heading text-lg sm:text-xl font-semibold text-foreground tracking-tight">
-                {inProgressItem.examTitle}
+                {heroInProgress.title}
               </h2>
               <p className="text-xs text-muted-foreground leading-normal">
-                {inProgressItem.className
-                  ? `Lớp ${inProgressItem.className}`
-                  : "Bài tập được giao trực tiếp"}
-                {inProgressItem.deadline ? ` · ${deadlineLabel(inProgressItem.deadline)}` : ""}
+                {heroInProgress.isPractice
+                  ? "Tự luyện tập theo lộ trình cá nhân"
+                  : heroInProgress.className
+                    ? `Lớp ${heroInProgress.className}`
+                    : "Bài tập được giao trực tiếp"}
+                {!heroInProgress.isPractice && heroInProgress.deadline
+                  ? ` · ${deadlineLabel(heroInProgress.deadline)}`
+                  : ""}
               </p>
             </div>
 
             <div className="sm:shrink-0">
-              <Button size="default" className="w-full sm:w-auto font-medium gap-2" asChild>
-                <Link href={`/exam/${inProgressItem.attemptId}`}>
-                  <IconPlayerPlay size={15} />
+              <Button size="default" variant="default" className="w-full sm:w-auto font-medium gap-2" asChild>
+                <Link href={`/exam/${heroInProgress.attemptId}`}>
+                  <IconPlayerPlay size={15} data-icon="inline-start" aria-hidden />
                   <span>Tiếp tục làm bài</span>
                 </Link>
               </Button>

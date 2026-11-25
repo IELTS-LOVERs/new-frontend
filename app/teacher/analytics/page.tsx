@@ -35,8 +35,10 @@ import {
   IconAlertTriangle,
   IconAward,
   IconBook,
+  IconCalendar,
   IconChartBar,
   IconChartHistogram,
+  IconExternalLink,
   IconUser,
 } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
@@ -52,7 +54,6 @@ import type { ExamListItem } from "@/lib/api/types"
 
 const SKILLS: Array<"listening" | "reading" | "writing"> = ["listening", "reading", "writing"]
 const VIEWS = ["class", "exam"] as const
-
 
 function AnalyticsSkeleton() {
   return (
@@ -129,12 +130,20 @@ export default function TeacherAnalyticsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, classes.length, exams.length])
 
-  const selectedClassId = view === "class" ? (id ?? classes[0]?.id ?? "") : ""
-  const selectedExamId = view === "exam" ? (id ?? exams[0]?.id ?? "") : ""
+  const selectedClassId =
+    view === "class"
+      ? (classes.some((c) => c.id === id) ? id! : (classes[0]?.id ?? ""))
+      : ""
+  const selectedExamId =
+    view === "exam"
+      ? (exams.some((e) => e.id === id) ? id! : (exams[0]?.id ?? ""))
+      : ""
 
   const classAnalyticsQuery = useClassAnalyticsQuery(selectedClassId, view === "class")
   const classDetailQuery = useClassDetailQuery(selectedClassId, view === "class")
   const examAnalyticsQuery = useExamAnalyticsQuery(selectedExamId, view === "exam")
+
+  const selectValue = view === "class" ? selectedClassId : selectedExamId
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -165,7 +174,7 @@ export default function TeacherAnalyticsPage() {
                 </button>
               ))}
             </div>
-            <Select value={id ?? ""} onValueChange={setId}>
+            <Select value={selectValue} onValueChange={setId}>
               <SelectTrigger size="sm" className="w-56">
                 <SelectValue placeholder={view === "class" ? "Chọn lớp" : "Chọn đề"} />
               </SelectTrigger>
@@ -183,13 +192,43 @@ export default function TeacherAnalyticsPage() {
                     ))}
               </SelectContent>
             </Select>
+            {view === "class" && selectedClassId && (
+              <Button variant="outline" size="sm" className="gap-1.5 text-xs font-medium" asChild>
+                <Link href={`/teacher/classes/${selectedClassId}/reports`}>
+                  <IconCalendar size={14} />
+                  <span>Báo cáo tuần</span>
+                </Link>
+              </Button>
+            )}
+            {view === "exam" && selectedExamId && (
+              <Button variant="outline" size="sm" className="gap-1.5 text-xs font-medium" asChild>
+                <Link href={`/teacher/exams/${selectedExamId}`}>
+                  <IconExternalLink size={14} />
+                  <span>Xem đề thi</span>
+                </Link>
+              </Button>
+            )}
           </div>
         }
       />
 
       {view === "class" ? (
-        classesQuery.isLoading || classAnalyticsQuery.isLoading || classDetailQuery.isLoading ? (
+        classesQuery.isLoading ||
+        (Boolean(selectedClassId) && (classAnalyticsQuery.isLoading || classDetailQuery.isLoading)) ? (
           <AnalyticsSkeleton />
+        ) : classesQuery.isError ? (
+          <QueryError error={classesQuery.error} onRetry={() => classesQuery.refetch()} />
+        ) : classes.length === 0 ? (
+          <EmptyState
+            icon={IconChartBar}
+            title="Chưa có lớp học nào"
+            description="Tạo lớp học đầu tiên để bắt đầu theo dõi thống kê tiến độ."
+            action={
+              <Button size="sm" asChild>
+                <Link href="/teacher/classes?action=create">Tạo lớp học mới</Link>
+              </Button>
+            }
+          />
         ) : classAnalyticsQuery.isError ? (
           <QueryError error={classAnalyticsQuery.error} onRetry={() => classAnalyticsQuery.refetch()} />
         ) : !classAnalyticsQuery.data ? (
@@ -208,8 +247,21 @@ export default function TeacherAnalyticsPage() {
             onOpenStudent={setProgressStudent}
           />
         )
-      ) : examAnalyticsQuery.isLoading || examsQuery.isLoading ? (
+      ) : examsQuery.isLoading || (Boolean(selectedExamId) && examAnalyticsQuery.isLoading) ? (
         <AnalyticsSkeleton />
+      ) : examsQuery.isError ? (
+        <QueryError error={examsQuery.error} onRetry={() => examsQuery.refetch()} />
+      ) : exams.length === 0 ? (
+        <EmptyState
+          icon={IconChartHistogram}
+          title="Chưa có đề thi nào"
+          description="Tạo đề thi đầu tiên để xem thống kê kết quả làm bài."
+          action={
+            <Button size="sm" asChild>
+              <Link href="/teacher/exams/new">Tạo đề thi mới</Link>
+            </Button>
+          }
+        />
       ) : examAnalyticsQuery.isError ? (
         <QueryError error={examAnalyticsQuery.error} onRetry={() => examAnalyticsQuery.refetch()} />
       ) : !examAnalyticsQuery.data ? (
@@ -258,7 +310,7 @@ function ClassView({
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card className="border-border shadow-xs">
+        <Card className="border-border">
           <CardHeader className="border-b border-border pb-3">
             <CardTitle className="font-heading text-sm font-bold">So sánh kỹ năng</CardTitle>
             <CardDescription className="text-xs">{analytics.className}</CardDescription>
@@ -275,10 +327,10 @@ function ClassView({
           </CardContent>
         </Card>
 
-        <Card className="border-border shadow-xs">
+        <Card className="border-border">
           <CardHeader className="border-b border-border pb-3">
             <CardTitle className="flex items-center gap-2 font-heading text-sm font-bold">
-              <IconAlertTriangle size={15} className="text-amber-600" />
+              <IconAlertTriangle size={15} className="text-[var(--warning)]" />
               Học sinh cần hỗ trợ
             </CardTitle>
             <CardDescription className="text-xs">Band Overall thấp hơn mục tiêu lớp</CardDescription>
@@ -289,21 +341,53 @@ function ClassView({
                 Không có học sinh nào cần hỗ trợ đặc biệt.
               </p>
             ) : (
-              analytics.needSupport.map((s) => (
-                <div
-                  key={s.studentId}
-                  className="flex items-center justify-between rounded-xl border border-amber-500/30 bg-amber-500/5 px-3 py-2.5"
-                >
-                  <span className="text-sm font-medium text-foreground">{s.fullName}</span>
-                  <BandBadge value={s.overall} size="sm" />
-                </div>
-              ))
+              analytics.needSupport.map((s) => {
+                const rosterStudent: ClassRosterStudent = ranking.find(
+                  (r) => r.id === s.studentId
+                ) ?? {
+                  id: s.studentId,
+                  fullName: s.fullName,
+                  email: "",
+                  targetBand: null,
+                  attemptsCount: 0,
+                  overall: s.overall ?? null,
+                }
+                return (
+                  <div
+                    key={s.studentId}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--warning)]/30 bg-[var(--warning-bg)] px-3 py-2.5"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-sm font-medium text-foreground truncate">
+                        {s.fullName}
+                      </span>
+                      <BandBadge value={s.overall} size="sm" />
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-xs"
+                        onClick={() => onOpenStudent(rosterStudent)}
+                      >
+                        Xem nhanh
+                      </Button>
+                      <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" asChild>
+                        <Link href={`/teacher/students/${s.studentId}/progress`}>
+                          Xem tiến độ
+                        </Link>
+                      </Button>
+                    </div>
+                  </div>
+                )
+              })
             )}
           </CardContent>
         </Card>
       </div>
 
-      <Card className="border-border shadow-xs">
+      <Card className="border-border">
         <CardHeader className="border-b border-border pb-3">
           <CardTitle className="font-heading text-sm font-bold">Bảng điểm học sinh</CardTitle>
           <CardDescription className="text-xs">Sắp xếp theo Overall giảm dần</CardDescription>
@@ -375,7 +459,7 @@ function ExamView({ data }: { data: ExamAnalytics }) {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card className="border-border shadow-xs">
+        <Card className="border-border">
           <CardHeader className="border-b border-border pb-3">
             <CardTitle className="flex items-center gap-2 font-heading text-sm font-bold">
               <IconChartHistogram size={15} className="text-primary" />
@@ -392,7 +476,7 @@ function ExamView({ data }: { data: ExamAnalytics }) {
           </CardContent>
         </Card>
 
-        <Card className="border-border shadow-xs">
+        <Card className="border-border">
           <CardHeader className="border-b border-border pb-3">
             <CardTitle className="font-heading text-sm font-bold">Tỉ lệ đúng theo section</CardTitle>
             <CardDescription className="text-xs">Phần trăm câu trả lời đúng</CardDescription>
@@ -409,7 +493,7 @@ function ExamView({ data }: { data: ExamAnalytics }) {
         </Card>
       </div>
 
-      <Card className="border-border shadow-xs">
+      <Card className="border-border">
         <CardHeader className="border-b border-border pb-3">
           <CardTitle className="font-heading text-sm font-bold">Top 5 câu hỏi khó nhất</CardTitle>
           <CardDescription className="text-xs">Tỉ lệ trả lời đúng thấp nhất</CardDescription>

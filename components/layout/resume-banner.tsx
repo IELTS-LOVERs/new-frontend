@@ -3,36 +3,61 @@
 import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { IconClockHour4, IconPlayerPlay } from "@tabler/icons-react"
-import { useStudentDashboardQuery } from "@/hooks/use-dashboard"
+import { useMyAttemptsQuery } from "@/hooks/use-attempts"
+import type { MyAttemptItem } from "@/lib/api/attempts"
+
+function isUnexpiredInProgress(attempt: MyAttemptItem): boolean {
+  if (attempt.status !== "in_progress") return false
+  const expiresMs = new Date(attempt.expiresAt).getTime()
+  return Number.isFinite(expiresMs) && expiresMs > Date.now()
+}
 
 export function ResumeBanner() {
   const pathname = usePathname()
   const isStudentPath = pathname.startsWith("/student")
 
-  const dashboardQuery = useStudentDashboardQuery(isStudentPath)
-
-  const inProgress = dashboardQuery.data?.upcomingAssignments.find(
-    (a) => a.submissionStatus === "in_progress" && a.attemptId
+  const attemptsQuery = useMyAttemptsQuery(
+    { status: "in_progress", limit: 10 },
+    isStudentPath
   )
 
-  if (!isStudentPath || !inProgress || !inProgress.attemptId) return null
+  const inProgress = (attemptsQuery.data?.items ?? []).find(isUnexpiredInProgress)
+
+  if (!isStudentPath || !inProgress) return null
+
+  const exam = inProgress.exam as MyAttemptItem["exam"] | null | undefined
+  const isPractice =
+    inProgress.examKind === "practice" ||
+    exam?.kind === "practice" ||
+    inProgress.assignmentId == null
+  const examTitle = exam?.title?.trim() ? exam.title : "Bài thi"
+  const durationMinutes =
+    typeof exam?.durationMinutes === "number" && exam.durationMinutes > 0
+      ? exam.durationMinutes
+      : null
 
   return (
     <div className="flex items-center justify-between gap-3 border-b border-primary/20 bg-primary/10 px-4 py-2 text-xs sm:px-8">
       <div className="flex min-w-0 items-center gap-2">
-        <IconClockHour4 size={15} className="shrink-0 text-primary" />
+        <IconClockHour4 size={15} className="shrink-0 text-primary" aria-hidden />
+        <Badge variant="secondary" className="shrink-0 px-1.5 py-0 text-[11px]">
+          {isPractice ? "Luyện tập" : "Bài thi được giao"}
+        </Badge>
         <span className="truncate text-foreground">
-          Bạn đang làm dở <span className="font-semibold">{inProgress.examTitle}</span>
+          Bạn đang làm dở <span className="font-semibold">{examTitle}</span>
         </span>
-        <span className="hidden font-mono font-semibold text-primary sm:inline">
-          · {inProgress.durationMinutes} phút
-        </span>
+        {durationMinutes !== null && (
+          <span className="hidden font-mono font-semibold text-primary sm:inline">
+            · {durationMinutes} phút
+          </span>
+        )}
       </div>
-      <Button size="sm" className="h-7 shrink-0 gap-1.5 text-xs font-semibold" asChild>
-        <Link href={`/exam/${inProgress.attemptId}`}>
-          <IconPlayerPlay size={13} />
+      <Button size="sm" variant="default" className="h-7 shrink-0 gap-1.5 text-xs font-semibold" asChild>
+        <Link href={`/exam/${inProgress.id}`}>
+          <IconPlayerPlay size={13} data-icon="inline-start" aria-hidden />
           Tiếp tục
         </Link>
       </Button>

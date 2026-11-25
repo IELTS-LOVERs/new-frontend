@@ -1,7 +1,9 @@
 "use client"
 
+import Link from "next/link"
 import {
   IconDots,
+  IconEye,
   IconFolder,
   IconGripVertical,
   IconPencil,
@@ -76,8 +78,14 @@ export function SortableExamRow({
           <IconGripVertical className="size-4" />
         </button>
 
-        <div className="space-y-1 flex-1 min-w-0">
+        <div className="flex flex-col gap-1 flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
+            <Badge
+              variant={exam.kind === "practice" ? "secondary" : "outline"}
+              className="text-[10px] font-medium"
+            >
+              {exam.kind === "practice" ? "Luyện tập" : "Đề thi"}
+            </Badge>
             <SkillBadges skills={skills} />
             {partNum !== undefined && (
               <Badge variant="outline" className="text-xs bg-background">
@@ -89,9 +97,16 @@ export function SortableExamRow({
               {exam.durationMinutes}p
             </span>
           </div>
-          <div className="font-medium text-foreground text-sm truncate">
+          <Link
+            href={
+              exam.status === "draft"
+                ? `/teacher/exams/${exam._id}/edit`
+                : `/teacher/exams/${exam._id}`
+            }
+            className="font-medium text-foreground text-sm truncate hover:text-primary hover:underline"
+          >
             {exam.title}
-          </div>
+          </Link>
         </div>
       </div>
 
@@ -107,6 +122,19 @@ export function SortableExamRow({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            <DropdownMenuItem asChild>
+              <Link href={`/teacher/exams/${exam._id}`}>
+                <IconEye className="mr-2 size-4" />
+                Xem chi tiết đề
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href={`/teacher/exams/${exam._id}/edit`}>
+                <IconPencil className="mr-2 size-4" />
+                Soạn đề
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => onEditPosition(exam)}>
               <IconPencil className="mr-2 size-4" />
               Đổi vị trí (Test / Part / Thứ tự)

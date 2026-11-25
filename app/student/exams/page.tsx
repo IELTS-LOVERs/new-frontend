@@ -6,19 +6,24 @@ import { parseAsString, useQueryState } from "nuqs"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
-import { StatusBadge } from "@/components/shared/status-badge"
-import { JoinClassDialog } from "@/components/shared/join-class-dialog"
+import { EmptyState } from "@/components/shared/empty-state"
+import { SubmissionStatusBadge } from "@/components/shared/status-badge"
 import { PageHeader } from "@/components/shared/page-header"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
+  IconBook,
   IconCalendar,
   IconPlayerPlay,
-  IconPlus,
   IconRefresh,
 } from "@tabler/icons-react"
 import { ApiError } from "@/lib/api/client"
 import { useMyAssignmentsQuery } from "@/hooks/use-assignments"
-import { formatDateShort, deadlineLabel, isDeadlineSoon } from "@/lib/format"
+import {
+  formatBand,
+  formatDateShort,
+  deadlineLabel,
+  isDeadlineSoon,
+} from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { MyAssignment, SubmissionStatus } from "@/lib/api/types"
 
@@ -31,43 +36,25 @@ const TAB_STATUS: Record<TabValue, SubmissionStatus> = {
   expired: "expired",
 }
 
+const EMPTY_TITLE: Record<TabValue, string> = {
+  todo: "Chưa có đề thi nào cần làm",
+  in_progress: "Không có đề thi nào đang làm dở",
+  done: "Chưa có đề thi nào đã nộp",
+  expired: "Không có đề thi nào đã quá hạn",
+}
+
 const EMPTY_MESSAGE: Record<TabValue, string> = {
-  todo: "Không có đề thi nào cần làm. Đề thi mới được giao sẽ hiện ở đây.",
-  in_progress: "Bạn không có đề thi nào đang làm dở.",
-  done: "Chưa có đề thi nào đã nộp trong mục này.",
+  todo: "Bạn có thể tự luyện tập từ kho đề mở hoặc tham gia lớp học để nhận bài thi do giáo viên giao.",
+  in_progress: "Các bài thi đang làm dở sẽ xuất hiện tại đây để bạn tiếp tục.",
+  done: "Các đề thi được giao sau khi hoàn thành sẽ hiển thị tại đây.",
   expired: "Không có đề thi nào đã quá hạn.",
 }
 
 function AssignmentRow({ item }: { item: MyAssignment }) {
   const soon = isDeadlineSoon(item.deadline)
-
-  const badge =
-    item.submissionStatus === "in_progress" ? (
-      <Badge
-        variant="outline"
-        className="text-[11px] font-medium border-amber-500/30 text-amber-600 dark:text-amber-400 bg-amber-500/5"
-      >
-        Đang làm dở
-      </Badge>
-    ) : item.submissionStatus === "submitted" ? (
-      <StatusBadge status="completed" label="Đã nộp" />
-    ) : item.submissionStatus === "expired" ? (
-      <StatusBadge status="danger" label="Quá hạn" />
-    ) : soon ? (
-      <Badge
-        variant="outline"
-        className="text-[11px] font-medium border-amber-500/40 text-amber-600 dark:text-amber-400 bg-amber-500/10"
-      >
-        Sắp đến hạn
-      </Badge>
-    ) : (
-      <Badge
-        variant="outline"
-        className="text-[11px] font-medium border-blue-500/30 text-blue-600 dark:text-blue-400 bg-blue-500/5"
-      >
-        Chưa làm
-      </Badge>
-    )
+  const hasAttemptResult =
+    (item.submissionStatus === "submitted" || item.submissionStatus === "expired") &&
+    Boolean(item.attemptId)
 
   const metaParts: string[] = []
   if (item.className) metaParts.push(item.className)
@@ -78,18 +65,23 @@ function AssignmentRow({ item }: { item: MyAssignment }) {
     <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 gap-3 hover:bg-muted/30 transition-colors">
       <div className="space-y-1.5 flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <h4 className="font-heading text-sm font-semibold text-foreground truncate">
+          <h2 className="font-heading text-sm font-semibold text-foreground truncate">
             {item.examTitle}
-          </h4>
-          {badge}
+          </h2>
+          <SubmissionStatusBadge status={item.submissionStatus} />
+          {item.submissionStatus === "not_started" && soon && (
+            <Badge variant="warning" className="text-[11px] font-medium">
+              Sắp đến hạn
+            </Badge>
+          )}
         </div>
 
         <p className="text-xs text-muted-foreground truncate">{metaParts.join(" • ")}</p>
 
         {item.deadline && (
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <IconCalendar size={13} className="shrink-0" />
-            <span className={cn(soon && "text-amber-600 dark:text-amber-400 font-medium")}>
+            <IconCalendar size={13} className="shrink-0" aria-hidden />
+            <span className={cn(soon && "text-[var(--warning)] font-medium")}>
               {deadlineLabel(item.deadline)}
             </span>
             <span className="text-muted-foreground/60">•</span>
@@ -97,48 +89,53 @@ function AssignmentRow({ item }: { item: MyAssignment }) {
           </div>
         )}
 
-        {item.submissionStatus === "submitted" && item.scores?.overallBand !== undefined && (
+        {hasAttemptResult && item.scores?.overallBand != null && (
           <div className="text-xs font-medium text-primary">
-            Điểm overall: {item.scores.overallBand}
+            Điểm overall: {formatBand(item.scores.overallBand)}
           </div>
         )}
       </div>
 
       <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
         {item.submissionStatus === "not_started" && (
-          <Button asChild size="sm" className="gap-1.5 text-xs font-medium">
+          <Button asChild size="sm" variant="default" className="gap-1.5 text-xs font-medium">
             <Link href={`/exam/start/${item.id}`}>
-              <IconPlayerPlay size={14} />
+              <IconPlayerPlay size={14} data-icon="inline-start" aria-hidden />
               <span>Bắt đầu làm</span>
             </Link>
           </Button>
         )}
 
         {item.submissionStatus === "in_progress" && (
-          <Button
-            asChild
-            size="sm"
-            variant="default"
-            className="gap-1.5 text-xs font-medium bg-amber-600 hover:bg-amber-700 text-white"
-          >
+          <Button asChild size="sm" variant="default" className="gap-1.5 text-xs font-medium">
             <Link href={item.attemptId ? `/exam/${item.attemptId}` : `/exam/start/${item.id}`}>
-              <IconPlayerPlay size={14} />
+              <IconPlayerPlay size={14} data-icon="inline-start" aria-hidden />
               <span>Tiếp tục làm</span>
             </Link>
           </Button>
         )}
 
-        {item.submissionStatus === "submitted" && item.attemptId && (
-          <Button asChild size="sm" variant="outline" className="text-xs font-medium">
-            <Link href={`/student/results/${item.attemptId}`}>Xem kết quả</Link>
-          </Button>
-        )}
+        {item.submissionStatus === "submitted" &&
+          (item.attemptId ? (
+            <Button asChild size="sm" variant="outline" className="text-xs font-medium">
+              <Link href={`/student/results/${item.attemptId}`}>Xem kết quả</Link>
+            </Button>
+          ) : (
+            <Button size="sm" variant="outline" disabled className="text-xs font-medium">
+              Chưa có bài làm
+            </Button>
+          ))}
 
-        {item.submissionStatus === "expired" && (
-          <Button size="sm" variant="outline" disabled className="text-xs font-medium opacity-60">
-            Đã quá hạn
-          </Button>
-        )}
+        {item.submissionStatus === "expired" &&
+          (item.attemptId ? (
+            <Button asChild size="sm" variant="outline" className="text-xs font-medium">
+              <Link href={`/student/results/${item.attemptId}`}>Xem kết quả</Link>
+            </Button>
+          ) : (
+            <Button size="sm" variant="outline" disabled className="text-xs font-medium opacity-60">
+              Đã quá hạn
+            </Button>
+          ))}
       </div>
     </div>
   )
@@ -194,9 +191,21 @@ export default function StudentExamsPage() {
     const items = assignments.filter((a) => a.submissionStatus === status)
     if (items.length === 0) {
       return (
-        <div className="rounded-xl border border-border p-8 text-center text-xs text-muted-foreground bg-card">
-          {EMPTY_MESSAGE[tabValue]}
-        </div>
+        <EmptyState
+          icon={IconBook}
+          title={EMPTY_TITLE[tabValue]}
+          description={EMPTY_MESSAGE[tabValue]}
+          action={
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button asChild size="sm" variant="default" className="font-semibold">
+                <Link href="/student/practice">Luyện tập tự do</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/student/classes">Tham gia lớp học</Link>
+              </Button>
+            </div>
+          }
+        />
       )
     }
     return (
@@ -217,18 +226,6 @@ export default function StudentExamsPage() {
         ]}
         title="Danh sách đề thi được giao"
         description="Theo dõi tiến độ làm đề thi chính thức (Mock test) từ giáo viên"
-        actions={
-          <JoinClassDialog
-            trigger={
-              <Button variant="outline" size="sm" className="gap-1.5 text-xs font-medium">
-                <IconPlus size={14} />
-                <span>Tham gia lớp học</span>
-              </Button>
-            }
-            title="Nhập mã lớp học"
-            description="Mã 6 ký tự do giáo viên cung cấp (ví dụ: FOUND1)."
-          />
-        }
       />
 
       {assignmentsQuery.isLoading ? (

@@ -27,6 +27,7 @@ export default function TeacherSettingsPage() {
   const { user: authUser } = useAuthStore()
   const meQuery = useMeQuery()
   const current = meQuery.data ?? authUser
+  const isAdmin = current?.role === "admin"
 
   const { theme, setTheme } = useTheme()
   const updateMe = useUpdateMeMutation()
@@ -53,7 +54,10 @@ export default function TeacherSettingsPage() {
     updateMe.mutate(
       { fullName: fullName.trim(), phone: phone.trim() || null },
       {
-        onSuccess: () => toast.success("Đã cập nhật hồ sơ giáo viên"),
+        onSuccess: () =>
+          toast.success(
+            isAdmin ? "Đã cập nhật hồ sơ quản trị viên" : "Đã cập nhật hồ sơ giáo viên"
+          ),
         onError: (error) =>
           toast.error(error instanceof ApiError ? error.message : "Không cập nhật được hồ sơ."),
       }
@@ -107,10 +111,10 @@ export default function TeacherSettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <PageHeader
         breadcrumbs={[
-          { label: "Tổng quan", href: "/teacher" },
+          { label: "Tổng quan", href: isAdmin ? "/admin" : "/teacher" },
           { label: "Cài đặt tài khoản" },
         ]}
         title="Cài đặt tài khoản"
@@ -118,34 +122,58 @@ export default function TeacherSettingsPage() {
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card className="h-fit border-border shadow-xs lg:col-span-2">
+        <Card className="h-fit border-border lg:col-span-2">
           <CardHeader className="border-b border-border pb-3">
-            <CardTitle className="font-heading text-base font-bold">Hồ sơ giáo viên</CardTitle>
-            <CardDescription className="text-xs">Thông tin hiển thị với học sinh.</CardDescription>
+            <CardTitle className="font-heading text-base font-bold">
+              {isAdmin ? "Hồ sơ quản trị viên" : "Hồ sơ giáo viên"}
+            </CardTitle>
+            <CardDescription className="text-xs">
+              {isAdmin ? "Thông tin tài khoản quản trị hệ thống." : "Thông tin hiển thị với học sinh."}
+            </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-5 p-5">
+          <CardContent className="flex flex-col gap-5 p-5">
             <div className="flex items-center gap-4">
               <div className="flex size-16 items-center justify-center rounded-2xl bg-primary text-lg font-bold text-primary-foreground">
-                {initials(fullName || "GV")}
+                {initials(fullName || (isAdmin ? "AD" : "GV"))}
               </div>
               <div>
-                <p className="text-sm font-semibold text-foreground">{fullName || "Giáo viên"}</p>
-                <p className="text-xs text-muted-foreground">Giáo viên · IELTS LOVERs</p>
+                <p className="text-sm font-semibold text-foreground">
+                  {fullName || (isAdmin ? "Quản trị viên" : "Giáo viên")}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {isAdmin ? "Quản trị viên · IELTS LOVERs" : "Giáo viên · IELTS LOVERs"}
+                </p>
               </div>
             </div>
-            <form onSubmit={saveProfile} className="space-y-4">
+            <form onSubmit={saveProfile} className="flex flex-col gap-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label className="text-xs">Họ và tên</Label>
-                  <Input value={fullName} onChange={(e) => setFullName(e.target.value)} className="h-9 text-sm" />
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="settings-full-name" className="text-xs">Họ và tên</Label>
+                  <Input
+                    id="settings-full-name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="h-9 text-sm"
+                  />
                 </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs">Số điện thoại</Label>
-                  <Input value={phone} onChange={(e) => setPhone(e.target.value)} className="h-9 text-sm" />
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="settings-phone" className="text-xs">Số điện thoại</Label>
+                  <Input
+                    id="settings-phone"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="h-9 text-sm"
+                  />
                 </div>
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label className="text-xs">Email</Label>
-                  <Input value={current?.email ?? ""} readOnly disabled className="h-9 text-sm" />
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <Label htmlFor="settings-email" className="text-xs">Email</Label>
+                  <Input
+                    id="settings-email"
+                    value={current?.email ?? ""}
+                    readOnly
+                    disabled
+                    className="h-9 text-sm"
+                  />
                 </div>
               </div>
               <div className="flex justify-end">
@@ -163,7 +191,7 @@ export default function TeacherSettingsPage() {
           </CardContent>
         </Card>
 
-        <Card className="h-fit border-border shadow-xs">
+        <Card className="h-fit border-border">
           <CardHeader className="border-b border-border pb-3">
             <CardTitle className="font-heading text-base font-bold">Giao diện</CardTitle>
             <CardDescription className="text-xs">Chọn chế độ sáng hoặc tối.</CardDescription>
@@ -190,7 +218,7 @@ export default function TeacherSettingsPage() {
           </CardContent>
         </Card>
 
-        <Card className="h-fit border-border shadow-xs lg:col-span-3">
+        <Card id="password" className="h-fit border-border lg:col-span-3">
           <CardHeader className="border-b border-border pb-3">
             <CardTitle className="flex items-center gap-2 font-heading text-base font-bold">
               <IconLock size={16} className="text-primary" /> Đổi mật khẩu
@@ -199,9 +227,10 @@ export default function TeacherSettingsPage() {
           </CardHeader>
           <CardContent className="p-5">
             <form onSubmit={changePassword} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="space-y-1.5">
-                <Label className="text-xs">Mật khẩu hiện tại</Label>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="settings-current-password" className="text-xs">Mật khẩu hiện tại</Label>
                 <Input
+                  id="settings-current-password"
                   type="password"
                   value={currentPassword}
                   onChange={(e) => {
@@ -215,13 +244,25 @@ export default function TeacherSettingsPage() {
                   <p className="text-[11px] text-destructive">{passwordError}</p>
                 )}
               </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs">Mật khẩu mới</Label>
-                <Input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="h-9 text-sm" />
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="settings-new-password" className="text-xs">Mật khẩu mới</Label>
+                <Input
+                  id="settings-new-password"
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="h-9 text-sm"
+                />
               </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs">Xác nhận mật khẩu mới</Label>
-                <Input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="h-9 text-sm" />
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="settings-confirm-password" className="text-xs">Xác nhận mật khẩu mới</Label>
+                <Input
+                  id="settings-confirm-password"
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="h-9 text-sm"
+                />
               </div>
               <div className="sm:col-span-3">
                 <Button

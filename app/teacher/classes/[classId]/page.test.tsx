@@ -354,4 +354,11 @@ describe("ClassDetailPage (/teacher/classes/[classId])", () => {
     expect(screen.getByText("0 HS")).toBeTruthy()
     expect(screen.getAllByText("1 HS")).toHaveLength(3)
   })
+
+  it("hiển thị nút 'Báo cáo tuần' trỏ tới /teacher/classes/class-1/reports", () => {
+    render(<ClassDetailPage />)
+
+    const reportLink = screen.getByRole("link", { name: /Báo cáo tuần/i })
+    expect(reportLink.getAttribute("href")).toBe("/teacher/classes/class-1/reports")
+  })
 })

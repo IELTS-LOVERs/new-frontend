@@ -122,7 +122,7 @@ export function AddStudentsDialog({
                 >
                   <span className="truncate font-mono text-muted-foreground">{r.email}</span>
                   {r.status === "added" && (
-                    <Badge variant="secondary" className="gap-1 text-emerald-600">
+                    <Badge variant="success" className="gap-1">
                       <IconCircleCheck size={11} /> Đã thêm
                     </Badge>
                   )}

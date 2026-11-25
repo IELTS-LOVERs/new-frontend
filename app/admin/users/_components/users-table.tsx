@@ -151,9 +151,9 @@ export function UsersTable({
                             className={cn(
                               "size-2 rounded-full",
                               u.status === "active"
-                                ? "bg-emerald-500"
+                                ? "bg-[var(--success)]"
                                 : u.status === "pending"
-                                  ? "bg-amber-500"
+                                  ? "bg-[var(--warning)]"
                                   : u.status === "suspended" || u.status === "rejected"
                                     ? "bg-destructive"
                                     : "bg-muted-foreground"
@@ -173,16 +173,16 @@ export function UsersTable({
                                 email: u.email,
                               })
                             }
-                            className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 cursor-pointer"
+                            className="inline-flex items-center gap-0.5 rounded-full bg-[var(--warning-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--warning)] tabular-nums transition-opacity hover:opacity-90 cursor-pointer"
                             title="Xem lịch sử cảnh cáo"
                           >
-                            <IconAlertTriangle size={10} />
+                            <IconAlertTriangle size={10} aria-hidden />
                             {warningsCount}
                           </button>
                         )}
                       </div>
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
+                    <TableCell className="font-mono text-xs text-muted-foreground tabular-nums">
                       {formatDateShort(u.createdAt)}
                     </TableCell>
                     <TableCell className="text-right">
@@ -191,28 +191,31 @@ export function UsersTable({
                           {ENABLE_PREMIUM_TIERS ? (
                             <>
                               <Button
+                                type="button"
                                 size="sm"
                                 variant="outline"
-                                className="h-7 px-2 text-[11px] font-semibold text-emerald-700 border-emerald-500/40 hover:bg-emerald-500/10"
+                                className="h-7 px-2 text-[11px] font-semibold text-[var(--success)] border-[var(--brand-green-border)] hover:bg-[var(--success-bg)]"
                                 disabled={isApprovePending}
                                 onClick={() => onQuickApprove(u, "free")}
                               >
                                 Free
                               </Button>
                               <Button
+                                type="button"
                                 size="sm"
                                 className="h-7 px-2 text-[11px] font-semibold gap-1"
                                 disabled={isApprovePending}
                                 onClick={() => onQuickApprove(u, "premium")}
                               >
-                                <IconCrown size={11} /> Pro
+                                <IconCrown size={11} aria-hidden /> Pro
                               </Button>
                             </>
                           ) : (
                             <Button
+                              type="button"
                               size="sm"
                               variant="outline"
-                              className="h-7 px-2.5 text-[11px] font-semibold text-emerald-700 border-emerald-500/40 hover:bg-emerald-500/10"
+                              className="h-7 px-2.5 text-[11px] font-semibold text-[var(--success)] border-[var(--brand-green-border)] hover:bg-[var(--success-bg)]"
                               disabled={isApprovePending}
                               onClick={() => onQuickApprove(u, "free")}
                             >
@@ -220,9 +223,11 @@ export function UsersTable({
                             </Button>
                           )}
                           <Button
+                            type="button"
                             size="icon-sm"
                             variant="ghost"
                             className="size-7 text-destructive hover:bg-destructive/10"
+                            aria-label={`Từ chối ${u.fullName}`}
                             title="Từ chối"
                             onClick={() =>
                               onOpenReject({
@@ -232,14 +237,19 @@ export function UsersTable({
                               })
                             }
                           >
-                            <IconX size={14} />
+                            <IconX size={14} aria-hidden />
                           </Button>
                         </div>
                       ) : (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon-sm">
-                              <IconDots size={16} />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`Thao tác với ${u.fullName}`}
+                            >
+                              <IconDots size={16} aria-hidden />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-52">
@@ -329,9 +339,10 @@ export function UsersTable({
 
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground tabular-nums">
             Trang <span className="font-mono font-semibold text-foreground">{page}</span>/
-            <span className="font-mono">{totalPages}</span> · {totalUsers} người dùng
+            <span className="font-mono">{totalPages}</span> ·{" "}
+            <span className="font-mono">{totalUsers}</span> người dùng
           </p>
           <div className="flex items-center gap-2">
             <Button

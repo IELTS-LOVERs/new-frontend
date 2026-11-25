@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { PageHeader } from "@/components/shared/page-header"
 import { JoinClassDialog } from "@/components/shared/join-class-dialog"
 import { Button } from "@/components/ui/button"
@@ -18,6 +19,7 @@ import {
 } from "@/components/ui/select"
 import {
   IconCamera,
+  IconChevronRight,
   IconCircleCheck,
   IconCrown,
   IconKey,
@@ -275,7 +277,7 @@ function ProfileView({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="h-fit border-border shadow-xs lg:col-span-2">
-          <CardHeader className="border-b border-border pb-3">
+          <CardHeader className="flex-col items-stretch gap-1 border-b border-border pb-3">
             <CardTitle className="font-heading text-base font-bold">Thông tin cá nhân</CardTitle>
             <CardDescription className="text-xs">Cập nhật họ tên, số điện thoại và band mục tiêu.</CardDescription>
           </CardHeader>
@@ -342,8 +344,9 @@ function ProfileView({
             <form onSubmit={saveProfile} className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Họ và tên</Label>
+                  <Label htmlFor="profile-full-name" className="text-xs">Họ và tên</Label>
                   <Input
+                    id="profile-full-name"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     className="h-9 text-sm"
@@ -354,8 +357,9 @@ function ProfileView({
                   )}
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Số điện thoại</Label>
+                  <Label htmlFor="profile-phone" className="text-xs">Số điện thoại</Label>
                   <Input
+                    id="profile-phone"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     className="h-9 text-sm"
@@ -366,18 +370,18 @@ function ProfileView({
                   )}
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Email</Label>
-                  <Input value={user.email} readOnly disabled className="h-9 text-sm" />
+                  <Label htmlFor="profile-email" className="text-xs">Email</Label>
+                  <Input id="profile-email" value={user.email} readOnly disabled className="h-9 text-sm" />
                   <p className="text-[11px] text-muted-foreground">Email không thể thay đổi.</p>
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Band mục tiêu</Label>
+                  <Label htmlFor="profile-target-band" className="text-xs">Band mục tiêu</Label>
                   <Select
                     value={targetBand}
                     onValueChange={setTargetBand}
                     disabled={updateMeMutation.isPending}
                   >
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger id="profile-target-band" className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -451,27 +455,38 @@ function ProfileView({
               </p>
             ) : (
               classes.map((c) => (
-                <div key={c.id} className="flex items-center gap-3 rounded-xl border border-border p-3">
-                  <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <IconSchool size={17} />
+                <Link
+                  key={c.id}
+                  href={`/student/classes/${c.id}`}
+                  className="group flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:border-primary/40 hover:bg-muted/40"
+                >
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <IconSchool size={17} aria-hidden />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-foreground">{c.name}</p>
+                    <p className="truncate text-sm font-medium text-foreground group-hover:text-primary transition-colors">
+                      {c.name}
+                    </p>
                     <p className="text-[11px] text-muted-foreground">{c.studentsCount} học sinh</p>
                   </div>
                   <Badge variant="outline" className="font-mono text-[10px]">
                     {c.code}
                   </Badge>
-                </div>
+                  <IconChevronRight
+                    size={15}
+                    className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                    aria-hidden
+                  />
+                </Link>
               ))
             )}
           </CardContent>
         </Card>
 
-        <Card className="h-fit border-border shadow-xs lg:col-span-3">
-          <CardHeader className="border-b border-border pb-3">
+        <Card id="password" className="h-fit scroll-mt-20 border-border shadow-xs lg:col-span-3">
+          <CardHeader className="flex-col items-stretch gap-1 border-b border-border pb-3">
             <CardTitle className="flex items-center gap-2 font-heading text-base font-bold">
-              <IconLock size={16} className="text-primary" /> Đổi mật khẩu
+              <IconLock size={16} className="text-primary" aria-hidden /> Đổi mật khẩu
             </CardTitle>
             <CardDescription className="text-xs">Sử dụng mật khẩu mạnh tối thiểu 8 ký tự.</CardDescription>
           </CardHeader>
@@ -479,8 +494,9 @@ function ProfileView({
             <form onSubmit={changePassword} className="max-w-xl space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Mật khẩu hiện tại</Label>
+                  <Label htmlFor="current-password" className="text-xs">Mật khẩu hiện tại</Label>
                   <Input
+                    id="current-password"
                     type="password"
                     value={currentPassword}
                     onChange={(e) => {
@@ -496,8 +512,9 @@ function ProfileView({
                   )}
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Mật khẩu mới</Label>
+                  <Label htmlFor="new-password" className="text-xs">Mật khẩu mới</Label>
                   <Input
+                    id="new-password"
                     type="password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}

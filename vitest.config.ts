@@ -9,6 +9,7 @@ export default defineConfig({
     globals: true,
     clearMocks: true,
     include: [
+      "middleware.test.ts",
       "app/**/*.test.{ts,tsx}",
       "components/**/*.test.{ts,tsx}",
       "features/**/*.test.{ts,tsx}",

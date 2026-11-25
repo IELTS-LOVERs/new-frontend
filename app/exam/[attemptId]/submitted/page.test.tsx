@@ -1,8 +1,9 @@
 import * as React from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import ExamSubmittedPage from "./page"
 import { useAttemptResultQuery } from "@/hooks/use-attempts"
+import { ApiError } from "@/lib/api/client"
 import type { AttemptResult } from "@/lib/api/types"
 
 vi.mock("next/navigation", () => ({
@@ -146,5 +147,118 @@ describe("ExamSubmittedPage (/exam/[attemptId]/submitted)", () => {
     expect(screen.getByText("6.5")).toBeTruthy()
     expect(screen.getByText("8.0")).toBeTruthy()
     expect(screen.getAllByText("7.5")).toHaveLength(2)
+  })
+
+  it("hiển thị số câu đúng/sai/bỏ trống/tỷ lệ và link /student/practice cho luyện tập L/R raw", () => {
+    mockResult({
+      attemptId: "att-raw-lr",
+      examTitle: "Reading Practice Raw",
+      status: "submitted",
+      examKind: "practice",
+      scoreMode: "raw",
+      correctCount: 8,
+      wrongCount: 1,
+      blankCount: 1,
+      totalPoints: 10,
+      percentage: 80,
+      scores: {},
+      details: [],
+    })
+
+    render(<ExamSubmittedPage />)
+
+    expect(screen.getByText("Số câu đúng")).toBeTruthy()
+    expect(screen.getByText("80%")).toBeTruthy()
+    expect(screen.getByText("Mã lượt làm: att-1")).toBeTruthy()
+    const practiceLinks = screen.getAllByRole("link", { name: /Về mục luyện tập/i })
+    expect(practiceLinks[0].getAttribute("href")).toBe("/student/practice")
+  })
+
+  it("hiển thị 'Số bài viết' cho luyện tập chỉ có Writing (không hiện 0/0 hay Số câu đúng)", () => {
+    mockResult({
+      attemptId: "att-raw-w",
+      examTitle: "Writing Only Practice",
+      status: "submitted",
+      examKind: "practice",
+      scoreMode: "raw",
+      scores: {},
+      writingReview: null,
+      details: [
+        {
+          questionId: "q-w1",
+          skill: "writing",
+          groupType: "writing_task_1",
+          studentAnswer: "My essay",
+          acceptedAnswers: [],
+          isCorrect: false,
+        },
+      ],
+    })
+
+    const { container } = render(<ExamSubmittedPage />)
+
+    expect(screen.getByText("Số bài viết")).toBeTruthy()
+    expect(screen.queryByText("Số câu đúng")).toBeNull()
+    expect(container.textContent).not.toContain("0/0")
+  })
+
+  it("hiển thị Band cards cho bài practice có scoreMode === 'band' theo isRawAttemptScoring", () => {
+    mockResult({
+      attemptId: "att-practice-band",
+      examTitle: "Practice Band Mode",
+      status: "submitted",
+      examKind: "practice",
+      scoreMode: "band",
+      scores: {
+        listeningBand: 7.0,
+        readingBand: 7.5,
+        overallBand: 7.5,
+      },
+      details: [
+        {
+          questionId: "q-r1",
+          skill: "reading",
+          studentAnswer: "TRUE",
+          acceptedAnswers: ["TRUE"],
+          isCorrect: true,
+        },
+      ],
+    })
+
+    render(<ExamSubmittedPage />)
+
+    expect(screen.queryByText("Số câu đúng")).toBeNull()
+    expect(screen.getByText("7.0")).toBeTruthy()
+    expect(screen.getAllByText("7.5")).toHaveLength(2)
+  })
+
+  it("hiển thị badge 'Tự động nộp khi hết giờ' khi expired và nút 'Thử lại' khi lỗi tải kết quả", () => {
+    mockResult({
+      attemptId: "att-exp",
+      examTitle: "Expired Mock",
+      status: "expired",
+      examKind: "mock",
+      scoreMode: "band",
+      scores: { overallBand: 6.0 },
+      details: [],
+    })
+
+    const { unmount } = render(<ExamSubmittedPage />)
+    expect(screen.getByText("Tự động nộp khi hết giờ")).toBeTruthy()
+    unmount()
+
+    const refetch = vi.fn()
+    vi.mocked(useAttemptResultQuery).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      error: new ApiError(500, "INTERNAL", "Lỗi máy chủ tạm thời"),
+      refetch,
+    } as unknown as ReturnType<typeof useAttemptResultQuery>)
+
+    render(<ExamSubmittedPage />)
+    expect(screen.getByText("Lỗi máy chủ tạm thời")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }))
+    expect(refetch).toHaveBeenCalledTimes(1)
   })
 })

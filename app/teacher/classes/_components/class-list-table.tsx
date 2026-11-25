@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import {
+  IconCalendar,
   IconChartBar,
   IconCircleCheck,
   IconCopy,
@@ -46,7 +47,7 @@ export function ClassListTable({
   onDelete,
 }: ClassListViewProps) {
   return (
-    <Card className="border-border shadow-xs hidden md:block overflow-hidden">
+    <Card className="border-border hidden md:block overflow-hidden">
       <Table>
         <TableHeader className="bg-muted/30">
           <TableRow>
@@ -93,7 +94,7 @@ export function ClassListTable({
                   >
                     <span>{c.code}</span>
                     {isCopied ? (
-                      <IconCircleCheck size={13} className="text-emerald-600" />
+                      <IconCircleCheck size={13} className="text-[var(--success)]" />
                     ) : (
                       <IconCopy
                         size={13}
@@ -121,8 +122,7 @@ export function ClassListTable({
                 </TableCell>
 
                 <TableCell className="text-center">
-                  <Badge variant="outline" className="gap-1.5 text-xs font-normal">
-                    <span className="size-1.5 rounded-full bg-emerald-500" />
+                  <Badge variant="success" withDot className="font-normal">
                     Hoạt động
                   </Badge>
                 </TableCell>
@@ -160,6 +160,12 @@ export function ClassListTable({
                           <Link href={`/teacher/classes/${c.id}?tab=analytics`}>
                             <IconChartBar size={14} />
                             Xem bảng điểm & tiến độ
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild className="gap-2 text-xs">
+                          <Link href={`/teacher/classes/${c.id}/reports`}>
+                            <IconCalendar size={14} />
+                            Báo cáo tuần
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem

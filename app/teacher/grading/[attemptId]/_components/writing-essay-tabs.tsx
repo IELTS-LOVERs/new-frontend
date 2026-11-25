@@ -1,5 +1,6 @@
 "use client"
 
+import { IconAlertTriangle, IconCircleCheck } from "@tabler/icons-react"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -60,7 +61,7 @@ function WritingTaskPanel({
         </CardContent>
       </Card>
 
-      <Card className="border-border shadow-xs bg-card">
+      <Card className="border-border bg-card">
         <CardHeader className="flex flex-row items-center justify-between p-5 border-b border-border">
           <div className="space-y-0.5">
             <CardTitle className="font-heading text-sm font-bold">
@@ -73,16 +74,18 @@ function WritingTaskPanel({
           {taskData.wordCount >= minWords ? (
             <Badge
               variant="outline"
-              className="font-mono text-emerald-600 bg-emerald-500/10 border-emerald-500/20 text-xs"
+              className="gap-1 font-mono text-[var(--success)] bg-[var(--success-bg)] border-[var(--success)]/20 text-xs"
             >
-              ✓ {taskData.wordCount} words (Đủ số từ)
+              <IconCircleCheck size={12} />
+              <span>{taskData.wordCount} từ (Đủ số từ)</span>
             </Badge>
           ) : (
             <Badge
               variant="outline"
-              className="font-mono text-amber-600 bg-amber-500/10 border-amber-500/20 text-xs"
+              className="gap-1 font-mono text-[var(--warning)] bg-[var(--warning-bg)] border-[var(--warning)]/20 text-xs"
             >
-              ⚠ {taskData.wordCount} words (Dưới {minWords} từ)
+              <IconAlertTriangle size={12} />
+              <span>{taskData.wordCount} từ (Dưới {minWords} từ)</span>
             </Badge>
           )}
         </CardHeader>

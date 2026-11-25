@@ -105,7 +105,7 @@ export default function TeacherSubmissionDetailPage() {
   const writingDetails = result.details.filter(
     (d) => d.skill === "writing" || d.groupType?.startsWith("writing")
   )
-  const hasWriting = writingDetails.length > 0
+  const hasWriting = writingDetails.length > 0 || result.writingReview != null
 
   const objectiveCount = objectiveDetails.length
   const answeredCount = objectiveDetails.filter((d) =>
@@ -154,7 +154,7 @@ export default function TeacherSubmissionDetailPage() {
   const totalEvents = eventsSummary ? eventsSummary.totalEvents : events.length
 
   const timeHint = isTooFast ? (
-    <span className="flex items-center gap-1 font-semibold text-amber-600 dark:text-amber-400">
+    <span className="flex items-center gap-1 font-semibold text-[var(--warning)]">
       <IconAlertTriangle size={12} /> Bất thường (&lt; 5 phút)
     </span>
   ) : startedAt && submittedAt ? (
@@ -221,6 +221,13 @@ export default function TeacherSubmissionDetailPage() {
                 </Link>
               </Button>
             )}
+            {hasWriting && writingGraded && (
+              <Button variant="outline" size="sm" className="gap-1.5 font-medium" asChild>
+                <Link href={`/teacher/grading/${attemptId}`}>
+                  <IconAward size={15} /> Xem / Sửa chấm Writing
+                </Link>
+              </Button>
+            )}
           </>
         }
       />
@@ -245,7 +252,7 @@ export default function TeacherSubmissionDetailPage() {
             label="Thời gian làm bài"
             value={formatDurationHuman(durationSeconds)}
             icon={IconClock}
-            className={cn(isTooFast && "border-amber-500/50 bg-amber-500/5 text-amber-700 dark:text-amber-300")}
+            className={cn(isTooFast && "border-[var(--warning)]/40 bg-[var(--warning-bg)] text-[var(--warning)]")}
             hint={timeHint}
           />
         </div>
@@ -280,7 +287,7 @@ export default function TeacherSubmissionDetailPage() {
             label="Thời gian làm bài"
             value={formatDurationHuman(durationSeconds)}
             icon={IconClock}
-            className={cn(isTooFast && "border-amber-500/50 bg-amber-500/5 text-amber-700 dark:text-amber-300")}
+            className={cn(isTooFast && "border-[var(--warning)]/40 bg-[var(--warning-bg)] text-[var(--warning)]")}
             hint={timeHint}
           />
         </div>
@@ -315,7 +322,7 @@ export default function TeacherSubmissionDetailPage() {
             label="Thời gian làm bài"
             value={formatDurationHuman(durationSeconds)}
             icon={IconClock}
-            className={cn(isTooFast && "border-amber-500/50 bg-amber-500/5 text-amber-700 dark:text-amber-300")}
+            className={cn(isTooFast && "border-[var(--warning)]/40 bg-[var(--warning-bg)] text-[var(--warning)]")}
             hint={timeHint}
           />
         </div>
@@ -323,16 +330,16 @@ export default function TeacherSubmissionDetailPage() {
 
       {/* Cảnh báo nộp bài quá nhanh */}
       {isTooFast && (
-        <div className="flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-amber-900 dark:text-amber-200">
-          <IconAlertTriangle size={20} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+        <div className="flex items-start gap-3 rounded-xl border border-[var(--warning)]/40 bg-[var(--warning-bg)] p-4">
+          <IconAlertTriangle size={20} className="mt-0.5 shrink-0 text-[var(--warning)]" />
           <div className="space-y-1 text-xs sm:text-sm">
-            <p className="font-bold text-amber-950 dark:text-amber-100 flex items-center gap-2">
+            <p className="font-bold text-foreground flex items-center gap-2">
               <span>Cảnh báo: Thời gian làm bài bất thường</span>
               <Badge variant="destructive" className="text-[10px] py-0 px-1.5 font-semibold">
                 Nộp bài trong {formatDurationHuman(durationSeconds)}
               </Badge>
             </p>
-            <p className="text-amber-800/90 dark:text-amber-300/90 leading-relaxed text-xs">
+            <p className="text-foreground/80 leading-relaxed text-xs">
               Học sinh hoàn thành bài thi với tốc độ cực nhanh
               {objectiveCount > 0 && (
                 <>
@@ -344,6 +351,90 @@ export default function TeacherSubmissionDetailPage() {
             </p>
           </div>
         </div>
+      )}
+
+      {hasWriting && !writingGraded && (
+        <Card className="border-[var(--warning)]/40 bg-[var(--warning-bg)]">
+          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <p className="font-heading text-sm font-semibold text-foreground">
+                Bài viết Writing đang chờ chấm
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Mở giao diện chấm điểm để chấm Task 1, Task 2 và cập nhật điểm Overall cho học sinh.
+              </p>
+            </div>
+            <Button size="sm" className="gap-1.5 font-semibold shrink-0" asChild>
+              <Link href={`/teacher/grading/${attemptId}`}>
+                <IconAward size={15} /> Chấm Writing
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {hasWriting && writingGraded && result.writingReview && (
+        <Card className="border-border">
+          <CardHeader className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              <IconAward size={18} className="text-primary" />
+              <div>
+                <CardTitle className="font-heading text-sm font-bold">
+                  Đánh giá &amp; Nhận xét Writing
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  Kết quả chấm Task 1, Task 2 và nhận xét chung
+                </CardDescription>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="font-mono font-semibold text-xs text-primary">
+                Band {formatBand(result.writingReview.overallWritingScore)}
+              </Badge>
+              <Button variant="outline" size="sm" className="gap-1.5 text-xs" asChild>
+                <Link href={`/teacher/grading/${attemptId}`}>
+                  <IconAward size={14} /> Xem / Sửa chấm Writing
+                </Link>
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4 pt-4">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {result.writingReview.task1 && (
+                <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-foreground">Task 1</span>
+                    <Badge variant="outline" className="font-mono text-xs font-semibold">
+                      Band {formatBand(result.writingReview.task1.score)}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {result.writingReview.task1.comment || "Chưa có nhận xét chi tiết."}
+                  </p>
+                </div>
+              )}
+              {result.writingReview.task2 && (
+                <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-foreground">Task 2</span>
+                    <Badge variant="outline" className="font-mono text-xs font-semibold">
+                      Band {formatBand(result.writingReview.task2.score)}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {result.writingReview.task2.comment || "Chưa có nhận xét chi tiết."}
+                  </p>
+                </div>
+              )}
+            </div>
+            {result.writingReview.generalFeedback && (
+              <div className="rounded-xl border border-border bg-muted/30 p-3.5 text-xs leading-relaxed">
+                <span className="mb-1 block font-semibold text-foreground">Nhận xét chung</span>
+                <p className="text-muted-foreground">{result.writingReview.generalFeedback}</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       )}
 
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
@@ -403,7 +494,7 @@ export default function TeacherSubmissionDetailPage() {
             ))}
           </div>
 
-          <Card className="border-border shadow-xs">
+          <Card className="border-border">
             <CardContent className="divide-y divide-border p-0">
               {filteredDetails.length === 0 ? (
                 <p className="py-10 text-center text-sm text-muted-foreground">
@@ -415,7 +506,7 @@ export default function TeacherSubmissionDetailPage() {
                     <span
                       className={cn(
                         "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full",
-                        d.isCorrect ? "bg-emerald-500/10 text-emerald-600" : "bg-destructive/10 text-destructive"
+                        d.isCorrect ? "bg-[var(--success-bg)] text-[var(--success)]" : "bg-destructive/10 text-destructive"
                       )}
                     >
                       {d.isCorrect ? <IconCircleCheck size={14} /> : <IconAlertTriangle size={14} />}
@@ -426,8 +517,8 @@ export default function TeacherSubmissionDetailPage() {
                       </p>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                         <span className="text-muted-foreground">
-                          Bạn:{" "}
-                          <span className={cn("font-mono font-semibold", d.isCorrect ? "text-emerald-600" : "text-destructive")}>
+                          Học sinh:{" "}
+                          <span className={cn("font-mono font-semibold", d.isCorrect ? "text-[var(--success)]" : "text-destructive")}>
                             {d.studentAnswer || "(bỏ trống)"}
                           </span>
                         </span>
@@ -474,15 +565,15 @@ export default function TeacherSubmissionDetailPage() {
                   label="Thời gian hoàn thành"
                   value={formatDurationHuman(durationSeconds)}
                   icon={IconClock}
-                  className={cn(isTooFast && "border-amber-500/50 bg-amber-500/5 text-amber-700 dark:text-amber-300")}
-                  hint={isTooFast ? "⚠️ Bất thường (< 5 phút)" : "Thời gian làm bài"}
+                  className={cn(isTooFast && "border-[var(--warning)]/40 bg-[var(--warning-bg)] text-[var(--warning)]")}
+                  hint={isTooFast ? "Bất thường (< 5 phút)" : "Thời gian làm bài"}
                 />
                 <StatCard label="Rời tab" value={tabSwitches} icon={IconAlertTriangle} hint="Lần chuyển cửa sổ" />
                 <StatCard label="Dán văn bản" value={pastes} icon={IconCopy} hint="Lần dán" />
                 <StatCard label="Thoát fullscreen" value={fullscreenExits} icon={IconMaximize} hint="Lần thoát" />
               </div>
 
-              <Card className="border-border shadow-xs">
+              <Card className="border-border">
                 <CardHeader className="border-b border-border pb-3">
                   <CardTitle className="font-heading text-sm font-bold">Dòng thời gian sự kiện</CardTitle>
                   <CardDescription className="text-xs">
@@ -506,7 +597,7 @@ export default function TeacherSubmissionDetailPage() {
                                 meta.tone === "danger"
                                   ? "bg-destructive/10 text-destructive"
                                   : meta.tone === "warning"
-                                    ? "bg-amber-500/10 text-amber-600"
+                                    ? "bg-[var(--warning-bg)] text-[var(--warning)]"
                                     : "bg-muted text-muted-foreground"
                               )}
                             >

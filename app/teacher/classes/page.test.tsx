@@ -1,0 +1,161 @@
+import * as React from "react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import TeacherClassesPage from "./page"
+import { useClassesQuery, useDeleteClassMutation } from "@/hooks/use-classes"
+import type { ClassSummary } from "@/lib/api/types"
+
+const queryStore = new Map<string, string | null>()
+const setQueryCalls: Array<{ key: string; value: string | null; options?: unknown }> = []
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}))
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    ...props
+  }: {
+    href: string
+    children: React.ReactNode
+  }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}))
+
+vi.mock("sonner", () => ({
+  toast: {
+    success: vi.fn(),
+    error: vi.fn(),
+  },
+}))
+
+vi.mock("nuqs", () => ({
+  parseAsString: {
+    withDefault: (fallback: string) => ({ defaultValue: fallback }),
+  },
+  useQueryState: (key: string, parser?: { defaultValue?: string }) => {
+    const initial = queryStore.has(key)
+      ? (queryStore.get(key) ?? parser?.defaultValue ?? "")
+      : (parser?.defaultValue ?? "")
+    const [val, setVal] = React.useState<string>(initial)
+    const setter = React.useCallback(
+      (next: string | null, options?: unknown) => {
+        setQueryCalls.push({ key, value: next, options })
+        const resolved = next ?? parser?.defaultValue ?? ""
+        queryStore.set(key, next)
+        setVal(resolved)
+        return Promise.resolve(new URLSearchParams())
+      },
+      [key, parser?.defaultValue]
+    )
+    return [val, setter] as const
+  },
+}))
+
+vi.mock("@/hooks/use-classes", () => ({
+  useClassesQuery: vi.fn(),
+  useDeleteClassMutation: vi.fn(),
+  useCreateClassMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUpdateClassMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}))
+
+const SAMPLE_CLASSES: ClassSummary[] = [
+  {
+    id: "class-1",
+    name: "IELTS 6.5 Intensive",
+    code: "IELTS65",
+    description: "Lớp luyện thi buổi tối",
+    studentsCount: 18,
+    assignmentsCount: 4,
+  },
+]
+
+describe("TeacherClassesPage (/teacher/classes)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    queryStore.clear()
+    setQueryCalls.length = 0
+
+    vi.mocked(useClassesQuery).mockReturnValue({
+      data: SAMPLE_CLASSES,
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useClassesQuery>)
+
+    vi.mocked(useDeleteClassMutation).mockReturnValue({
+      mutateAsync: vi.fn(),
+      isPending: false,
+    } as unknown as ReturnType<typeof useDeleteClassMutation>)
+  })
+
+  afterEach(() => {
+    cleanup()
+  })
+
+  it("tự mở CreateClassDialog một lần khi truy cập ?action=create, xoá action với history replace và không mở lại khi đóng", () => {
+    queryStore.set("action", "create")
+
+    render(<TeacherClassesPage />)
+
+    expect(screen.getByRole("dialog")).toBeTruthy()
+    expect(screen.getByLabelText(/Tên lớp học/i)).toBeTruthy()
+    expect(setQueryCalls).toContainEqual({
+      key: "action",
+      value: null,
+      options: { history: "replace" },
+    })
+
+    fireEvent.click(screen.getByRole("button", { name: "Hủy" }))
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("mở CreateClassDialog khi bấm nút 'Tạo lớp học mới'", () => {
+    render(<TeacherClassesPage />)
+
+    expect(screen.queryByRole("dialog")).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: /Tạo lớp học mới/i }))
+    expect(screen.getByRole("dialog")).toBeTruthy()
+  })
+
+  it("hiển thị link 'Giao bài' tới ?action=assign&classId=... và link 'Báo cáo tuần' trong menu thao tác", () => {
+    render(<TeacherClassesPage />)
+
+    const assignLinks = screen.getAllByRole("link", { name: "Giao bài" })
+    expect(
+      assignLinks.some(
+        (el) => el.getAttribute("href") === "/teacher/assignments?action=assign&classId=class-1"
+      )
+    ).toBe(true)
+
+    const menuButtons = screen.getAllByRole("button", { name: "Thao tác" })
+    fireEvent.pointerDown(menuButtons[0])
+    fireEvent.click(menuButtons[0])
+
+    const reportLink = screen.getByRole("menuitem", { name: /Báo cáo tuần/i })
+    expect(reportLink.getAttribute("href")).toBe("/teacher/classes/class-1/reports")
+  })
+
+  it("hiển thị trạng thái lỗi kèm nút 'Thử lại' gọi refetch()", () => {
+    const refetchMock = vi.fn()
+    vi.mocked(useClassesQuery).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      error: new Error("Network error"),
+      refetch: refetchMock,
+    } as unknown as ReturnType<typeof useClassesQuery>)
+
+    render(<TeacherClassesPage />)
+
+    expect(screen.getByText("Không thể tải danh sách lớp học")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: /Thử lại/i }))
+    expect(refetchMock).toHaveBeenCalledTimes(1)
+  })
+})

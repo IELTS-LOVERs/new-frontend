@@ -9,23 +9,32 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   IconAlertTriangle,
+  IconAward,
   IconChevronLeft,
   IconCircleCheck,
   IconClockHour4,
   IconPlayerPause,
   IconPlayerPlay,
+  IconRefresh,
   IconVolume,
 } from "@tabler/icons-react"
 import { toast } from "sonner"
 import { useQuery } from "@tanstack/react-query"
 import { BrandLogo } from "@/components/layout/brand-logo"
 import { useMyAssignmentsQuery } from "@/hooks/use-assignments"
-import { useStartAttemptMutation } from "@/hooks/use-attempts"
+import { useAttemptResultQuery, useStartAttemptMutation } from "@/hooks/use-attempts"
 import { requestFullscreenSafe } from "@/features/exam-engine/lib/fullscreen"
 import { SOUND_CHECK_AUDIO_URL } from "@/features/exam-engine/lib/sound-check"
 import { getExamDetailApi } from "@/lib/api/attempts"
 import { ApiError } from "@/lib/api/client"
-import type { CandidateExam, MyAssignment } from "@/lib/api/types"
+import { formatDate } from "@/lib/format"
+import type { AttemptResult, CandidateExam, MyAssignment } from "@/lib/api/types"
+
+function isDeadlineOverdue(deadline: string | null | undefined): boolean {
+  if (!deadline) return false
+  const ms = new Date(deadline).getTime()
+  return Number.isFinite(ms) && ms < Date.now()
+}
 
 export default function ExamLobbyPage() {
   const params = useParams<{ assignmentId: string }>()
@@ -51,6 +60,16 @@ function RealLobby({ assignmentId }: { assignmentId: string }) {
     staleTime: 60_000,
     retry: 0,
   })
+
+  const shouldLoadResult = Boolean(
+    assignment &&
+      assignment.attemptId &&
+      (assignment.submissionStatus === "submitted" || assignment.submissionStatus === "expired")
+  )
+  const resultQuery = useAttemptResultQuery(
+    assignment?.attemptId ?? "",
+    shouldLoadResult
+  )
 
   const exam = examQuery.data ?? null
   const loadError = examQuery.error
@@ -110,34 +129,70 @@ function RealLobby({ assignmentId }: { assignmentId: string }) {
   }
 
   if (isError || !exam || !assignment) {
+    const canRetry = myAssignmentsQuery.isError || Boolean(examQuery.error)
     return (
       <div className="flex min-h-screen flex-col items-center justify-center p-6 bg-muted/20">
         <Card className="w-full max-w-md border-destructive/40">
           <CardContent className="p-6 text-center space-y-3">
             <IconAlertTriangle size={32} className="mx-auto text-destructive" />
-            <h2 className="font-heading font-semibold text-base">Không thể mở phòng chờ thi</h2>
+            <h1 className="font-heading font-semibold text-base">Không thể mở phòng chờ thi</h1>
             <p className="text-xs text-muted-foreground">{isError ?? "Không có dữ liệu đề thi."}</p>
-            <Button variant="outline" size="sm" asChild className="mt-2">
-              <Link href="/student/exams">Về danh sách đề thi</Link>
-            </Button>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              {canRetry && (
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => {
+                    void myAssignmentsQuery.refetch()
+                    if (assignment) void examQuery.refetch()
+                  }}
+                  className="gap-1.5"
+                >
+                  <IconRefresh size={14} />
+                  <span>Thử lại</span>
+                </Button>
+              )}
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/student/exams">Về danh sách đề thi</Link>
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </div>
     )
   }
 
-  return <LobbyUI exam={exam} assignment={assignment} isPending={startAttemptMutation.isPending} onStart={handleStartExam} />
+  return (
+    <LobbyUI
+      exam={exam}
+      assignment={assignment}
+      result={resultQuery.data}
+      isLoadingResult={shouldLoadResult && resultQuery.isLoading}
+      isResultError={shouldLoadResult && resultQuery.isError}
+      onRetryResult={() => void resultQuery.refetch()}
+      isPending={startAttemptMutation.isPending}
+      onStart={handleStartExam}
+    />
+  )
 }
 
 // ─── Shared lobby UI (dùng cho cả mock & real) ──────────────
 function LobbyUI({
   exam,
   assignment,
+  result,
+  isLoadingResult,
+  isResultError,
+  onRetryResult,
   isPending,
   onStart,
 }: {
   exam: CandidateExam
   assignment: MyAssignment
+  result?: AttemptResult
+  isLoadingResult: boolean
+  isResultError: boolean
+  onRetryResult: () => void
   isPending: boolean
   onStart: () => void
 }) {
@@ -197,6 +252,27 @@ function LobbyUI({
     {}
   )
   const hasListening = !!sectionsBySkill.listening
+  const deadlinePassed = isDeadlineOverdue(assignment.deadline)
+  const isExpiredStatus = assignment.submissionStatus === "expired"
+  const isSubmittedStatus = assignment.submissionStatus === "submitted"
+  const isInProgressStatus = assignment.submissionStatus === "in_progress"
+  const canRetake = result?.canRetake === true
+  const showExpiredResultError =
+    !isLoadingResult &&
+    !deadlinePassed &&
+    isExpiredStatus &&
+    Boolean(assignment.attemptId) &&
+    isResultError
+  const showDeadlineBlocked = !isLoadingResult && deadlinePassed
+  const showExpiredBlocked =
+    !isLoadingResult &&
+    !deadlinePassed &&
+    isExpiredStatus &&
+    !showExpiredResultError &&
+    !canRetake
+  const showSubmittedCompleted =
+    !isLoadingResult && !showDeadlineBlocked && isSubmittedStatus && !canRetake
+  const showInProgress = !isLoadingResult && !showDeadlineBlocked && isInProgressStatus
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-6 bg-muted/20">
@@ -214,7 +290,7 @@ function LobbyUI({
 
         {/* Exam Information Card */}
         <Card className="border border-border bg-card shadow-xs">
-          <CardHeader className="border-b border-border pb-4">
+          <CardHeader className="flex-col items-stretch border-b border-border pb-4">
             <div className="flex items-center justify-between gap-2">
               <Badge variant="outline" className="text-primary font-semibold border-primary/30 bg-primary/5">
                 Phòng thi trực tuyến
@@ -271,10 +347,10 @@ function LobbyUI({
                   {hasTestedAudio && (
                     <Badge
                       variant="secondary"
-                      className="gap-1 text-emerald-600 bg-emerald-500/10 border border-emerald-500/20 text-xs font-medium"
+                      className="gap-1 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 text-xs font-medium"
                     >
-                      <IconCircleCheck size={14} />
-                      <span>Đã kiểm tra ✓</span>
+                      <IconCircleCheck size={14} aria-hidden />
+                      <span>Đã kiểm tra</span>
                     </Badge>
                   )}
                 </div>
@@ -293,52 +369,241 @@ function LobbyUI({
               </div>
             )}
 
-            {/* Exam Rules */}
-            <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 space-y-2 text-xs text-muted-foreground">
-              <span className="font-semibold text-amber-700 dark:text-orange-400 flex items-center gap-1.5">
-                <IconAlertTriangle size={16} />
-                Quy chế phòng thi IELTS LOVERs:
-              </span>
-              <ul className="list-disc list-inside space-y-1 text-foreground/85 pl-1 leading-relaxed">
-                <li>
-                  Đồng hồ đếm ngược được tính theo máy chủ và <strong>không dừng lại</strong> khi tải lại
-                  trang.
-                </li>
-                <li>
-                  Hệ thống tự động lưu đáp án sau mỗi 2.5 giây. Nếu mất kết nối, dữ liệu vẫn được lưu an
-                  toàn trên máy.
-                </li>
-                <li>
-                  Không chuyển tab hoặc thoát toàn màn hình; mọi hành vi bất thường sẽ được ghi nhận vào
-                  nhật ký nộp bài.
-                </li>
-                <li>Khi hết thời gian, bài thi sẽ tự động khóa và nộp kết quả lên hệ thống.</li>
-              </ul>
-            </div>
+            {isLoadingResult ? (
+              <Skeleton className="h-24 w-full rounded-xl" />
+            ) : showExpiredResultError ? (
+              <div className="rounded-xl border border-border bg-muted/20 p-5 space-y-4">
+                <div className="flex items-start gap-3">
+                  <IconAlertTriangle
+                    size={20}
+                    className="mt-0.5 shrink-0 text-[var(--warning)]"
+                    aria-hidden
+                  />
+                  <div className="space-y-1">
+                    <p className="font-heading text-sm font-bold text-foreground">
+                      Lượt làm bài trước đã hết giờ
+                    </p>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      Không kiểm tra được trạng thái làm lại lúc này. Bạn có thể thử lại hoặc xem
+                      kết quả lượt trước.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="default"
+                    size="sm"
+                    onClick={onRetryResult}
+                    className="gap-1.5 text-xs font-semibold"
+                  >
+                    <IconRefresh size={14} />
+                    <span>Thử lại</span>
+                  </Button>
+                  {assignment.attemptId && (
+                    <Button variant="outline" size="sm" asChild className="gap-1.5 text-xs">
+                      <Link href={`/student/results/${assignment.attemptId}`}>
+                        <IconAward size={14} />
+                        <span>Xem kết quả</span>
+                      </Link>
+                    </Button>
+                  )}
+                  <Button variant="outline" size="sm" asChild className="text-xs">
+                    <Link href="/student/exams">Về danh sách đề thi</Link>
+                  </Button>
+                </div>
+              </div>
+            ) : showDeadlineBlocked ? (
+              <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-5 space-y-4">
+                <div className="flex items-start gap-3">
+                  <IconAlertTriangle size={20} className="mt-0.5 shrink-0 text-destructive" aria-hidden />
+                  <div className="space-y-1">
+                    <p className="font-heading text-sm font-bold text-foreground">
+                      Bài tập đã quá hạn nộp
+                    </p>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      {assignment.deadline
+                        ? `Hạn nộp đã kết thúc lúc ${formatDate(assignment.deadline)}.`
+                        : "Thời hạn làm bài tập này đã kết thúc."}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {assignment.attemptId && (isSubmittedStatus || isExpiredStatus) && (
+                    <Button variant="default" size="sm" asChild className="gap-1.5 text-xs font-semibold">
+                      <Link href={`/student/results/${assignment.attemptId}`}>
+                        <IconAward size={14} />
+                        <span>Xem kết quả</span>
+                      </Link>
+                    </Button>
+                  )}
+                  <Button variant="outline" size="sm" asChild className="text-xs">
+                    <Link href="/student/exams">Về danh sách đề thi</Link>
+                  </Button>
+                </div>
+              </div>
+            ) : showExpiredBlocked ? (
+              <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-5 space-y-4">
+                <div className="flex items-start gap-3">
+                  <IconAlertTriangle size={20} className="mt-0.5 shrink-0 text-destructive" aria-hidden />
+                  <div className="space-y-1">
+                    <p className="font-heading text-sm font-bold text-foreground">
+                      {assignment.attemptId ? "Lượt làm bài trước đã hết giờ" : "Bài tập đã hết giờ"}
+                    </p>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      {assignment.attemptId
+                        ? result?.maxAttempts != null
+                          ? `Bạn đã sử dụng hết ${result.attemptsUsed ?? result.maxAttempts}/${result.maxAttempts} lượt làm bài cho phép.`
+                          : "Bạn đã hết lượt làm bài cho bài tập này."
+                        : "Thời hạn làm bài cho bài tập này có thể đã kết thúc."}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {assignment.attemptId && (
+                    <Button variant="default" size="sm" asChild className="gap-1.5 text-xs font-semibold">
+                      <Link href={`/student/results/${assignment.attemptId}`}>
+                        <IconAward size={14} />
+                        <span>Xem kết quả</span>
+                      </Link>
+                    </Button>
+                  )}
+                  <Button variant="outline" size="sm" asChild className="text-xs">
+                    <Link href="/student/exams">Về danh sách đề thi</Link>
+                  </Button>
+                </div>
+              </div>
+            ) : showSubmittedCompleted ? (
+              <div className="rounded-xl border border-border bg-muted/20 p-5 space-y-4">
+                <div className="flex items-start gap-3">
+                  <IconCircleCheck size={20} className="mt-0.5 shrink-0 text-[var(--success)]" aria-hidden />
+                  <div className="space-y-1">
+                    <p className="font-heading text-sm font-bold text-foreground">
+                      Bạn đã hoàn thành bài tập này
+                    </p>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      {result?.maxAttempts != null
+                        ? `Đã sử dụng ${result.attemptsUsed ?? 1}/${result.maxAttempts} lượt làm bài.`
+                        : "Bài làm của bạn đã được ghi nhận trên hệ thống."}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {assignment.attemptId && (
+                    <Button variant="default" size="sm" asChild className="gap-1.5 text-xs font-semibold">
+                      <Link href={`/student/results/${assignment.attemptId}`}>
+                        <IconAward size={14} />
+                        <span>Xem kết quả &amp; coi lại bài làm</span>
+                      </Link>
+                    </Button>
+                  )}
+                  {isResultError && (
+                    <Button variant="outline" size="sm" onClick={onRetryResult} className="gap-1.5 text-xs">
+                      <IconRefresh size={14} />
+                      <span>Thử lại</span>
+                    </Button>
+                  )}
+                  <Button variant="outline" size="sm" asChild className="text-xs">
+                    <Link href="/student/exams">Về danh sách đề thi</Link>
+                  </Button>
+                </div>
+              </div>
+            ) : showInProgress ? (
+              <>
+                <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-1">
+                  <p className="font-heading text-sm font-semibold text-foreground">
+                    Bạn đang có lượt làm bài chưa nộp
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Bấm Tiếp tục để quay lại bài làm và khôi phục các đáp án đã lưu.
+                  </p>
+                </div>
 
-            {/* Agreement checkbox */}
-            <label className="flex items-start gap-3 cursor-pointer text-xs select-none rounded-lg p-1 hover:bg-foreground/5 transition-colors">
-              <input
-                type="checkbox"
-                checked={hasAgreedRules}
-                onChange={(e) => setHasAgreedRules(e.target.checked)}
-                className="mt-0.5 size-4 rounded-md border-[1.5px] border-border-strong text-primary accent-primary cursor-pointer focus:ring-1 focus:ring-primary/30"
-              />
-              <span className="text-foreground leading-normal font-medium">
-                Tôi xác nhận đã kiểm tra âm thanh, hiểu rõ quy chế phòng thi và sẵn sàng bước vào bài làm.
-              </span>
-            </label>
+                <Button
+                  size="lg"
+                  variant="default"
+                  disabled={isPending}
+                  onClick={onStart}
+                  className="w-full h-12 text-base font-bold shadow-xs gap-2"
+                >
+                  <IconPlayerPlay size={18} />
+                  <span>{isPending ? "Đang vào phòng thi…" : "Tiếp tục làm bài"}</span>
+                </Button>
+              </>
+            ) : (
+              <>
+                {canRetake && assignment.attemptId && (
+                  <div className="flex flex-col gap-2 rounded-xl border border-primary/30 bg-primary/5 p-4 text-xs sm:flex-row sm:items-center sm:justify-between">
+                    <div className="space-y-0.5">
+                      <p className="font-semibold text-foreground">
+                        {result?.maxAttempts != null
+                          ? isExpiredStatus
+                            ? `Lượt làm bài trước đã hết giờ (${result.attemptsUsed ?? 1}/${result.maxAttempts} lượt) — còn lượt làm lại`
+                            : `Bạn đã nộp ${result.attemptsUsed ?? 1}/${result.maxAttempts} lượt — còn lượt làm lại`
+                          : isExpiredStatus
+                            ? "Lượt làm bài trước đã hết giờ — còn lượt làm lại"
+                            : "Bạn đã nộp bài trước đó — còn lượt làm lại"}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        Xác nhận quy chế bên dưới để bắt đầu lượt làm mới.
+                      </p>
+                    </div>
+                    <Button variant="outline" size="sm" asChild className="shrink-0 text-xs">
+                      <Link href={`/student/results/${assignment.attemptId}`}>
+                        Xem kết quả lần trước
+                      </Link>
+                    </Button>
+                  </div>
+                )}
 
-            {/* Start Button */}
-            <Button
-              size="lg"
-              disabled={!hasAgreedRules || isPending}
-              onClick={onStart}
-              className="w-full h-12 text-base font-bold shadow-xs gap-2"
-            >
-              <IconPlayerPlay size={18} />
-              <span>{isPending ? "Đang vào phòng thi…" : "Bắt đầu làm bài thi"}</span>
-            </Button>
+                {/* Exam Rules */}
+                <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 space-y-2 text-xs text-muted-foreground">
+                  <span className="font-semibold text-amber-700 dark:text-orange-400 flex items-center gap-1.5">
+                    <IconAlertTriangle size={16} />
+                    Quy chế phòng thi IELTS LOVERs:
+                  </span>
+                  <ul className="list-disc list-inside space-y-1 text-foreground/85 pl-1 leading-relaxed">
+                    <li>
+                      Đồng hồ đếm ngược được tính theo máy chủ và <strong>không dừng lại</strong> khi tải lại
+                      trang.
+                    </li>
+                    <li>
+                      Hệ thống tự động lưu đáp án sau mỗi 2.5 giây. Nếu mất kết nối, dữ liệu vẫn được lưu an
+                      toàn trên máy.
+                    </li>
+                    <li>
+                      Không chuyển tab hoặc thoát toàn màn hình; mọi hành vi bất thường sẽ được ghi nhận vào
+                      nhật ký nộp bài.
+                    </li>
+                    <li>Khi hết thời gian, bài thi sẽ tự động khóa và nộp kết quả lên hệ thống.</li>
+                  </ul>
+                </div>
+
+                {/* Agreement checkbox */}
+                <label className="flex items-start gap-3 cursor-pointer text-xs select-none rounded-lg p-1 hover:bg-foreground/5 transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={hasAgreedRules}
+                    onChange={(e) => setHasAgreedRules(e.target.checked)}
+                    className="mt-0.5 size-4 rounded-md border-[1.5px] border-border-strong text-primary accent-primary cursor-pointer focus-visible:ring-2 focus-visible:ring-primary/40"
+                  />
+                  <span className="text-foreground leading-normal font-medium">
+                    Tôi xác nhận đã kiểm tra âm thanh, hiểu rõ quy chế phòng thi và sẵn sàng bước vào bài làm.
+                  </span>
+                </label>
+
+                {/* Start Button */}
+                <Button
+                  size="lg"
+                  variant="default"
+                  disabled={!hasAgreedRules || isPending}
+                  onClick={onStart}
+                  className="w-full h-12 text-base font-bold shadow-xs gap-2"
+                >
+                  <IconPlayerPlay size={18} />
+                  <span>{isPending ? "Đang vào phòng thi…" : "Bắt đầu làm bài thi"}</span>
+                </Button>
+              </>
+            )}
           </CardContent>
         </Card>
       </div>

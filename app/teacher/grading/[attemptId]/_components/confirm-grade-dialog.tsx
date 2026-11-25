@@ -39,8 +39,8 @@ export function ConfirmGradeDialog({
         <DialogHeader>
           <DialogTitle className="font-heading text-lg font-bold">Xác nhận lưu điểm?</DialogTitle>
           <DialogDescription className="text-xs">
-            Bạn không thể sửa điểm sau khi lưu. Vui lòng kiểm tra kỹ band điểm và nhận xét trước
-            khi xác nhận.
+            Điểm Writing và điểm Overall sẽ được cập nhật ngay sau khi xác nhận. Vui lòng kiểm
+            tra kỹ band điểm và nhận xét.
           </DialogDescription>
         </DialogHeader>
         <div className="rounded-xl border border-border bg-muted/30 p-3 text-xs space-y-1.5">

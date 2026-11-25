@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import StudentDashboardPage from "./page"
 
 const mockUseStudentDashboardQuery = vi.fn()
+const mockUseMyAttemptsQuery = vi.fn()
 const mockUseStudentProgressQuery = vi.fn()
 const mockUseClassesQuery = vi.fn()
 const mockUseMyWarningsQuery = vi.fn()
@@ -16,6 +17,10 @@ vi.mock("next/link", () => ({
 
 vi.mock("@/hooks/use-dashboard", () => ({
   useStudentDashboardQuery: (...args: unknown[]) => mockUseStudentDashboardQuery(...args),
+}))
+
+vi.mock("@/hooks/use-attempts", () => ({
+  useMyAttemptsQuery: (...args: unknown[]) => mockUseMyAttemptsQuery(...args),
 }))
 
 vi.mock("@/hooks/use-analytics", () => ({
@@ -76,10 +81,17 @@ const sampleClasses = [
 
 beforeEach(() => {
   mockUseStudentDashboardQuery.mockReset()
+  mockUseMyAttemptsQuery.mockReset()
   mockUseStudentProgressQuery.mockReset()
   mockUseClassesQuery.mockReset()
   mockUseMyWarningsQuery.mockReset()
 
+  mockUseMyAttemptsQuery.mockReturnValue({
+    isLoading: false,
+    isError: false,
+    isSuccess: true,
+    data: { items: [] },
+  })
   mockUseMyWarningsQuery.mockReturnValue({
     isLoading: false,
     isError: false,
@@ -298,5 +310,178 @@ describe("StudentDashboardPage", () => {
     expect(screen.getByText("8/10 (80%)")).toBeTruthy()
     expect(screen.getByText("14/20 (70%)")).toBeTruthy()
     expect(container.textContent).not.toContain("0/0")
+  })
+
+  it("renders Hero 'Đang làm dở' with 'Luyện tập' badge for unexpired free practice attempt even when upcomingAssignments is empty", () => {
+    const future = new Date(Date.now() + 25 * 60_000).toISOString()
+    mockUseStudentDashboardQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+      data: { upcomingAssignments: [], recentAttempts: [] },
+    })
+    mockUseMyAttemptsQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      data: {
+        items: [
+          {
+            id: "att-practice-99",
+            assignmentId: null,
+            examKind: "practice",
+            status: "in_progress",
+            startedAt: new Date(Date.now() - 5 * 60_000).toISOString(),
+            expiresAt: future,
+            submittedAt: null,
+            scores: {},
+            exam: {
+              id: "ex-p99",
+              title: "Listening Part 2 Practice",
+              durationMinutes: 15,
+              kind: "practice",
+            },
+          },
+        ],
+      },
+    })
+    mockUseStudentProgressQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: sampleProgress,
+      refetch: vi.fn(),
+    })
+    mockUseClassesQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      data: [],
+      refetch: vi.fn(),
+    })
+
+    render(<StudentDashboardPage />)
+
+    expect(screen.getByText("Đang làm dở")).toBeTruthy()
+    expect(screen.getByText("Luyện tập")).toBeTruthy()
+    expect(screen.getByText("Listening Part 2 Practice")).toBeTruthy()
+    expect(screen.getByText("Tự luyện tập theo lộ trình cá nhân")).toBeTruthy()
+    expect(screen.getByRole("link", { name: /Tiếp tục làm bài/i }).getAttribute("href")).toBe(
+      "/exam/att-practice-99"
+    )
+  })
+
+  it("ignores expired in_progress attempts and falls through to 'Việc tiếp theo'", () => {
+    const past = new Date(Date.now() - 5 * 60_000).toISOString()
+    mockUseStudentDashboardQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+      data: sampleDashboard,
+    })
+    mockUseMyAttemptsQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      data: {
+        items: [
+          {
+            id: "att-expired-1",
+            assignmentId: null,
+            examKind: "practice",
+            status: "in_progress",
+            startedAt: new Date(Date.now() - 35 * 60_000).toISOString(),
+            expiresAt: past,
+            submittedAt: null,
+            scores: {},
+            exam: {
+              id: "ex-old",
+              title: "Expired Practice",
+              durationMinutes: 30,
+              kind: "practice",
+            },
+          },
+        ],
+      },
+    })
+    mockUseStudentProgressQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: sampleProgress,
+      refetch: vi.fn(),
+    })
+    mockUseClassesQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      data: sampleClasses,
+      refetch: vi.fn(),
+    })
+
+    render(<StudentDashboardPage />)
+
+    expect(screen.queryByText("Expired Practice")).toBeNull()
+    expect(screen.getByText("Việc tiếp theo")).toBeTruthy()
+    expect(screen.getAllByText("Cambridge 18 Test 1").length).toBeGreaterThanOrEqual(1)
+  })
+
+  it("enriches assigned in_progress attempt with className/deadline and handles runtime null exam safely", () => {
+    const future = new Date(Date.now() + 45 * 60_000).toISOString()
+    mockUseStudentDashboardQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+      data: {
+        upcomingAssignments: [
+          {
+            ...sampleDashboard.upcomingAssignments[0],
+            submissionStatus: "in_progress",
+            attemptId: "att-assigned-1",
+          },
+        ],
+        recentAttempts: [],
+      },
+    })
+    mockUseMyAttemptsQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      data: {
+        items: [
+          {
+            id: "att-assigned-1",
+            assignmentId: "asg-1",
+            examKind: "mock",
+            status: "in_progress",
+            startedAt: new Date(Date.now() - 5 * 60_000).toISOString(),
+            expiresAt: future,
+            submittedAt: null,
+            scores: {},
+            exam: null,
+          },
+        ],
+      },
+    })
+    mockUseStudentProgressQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: sampleProgress,
+      refetch: vi.fn(),
+    })
+    mockUseClassesQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      data: sampleClasses,
+      refetch: vi.fn(),
+    })
+
+    render(<StudentDashboardPage />)
+
+    expect(screen.getByText("Bài thi được giao")).toBeTruthy()
+    expect(screen.getAllByText(/Lớp IELTS 6\.5/).length).toBeGreaterThanOrEqual(2)
+    expect(screen.getAllByText("Cambridge 18 Test 1").length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByRole("link", { name: /Tiếp tục làm bài/i })[0].getAttribute("href")).toBe(
+      "/exam/att-assigned-1"
+    )
   })
 })

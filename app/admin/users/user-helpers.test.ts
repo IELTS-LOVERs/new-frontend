@@ -8,6 +8,7 @@ import {
   randomPassword,
   ROLE_LABEL,
   STATUS_LABEL,
+  validateAdminPassword,
 } from "./user-helpers"
 
 const mockToastSuccess = vi.fn()
@@ -123,5 +124,17 @@ describe("user-helpers", () => {
       teachers: 1,
       suspended: 1,
     })
+  })
+
+  it("validateAdminPassword enforces >= 8 chars and rejects leading/trailing spaces", () => {
+    expect(validateAdminPassword("short7")).toBe("Mật khẩu tối thiểu 8 ký tự")
+    expect(validateAdminPassword("short7", "Mật khẩu mới tối thiểu 8 ký tự")).toBe(
+      "Mật khẩu mới tối thiểu 8 ký tự"
+    )
+    expect(validateAdminPassword("        ")).toBe("Mật khẩu tối thiểu 8 ký tự")
+    expect(validateAdminPassword(" Pass1234 ")).toBe(
+      "Mật khẩu không được chứa khoảng trắng ở đầu hoặc cuối"
+    )
+    expect(validateAdminPassword("ValidPass1")).toBeNull()
   })
 })

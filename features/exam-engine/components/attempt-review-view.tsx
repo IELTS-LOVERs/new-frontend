@@ -102,7 +102,7 @@ export function AttemptReviewView({
     <div className="space-y-4">
       {!review.showScore && (
         <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs">
-          <IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />
+          <IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-700 dark:text-amber-400" />
           <p className="text-foreground/90">
             Giáo viên đã tắt chế độ hiện đáp án sau khi nộp bài. Bạn vẫn có thể xem lại
             đề thi và câu trả lời mình đã chọn.
@@ -177,7 +177,7 @@ export function AttemptReviewView({
       ) : currentSection.skill === "reading" ? (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
           {/* Left: Reading passage */}
-          <Card className="border-border bg-card lg:sticky lg:top-4 lg:max-h-[78vh] lg:overflow-y-auto">
+          <Card className="border-border bg-card lg:sticky lg:top-18 lg:max-h-[78vh] lg:overflow-y-auto">
             <CardHeader className="border-b border-border pb-3">
               <CardTitle className="flex items-center gap-2 font-heading text-sm font-bold">
                 <IconFileText size={16} className="text-primary" />
@@ -229,9 +229,9 @@ export function AttemptReviewView({
         <div className="space-y-5">
           <Card className="border-border bg-card">
             <CardContent className="space-y-2 p-4">
-              <h3 className="font-heading text-sm font-bold text-foreground">
+              <h2 className="font-heading text-sm font-bold text-foreground">
                 {currentSection.title}
-              </h3>
+              </h2>
               {currentSection.instructionsDoc ? (
                 <RichDocView
                   doc={currentSection.instructionsDoc}
@@ -327,7 +327,7 @@ function ReviewGroupCard({
                           isBlank
                             ? "text-muted-foreground"
                             : isCorrect
-                              ? "text-emerald-600 dark:text-emerald-400"
+                              ? "text-emerald-700 dark:text-emerald-400"
                               : "text-destructive"
                         )}
                       >
@@ -338,7 +338,7 @@ function ReviewGroupCard({
                     {!isCorrect && accepted.length > 0 && (
                       <span className="text-muted-foreground">
                         · Đáp án đúng:{" "}
-                        <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                        <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">
                           {accepted.join(" / ")}
                         </span>
                       </span>
@@ -370,11 +370,20 @@ function WritingSectionReview({
   answersMap: Record<string, { value: string; updatedAt: number; dirty: boolean }>
   result: AttemptResult
 }) {
-  const sampleAnswer = (section.questionGroups ?? [])
-    .map((g) => (g.config?.sampleAnswer as string | undefined) ?? "")
-    .find((s) => s.trim().length > 0)
-
   const detectedTask = detectWritingTask(section)
+  const sampleAnswers = (section.questionGroups ?? [])
+    .map((g, idx) => {
+      const text = (g.config?.sampleAnswer as string | undefined) ?? ""
+      const label =
+        g.groupType === "writing_task_1"
+          ? "Task 1"
+          : g.groupType === "writing_task_2"
+            ? "Task 2"
+            : `Phần ${idx + 1}`
+      return { id: g.id || `${idx}`, label, text }
+    })
+    .filter((item) => item.text.trim().length > 0)
+
   const review = result.writingReview
   const taskScore =
     detectedTask === "both"
@@ -488,12 +497,12 @@ function WritingSectionReview({
             </Card>
           ) : (
             <div className="flex items-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 p-3.5 text-xs text-muted-foreground">
-              <IconClock size={15} className="text-amber-600" />
+              <IconClock size={15} className="text-amber-700 dark:text-amber-400" />
               Bài viết đang chờ giáo viên chấm điểm.
             </div>
           )}
 
-          {sampleAnswer && (
+          {sampleAnswers.length > 0 && (
             <details className="group rounded-xl border border-border bg-card">
               <summary className="flex cursor-pointer items-center justify-between gap-2 px-4 py-3 text-xs font-semibold text-foreground select-none hover:bg-muted/30">
                 <span>Xem bài mẫu tham khảo</span>
@@ -502,8 +511,20 @@ function WritingSectionReview({
                   className="text-muted-foreground transition-transform group-open:rotate-180"
                 />
               </summary>
-              <div className="border-t border-border px-4 py-3 text-xs sm:text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap exam-prose">
-                {sampleAnswer}
+              <div className="divide-y divide-border border-t border-border">
+                {sampleAnswers.map((item) => (
+                  <div
+                    key={item.id}
+                    className="space-y-1.5 px-4 py-3 text-xs sm:text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap exam-prose"
+                  >
+                    {(sampleAnswers.length > 1 || detectedTask === "both") && (
+                      <p className="font-heading text-xs font-semibold text-foreground">
+                        Bài mẫu {item.label}
+                      </p>
+                    )}
+                    <div>{item.text}</div>
+                  </div>
+                ))}
               </div>
             </details>
           )}

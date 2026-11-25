@@ -77,10 +77,13 @@ function PracticeExamRow({
 
       <TableCell className="py-3 text-muted-foreground">
         {item.curriculum?.collectionName ? (
-          <div className="space-y-0.5">
-            <span className="font-medium text-foreground">
+          <div className="flex flex-col gap-0.5">
+            <Link
+              href="/teacher/collections"
+              className="font-medium text-foreground hover:text-primary hover:underline"
+            >
               {item.curriculum.collectionName}
-            </span>
+            </Link>
             <div className="text-[11px] text-muted-foreground">
               {item.curriculum.testNumber
                 ? `Test ${item.curriculum.testNumber}`
@@ -161,7 +164,7 @@ function PracticeExamRow({
                 className="gap-2"
               >
                 <IconAdjustmentsHorizontal size={14} />
-                <span>Cài đặt Bộ đề</span>
+                <span>Xếp vị trí Bộ đề (Metadata)</span>
               </DropdownMenuItem>
 
               <DropdownMenuSeparator />
@@ -169,7 +172,7 @@ function PracticeExamRow({
               {item.status === "draft" && (
                 <DropdownMenuItem
                   onClick={() => onPublish(item)}
-                  className="gap-2 text-emerald-600 dark:text-emerald-400"
+                  className="gap-2 text-primary"
                 >
                   <IconCircleCheck size={14} />
                   <span>Xuất bản ngay</span>
@@ -189,7 +192,7 @@ function PracticeExamRow({
               {item.status === "closed" && (
                 <DropdownMenuItem
                   onClick={() => onReopen(item)}
-                  className="gap-2 text-emerald-600 dark:text-emerald-400"
+                  className="gap-2 text-primary"
                 >
                   <IconRefresh size={14} />
                   <span>Mở lại</span>

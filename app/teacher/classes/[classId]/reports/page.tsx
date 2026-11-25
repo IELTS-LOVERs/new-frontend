@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { useParams } from "next/navigation"
 import { parseAsString, useQueryState } from "nuqs"
 import { PageHeader } from "@/components/shared/page-header"
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/table"
 import {
   IconAlertTriangle,
+  IconArrowLeft,
   IconCalendar,
   IconChecklist,
   IconChevronLeft,
@@ -119,6 +121,12 @@ export default function TeacherClassWeeklyReportPage() {
         description={`Tổng hợp kết quả làm bài tập và luyện tập trong tuần (Thứ 2 đến Chủ nhật, giờ Việt Nam UTC+7)`}
         actions={
           <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" className="gap-1.5 text-xs" asChild>
+              <Link href={`/teacher/classes/${classId}`}>
+                <IconArrowLeft size={14} />
+                <span>Quay lại lớp học</span>
+              </Link>
+            </Button>
             <Button
               variant="outline"
               size="sm"
@@ -180,18 +188,24 @@ export default function TeacherClassWeeklyReportPage() {
       </div>
 
       {/* Privacy Notice */}
-      <div className="flex items-start gap-2.5 p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-800 dark:text-amber-300">
+      <div className="flex items-start gap-2.5 p-3.5 rounded-xl border border-[var(--warning)]/30 bg-[var(--warning-bg)] text-xs text-[var(--warning)]">
         <IconAlertTriangle size={16} className="shrink-0 mt-0.5" />
         <div className="space-y-0.5">
-          <p className="font-semibold">Lưu ý bảo mật & quyền riêng tư:</p>
-          <p className="text-[11px] opacity-90 leading-relaxed">
+          <p className="font-semibold text-foreground">Lưu ý bảo mật & quyền riêng tư:</p>
+          <p className="text-[11px] text-foreground/80 leading-relaxed">
             Báo cáo này là dữ liệu nội bộ dành riêng cho giáo viên quản trị lớp, chứa điểm số và hoạt động của tất cả học sinh trong lớp. Vui lòng không gửi trực tiếp nguyên file CSV này cho phụ huynh hoặc bên ngoài.
           </p>
         </div>
       </div>
 
       {/* Summary Totals */}
-      {report?.totals && (
+      {reportQuery.isLoading ? (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-24 w-full rounded-xl" />
+          ))}
+        </div>
+      ) : report?.totals ? (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
           <StatCard
             label="Sĩ số lớp"
@@ -218,7 +232,7 @@ export default function TeacherClassWeeklyReportPage() {
             icon={IconCircleCheck}
           />
         </div>
-      )}
+      ) : null}
 
       {/* Weekly Report Table */}
       {reportQuery.isLoading ? (
@@ -312,11 +326,11 @@ export default function TeacherClassWeeklyReportPage() {
                               className={cn(
                                 "inline-block px-1.5 py-0.5 rounded text-[10px] font-bold font-mono",
                                 status === "both"
-                                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+                                  ? "bg-[var(--success-bg)] text-[var(--success)] border border-[var(--success)]/20"
                                   : status === "listening_only"
-                                    ? "bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20"
+                                    ? "bg-primary/10 text-primary border border-primary/20"
                                     : status === "reading_only"
-                                      ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
+                                      ? "bg-[var(--warning-bg)] text-[var(--warning)] border border-[var(--warning)]/20"
                                       : "bg-primary/10 text-primary border border-primary/20"
                               )}
                             >

@@ -38,15 +38,45 @@ import {
   computeAdminUserCounts,
   PAGE_SIZE,
   randomPassword,
+  validateAdminPassword,
 } from "./user-helpers"
 
 export default function AdminUsersPage() {
-  const [query, setQuery] = React.useState("")
+  const [search, setSearch] = useQueryState("search", parseAsString.withDefault(""))
   const [role, setRole] = useQueryState("role", parseAsString.withDefault("all"))
   const [status, setStatus] = useQueryState("status", parseAsString.withDefault("all"))
   const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1))
+  const [action, setAction] = useQueryState("action", parseAsString.withDefault(""))
 
-  const [createOpen, setCreateOpen] = React.useState(false)
+  const safePage = Math.max(1, page)
+
+  const [searchInput, setSearchInput] = React.useState(search)
+  const [selfCommits, setSelfCommits] = React.useState<string[]>([])
+  const [prevSearch, setPrevSearch] = React.useState(search)
+  if (prevSearch !== search) {
+    setPrevSearch(search)
+    const matchIdx = selfCommits.indexOf(search)
+    if (matchIdx !== -1) {
+      setSelfCommits(selfCommits.slice(matchIdx + 1))
+    } else {
+      setSearchInput(search)
+      if (selfCommits.length > 0) {
+        setSelfCommits([])
+      }
+    }
+  }
+
+  const [createOpen, setCreateOpen] = React.useState(() => action === "create")
+  const [prevAction, setPrevAction] = React.useState(action)
+  if (prevAction !== action) {
+    setPrevAction(action)
+    if (action === "create") {
+      setCreateOpen(true)
+    } else if (prevAction === "create") {
+      setCreateOpen(false)
+    }
+  }
+
   const [resetUser, setResetUser] = React.useState<User | null>(null)
   const [newPassword, setNewPassword] = React.useState("")
   const [suspendUser, setSuspendUser] = React.useState<User | null>(null)
@@ -55,32 +85,49 @@ export default function AdminUsersPage() {
   const [warningsTarget, setWarningsTarget] = React.useState<LifecycleTargetUser | null>(null)
   const [deleteTarget, setDeleteTarget] = React.useState<LifecycleTargetUser | null>(null)
 
-  // Debounce ô tìm kiếm; chỉ reset trang khi từ khoá thực sự thay đổi
-  const [debouncedQuery, setDebouncedQuery] = React.useState("")
   React.useEffect(() => {
-    if (query === debouncedQuery) return
-    const t = setTimeout(() => {
-      setDebouncedQuery(query)
-      setPage(null)
+    const timer = setTimeout(() => {
+      const trimmed = searchInput.trim()
+      if (trimmed !== search) {
+        setSelfCommits((prev) => [...prev.slice(-15), trimmed])
+        void setSearch(trimmed || null)
+        void setPage(null)
+      }
     }, 300)
-    return () => clearTimeout(t)
-  }, [query, debouncedQuery, setPage])
+    return () => clearTimeout(timer)
+  }, [searchInput, search, setSearch, setPage])
+
+  const handleCreateOpenChange = (nextOpen: boolean) => {
+    setCreateOpen(nextOpen)
+    if (!nextOpen && action === "create") {
+      void setAction(null)
+    }
+  }
+
+  const handleQueryClear = () => {
+    setSearchInput("")
+    if (search || selfCommits.length > 0) {
+      setSelfCommits((prev) => [...prev.slice(-15), ""])
+      void setSearch(null)
+      void setPage(null)
+    }
+  }
 
   const handleRoleChange = (nextRole: string) => {
-    setRole(nextRole === "all" ? null : nextRole)
-    setPage(null)
+    void setRole(nextRole === "all" ? null : nextRole)
+    void setPage(null)
   }
 
   const handleStatusChange = (nextStatus: string) => {
-    setStatus(nextStatus === "all" ? null : nextStatus)
-    setPage(null)
+    void setStatus(nextStatus === "all" ? null : nextStatus)
+    void setPage(null)
   }
 
   const usersQuery = useUsersQuery({
     role: role !== "all" ? (role as UserRole) : undefined,
     status: status !== "all" ? (status as UserStatus) : undefined,
-    search: debouncedQuery || undefined,
-    page,
+    search: search || undefined,
+    page: safePage,
     limit: PAGE_SIZE,
   })
   const updateStatus = useUpdateUserStatusMutation()
@@ -132,31 +179,49 @@ export default function AdminUsersPage() {
   }
 
   const confirmReset = () => {
-    if (!resetUser) return
+    if (!resetUser || resetPassword.isPending) return
+    const passwordError = validateAdminPassword(
+      newPassword,
+      "Mật khẩu mới tối thiểu 8 ký tự"
+    )
+    if (passwordError) {
+      toast.error(passwordError)
+      return
+    }
+    const targetUser = resetUser
     resetPassword.mutate(
-      { id: resetUser.id, newPassword },
+      { id: targetUser.id, newPassword },
       {
         onSuccess: () => {
-          toast.success(`Đã đặt lại mật khẩu cho ${resetUser.fullName}`)
+          toast.success(`Đã đặt lại mật khẩu cho ${targetUser.fullName}`, {
+            description:
+              "Người dùng đã bị đăng xuất khỏi mọi thiết bị và cần đăng nhập lại.",
+          })
           setResetUser(null)
+          setNewPassword("")
         },
         onError: (error) =>
-          toast.error(error instanceof ApiError ? error.message : "Không đặt lại được mật khẩu."),
+          toast.error(
+            error instanceof ApiError ? error.message : "Không đặt lại được mật khẩu."
+          ),
       }
     )
   }
 
   const confirmSuspend = () => {
-    if (!suspendUser) return
+    if (!suspendUser || updateStatus.isPending) return
+    const targetUser = suspendUser
     updateStatus.mutate(
-      { id: suspendUser.id, status: "suspended" },
+      { id: targetUser.id, status: "suspended" },
       {
         onSuccess: () => {
-          toast.success(`Đã khoá tài khoản ${suspendUser.fullName}`)
+          toast.success(`Đã khoá tài khoản ${targetUser.fullName}`)
           setSuspendUser(null)
         },
         onError: (error) =>
-          toast.error(error instanceof ApiError ? error.message : "Không khoá được tài khoản."),
+          toast.error(
+            error instanceof ApiError ? error.message : "Không khoá được tài khoản."
+          ),
       }
     )
   }
@@ -175,10 +240,13 @@ export default function AdminUsersPage() {
   }
 
   const confirmRevokeSessions = () => {
-    if (!revokeUser) return
-    revokeSessions.mutate(revokeUser.id, {
+    if (!revokeUser || revokeSessions.isPending) return
+    const targetUser = revokeUser
+    revokeSessions.mutate(targetUser.id, {
       onSuccess: (message) => {
-        toast.success(message || `Đã đăng xuất ${revokeUser.fullName} khỏi mọi thiết bị`)
+        toast.success(
+          message || `Đã đăng xuất ${targetUser.fullName} khỏi mọi thiết bị`
+        )
         setRevokeUser(null)
       },
       onError: (error) =>
@@ -189,14 +257,17 @@ export default function AdminUsersPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="mx-auto flex max-w-7xl flex-col gap-6">
       <PageHeader
-        breadcrumbs={[{ label: "Quản trị" }, { label: "Người dùng" }]}
+        breadcrumbs={[
+          { label: "Quản trị", href: "/admin" },
+          { label: "Người dùng" },
+        ]}
         title="Quản lý người dùng"
         description="Tạo tài khoản giáo viên, phân quyền và quản lý trạng thái tài khoản."
         actions={
-          <Button className="gap-2 font-semibold" onClick={() => setCreateOpen(true)}>
-            <IconUserPlus size={16} />
+          <Button className="gap-2 font-semibold" onClick={() => handleCreateOpenChange(true)}>
+            <IconUserPlus size={16} aria-hidden />
             Tạo tài khoản giáo viên
           </Button>
         }
@@ -205,8 +276,9 @@ export default function AdminUsersPage() {
       <UsersStatsCards counts={counts} />
 
       <UsersFilterBar
-        query={query}
-        onQueryChange={setQuery}
+        query={searchInput}
+        onQueryChange={setSearchInput}
+        onQueryClear={handleQueryClear}
         role={role}
         onRoleChange={handleRoleChange}
         status={status}
@@ -227,7 +299,7 @@ export default function AdminUsersPage() {
       ) : (
         <UsersTable
           users={filtered}
-          page={page}
+          page={safePage}
           totalPages={totalPages}
           totalUsers={totalUsers}
           isApprovePending={approveUser.isPending}
@@ -246,13 +318,18 @@ export default function AdminUsersPage() {
         />
       )}
 
-      <CreateTeacherDialog open={createOpen} onOpenChange={setCreateOpen} />
+      <CreateTeacherDialog open={createOpen} onOpenChange={handleCreateOpenChange} />
 
       <ResetPasswordDialog
         user={resetUser}
         password={newPassword}
         isPending={resetPassword.isPending}
-        onClose={() => setResetUser(null)}
+        onPasswordChange={setNewPassword}
+        onRegenerate={() => setNewPassword(randomPassword())}
+        onClose={() => {
+          setResetUser(null)
+          setNewPassword("")
+        }}
         onConfirm={confirmReset}
       />
 

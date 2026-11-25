@@ -271,7 +271,7 @@ export function CollectionDetailPanel({
           </div>
 
           {exams.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50/50 dark:bg-amber-950/20 p-3.5 text-xs text-amber-800 dark:text-amber-300">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 p-3.5 text-xs text-foreground">
               <span>
                 <strong>Lưu ý:</strong> Bộ đề gốc này hiện còn{" "}
                 <strong>{exams.length} bài thi trực tiếp</strong> chưa được xếp

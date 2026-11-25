@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { QueryError } from "@/components/shared/query-states"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useAttemptEventsQuery } from "@/hooks/use-attempts"
+import { useAttemptEventsQuery, useAttemptResultQuery } from "@/hooks/use-attempts"
 import {
   useAttemptGradingViewQuery,
   useGradeWritingMutation,
@@ -16,6 +16,7 @@ import type {
   AntiCheatEvent,
   AttemptGradingView,
   PendingWritingSubmission,
+  WritingReview,
 } from "@/lib/api/types"
 import { formatBand } from "@/lib/format"
 import { AntiCheatBanner } from "./_components/anti-cheat-banner"
@@ -23,7 +24,7 @@ import { ConfirmGradeDialog } from "./_components/confirm-grade-dialog"
 import { GradingHeader } from "./_components/grading-header"
 import { WritingEssayTabs } from "./_components/writing-essay-tabs"
 import { WritingRubricPanel } from "./_components/writing-rubric-panel"
-import { computePreviewOverall } from "./grading-helpers"
+import { computePreviewOverall, getNextPendingAttempt } from "./grading-helpers"
 import { useGradingDraft } from "./use-grading-draft"
 
 function GradingSkeleton() {
@@ -43,9 +44,16 @@ interface GradingWorkspaceProps {
   data: AttemptGradingView
   events: AntiCheatEvent[]
   queue: PendingWritingSubmission[]
+  initialReview?: WritingReview | null
 }
 
-function GradingWorkspace({ attemptId, data, events, queue }: GradingWorkspaceProps) {
+function GradingWorkspace({
+  attemptId,
+  data,
+  events,
+  queue,
+  initialReview,
+}: GradingWorkspaceProps) {
   const router = useRouter()
   const gradeMutation = useGradeWritingMutation()
   const {
@@ -60,7 +68,7 @@ function GradingWorkspace({ attemptId, data, events, queue }: GradingWorkspacePr
     generalFeedback,
     setGeneralFeedback,
     clear: clearDraft,
-  } = useGradingDraft(attemptId)
+  } = useGradingDraft(attemptId, initialReview)
 
   const [activeTask, setActiveTask] = React.useState<"task1" | "task2">("task1")
   const [confirmOpen, setConfirmOpen] = React.useState(false)
@@ -78,7 +86,10 @@ function GradingWorkspace({ attemptId, data, events, queue }: GradingWorkspacePr
   const queueIndex = queue.findIndex((p) => p.attemptId === attemptId)
   const queuePosition = queueIndex >= 0 ? queueIndex + 1 : null
   const prevAttempt = queueIndex > 0 ? queue[queueIndex - 1] : null
-  const nextAttempt = queueIndex >= 0 && queueIndex < queue.length - 1 ? queue[queueIndex + 1] : null
+  const nextAttempt = React.useMemo(
+    () => getNextPendingAttempt(queue, attemptId),
+    [queue, attemptId]
+  )
 
   const effectiveTask1Score = task1Data ? task1Score : null
   const effectiveTask2Score = task2Data ? task2Score : null
@@ -139,7 +150,7 @@ function GradingWorkspace({ attemptId, data, events, queue }: GradingWorkspacePr
     ]
   )
 
-  // G7: không sửa được điểm đã chấm → confirm kỹ trước khi lưu
+  // Xác nhận kỹ trước khi lưu điểm Writing
   const requestSave = React.useCallback(
     (next: boolean) => {
       if (!hasAnyScore) {
@@ -183,19 +194,22 @@ function GradingWorkspace({ attemptId, data, events, queue }: GradingWorkspacePr
   return (
     <div className="mx-auto max-w-7xl space-y-6 animate-fade-in pb-12">
       <GradingHeader
+        attemptId={attemptId}
         studentName={data.student.fullName}
         hasTask1={!!task1Data}
         hasTask2={!!task2Data}
+        eventsCount={events.length}
         queuePosition={queuePosition}
         queueLength={queue.length}
         prevAttemptId={prevAttempt?.attemptId ?? null}
         nextAttemptId={nextAttempt?.attemptId ?? null}
         isPending={gradeMutation.isPending}
         hasAnyScore={hasAnyScore}
-        onRequestSave={() => requestSave(true)}
+        onRequestSaveStay={() => requestSave(false)}
+        onRequestSaveNext={() => requestSave(true)}
       />
 
-      <AntiCheatBanner events={events} />
+      <AntiCheatBanner attemptId={attemptId} events={events} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <WritingEssayTabs
@@ -222,6 +236,7 @@ function GradingWorkspace({ attemptId, data, events, queue }: GradingWorkspacePr
           onGeneralFeedbackChange={setGeneralFeedback}
           hasAnyScore={hasAnyScore}
           isPending={gradeMutation.isPending}
+          onSaveStay={() => requestSave(false)}
           onSubmit={() => requestSave(true)}
         />
       </div>
@@ -249,6 +264,7 @@ export default function TeacherWritingGradingPage() {
   const attemptId = params.attemptId
 
   const gradingQuery = useAttemptGradingViewQuery(attemptId)
+  const resultQuery = useAttemptResultQuery(attemptId)
   const eventsQuery = useAttemptEventsQuery(attemptId)
   const pendingQuery = usePendingGradingQuery()
 
@@ -269,6 +285,7 @@ export default function TeacherWritingGradingPage() {
       data={gradingQuery.data}
       events={eventsQuery.data?.events ?? []}
       queue={pendingQuery.data?.items ?? []}
+      initialReview={resultQuery?.data?.writingReview ?? null}
     />
   )
 }

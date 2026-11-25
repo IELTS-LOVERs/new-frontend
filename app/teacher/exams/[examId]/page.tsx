@@ -32,6 +32,7 @@ import {
   IconChecklist,
   IconClock,
   IconEye,
+  IconFolders,
   IconHeadphones,
   IconMusic,
   IconPencil,
@@ -41,6 +42,7 @@ import {
 } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 import { ApiError } from "@/lib/api/client"
+import { ExamCurriculumDialog } from "@/features/exams/components/exam-curriculum-dialog"
 import {
   useReopenExamMutation,
   useTeacherExamDetailQuery,
@@ -65,6 +67,7 @@ export default function TeacherExamDetailPage() {
   const examId = params.examId
   const [tab, setTab] = useQueryState("tab", parseAsString.withDefault("overview"))
   const [assignOpen, setAssignOpen] = React.useState(false)
+  const [curriculumOpen, setCurriculumOpen] = React.useState(false)
   const [deleteOpen, setDeleteOpen] = React.useState(false)
   const router = useRouter()
 
@@ -72,8 +75,13 @@ export default function TeacherExamDetailPage() {
   const reopenMutation = useReopenExamMutation(examId)
   const user = useAuthStore((state) => state.user)
   const isAdmin = user?.role === "admin"
-  const assignmentsQuery = useTeacherAssignmentsQuery({ examId, limit: 100 })
-  const analyticsQuery = useExamAnalyticsQuery(examId, tab === "analytics")
+  const isPractice = examQuery.data?.kind === "practice"
+  const effectiveTab = isPractice && tab === "assignments" ? "overview" : tab
+  const assignmentsQuery = useTeacherAssignmentsQuery(
+    { examId, limit: 100 },
+    Boolean(examQuery.data && examQuery.data.kind !== "practice")
+  )
+  const analyticsQuery = useExamAnalyticsQuery(examId, effectiveTab === "analytics")
 
   // ----- Unified shapes -----
   const exam = examQuery.data
@@ -160,15 +168,21 @@ export default function TeacherExamDetailPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <PageHeader
         breadcrumbs={[
-          { label: "Đề thi", href: "/teacher/exams" },
+          { label: "Tổng quan", href: "/teacher" },
+          isPractice
+            ? { label: "Bài luyện tập", href: "/teacher/practices" }
+            : { label: "Đề thi", href: "/teacher/exams" },
           { label: exam.title },
         ]}
         title={
           <span className="flex flex-wrap items-center gap-3">
             {exam.title}
+            <Badge variant={isPractice ? "secondary" : "outline"}>
+              {isPractice ? "Luyện tập" : "Đề thi"}
+            </Badge>
             <ExamStatusBadge status={exam.status} />
           </span>
         }
@@ -179,6 +193,15 @@ export default function TeacherExamDetailPage() {
             </span>
             <span>· {totalQuestions} câu hỏi</span>
             <span>· {exam.skills.map((s) => SKILL_LABEL[s]).join(", ")}</span>
+            {isPractice && exam.curriculum?.collectionName && (
+              <span>
+                · Bộ đề: {exam.curriculum.collectionName}
+                {exam.curriculum.testNumber
+                  ? ` · Test ${exam.curriculum.testNumber}`
+                  : ""}
+                {exam.curriculum.part ? ` · Part ${exam.curriculum.part}` : ""}
+              </span>
+            )}
             <span>
               · {exam.attemptsCount ?? 0} lượt làm
               {(exam.activeAttemptsCount ?? 0) > 0 &&
@@ -190,15 +213,32 @@ export default function TeacherExamDetailPage() {
         }
         actions={
           <>
-            <Button variant="outline" size="sm" className="gap-1.5" asChild>
+            <Button variant="outline" size="sm" asChild>
               <Link href={`/teacher/exams/${examId}/preview`}>
-                <IconEye size={15} /> Xem trước
+                <IconEye data-icon="inline-start" aria-hidden /> Xem trước
               </Link>
             </Button>
+            {isPractice && (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurriculumOpen(true)}
+                >
+                  <IconPencil data-icon="inline-start" aria-hidden /> Chỉnh sửa lộ trình
+                </Button>
+                <Button variant="outline" size="sm" asChild>
+                  <Link href="/teacher/collections">
+                    <IconFolders data-icon="inline-start" aria-hidden /> Xếp vào Bộ đề
+                  </Link>
+                </Button>
+              </>
+            )}
             {exam.status === "draft" ? (
-              <Button variant="default" size="sm" className="gap-1.5 font-semibold" asChild>
+              <Button variant="default" size="sm" className="font-semibold" asChild>
                 <Link href={`/teacher/exams/${examId}/edit`}>
-                  <IconPencil size={15} /> Soạn tiếp
+                  <IconPencil data-icon="inline-start" aria-hidden /> Soạn tiếp
                 </Link>
               </Button>
             ) : (
@@ -223,36 +263,38 @@ export default function TeacherExamDetailPage() {
                 <IconRefresh size={15} /> Mở lại
               </Button>
             )}
-            {exam.status === "published" && exam.kind !== "practice" && (
+            {exam.status === "published" && !isPractice && (
               <Button
                 variant="default"
                 size="sm"
-                className="gap-1.5 font-semibold"
+                className="font-semibold"
                 onClick={() => setAssignOpen(true)}
               >
-                <IconChecklist size={15} /> Giao bài
+                <IconChecklist data-icon="inline-start" aria-hidden /> Giao bài
               </Button>
             )}
             {(exam.status !== "published" || isAdmin) && (
               <Button
                 variant="ghost"
                 size="sm"
-                className="gap-1.5 text-destructive hover:text-destructive"
+                className="text-destructive hover:text-destructive"
                 onClick={() => setDeleteOpen(true)}
               >
-                <IconTrash size={15} /> Xoá
+                <IconTrash data-icon="inline-start" aria-hidden /> Xoá
               </Button>
             )}
           </>
         }
       />
 
-      <Tabs value={tab} onValueChange={setTab} className="space-y-4">
+      <Tabs value={effectiveTab} onValueChange={setTab} className="flex flex-col gap-4">
         <TabsList className="bg-muted/50 p-1">
           <TabsTrigger value="overview" className="text-xs">Tổng quan</TabsTrigger>
-          <TabsTrigger value="assignments" className="text-xs">
-            Đợt giao ({assignments.length})
-          </TabsTrigger>
+          {!isPractice && (
+            <TabsTrigger value="assignments" className="text-xs">
+              Đợt giao ({assignments.length})
+            </TabsTrigger>
+          )}
           <TabsTrigger value="analytics" className="text-xs">Thống kê</TabsTrigger>
         </TabsList>
 
@@ -332,59 +374,61 @@ export default function TeacherExamDetailPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="assignments" className="space-y-3">
-          {assignmentsQuery.isLoading ? (
-            <div className="space-y-3">
-              {Array.from({ length: 2 }).map((_, i) => (
-                <Skeleton key={i} className="h-20 w-full" />
-              ))}
-            </div>
-          ) : assignments.length === 0 ? (
-            <EmptyState
-              icon={IconChecklist}
-              title="Đề chưa được giao"
-              description="Giao đề này cho một lớp hoặc học sinh để theo dõi tiến độ."
-              action={
-                <Button className="gap-2" onClick={() => setAssignOpen(true)}>
-                  <IconChecklist size={16} /> Giao bài
-                </Button>
-              }
-            />
-          ) : (
-            assignments.map((a) => {
-              const stats = a.stats ?? { assigned: 0, submitted: 0, inProgress: 0 }
-              const pct = stats.assigned ? Math.round((stats.submitted / stats.assigned) * 100) : 0
-              return (
-                <Card key={a.id} className="border-border shadow-xs">
-                  <CardContent className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <p className="font-medium text-foreground">{a.className ?? a.targetLabel}</p>
-                        <AssignmentStatusBadge status={a.status} />
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        Giao {formatDate(a.assignedAt)} · Hạn{" "}
-                        {a.deadline ? formatDate(a.deadline) : "không giới hạn"}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-6">
-                      <div className="w-40 space-y-1">
-                        <div className="flex justify-between text-[11px] text-muted-foreground">
-                          <span>Đã nộp</span>
-                          <span className="font-mono">{stats.submitted}/{stats.assigned}</span>
+        {!isPractice && (
+          <TabsContent value="assignments" className="flex flex-col gap-3">
+            {assignmentsQuery.isLoading ? (
+              <div className="flex flex-col gap-3">
+                {Array.from({ length: 2 }).map((_, i) => (
+                  <Skeleton key={i} className="h-20 w-full" />
+                ))}
+              </div>
+            ) : assignments.length === 0 ? (
+              <EmptyState
+                icon={IconChecklist}
+                title="Đề chưa được giao"
+                description="Giao đề này cho một lớp hoặc học sinh để theo dõi tiến độ."
+                action={
+                  <Button onClick={() => setAssignOpen(true)}>
+                    <IconChecklist data-icon="inline-start" aria-hidden /> Giao bài
+                  </Button>
+                }
+              />
+            ) : (
+              assignments.map((a) => {
+                const stats = a.stats ?? { assigned: 0, submitted: 0, inProgress: 0 }
+                const pct = stats.assigned ? Math.round((stats.submitted / stats.assigned) * 100) : 0
+                return (
+                  <Card key={a.id} className="border-border shadow-none">
+                    <CardContent className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between">
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium text-foreground">{a.className ?? a.targetLabel}</p>
+                          <AssignmentStatusBadge status={a.status} />
                         </div>
-                        <Progress value={pct} className="h-2" />
+                        <p className="text-xs text-muted-foreground">
+                          Giao {formatDate(a.assignedAt)} · Hạn{" "}
+                          {a.deadline ? formatDate(a.deadline) : "không giới hạn"}
+                        </p>
                       </div>
-                      <Button variant="outline" size="sm" asChild>
-                        <Link href={`/teacher/assignments/${a.id}`}>Xem tiến độ</Link>
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              )
-            })
-          )}
-        </TabsContent>
+                      <div className="flex items-center gap-6">
+                        <div className="flex w-40 flex-col gap-1">
+                          <div className="flex justify-between text-[11px] text-muted-foreground">
+                            <span>Đã nộp</span>
+                            <span className="font-mono">{stats.submitted}/{stats.assigned}</span>
+                          </div>
+                          <Progress value={pct} className="h-2" />
+                        </div>
+                        <Button variant="outline" size="sm" asChild>
+                          <Link href={`/teacher/assignments/${a.id}`}>Xem tiến độ</Link>
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )
+              })
+            )}
+          </TabsContent>
+        )}
 
         <TabsContent value="analytics" className="space-y-6">
           {analyticsQuery.isLoading ? (
@@ -424,7 +468,7 @@ export default function TeacherExamDetailPage() {
                 <Card className="border-border shadow-xs">
                   <CardContent className="p-4">
                     <p className="text-xs text-muted-foreground">Accuracy cao nhất</p>
-                    <p className="mt-1 font-mono text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                    <p className="mt-1 font-mono text-2xl font-bold text-primary">
                       {analytics.sectionAccuracy.length > 0
                         ? `${Math.max(...analytics.sectionAccuracy.map((s) => s.accuracy))}%`
                         : "—"}
@@ -545,7 +589,7 @@ export default function TeacherExamDetailPage() {
                               <div className="flex flex-col items-center gap-1">
                                 <span className={cn(
                                   "font-mono text-xs font-bold",
-                                  wrongRate >= 60 ? "text-destructive" : wrongRate >= 45 ? "text-amber-600 dark:text-amber-400" : "text-foreground"
+                                  wrongRate >= 60 ? "text-destructive" : wrongRate >= 45 ? "text-foreground" : "text-muted-foreground"
                                 )}>
                                   {wrongRate}%
                                 </span>
@@ -553,7 +597,7 @@ export default function TeacherExamDetailPage() {
                                   <div
                                     className={cn(
                                       "h-full rounded-full",
-                                      wrongRate >= 60 ? "bg-destructive" : wrongRate >= 45 ? "bg-amber-500" : "bg-primary"
+                                      wrongRate >= 60 ? "bg-destructive" : wrongRate >= 45 ? "bg-foreground" : "bg-primary"
                                     )}
                                     style={{ width: `${wrongRate}%` }}
                                   />
@@ -581,7 +625,22 @@ export default function TeacherExamDetailPage() {
         </TabsContent>
       </Tabs>
 
-      <AssignDialog open={assignOpen} onOpenChange={setAssignOpen} initialExamId={examId} />
+      {!isPractice && (
+        <AssignDialog open={assignOpen} onOpenChange={setAssignOpen} initialExamId={examId} />
+      )}
+
+      {isPractice && (
+        <ExamCurriculumDialog
+          open={curriculumOpen}
+          onOpenChange={setCurriculumOpen}
+          examId={examId}
+          examTitle={exam.title}
+          curriculum={exam.curriculum}
+          onSuccess={() => {
+            void examQuery.refetch()
+          }}
+        />
+      )}
 
       <DeleteExamDialog
         exam={

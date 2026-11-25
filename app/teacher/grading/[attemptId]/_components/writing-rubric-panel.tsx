@@ -24,6 +24,7 @@ export interface WritingRubricPanelProps {
   onGeneralFeedbackChange: (feedback: string) => void
   hasAnyScore: boolean
   isPending: boolean
+  onSaveStay: () => void
   onSubmit: () => void
 }
 
@@ -45,7 +46,7 @@ function TaskScoreCard({
   commentPlaceholder,
 }: TaskScoreCardProps) {
   return (
-    <Card className="border-border shadow-xs">
+    <Card className="border-border">
       <CardHeader className="p-4 pb-2 border-b border-border">
         <div className="flex justify-between items-center">
           <CardTitle className="font-heading text-sm font-bold">
@@ -67,7 +68,7 @@ function TaskScoreCard({
                 onClick={() => onScoreChange(option)}
                 className={`h-7 px-2.5 rounded text-xs font-mono font-semibold transition-colors ${
                   score === option
-                    ? "bg-primary text-primary-foreground shadow-xs"
+                    ? "bg-primary text-primary-foreground"
                     : "border border-border bg-card text-foreground hover:bg-muted"
                 }`}
               >
@@ -110,12 +111,13 @@ export function WritingRubricPanel({
   onGeneralFeedbackChange,
   hasAnyScore,
   isPending,
+  onSaveStay,
   onSubmit,
 }: WritingRubricPanelProps) {
   return (
     <div className="lg:col-span-5 space-y-6">
       {/* Overall Writing Band Preview Card */}
-      <Card className="border-primary/40 bg-primary/5 shadow-xs">
+      <Card className="border-primary/40 bg-primary/5">
         <CardHeader className="p-4 pb-2">
           <div className="flex items-center justify-between">
             <CardDescription className="text-xs font-semibold text-primary uppercase">
@@ -157,7 +159,7 @@ export function WritingRubricPanel({
       )}
 
       {/* General Feedback */}
-      <Card className="border-border shadow-xs">
+      <Card className="border-border">
         <CardHeader className="p-4 pb-2 border-b border-border">
           <CardTitle className="font-heading text-sm font-bold">
             Nhận xét tổng quan của Giáo viên
@@ -175,7 +177,16 @@ export function WritingRubricPanel({
       </Card>
 
       {/* Final Action Buttons */}
-      <div className="flex gap-3 pt-2">
+      <div className="flex flex-wrap gap-3 pt-2">
+        <Button
+          variant="outline"
+          className="h-10 font-medium"
+          onClick={onSaveStay}
+          disabled={isPending || !hasAnyScore}
+          title={!hasAnyScore ? "Chọn band điểm cho ít nhất 1 task" : "Lưu điểm và ở lại trang này"}
+        >
+          <span>Lưu &amp; ở lại</span>
+        </Button>
         <Button
           className="flex-1 font-semibold h-10 gap-2"
           onClick={onSubmit}

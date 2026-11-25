@@ -1,3 +1,5 @@
+import type { PendingWritingSubmission, WritingReview } from "@/lib/api/types"
+
 export const BAND_OPTIONS = Array.from({ length: 19 }, (_, i) => (i * 0.5).toFixed(1))
 
 export interface GradingDraft {
@@ -95,5 +97,33 @@ export function clearGradingDraft(attemptId: string): void {
     localStorage.removeItem(getGradingDraftStorageKey(attemptId))
   } catch (err) {
     console.warn("Failed to clear grading draft:", err)
+  }
+}
+
+export function getNextPendingAttempt(
+  queue: readonly PendingWritingSubmission[],
+  currentAttemptId: string
+): PendingWritingSubmission | null {
+  const idx = queue.findIndex((p) => p.attemptId === currentAttemptId)
+  if (idx >= 0) {
+    return (
+      queue.slice(idx + 1).find((p) => p.attemptId !== currentAttemptId) ??
+      queue.find((p) => p.attemptId !== currentAttemptId) ??
+      null
+    )
+  }
+  return queue.find((p) => p.attemptId !== currentAttemptId) ?? null
+}
+
+export function writingReviewToDraft(
+  review: WritingReview | null | undefined
+): GradingDraft | null {
+  if (!review) return null
+  return {
+    task1Score: review.task1 ? review.task1.score.toFixed(1) : null,
+    task1Comment: review.task1?.comment ?? "",
+    task2Score: review.task2 ? review.task2.score.toFixed(1) : null,
+    task2Comment: review.task2?.comment ?? "",
+    generalFeedback: review.generalFeedback ?? "",
   }
 }

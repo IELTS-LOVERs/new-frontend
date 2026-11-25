@@ -11,9 +11,11 @@ import {
   IconCircleCheck,
   IconClock,
   IconHome,
+  IconRefresh,
 } from "@tabler/icons-react"
 import { BrandLogo } from "@/components/layout/brand-logo"
-import { formatBand, formatDate } from "@/lib/format"
+import { ApiError } from "@/lib/api/client"
+import { formatBand, formatDate, isRawAttemptScoring } from "@/lib/format"
 import { useAttemptResultQuery } from "@/hooks/use-attempts"
 import { exitFullscreenSafe } from "@/features/exam-engine/lib/fullscreen"
 import type { AttemptResultDetail } from "@/lib/api/types"
@@ -46,14 +48,29 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
   }
 
   if (resultQuery.isError || !result) {
+    const message =
+      resultQuery.error instanceof ApiError
+        ? resultQuery.error.message
+        : "Không tải được kết quả bài thi."
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted/20 p-6">
         <Card className="max-w-md">
           <CardContent className="p-6 text-center space-y-3">
-            <p className="text-sm text-muted-foreground">Không tải được kết quả bài thi.</p>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/student">Về trang chủ</Link>
-            </Button>
+            <p className="text-sm text-muted-foreground">{message}</p>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => void resultQuery.refetch()}
+                className="gap-1.5"
+              >
+                <IconRefresh size={14} />
+                <span>Thử lại</span>
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/student">Về trang chủ</Link>
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -61,7 +78,10 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
   }
 
   const isPractice = result.examKind === "practice"
-  const isRawResult = isPractice || result.scoreMode === "raw"
+  const isRawResult = isRawAttemptScoring({
+    examKind: result.examKind,
+    scoringMode: result.scoreMode,
+  })
   const rawTotal = result.totalPoints ?? result.questionCount ?? 0
   const isWritingDetail = (d: AttemptResultDetail) =>
     d.skill === "writing" || d.groupType?.startsWith("writing")
@@ -113,7 +133,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
   return (
     <div className="flex min-h-screen flex-col bg-muted/20">
       <header className="flex h-14 items-center justify-between border-b border-border bg-background px-6">
-        <BrandLogo href={homeHref} compact />
+        <BrandLogo href="/student" compact />
         <Button variant="ghost" size="sm" asChild className="text-xs">
           <Link href={homeHref}>
             <IconHome size={15} /> {homeLabel}
@@ -182,7 +202,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
                 </div>
                 <div className="flex flex-col items-center gap-1 rounded-xl border border-border bg-card py-3">
                   <span className="text-[11px] text-muted-foreground">Bỏ trống</span>
-                  <span className="font-mono text-xl font-extrabold text-amber-600 dark:text-amber-400">
+                  <span className="font-mono text-xl font-extrabold text-amber-700 dark:text-amber-400">
                     {blankCount}
                   </span>
                 </div>
@@ -198,7 +218,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {bands.map((b) => (
                   <div
                     key={b.label}
@@ -209,7 +229,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
                       {formatBand(b.value)}
                     </span>
                     {b.pending && (
-                      <span className="text-[10px] font-medium text-amber-600">
+                      <span className="text-[10px] font-medium text-amber-700 dark:text-amber-400">
                         Chờ chấm Writing
                       </span>
                     )}
@@ -220,7 +240,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
 
             {hasWriting && !writingGraded && (
               <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5">
-                <IconClock size={16} className="mt-0.5 text-amber-600" />
+                <IconClock size={16} className="mt-0.5 text-amber-700 dark:text-amber-400" />
                 <p className="text-xs text-foreground/90">
                   Writing sẽ được giáo viên chấm. Bạn sẽ thấy kết quả và nhận xét chi tiết tại trang{" "}
                   <span className="font-semibold">Kết quả</span> khi hoàn tất.
@@ -254,7 +274,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
         </div>
 
         <Badge variant="secondary" className="font-mono text-[10px]">
-          Attempt: {attemptId}
+          Mã lượt làm: {attemptId}
         </Badge>
       </main>
     </div>

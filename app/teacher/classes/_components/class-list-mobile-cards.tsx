@@ -2,6 +2,8 @@
 
 import Link from "next/link"
 import {
+  IconCalendar,
+  IconChartBar,
   IconChecklist,
   IconCircleCheck,
   IconCopy,
@@ -18,6 +20,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import type { ClassListViewProps } from "./class-list-table"
@@ -36,7 +39,7 @@ export function ClassListMobileCards({
         const isCopied = copiedCode === c.code
 
         return (
-          <Card key={c.id} className="border-border shadow-xs p-4 space-y-3">
+          <Card key={c.id} className="border-border p-4 space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -54,8 +57,8 @@ export function ClassListMobileCards({
                   </p>
                 </div>
               </div>
-              <Badge variant="outline" className="gap-1 text-[10px] shrink-0 font-normal">
-                <span className="size-1 rounded-full bg-emerald-500" /> Hoạt động
+              <Badge variant="success" withDot className="text-[10px] shrink-0 font-normal">
+                Hoạt động
               </Badge>
             </div>
 
@@ -67,7 +70,7 @@ export function ClassListMobileCards({
               >
                 <span>MÃ: {c.code}</span>
                 {isCopied ? (
-                  <IconCircleCheck size={12} className="text-emerald-600" />
+                  <IconCircleCheck size={12} className="text-[var(--success)]" />
                 ) : (
                   <IconCopy size={12} className="text-muted-foreground" />
                 )}
@@ -106,11 +109,24 @@ export function ClassListMobileCards({
                     <IconDots size={15} />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem asChild className="text-xs gap-2">
+                    <Link href={`/teacher/classes/${c.id}?tab=analytics`}>
+                      <IconChartBar size={13} />
+                      Xem bảng điểm & tiến độ
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className="text-xs gap-2">
+                    <Link href={`/teacher/classes/${c.id}/reports`}>
+                      <IconCalendar size={13} />
+                      Báo cáo tuần
+                    </Link>
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => onEdit(c)} className="text-xs gap-2">
                     <IconEdit size={13} />
                     Chỉnh sửa lớp
                   </DropdownMenuItem>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onClick={() => onDelete(c)}
                     className="text-xs gap-2 text-destructive"
