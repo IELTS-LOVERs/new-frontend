@@ -5,7 +5,9 @@ import type {
   AssignmentSummary,
   AssignmentStatus,
   AttemptScores,
+  ExamKind,
   MyAssignment,
+  SkillType,
   SubmissionStatus,
 } from "./types"
 
@@ -15,7 +17,9 @@ import type {
 interface RawAssignmentProgress {
   assignment?: {
     id?: string
+    examId?: string
     examTitle?: string
+    examSkills?: SkillType[]
     deadline?: string | null
     maxAttempts?: number
     status?: AssignmentStatus
@@ -30,16 +34,20 @@ interface RawAssignmentProgress {
   }
   students?: Array<{
     student?: { id?: string; fullName?: string; email?: string }
+    attemptId?: string | null
     status?: SubmissionStatus
     scores?: AttemptScores
     submittedAt?: string | null
     suspicious?: boolean
+    attemptCount?: number
   }>
 }
 
 export interface ListAssignmentsParams {
   classId?: string
   examId?: string
+  status?: AssignmentStatus
+  kind?: ExamKind
   page?: number
   limit?: number
 }
@@ -82,6 +90,8 @@ export async function getTeacherAssignmentsApi(
   const search = new URLSearchParams()
   if (params.classId) search.set("classId", params.classId)
   if (params.examId) search.set("examId", params.examId)
+  if (params.status) search.set("status", params.status)
+  if (params.kind) search.set("kind", params.kind)
   if (params.page) search.set("page", String(params.page))
   if (params.limit) search.set("limit", String(params.limit))
   const qs = search.toString()
@@ -176,8 +186,9 @@ export async function getAssignmentProgressApi(id: string): Promise<AssignmentPr
 
   return {
     id: data?.assignment?.id ?? id,
-    examId: "",
+    examId: data?.assignment?.examId ?? "",
     examTitle: data?.assignment?.examTitle ?? "",
+    examSkills: data?.assignment?.examSkills ?? [],
     className: data?.assignment?.class?.name ?? null,
     deadline: data?.assignment?.deadline ?? null,
     maxAttempts: data?.assignment?.maxAttempts ?? 1,
@@ -193,8 +204,8 @@ export async function getAssignmentProgressApi(id: string): Promise<AssignmentPr
       writing: s.scores?.writingBand ?? null,
       overall: s.scores?.overallBand ?? null,
       submittedAt: s.submittedAt ?? null,
-      // Backend chưa trả attemptId cho từng học sinh → giữ null (fallback G2).
-      attemptId: null,
+      attemptId: s.attemptId ?? null,
+      ...(typeof s.attemptCount === "number" ? { attemptCount: s.attemptCount } : {}),
       needsCheck: Boolean(s.suspicious),
     })),
   }

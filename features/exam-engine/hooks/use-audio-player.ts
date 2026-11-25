@@ -21,6 +21,28 @@ export interface ExamAudioPlayerOptions {
    * `exam` để lượt thi mới không "thừa hưởng" vị trí của lượt thi trước.
    */
   scope?: string
+  /** ID cố định của media để giữ nguyên memoryKey khi presigned URL xoay vòng. */
+  mediaId?: string
+}
+
+/**
+ * Chuẩn hoá URL audio để làm key ghi nhớ vị trí phát khi không có `mediaId`:
+ * loại bỏ query string (chứa chữ ký presigned `?X-Amz-...`) và hash fragment,
+ * đồng thời giữ nguyên `blob:` / `data:` URLs.
+ */
+export function normalizeAudioMemorySrc(src: string): string {
+  if (src.startsWith("blob:") || src.startsWith("data:")) {
+    return src.split("#")[0]
+  }
+  try {
+    const parsed = new URL(src, "http://local.invalid")
+    if (parsed.origin === "http://local.invalid") {
+      return parsed.pathname
+    }
+    return `${parsed.origin}${parsed.pathname}`
+  } catch {
+    return src.split(/[?#]/)[0]
+  }
 }
 
 const DEFAULT_VOLUME = 0.8
@@ -118,8 +140,12 @@ export function useExamAudioPlayer(
 
     let cancelled = false
     // Chế độ thi: khôi phục đúng chỗ đã nghe dở (nếu có) thay vì phát lại.
-    // Key gồm `scope` (attemptId) để lượt thi mới không dùng lại vị trí cũ.
-    const memoryKey = `${options?.scope ?? "global"}:${src}`
+    // Key gồm `scope` (attemptId) để lượt thi mới không dùng lại vị trí cũ,
+    // ưu tiên `mediaId` hoặc URL đã chuẩn hoá để chịu được presigned URL rotation.
+    const targetKey = options?.mediaId
+      ? `media:${options.mediaId}`
+      : normalizeAudioMemorySrc(src)
+    const memoryKey = `${options?.scope ?? "global"}:${targetKey}`
     const remembered = isPractice ? undefined : examPlaybackMemory.get(memoryKey)
     let restored = false
     let endedFlag = false

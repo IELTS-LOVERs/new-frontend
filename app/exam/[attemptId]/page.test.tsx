@@ -1,0 +1,305 @@
+import * as React from "react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { toast } from "sonner"
+import ExamEnginePage from "./page"
+import { useExamSessionStore } from "@/stores/exam-session.store"
+import { getAttemptRecoveryApi, getAttemptRevisionApi } from "@/lib/api/attempts"
+import { clearAttemptSnapshot, loadAttemptSnapshot } from "@/features/exam-engine/lib/idb"
+import { ApiError } from "@/lib/api/client"
+import type { CandidateExam } from "@/lib/api/types"
+
+const mockReplace = vi.fn()
+const mockSubmitMutateAsync = vi.fn()
+let capturedAutosaveOptions: { onFatal?: () => void } | undefined
+
+vi.mock("next/navigation", () => ({
+  useParams: () => ({ attemptId: "attempt-1" }),
+  useRouter: () => ({ replace: mockReplace }),
+}))
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+  }: {
+    href: string
+    children: React.ReactNode
+  }) => <a href={href}>{children}</a>,
+}))
+
+vi.mock("sonner", () => ({
+  toast: {
+    error: vi.fn(),
+    info: vi.fn(),
+    success: vi.fn(),
+    warning: vi.fn(),
+  },
+}))
+
+vi.mock("@/components/layout/brand-logo", () => ({
+  BrandLogo: () => <div data-testid="brand-logo" />,
+}))
+
+vi.mock("@/hooks/use-attempts", () => ({
+  useSubmitAttemptMutation: () => ({
+    mutateAsync: mockSubmitMutateAsync,
+    isPending: false,
+  }),
+}))
+
+vi.mock("@/lib/api/attempts", () => ({
+  getAttemptRecoveryApi: vi.fn(),
+  getAttemptRevisionApi: vi.fn(),
+  getAttemptExamApi: vi.fn(),
+  saveAttemptAnswersApi: vi.fn(),
+}))
+
+vi.mock("@/lib/api/anti-cheat", () => ({
+  recordAntiCheatEventApi: vi.fn().mockResolvedValue(undefined),
+}))
+
+vi.mock("@/features/exam-engine/lib/idb", () => ({
+  loadAttemptSnapshot: vi.fn().mockResolvedValue(null),
+  saveAttemptSnapshot: vi.fn().mockResolvedValue(undefined),
+  clearAttemptSnapshot: vi.fn().mockResolvedValue(undefined),
+}))
+
+vi.mock("@/features/exam-engine/hooks/use-autosave", () => ({
+  useAutosave: (_attemptId: string | null, options?: { onFatal?: () => void }) => {
+    capturedAutosaveOptions = options
+    return { flush: vi.fn().mockResolvedValue(undefined) }
+  },
+}))
+
+vi.mock("@/features/exam-engine/components/listening-section", () => ({
+  ListeningSection: () => <div data-testid="listening-section" />,
+}))
+
+vi.mock("@/features/exam-engine/components/shared-listening-audio-bar", () => ({
+  SharedListeningAudioBar: () => <div data-testid="shared-audio" />,
+}))
+
+vi.mock("@/features/exam-engine/components/reading-section", () => ({
+  ReadingSection: () => <div data-testid="reading-section" />,
+}))
+
+vi.mock("@/features/exam-engine/components/writing-section", () => ({
+  WritingSection: () => <div data-testid="writing-section" />,
+}))
+
+vi.mock("@/features/exam-engine/components/submit-review-dialog", () => ({
+  SubmitReviewDialog: ({
+    open,
+    onConfirm,
+  }: {
+    open: boolean
+    onConfirm: () => void
+  }) =>
+    open ? (
+      <button type="button" onClick={onConfirm}>
+        Xác nhận nộp
+      </button>
+    ) : null,
+}))
+
+const sampleExam: CandidateExam = {
+  id: "exam-1",
+  title: "Sample Exam",
+  durationMinutes: 60,
+  kind: "practice",
+  sections: [
+    {
+      skill: "reading",
+      part: 1,
+      title: "Reading 1",
+      questionGroups: [
+        {
+          id: "g1",
+          groupType: "short_answer",
+          instructions: "",
+          config: {},
+          questions: [{ id: "q1", questionNumber: 1, prompt: "Q1" }],
+        },
+      ],
+    },
+    {
+      skill: "reading",
+      part: 1,
+      title: "Reading 1 Duplicate",
+      questionGroups: [
+        {
+          id: "g2",
+          groupType: "short_answer",
+          instructions: "",
+          config: {},
+          questions: [{ id: "q2", questionNumber: 2, prompt: "Q2" }],
+        },
+      ],
+    },
+  ],
+}
+
+describe("ExamEnginePage (/exam/[attemptId])", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    capturedAutosaveOptions = undefined
+    sessionStorage.clear()
+    useExamSessionStore.getState().reset()
+    vi.mocked(loadAttemptSnapshot).mockResolvedValue(null)
+    vi.mocked(getAttemptRevisionApi).mockResolvedValue({
+      revision: 1,
+      status: "in_progress",
+      remainingSeconds: 600,
+    })
+  })
+
+  afterEach(() => {
+    cleanup()
+    useExamSessionStore.getState().reset()
+  })
+
+  it("F1-03: chuyển hướng sang /submitted khi recovery trả về status submitted", async () => {
+    vi.mocked(getAttemptRecoveryApi).mockResolvedValue({
+      attemptId: "attempt-1",
+      status: "submitted",
+      remainingSeconds: 0,
+      answers: [],
+      exam: sampleExam,
+      revision: 1,
+    })
+
+    render(<ExamEnginePage />)
+
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith("/exam/attempt-1/submitted")
+    )
+    expect(screen.queryByText("Không có dữ liệu đề thi.")).toBeNull()
+    expect(
+      screen.getByText(/Bài thi đã kết thúc\. Đang chuyển hướng sang trang kết quả/)
+    ).toBeTruthy()
+  })
+
+  it("F1-03: chuyển hướng sang /submitted khi recovery trả về status expired", async () => {
+    vi.mocked(getAttemptRecoveryApi).mockResolvedValue({
+      attemptId: "attempt-1",
+      status: "expired",
+      remainingSeconds: 0,
+      answers: [],
+      exam: sampleExam,
+      revision: 1,
+    })
+
+    render(<ExamEnginePage />)
+
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith("/exam/attempt-1/submitted")
+    )
+    expect(screen.queryByText("Không có dữ liệu đề thi.")).toBeNull()
+  })
+
+  it("F1-22: xử lý EXAM_EXPIRED khi nộp bài giống EXAM_ALREADY_SUBMITTED (xoá IDB, finished, redirect) và render tab trùng skill+part không cảnh báo key", async () => {
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+
+    vi.mocked(getAttemptRecoveryApi).mockResolvedValue({
+      attemptId: "attempt-1",
+      status: "in_progress",
+      remainingSeconds: 600,
+      answers: [],
+      exam: sampleExam,
+      revision: 1,
+    })
+    mockSubmitMutateAsync.mockRejectedValue(
+      new ApiError(400, "EXAM_EXPIRED", "Bài thi đã hết giờ")
+    )
+
+    render(<ExamEnginePage />)
+
+    await waitFor(() =>
+      expect(screen.getByTestId("reading-section")).toBeTruthy()
+    )
+
+    // Không có cảnh báo duplicate React key dù 2 section cùng skill + part
+    const duplicateKeyWarnings = consoleErrorSpy.mock.calls.filter((args) =>
+      args.some((a) => typeof a === "string" && a.includes("same key"))
+    )
+    expect(duplicateKeyWarnings).toHaveLength(0)
+
+    // Bấm Nộp bài → xác nhận
+    fireEvent.click(screen.getByRole("button", { name: "Nộp bài" }))
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận nộp" }))
+
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith("/exam/attempt-1/submitted")
+    )
+    expect(clearAttemptSnapshot).toHaveBeenCalledWith("attempt-1")
+    expect(useExamSessionStore.getState().phase).toBe("finished")
+    expect(toast.error).not.toHaveBeenCalled()
+
+    consoleErrorSpy.mockRestore()
+  })
+
+  it("F1-22: onFatal từ useAutosave vẫn submit/redirect được kể cả khi useAutosave đã đặt phase = submitting", async () => {
+    vi.mocked(getAttemptRecoveryApi).mockResolvedValue({
+      attemptId: "attempt-1",
+      status: "in_progress",
+      remainingSeconds: 600,
+      answers: [],
+      exam: sampleExam,
+      revision: 1,
+    })
+    mockSubmitMutateAsync.mockRejectedValue(
+      new ApiError(400, "EXAM_EXPIRED", "Hết giờ")
+    )
+
+    render(<ExamEnginePage />)
+
+    await waitFor(() =>
+      expect(screen.getByTestId("reading-section")).toBeTruthy()
+    )
+
+    // Mô phỏng useAutosave đặt phase = "submitting" rồi gọi onFatal()
+    await act(async () => {
+      useExamSessionStore.getState().setPhase("submitting")
+      capturedAutosaveOptions?.onFatal?.()
+    })
+
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith("/exam/attempt-1/submitted")
+    )
+    expect(useExamSessionStore.getState().phase).toBe("finished")
+  })
+
+  it("F1-22: render section trùng skill+part với id rỗng ('') không gây cảnh báo duplicate key", async () => {
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+    const emptyIdSectionsExam: CandidateExam = {
+      ...sampleExam,
+      sections: sampleExam.sections.map((sec) => ({
+        ...sec,
+        id: "",
+      })),
+    }
+
+    vi.mocked(getAttemptRecoveryApi).mockResolvedValue({
+      attemptId: "attempt-1",
+      status: "in_progress",
+      remainingSeconds: 600,
+      answers: [],
+      exam: emptyIdSectionsExam,
+      revision: 1,
+    })
+
+    render(<ExamEnginePage />)
+
+    await waitFor(() =>
+      expect(screen.getByTestId("reading-section")).toBeTruthy()
+    )
+
+    const duplicateKeyWarnings = consoleErrorSpy.mock.calls.filter((args) =>
+      args.some((a) => typeof a === "string" && a.includes("same key"))
+    )
+    expect(duplicateKeyWarnings).toHaveLength(0)
+
+    consoleErrorSpy.mockRestore()
+  })
+})

@@ -333,6 +333,20 @@ describe("isAnswered / computeAnsweredCount", () => {
       })
     ).toBe(2)
   })
+
+  it("loại bỏ các câu trả lời cũ không còn thuộc đề hiện tại khi truyền validQuestionIds", () => {
+    const answers = {
+      q1: { value: "A", updatedAt: 0, dirty: false },
+      q_removed: { value: "stale", updatedAt: 0, dirty: false },
+      q2: { value: "   ", updatedAt: 0, dirty: true },
+      q3: { value: "C", updatedAt: 0, dirty: true },
+    }
+
+    expect(
+      computeAnsweredCount(answers, [{ id: "q1" }, { id: "q2" }, { id: "q3" }])
+    ).toBe(2)
+    expect(computeAnsweredCount(answers, new Set(["q1"]))).toBe(1)
+  })
 })
 
 describe("computeSectionReviews", () => {

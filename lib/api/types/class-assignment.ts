@@ -8,6 +8,7 @@ export interface ClassSummary {
   code: string
   description?: string | null
   studentsCount: number
+  assignmentsCount?: number
   teacherId?: string
   // REQ-003: backend bổ sung cho role student (GET /classes).
   teacher?: { id: string; fullName: string } | null
@@ -95,6 +96,7 @@ export interface AssignmentStudentProgress {
   overall?: number | null
   submittedAt?: string | null
   attemptId?: string | null
+  attemptCount?: number
   needsCheck: boolean
 }
 
@@ -102,6 +104,7 @@ export interface AssignmentProgress {
   id: string
   examId: string
   examTitle: string
+  examSkills: SkillType[]
   className: string | null
   deadline: string | null
   maxAttempts: number

@@ -1,0 +1,216 @@
+import * as React from "react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import StudentDashboardPage from "./page"
+
+const mockUseStudentDashboardQuery = vi.fn()
+const mockUseStudentProgressQuery = vi.fn()
+const mockUseClassesQuery = vi.fn()
+const mockUseMyWarningsQuery = vi.fn()
+
+vi.mock("next/link", () => ({
+  default: ({ href, children }: { href: string; children: React.ReactNode }) => (
+    <a href={href}>{children}</a>
+  ),
+}))
+
+vi.mock("@/hooks/use-dashboard", () => ({
+  useStudentDashboardQuery: (...args: unknown[]) => mockUseStudentDashboardQuery(...args),
+}))
+
+vi.mock("@/hooks/use-analytics", () => ({
+  useStudentProgressQuery: (...args: unknown[]) => mockUseStudentProgressQuery(...args),
+}))
+
+vi.mock("@/hooks/use-classes", () => ({
+  useClassesQuery: (...args: unknown[]) => mockUseClassesQuery(...args),
+}))
+
+vi.mock("@/hooks/use-students", () => ({
+  useMyWarningsQuery: (...args: unknown[]) => mockUseMyWarningsQuery(...args),
+  useAcknowledgeWarningMutation: () => ({ isPending: false, mutate: vi.fn() }),
+}))
+
+vi.mock("@/stores/auth.store", () => ({
+  useAuthStore: (selector: (s: { user: { id: string; fullName: string; targetBand: number } }) => unknown) =>
+    selector({ user: { id: "stu-1", fullName: "Minh Anh", targetBand: 7.0 } }),
+}))
+
+const sampleDashboard = {
+  upcomingAssignments: [
+    {
+      id: "asg-1",
+      examId: "ex-1",
+      examTitle: "Cambridge 18 Test 1",
+      classId: "cls-1",
+      className: "IELTS 6.5",
+      teacherName: "Cô Lan",
+      durationMinutes: 60,
+      deadline: "2026-12-01T00:00:00Z",
+      submissionStatus: "not_started",
+      attemptId: null,
+      scores: null,
+    },
+  ],
+  recentAttempts: [
+    {
+      id: "att-1",
+      status: "submitted",
+      submittedAt: "2026-11-10T10:00:00Z",
+      examTitle: "Recent Mock",
+      scores: { listeningBand: 6.5, readingBand: 7.0, writingBand: 6.0, overallBand: 6.5 },
+    },
+  ],
+}
+
+const sampleProgress = {
+  targetBand: 7.0,
+  deltaFromTarget: -0.5,
+  latest: { overall: 6.5, listening: 6.5, reading: 7.0, writing: 6.0 },
+  points: [],
+}
+
+const sampleClasses = [
+  { id: "cls-1", name: "IELTS 6.5", studentsCount: 15, teacher: { fullName: "Cô Lan" } },
+]
+
+beforeEach(() => {
+  mockUseStudentDashboardQuery.mockReset()
+  mockUseStudentProgressQuery.mockReset()
+  mockUseClassesQuery.mockReset()
+  mockUseMyWarningsQuery.mockReset()
+
+  mockUseMyWarningsQuery.mockReturnValue({
+    isLoading: false,
+    isError: false,
+    data: [],
+  })
+})
+
+afterEach(() => {
+  cleanup()
+})
+
+describe("StudentDashboardPage", () => {
+  it("renders Greeting immediately even while all queries are loading independently", () => {
+    mockUseStudentDashboardQuery.mockReturnValue({ isLoading: true, isError: false, refetch: vi.fn() })
+    mockUseStudentProgressQuery.mockReturnValue({ isLoading: true, isError: false, refetch: vi.fn() })
+    mockUseClassesQuery.mockReturnValue({ isLoading: true, isError: false, isSuccess: false, refetch: vi.fn() })
+
+    render(<StudentDashboardPage />)
+
+    expect(screen.getByText(/Minh Anh/)).toBeTruthy()
+    expect(screen.getByText("Bài tập sắp đến hạn")).toBeTruthy()
+    expect(screen.getByText("Lớp học đang tham gia")).toBeTruthy()
+    expect(screen.getByText("Kết quả thi gần đây")).toBeTruthy()
+  })
+
+  it("shows QueryError + retry for failing classesQuery without false empty state or blocking dashboard/KPI", () => {
+    const classesRefetch = vi.fn()
+    mockUseStudentDashboardQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: sampleDashboard,
+      refetch: vi.fn(),
+    })
+    mockUseStudentProgressQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: sampleProgress,
+      refetch: vi.fn(),
+    })
+    mockUseClassesQuery.mockReturnValue({
+      isLoading: false,
+      isError: true,
+      isSuccess: false,
+      error: new Error("Classes failed"),
+      refetch: classesRefetch,
+    })
+
+    render(<StudentDashboardPage />)
+
+    // Dashboard & KPI sections render normally
+    expect(screen.getAllByText("Cambridge 18 Test 1").length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText("Recent Mock")).toBeTruthy()
+    expect(screen.getByText("Overall Band")).toBeTruthy()
+
+    // False empty states must NOT render
+    expect(screen.queryByText("Bạn chưa tham gia lớp học nào.")).toBeNull()
+    expect(screen.queryByText("Bạn chưa tham gia lớp học nào")).toBeNull()
+
+    // Classes error card renders and retry invokes classesQuery.refetch
+    expect(screen.getByText("Không tải được danh sách lớp học.")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: /Thử lại/i }))
+    expect(classesRefetch).toHaveBeenCalledTimes(1)
+  })
+
+  it("shows independent QueryError + retry for progressQuery without blocking dashboard or classes", () => {
+    const progressRefetch = vi.fn()
+    mockUseStudentDashboardQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: sampleDashboard,
+      refetch: vi.fn(),
+    })
+    mockUseStudentProgressQuery.mockReturnValue({
+      isLoading: false,
+      isError: true,
+      error: new Error("Progress failed"),
+      refetch: progressRefetch,
+    })
+    mockUseClassesQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      data: sampleClasses,
+      refetch: vi.fn(),
+    })
+
+    render(<StudentDashboardPage />)
+
+    expect(screen.getByText("IELTS 6.5")).toBeTruthy()
+    expect(screen.getAllByText("Cambridge 18 Test 1").length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText("Không tải được điểm số tiến độ.")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: /Thử lại/i }))
+    expect(progressRefetch).toHaveBeenCalledTimes(1)
+  })
+
+  it("shows independent QueryError + retry for dashboardQuery while Greeting, KPIs, and classes stay visible", () => {
+    const dashboardRefetch = vi.fn()
+    mockUseStudentDashboardQuery.mockReturnValue({
+      isLoading: false,
+      isError: true,
+      error: new Error("Dashboard failed"),
+      refetch: dashboardRefetch,
+    })
+    mockUseStudentProgressQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: sampleProgress,
+      refetch: vi.fn(),
+    })
+    mockUseClassesQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      data: sampleClasses,
+      refetch: vi.fn(),
+    })
+
+    render(<StudentDashboardPage />)
+
+    expect(screen.getByText(/Minh Anh/)).toBeTruthy()
+    expect(screen.getByText("Overall Band")).toBeTruthy()
+    expect(screen.getByText("IELTS 6.5")).toBeTruthy()
+
+    expect(screen.getByText("Không tải được dữ liệu tổng quan.")).toBeTruthy()
+    expect(screen.getByText("Không tải được danh sách bài tập sắp đến hạn.")).toBeTruthy()
+    expect(screen.getByText("Không tải được kết quả thi gần đây.")).toBeTruthy()
+
+    const retryButtons = screen.getAllByRole("button", { name: /Thử lại/i })
+    expect(retryButtons).toHaveLength(3)
+    fireEvent.click(retryButtons[0])
+    expect(dashboardRefetch).toHaveBeenCalledTimes(1)
+  })
+})

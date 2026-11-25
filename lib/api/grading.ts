@@ -11,7 +11,14 @@ export async function getPendingGradingApi(): Promise<{
 
 export async function getAttemptGradingViewApi(attemptId: string): Promise<AttemptGradingView> {
   const { data } = await apiClient<AttemptGradingView>(`/api/attempts/${attemptId}/grading`)
-  return data
+  return {
+    ...data,
+    writingTasks: (data.writingTasks ?? []).map((task) => ({
+      ...task,
+      promptDoc: task.promptDoc ?? null,
+      media: task.media ?? [],
+    })),
+  }
 }
 
 export interface GradeWritingPayload {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { decodeJwtExpMs, decodeJwtExpSeconds } from "./auth-session"
+import { decodeJwtExpMs, decodeJwtExpSeconds, decodeJwtRole } from "./auth-session"
 
 function b64url(value: string): string {
   return btoa(value).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
@@ -31,5 +31,20 @@ describe("JWT expiry helpers", () => {
 
   it("returns null when the payload has no numeric exp", () => {
     expect(decodeJwtExpSeconds(makeToken({ sub: "user-1" }))).toBeNull()
+  })
+})
+
+describe("decodeJwtRole", () => {
+  it("extracts valid student, teacher, and admin roles", () => {
+    expect(decodeJwtRole(makeToken({ role: "student" }))).toBe("student")
+    expect(decodeJwtRole(makeToken({ role: "teacher" }))).toBe("teacher")
+    expect(decodeJwtRole(makeToken({ role: "admin" }))).toBe("admin")
+  })
+
+  it("returns undefined for missing, invalid, or non-role claims", () => {
+    expect(decodeJwtRole(null)).toBeUndefined()
+    expect(decodeJwtRole("not-a-jwt")).toBeUndefined()
+    expect(decodeJwtRole(makeToken({ role: "superadmin" }))).toBeUndefined()
+    expect(decodeJwtRole(makeToken({ sub: "u1" }))).toBeUndefined()
   })
 })

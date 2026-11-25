@@ -1,5 +1,6 @@
 import { useAuthStore } from "@/stores/auth.store"
 import { forceLogout, type ForcedLogoutReason } from "@/lib/auth-session"
+import { refreshAccessTokenSingleFlight } from "./refresh"
 
 export class ApiError extends Error {
   constructor(
@@ -11,50 +12,6 @@ export class ApiError extends Error {
     super(message)
     this.name = "ApiError"
   }
-}
-
-interface RefreshAttempt {
-  token: string | null
-  errorCode?: string
-}
-
-let refreshPromise: Promise<RefreshAttempt> | null = null
-
-async function refreshAccessToken(): Promise<RefreshAttempt> {
-  if (refreshPromise) return refreshPromise
-
-  refreshPromise = (async () => {
-    try {
-      const res = await fetch("/api/auth/refresh", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-      })
-      if (!res.ok) {
-        let errorCode: string | undefined
-        try {
-          const json = await res.json()
-          errorCode = json?.error?.code
-        } catch {
-          // Body không phải JSON — dùng lỗi chung.
-        }
-        return { token: null, errorCode }
-      }
-      const json = await res.json()
-      if (json.success && json.data?.accessToken) {
-        const newToken = json.data.accessToken as string
-        useAuthStore.getState().setAccessToken(newToken)
-        return { token: newToken }
-      }
-      return { token: null }
-    } catch {
-      return { token: null }
-    } finally {
-      refreshPromise = null
-    }
-  })()
-
-  return refreshPromise
 }
 
 function toForcedLogoutReason(...codes: Array<string | undefined>): ForcedLogoutReason {
@@ -118,7 +75,7 @@ export async function apiClient<T = unknown>(
     // refresh cookie, so a tab holding an older access token recovers silently.
     if (res.status === 401 && !skipAuth && !path.includes("/auth/")) {
       const originalCode = await readErrorCode(res)
-      const attempt = await refreshAccessToken()
+      const attempt = await refreshAccessTokenSingleFlight()
       if (attempt.token) {
         reqHeaders["Authorization"] = `Bearer ${attempt.token}`
         res = await fetch(normalizedUrl, {

@@ -71,20 +71,38 @@ function AnalyticsSkeleton() {
   )
 }
 
-function rosterFromClassDetail(detail: {
-  students: Array<{ id: string; email: string; fullName: string; targetBand?: number | null }>
-}): ClassRosterStudent[] {
-  return detail.students.map((s) => ({
-    id: s.id,
-    fullName: s.fullName,
-    email: s.email,
-    targetBand: s.targetBand ?? null,
-    attemptsCount: 0,
-    listening: null,
-    reading: null,
-    writing: null,
-    overall: null,
-  }))
+function mergeClassRoster(
+  detailStudents: Array<{ id: string; email: string; fullName: string; targetBand?: number | null }>,
+  analyticsStudents: ClassAnalytics["students"]
+): ClassRosterStudent[] {
+  const analyticsById = new Map(analyticsStudents.map((row) => [row.student.id, row]))
+  if (detailStudents.length === 0) {
+    return analyticsStudents.map((row) => ({
+      id: row.student.id,
+      fullName: row.student.fullName,
+      email: row.student.email,
+      targetBand: null,
+      attemptsCount: row.attempts,
+      listening: row.listening,
+      reading: row.reading,
+      writing: row.writing,
+      overall: row.overall,
+    }))
+  }
+  return detailStudents.map((s) => {
+    const stats = analyticsById.get(s.id)
+    return {
+      id: s.id,
+      fullName: s.fullName,
+      email: s.email,
+      targetBand: s.targetBand ?? null,
+      attemptsCount: stats?.attempts ?? 0,
+      listening: stats?.listening ?? null,
+      reading: stats?.reading ?? null,
+      writing: stats?.writing ?? null,
+      overall: stats?.overall ?? null,
+    }
+  })
 }
 
 export default function TeacherAnalyticsPage() {
@@ -183,9 +201,10 @@ export default function TeacherAnalyticsPage() {
         ) : (
           <ClassView
             analytics={classAnalyticsQuery.data}
-            ranking={rosterFromClassDetail(
-              classDetailQuery.data ?? { students: [] }
-            ).sort((a, b) => (b.overall ?? 0) - (a.overall ?? 0))}
+            ranking={mergeClassRoster(
+              classDetailQuery.data?.students ?? [],
+              classAnalyticsQuery.data.students ?? []
+            ).sort((a, b) => (b.overall ?? -1) - (a.overall ?? -1))}
             onOpenStudent={setProgressStudent}
           />
         )
@@ -340,12 +359,18 @@ function ClassView({
 }
 
 function ExamView({ data }: { data: ExamAnalytics }) {
+  const hardestQuestion = data.hardestQuestions[0]
   return (
     <>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <StatCard label="Tổng lượt làm" value={data.attemptCount} icon={IconUser} hint="Học sinh đã nộp" />
         <StatCard label="Band TB" value={formatBand(data.averageBand)} icon={IconAward} accent />
-        <StatCard label="Section khó nhất" value={data.hardestQuestions[0]?.accuracy + "%"} icon={IconAlertTriangle} hint={SKILL_LABEL[data.hardestQuestions[0]?.skill ?? "listening"]} />
+        <StatCard
+          label="Section khó nhất"
+          value={hardestQuestion ? `${hardestQuestion.accuracy}%` : "—"}
+          icon={IconAlertTriangle}
+          hint={hardestQuestion ? SKILL_LABEL[hardestQuestion.skill] : "Chưa có dữ liệu"}
+        />
         <StatCard label="Kỹ năng" value={new Set(data.sectionAccuracy.map((s) => s.skill)).size} icon={IconBook} hint="Số kỹ năng có trong đề" />
       </div>
 

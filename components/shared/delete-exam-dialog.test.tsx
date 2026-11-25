@@ -1,16 +1,22 @@
 import * as React from "react"
-import { fireEvent, render, waitFor } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { toast } from "sonner"
+import { ApiError } from "@/lib/api/client"
 import { DeleteExamDialog, type DeleteExamTarget } from "./delete-exam-dialog"
 
 const mutateAsync = vi.fn()
 const cloneMutateAsync = vi.fn()
+const getTeacherExamDetailApi = vi.fn()
 let currentRole: "teacher" | "admin" = "teacher"
 
 vi.mock("@/hooks/use-exams", () => ({
   useDeleteExamMutation: () => ({ mutateAsync, isPending: false }),
   useCloneExamMutation: () => ({ mutateAsync: cloneMutateAsync, isPending: false }),
+}))
+
+vi.mock("@/lib/api/exams", () => ({
+  getTeacherExamDetailApi: (examId: string) => getTeacherExamDetailApi(examId),
 }))
 
 vi.mock("@/stores/auth.store", () => ({
@@ -84,6 +90,11 @@ describe("DeleteExamDialog", () => {
     currentRole = "teacher"
     mutateAsync.mockReset()
     cloneMutateAsync.mockReset()
+    getTeacherExamDetailApi.mockReset()
+  })
+
+  afterEach(() => {
+    cleanup()
   })
 
   it("xoá thường khi đề nháp chưa có bài làm", async () => {
@@ -200,5 +211,65 @@ describe("DeleteExamDialog", () => {
     )
 
     expect(container.textContent).toContain("Không thể xoá bài luyện tập")
+  })
+
+  it("tự động kiểm tra cờ qua getTeacherExamDetailApi khi thiếu hasAttempts/hasAssignments", async () => {
+    getTeacherExamDetailApi.mockResolvedValueOnce({
+      id: "e1",
+      hasAttempts: false,
+      hasAssignments: false,
+    })
+    mutateAsync.mockResolvedValueOnce({
+      message: "ok",
+      deletedAssignments: 0,
+      deletedAttempts: 0,
+    })
+
+    const { container } = setup(
+      exam({ hasAttempts: undefined, hasAssignments: undefined })
+    )
+
+    await waitFor(() =>
+      expect(getTeacherExamDetailApi).toHaveBeenCalledWith("e1")
+    )
+    const confirm = await waitFor(() => buttonByText(container, "Xoá"))
+    expect(confirm.disabled).toBe(false)
+
+    fireEvent.click(confirm)
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith({ id: "e1", force: false })
+    )
+  })
+
+  it("hiển thị lỗi inline và nút Thử lại khi kiểm tra chi tiết đề thất bại rồi khôi phục", async () => {
+    getTeacherExamDetailApi.mockRejectedValueOnce(
+      new ApiError(500, "INTERNAL_ERROR", "Không tải được chi tiết đề")
+    )
+
+    const { container } = setup(
+      exam({ hasAttempts: undefined, hasAssignments: undefined })
+    )
+
+    await waitFor(() =>
+      expect(container.textContent).toContain("Không tải được chi tiết đề")
+    )
+    const failedBtn = buttonByText(container, "Không thể kiểm tra")
+    expect(failedBtn.disabled).toBe(true)
+
+    getTeacherExamDetailApi.mockResolvedValueOnce({
+      id: "e1",
+      hasAttempts: false,
+      hasAssignments: false,
+    })
+
+    fireEvent.click(buttonByText(container, "Thử lại"))
+
+    await waitFor(() =>
+      expect(getTeacherExamDetailApi).toHaveBeenCalledTimes(2)
+    )
+    await waitFor(() => {
+      const btn = buttonByText(container, "Xoá")
+      expect(btn.disabled).toBe(false)
+    })
   })
 })

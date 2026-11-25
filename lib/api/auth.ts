@@ -1,6 +1,12 @@
-import { apiClient, ApiError } from "./client"
+import { apiClient } from "./client"
+import {
+  refreshAccessTokenSingleFlight,
+  type RefreshAccessTokenResult,
+} from "./refresh"
 import { useAuthStore } from "@/stores/auth.store"
 import type { User } from "./types"
+
+export type { RefreshAccessTokenResult }
 
 export interface LoginResponse {
   user: User
@@ -56,40 +62,8 @@ export async function logoutApi(): Promise<void> {
   }
 }
 
-export interface RefreshAccessTokenResult {
-  token: string | null
-  errorCode?: string
-}
-
-let inFlightRefreshPromise: Promise<RefreshAccessTokenResult> | null = null
-
-export async function refreshAccessTokenApi(): Promise<RefreshAccessTokenResult> {
-  if (inFlightRefreshPromise) {
-    return inFlightRefreshPromise
-  }
-
-  inFlightRefreshPromise = (async () => {
-    try {
-      const { data } = await apiClient<{ accessToken: string }>("/api/auth/refresh", {
-        method: "POST",
-        skipAuth: true,
-      })
-      const token = data?.accessToken ?? null
-      if (token) {
-        useAuthStore.getState().setAccessToken(token)
-      }
-      return { token }
-    } catch (err) {
-      if (err instanceof ApiError) {
-        return { token: null, errorCode: err.code }
-      }
-      return { token: null }
-    } finally {
-      inFlightRefreshPromise = null
-    }
-  })()
-
-  return inFlightRefreshPromise
+export function refreshAccessTokenApi(): Promise<RefreshAccessTokenResult> {
+  return refreshAccessTokenSingleFlight()
 }
 
 export async function changePasswordApi(payload: ChangePasswordPayload): Promise<string> {

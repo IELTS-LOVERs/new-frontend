@@ -42,7 +42,7 @@ export function useExamDetailQuery(examId: string, enabled = true) {
 
 export function useTeacherExamDetailQuery(examId: string, enabled = true) {
   return useQuery({
-    queryKey: queryKeys.exams.detail(examId),
+    queryKey: queryKeys.exams.teacherDetail(examId),
     queryFn: () => getTeacherExamDetailApi(examId),
     enabled: enabled && !!examId,
     staleTime: Number.POSITIVE_INFINITY, // Builder là source of truth cho tới khi lưu
@@ -55,6 +55,8 @@ export function useCreateExamMutation() {
     mutationFn: (payload: CreateExamPayload) => createExamApi(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.exams.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
     },
   })
@@ -66,6 +68,9 @@ export function useUpdateExamMutation(id: string) {
     mutationFn: (payload: Partial<CreateExamPayload>) => updateExamApi(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.exams.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.exams.teacherDetail(id) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
     },
   })
@@ -77,6 +82,9 @@ export function useUpdateExamMetadataMutation(id: string) {
     mutationFn: (payload: UpdateExamMetadataPayload) => updateExamMetadataApi(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.exams.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.exams.teacherDetail(id) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
     },
   })
@@ -91,6 +99,7 @@ export function useDeleteExamMutation() {
       queryClient.invalidateQueries({ queryKey: queryKeys.exams.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.assignments.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
     },
   })
@@ -100,8 +109,11 @@ export function useCloneExamMutation() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => cloneExamApi(id),
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.exams.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.exams.teacherDetail(id) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
     },
   })
@@ -113,6 +125,9 @@ export function usePublishExamMutation(id: string) {
     mutationFn: () => publishExamApi(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.exams.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.exams.teacherDetail(id) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
     },
   })
@@ -124,6 +139,9 @@ export function useUnpublishExamMutation(id: string) {
     mutationFn: () => unpublishExamApi(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.exams.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.exams.teacherDetail(id) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
     },
   })
@@ -135,6 +153,9 @@ export function useCloseExamMutation(id: string) {
     mutationFn: () => closeExamApi(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.exams.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.exams.teacherDetail(id) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
     },
   })
@@ -146,6 +167,9 @@ export function useReopenExamMutation(id: string) {
     mutationFn: () => reopenExamApi(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.exams.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.exams.teacherDetail(id) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
     },
   })
@@ -157,6 +181,9 @@ export function useConvertExamToDraftMutation(id: string) {
     mutationFn: () => convertExamToDraftApi(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.exams.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.exams.teacherDetail(id) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
     },
   })

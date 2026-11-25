@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest"
 import { apiClient } from "./client"
-import { getAssignmentProgressApi } from "./assignments"
+import {
+  getAssignmentProgressApi,
+  getTeacherAssignmentsApi,
+  updateAssignmentApi,
+} from "./assignments"
 
 vi.mock("./client", () => ({
   apiClient: vi.fn(),
@@ -73,7 +77,66 @@ describe("getAssignmentProgressApi", () => {
     mockClient.mockResolvedValueOnce({ data: {} })
     const result = await getAssignmentProgressApi("a-x")
     expect(result.id).toBe("a-x")
+    expect(result.examId).toBe("")
+    expect(result.examSkills).toEqual([])
     expect(result.averageBand).toBeNull()
     expect(result.students).toEqual([])
+  })
+
+  it("ánh xạ examId, examSkills, attemptId và attemptCount khi backend trả về", async () => {
+    mockClient.mockResolvedValueOnce({
+      data: {
+        assignment: {
+          id: "a1",
+          examId: "e99",
+          examTitle: "Writing Mock",
+          examSkills: ["writing"],
+          deadline: null,
+          maxAttempts: 2,
+          status: "active",
+        },
+        overview: { averageBand: 6.5 },
+        students: [
+          {
+            student: { id: "s1", fullName: "A", email: "a@test.com" },
+            attemptId: "att-99",
+            attemptCount: 1,
+            status: "expired",
+            scores: { writingBand: 6.5, overallBand: 6.5 },
+          },
+        ],
+      },
+    })
+
+    const result = await getAssignmentProgressApi("a1")
+    expect(result.examId).toBe("e99")
+    expect(result.examSkills).toEqual(["writing"])
+    expect(result.students[0]).toMatchObject({
+      attemptId: "att-99",
+      attemptCount: 1,
+      status: "expired",
+    })
+  })
+})
+
+describe("getTeacherAssignmentsApi & updateAssignmentApi", () => {
+  it("truyền status và kind filter trong query string", async () => {
+    mockClient.mockResolvedValueOnce({ data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 1 } })
+    await getTeacherAssignmentsApi({ classId: "c1", status: "archived", kind: "mock", page: 2, limit: 10 })
+    expect(mockClient).toHaveBeenCalledWith(
+      "/api/assignments?classId=c1&status=archived&kind=mock&page=2&limit=10"
+    )
+  })
+
+  it("hỗ trợ deadline: null khi PATCH assignment", async () => {
+    mockClient.mockResolvedValueOnce({
+      data: { id: "a1", deadline: null, status: "active" },
+    })
+    const res = await updateAssignmentApi("a1", { deadline: null })
+    expect(mockClient).toHaveBeenCalledWith("/api/assignments/a1", {
+      method: "PATCH",
+      body: JSON.stringify({ deadline: null }),
+    })
+    expect(res.deadline).toBeNull()
   })
 })

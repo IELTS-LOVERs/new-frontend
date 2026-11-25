@@ -34,9 +34,13 @@ export function useGradeWritingMutation() {
     mutationFn: (payload: GradeWritingPayload) => gradeWritingApi(payload),
     onSuccess: (_data, payload) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.grading.pending() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.grading.detail(payload.attemptId) })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
       queryClient.invalidateQueries({ queryKey: queryKeys.attempts.result(payload.attemptId) })
-      queryClient.invalidateQueries({ queryKey: ["assignments", "progress"] })
+      queryClient.invalidateQueries({ queryKey: queryKeys.attempts.submissionsAll })
+      queryClient.invalidateQueries({ queryKey: queryKeys.attempts.review(payload.attemptId) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.assignments.progressAll })
+      queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all })
     },
   })
 }

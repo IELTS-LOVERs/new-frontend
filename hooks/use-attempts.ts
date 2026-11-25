@@ -100,9 +100,10 @@ export function useSubmitAttemptMutation() {
     onSuccess: (_data, attemptId) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.assignments.my() })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.student() })
-      queryClient.invalidateQueries({ queryKey: ["attempts"] })
+      queryClient.invalidateQueries({ queryKey: queryKeys.attempts.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.attempts.result(attemptId) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all })
     },
   })
 }

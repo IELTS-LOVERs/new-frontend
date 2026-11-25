@@ -35,40 +35,28 @@ export default function StudentResultsListPage() {
 
 // ─── REAL ────────────────────────────────────────────────────────────────────
 function RealResultsList() {
-  const [page] = useQueryState("page", parseAsInteger.withDefault(1))
+  const [rawPage] = useQueryState("page", parseAsInteger.withDefault(1))
+  const page = Math.max(1, rawPage)
 
-  // Gọi cả 2 trạng thái đã hoàn thành để merge — submitted & expired (auto-submit hết giờ)
-  const submittedQuery = useMyAttemptsQuery({ status: "submitted", page, limit: PAGE_LIMIT })
-  const expiredQuery = useMyAttemptsQuery({ status: "expired", page, limit: PAGE_LIMIT })
+  // Gọi 1 query gộp submitted & expired (auto-submit hết giờ) với pagination server-side
+  const attemptsQuery = useMyAttemptsQuery({
+    status: "submitted,expired",
+    page,
+    limit: PAGE_LIMIT,
+  })
 
-  const isLoading = submittedQuery.isLoading || expiredQuery.isLoading
-  const error = submittedQuery.error ?? expiredQuery.error
-
-  const items = React.useMemo<MyAttemptItem[]>(() => {
-    const submitted = submittedQuery.data?.items ?? []
-    const expired = expiredQuery.data?.items ?? []
-    // Merge & sort theo submittedAt desc (server là source of truth cho ngày nộp)
-    const merged = [...submitted, ...expired]
-    merged.sort((a, b) => {
-      const ta = a.submittedAt ? new Date(a.submittedAt).getTime() : 0
-      const tb = b.submittedAt ? new Date(b.submittedAt).getTime() : 0
-      return tb - ta
-    })
-    return merged
-  }, [submittedQuery.data, expiredQuery.data])
-
-  // Pagination: tổng hợp từ cả 2 list (ước lượng — backend chưa hỗ trợ status multi)
-  const pagination = React.useMemo(() => {
-    const sub = submittedQuery.data?.pagination
-    const exp = expiredQuery.data?.pagination
-    const total = (sub?.total ?? 0) + (exp?.total ?? 0)
-    const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT))
-    return { total, page, limit: PAGE_LIMIT, totalPages }
-  }, [submittedQuery.data, expiredQuery.data, page])
+  const isLoading = attemptsQuery.isLoading
+  const error = attemptsQuery.error
+  const items = attemptsQuery.data?.items ?? []
+  const pagination = attemptsQuery.data?.pagination ?? {
+    total: 0,
+    page,
+    limit: PAGE_LIMIT,
+    totalPages: 1,
+  }
 
   const refetch = () => {
-    submittedQuery.refetch()
-    expiredQuery.refetch()
+    void attemptsQuery.refetch()
   }
 
   return (
@@ -96,7 +84,8 @@ function ResultsListView({
   refetch: () => void
   pagination: { total: number; page: number; limit: number; totalPages: number }
 }) {
-  const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1))
+  const [rawPage, setPage] = useQueryState("page", parseAsInteger.withDefault(1))
+  const page = Math.max(1, rawPage)
 
   if (isLoading) {
     return (
@@ -183,26 +172,34 @@ function ResultsListView({
           </TableHeader>
           <TableBody>
             {items.map((att) => {
-              // G11 fallback: không biết đề có Writing hay không nếu chưa fetch exam detail.
-              // Nếu exam.skills có "writing" nhưng writingBand chưa về → "Chờ chấm".
-              // Nếu không có skills info → dùng heuristics: writingBand == null && overallBand == null.
-              const hasWritingSkill = att.exam.skills?.includes("writing") ?? (
-                att.scores.writingBand == null && att.scores.overallBand == null
-              )
+              const isPracticeAttempt =
+                att.examKind === "practice" || att.exam?.kind === "practice"
+              const isRawAttempt =
+                att.scoringMode === "raw" ||
+                (att.scoringMode !== "band" && isPracticeAttempt)
+
+              // G11 fallback: không biết đề có Writing hay không nếu chưa có exam.skills.
+              // Chỉ áp dụng heuristic thiếu band cho bài thi chấm band (không áp dụng cho raw practice).
+              const hasWritingSkill =
+                att.exam?.skills?.includes("writing") ??
+                (!isRawAttempt &&
+                  att.scores.writingBand == null &&
+                  att.scores.overallBand == null)
               const isWritingPending =
                 hasWritingSkill &&
                 att.scores.writingBand == null &&
                 att.scores.writingTask1Band == null &&
                 att.scores.writingTask2Band == null
 
-              const isPracticeAttempt =
-                att.examKind === "practice" || att.exam?.kind === "practice"
-              const isRawAttempt =
-                isPracticeAttempt || att.scoringMode === "raw"
               const countTotal =
                 (att.correctCount ?? 0) +
                 (att.wrongCount ?? 0) +
                 (att.blankCount ?? 0)
+              const isWritingOnlyRaw =
+                isRawAttempt &&
+                hasWritingSkill &&
+                countTotal === 0 &&
+                (att.totalPoints ?? 0) === 0
 
               return (
                 <TableRow key={att.id} className="hover:bg-muted/30">
@@ -212,7 +209,7 @@ function ResultsListView({
                         href={`/student/results/${att.id}`}
                         className="hover:text-primary transition-colors"
                       >
-                        {att.exam.title}
+                        {att.exam?.title ?? "Bài thi"}
                       </Link>
                       {isPracticeAttempt && (
                         <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
@@ -231,19 +228,21 @@ function ResultsListView({
                     {formatBand(att.scores.writingBand)}
                   </TableCell>
                   <TableCell className="text-center font-mono text-xs font-semibold text-primary">
-                    {isRawAttempt
-                      ? att.correctCount !== undefined
-                        ? `${att.correctCount}/${countTotal || att.totalPoints || 0}${
-                            countTotal > 0
-                              ? ` (${Math.round((att.correctCount / countTotal) * 100)}%)`
-                              : ""
-                          }`
-                        : att.rawScore !== undefined
-                          ? `${att.rawScore}/${att.totalPoints ?? 0}${
-                              att.percentage !== undefined ? ` (${att.percentage}%)` : ""
+                    {isWritingOnlyRaw
+                      ? formatBand(att.scores.writingBand)
+                      : isRawAttempt
+                        ? att.correctCount !== undefined
+                          ? `${att.correctCount}/${countTotal || att.totalPoints || 0}${
+                              countTotal > 0
+                                ? ` (${Math.round((att.correctCount / countTotal) * 100)}%)`
+                                : ""
                             }`
-                          : "—"
-                      : formatBand(att.scores.overallBand)}
+                          : att.rawScore !== undefined
+                            ? `${att.rawScore}/${att.totalPoints ?? 0}${
+                                att.percentage !== undefined ? ` (${att.percentage}%)` : ""
+                              }`
+                            : "—"
+                        : formatBand(att.scores.overallBand)}
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground hidden sm:table-cell">
                     {formatDate(att.submittedAt)}

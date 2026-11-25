@@ -51,7 +51,7 @@ export default function TeacherSettingsPage() {
   const saveProfile = (e: React.FormEvent) => {
     e.preventDefault()
     updateMe.mutate(
-      { fullName, phone: phone || undefined },
+      { fullName: fullName.trim(), phone: phone.trim() || null },
       {
         onSuccess: () => toast.success("Đã cập nhật hồ sơ giáo viên"),
         onError: (error) =>

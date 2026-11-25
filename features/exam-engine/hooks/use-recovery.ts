@@ -28,6 +28,11 @@ export function useExamRecovery(attemptId: string | null) {
     if (!attemptId) return
     let cancelled = false
 
+    const store = useExamSessionStore.getState()
+    if (store.attemptId && store.attemptId !== attemptId) {
+      store.reset()
+    }
+
     async function run() {
       try {
         const [local, server] = await Promise.all([
@@ -39,6 +44,7 @@ export function useExamRecovery(attemptId: string | null) {
 
         if (server.status === "submitted" || server.status === "expired") {
           await clearAttemptSnapshot(attemptId!)
+          useExamSessionStore.getState().reset()
           setStatus("finished")
           setPhase("finished")
           return

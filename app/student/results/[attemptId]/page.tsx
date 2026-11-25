@@ -65,8 +65,9 @@ export default function StudentResultDetailPage() {
 // ─── REAL ────────────────────────────────────────────────────────────────────
 function RealResultDetail({ attemptId }: { attemptId: string }) {
   const resultQuery = useAttemptResultQuery(attemptId)
-  // Ưu tiên examId từ attempt result, fallback sang list tra cứu
-  const myAttemptsQuery = useMyAttemptsQuery({ limit: 100 })
+  // Chỉ gọi danh sách tra cứu khi result đã tải xong nhưng thiếu examId
+  const needsExamIdFallback = Boolean(resultQuery.data && !resultQuery.data.examId)
+  const myAttemptsQuery = useMyAttemptsQuery({ limit: 100 }, needsExamIdFallback)
   const attemptRow = React.useMemo(
     () => myAttemptsQuery.data?.items.find((a) => a.id === attemptId),
     [myAttemptsQuery.data, attemptId]
@@ -75,16 +76,18 @@ function RealResultDetail({ attemptId }: { attemptId: string }) {
   const examQuery = useExamDetailQuery(examId, !!examId)
 
   const isLoading =
-    resultQuery.isLoading || (!!examId && examQuery.isLoading)
+    resultQuery.isLoading || (needsExamIdFallback && myAttemptsQuery.isLoading)
   // Kết quả vẫn phải xem được nếu exam detail bị chặn (đề đã đóng/assignment
-  // đã archive). Chỉ coi examQuery.error là lỗi chính khi chưa có result.
+  // đã archive). Chỉ coi examQuery.error / fallback error là lỗi chính khi chưa có result.
   const error =
     resultQuery.error ??
-    (resultQuery.data ? null : examQuery.error ?? myAttemptsQuery.error)
+    (resultQuery.data
+      ? null
+      : examQuery.error ?? (needsExamIdFallback ? myAttemptsQuery.error : null))
 
   const refetch = () => {
     resultQuery.refetch()
-    myAttemptsQuery.refetch()
+    if (needsExamIdFallback) myAttemptsQuery.refetch()
     if (examId) examQuery.refetch()
   }
 
@@ -149,7 +152,8 @@ function ResultDetailView({ attemptId, result, exam, isLoading, error, refetch }
 
   // G11: biết đề có Writing section qua exam.sections (đã lược đáp án)
   const hasWritingSection = !!exam?.sections?.some((s) => s.skill === "writing")
-  const examTitle = exam?.title ?? "Bài thi"
+  const examTitle = exam?.title ?? result.examTitle ?? "Bài thi"
+  const durationMinutes = exam?.durationMinutes ?? result.examDurationMinutes
   const isExpired = result.status === "expired"
 
   const isPractice =
@@ -454,7 +458,7 @@ function ResultDetailView({ attemptId, result, exam, isLoading, error, refetch }
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 pt-1 text-[11px] text-muted-foreground">
-              {exam?.durationMinutes ? `Giới hạn ${exam.durationMinutes} phút` : "Tự luyện tập"}
+              {durationMinutes ? `Giới hạn ${durationMinutes} phút` : "Tự luyện tập"}
             </CardContent>
           </Card>
         </div>
@@ -796,15 +800,15 @@ function ResultDetailView({ attemptId, result, exam, isLoading, error, refetch }
                   </div>
 
                   {row.groupInstructions && (
-                    <p className="text-[11px] font-medium text-muted-foreground italic">
+                    <div className="text-[11px] font-medium text-muted-foreground italic">
                       <RichText text={row.groupInstructions} />
-                    </p>
+                    </div>
                   )}
 
                   {row.prompt && row.prompt !== row.questionId && (
-                    <p className="text-xs sm:text-sm text-foreground leading-relaxed">
+                    <div className="text-xs sm:text-sm text-foreground leading-relaxed">
                       <RichText text={row.prompt} />
-                    </p>
+                    </div>
                   )}
 
                   {d && !isWritingRow && (

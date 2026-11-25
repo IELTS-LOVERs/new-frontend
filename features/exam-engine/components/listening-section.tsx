@@ -44,7 +44,6 @@ export function ListeningSection({
   flagged,
   onAnswer,
   onToggleFlag,
-  uiTheme: _uiTheme,
   hasSharedAudio = false,
   audioMode = "exam",
   audioScope,
@@ -57,6 +56,7 @@ export function ListeningSection({
     autoplay: !isPractice,
     // Cùng một file audio chỉ phát 1 lần trong một lượt thi.
     scope: audioScope,
+    mediaId: audioMedia?.id,
   })
 
   const progressPercent =

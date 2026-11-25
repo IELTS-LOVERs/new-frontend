@@ -14,8 +14,6 @@ import {
   HighlightLayer,
   SelectableHighlightedText,
 } from "@/features/exam-engine/components/highlight-layer"
-import { RichText } from "@/features/exam-engine/components/rich-text"
-import { RichDocView } from "@/features/rich-text/render"
 import { SelectableRichDoc } from "@/features/rich-text/selectable"
 import { MediaImages } from "@/features/exam-engine/components/exam-media"
 import { GroupRenderer } from "@/features/exam-engine/components/group-renderer"

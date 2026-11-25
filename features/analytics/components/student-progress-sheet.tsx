@@ -30,6 +30,10 @@ export function StudentProgressSheet({
 }) {
   const progressQuery = useStudentProgressQuery(student?.id, !!student)
   const points = progressQuery.data?.points ?? []
+  const chartPoints = points.filter(
+    (p): p is typeof p & { overall: number } => p.overall != null
+  )
+  const areaMin = chartPoints.some((p) => p.overall < 4) ? 0 : 4
 
   return (
     <Sheet open={!!student} onOpenChange={(v) => !v && onClose()}>
@@ -95,19 +99,22 @@ export function StudentProgressSheet({
                   error={progressQuery.error}
                   onRetry={() => progressQuery.refetch()}
                 />
-              ) : points.length === 0 ? (
+              ) : chartPoints.length === 0 ? (
                 <p className="py-10 text-center text-xs text-muted-foreground">
-                  Chưa có dữ liệu làm bài.
+                  {points.length === 0
+                    ? "Chưa có dữ liệu làm bài."
+                    : "Chưa có dữ liệu điểm Overall."}
                 </p>
               ) : (
                 <AreaChart
-                  data={points.map((p) => ({
+                  data={chartPoints.map((p) => ({
                     label: new Date(p.submittedAt).toLocaleDateString("vi-VN", {
                       day: "2-digit",
                       month: "2-digit",
                     }),
-                    value: p.overall ?? 0,
+                    value: p.overall,
                   }))}
+                  min={areaMin}
                   height={160}
                 />
               )}

@@ -1,8 +1,11 @@
+import type { AssignmentStatus, ExamKind } from "./types"
+
 export const queryKeys = {
   auth: {
     me: ["auth", "me"] as const,
   },
   dashboard: {
+    all: ["dashboard"] as const,
     student: () => ["dashboard", "student"] as const,
     teacher: () => ["dashboard", "teacher"] as const,
   },
@@ -20,18 +23,28 @@ export const queryKeys = {
     all: ["exams"] as const,
     list: (filters?: Record<string, unknown>) => ["exams", "list", filters] as const,
     detail: (id: string) => ["exams", "detail", id] as const,
+    teacherDetail: (id: string) => ["exams", "teacherDetail", id] as const,
   },
   assignments: {
     all: ["assignments"] as const,
     my: (params?: { classId?: string; status?: string }) =>
       params ? (["assignments", "my", params] as const) : (["assignments", "my"] as const),
-    teacher: (params?: { classId?: string; page?: number; limit?: number }) =>
-      ["assignments", "teacher", params] as const,
+    teacher: (params?: {
+      classId?: string
+      examId?: string
+      status?: AssignmentStatus
+      kind?: ExamKind
+      page?: number
+      limit?: number
+    }) => ["assignments", "teacher", params] as const,
     detail: (id: string) => ["assignments", "detail", id] as const,
+    progressAll: ["assignments", "progress"] as const,
     progress: (id: string) => ["assignments", "progress", id] as const,
   },
   attempts: {
+    all: ["attempts"] as const,
     my: (filters?: Record<string, unknown>) => ["attempts", "my", filters] as const,
+    submissionsAll: ["attempts", "submissions"] as const,
     submissions: (filters?: object) => ["attempts", "submissions", filters] as const,
     detail: (attemptId: string) => ["attempts", "detail", attemptId] as const,
     result: (attemptId: string) => ["attempts", "result", attemptId] as const,
@@ -46,6 +59,7 @@ export const queryKeys = {
     suspicious: (limit?: number) => ["antiCheat", "suspicious", limit] as const,
   },
   analytics: {
+    all: ["analytics"] as const,
     exam: (id: string) => ["analytics", "exam", id] as const,
     class: (id: string) => ["analytics", "class", id] as const,
     studentProgress: (studentId?: string) => ["analytics", "studentProgress", studentId] as const,

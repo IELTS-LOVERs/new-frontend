@@ -53,6 +53,7 @@ import {
   IconKey,
   IconLock,
   IconLogout,
+  IconRefresh,
   IconSearch,
   IconTrash,
   IconUser,
@@ -104,6 +105,20 @@ function randomPassword() {
   return Array.from({ length: 10 }, () => chars[Math.floor(Math.random() * chars.length)]).join("")
 }
 
+async function copyPasswordToClipboard(value: string, successMessage: string) {
+  if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+    toast.error("Không thể tự động sao chép, vui lòng copy thủ công.")
+    return
+  }
+  try {
+    await navigator.clipboard.writeText(value)
+    toast.success(successMessage)
+  } catch (err) {
+    console.warn("Clipboard write failed:", err)
+    toast.error("Không thể tự động sao chép, vui lòng copy thủ công.")
+  }
+}
+
 
 
 export default function AdminUsersPage() {
@@ -143,7 +158,6 @@ export default function AdminUsersPage() {
       limit: PAGE_SIZE,
     },
   )
-  const pendingQuery = useUsersQuery({ status: "pending", limit: 1 })
   const updateStatus = useUpdateUserStatusMutation()
   const resetPassword = useResetUserPasswordMutation()
   const revokeSessions = useRevokeUserSessionsMutation()
@@ -153,15 +167,15 @@ export default function AdminUsersPage() {
   const filtered = usersQuery.data?.items ?? []
 
   const meta = usersQuery.data?.meta
+  const summary = meta?.summary
   const totalPages = meta?.totalPages ?? 1
   const totalUsers = meta?.total ?? filtered.length
-  const pendingCount = pendingQuery.data?.meta?.total ?? 0
 
   const counts = {
-    total: totalUsers,
-    pending: pendingCount,
-    teachers: filtered.filter((u) => u.role === "teacher").length,
-    suspended: filtered.filter((u) => u.status === "suspended").length,
+    total: summary?.total ?? totalUsers,
+    pending: summary?.byStatus.pending ?? 0,
+    teachers: summary?.byRole.teacher ?? filtered.filter((u) => u.role === "teacher").length,
+    suspended: summary?.byStatus.suspended ?? filtered.filter((u) => u.status === "suspended").length,
   }
 
   const handleQuickApprove = (u: User, tier: AccountTier) => {
@@ -652,9 +666,8 @@ export default function AdminUsersPage() {
               variant="outline"
               size="sm"
               className="gap-1.5"
-              onClick={() => {
-                navigator.clipboard?.writeText(newPassword)
-                toast.success("Đã sao chép mật khẩu mới")
+              onClick={async () => {
+                await copyPasswordToClipboard(newPassword, "Đã sao chép mật khẩu mới")
               }}
             >
               <IconCopy size={14} /> Copy
@@ -748,31 +761,64 @@ function CreateTeacherDialog({
   const [fullName, setFullName] = React.useState("")
   const [email, setEmail] = React.useState("")
   const [phone, setPhone] = React.useState("")
+  const [password, setPassword] = React.useState(() => randomPassword())
   const createUser = useCreateUserMutation()
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      setFullName("")
+      setEmail("")
+      setPhone("")
+      setPassword(randomPassword())
+    } else if (!password) {
+      setPassword(randomPassword())
+    }
+    onOpenChange(nextOpen)
+  }
+
+  const handleCopyPassword = async () => {
+    if (!password) return
+    await copyPasswordToClipboard(password, "Đã sao chép mật khẩu tạm thời")
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!fullName.trim() || !email.trim()) {
-      toast.error("Vui lòng nhập họ tên và email")
+    const trimmedName = fullName.trim()
+    const trimmedEmail = email.trim()
+    const trimmedPhone = phone.trim()
+
+    if (trimmedName.length < 2) {
+      toast.error("Họ tên tối thiểu 2 ký tự")
       return
     }
+    if (!trimmedEmail) {
+      toast.error("Vui lòng nhập email")
+      return
+    }
+    if (password.trim().length < 8) {
+      toast.error("Mật khẩu tạm thời tối thiểu 8 ký tự")
+      return
+    }
+    if (password !== password.trim()) {
+      toast.error("Mật khẩu không được chứa khoảng trắng ở đầu hoặc cuối")
+      return
+    }
+
     createUser.mutate(
       {
-        email,
-        fullName,
-        phone: phone || undefined,
+        email: trimmedEmail,
+        fullName: trimmedName,
+        phone: trimmedPhone || undefined,
         role: "teacher",
-        password: randomPassword(),
+        password,
       },
       {
         onSuccess: () => {
-          toast.success("Đã tạo tài khoản giáo viên", {
-            description: `Mật khẩu tạm thời đã được gửi tới ${email}`,
+          toast.success(`Đã tạo tài khoản giáo viên ${trimmedName}`, {
+            description:
+              "Tài khoản đã được kích hoạt. Hãy gửi mật khẩu tạm thời cho giáo viên để đăng nhập.",
           })
-          setFullName("")
-          setEmail("")
-          setPhone("")
-          onOpenChange(false)
+          handleOpenChange(false)
         },
         onError: (error) =>
           toast.error(error instanceof ApiError ? error.message : "Không tạo được tài khoản."),
@@ -781,31 +827,87 @@ function CreateTeacherDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-md">
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
           <DialogHeader>
             <DialogTitle className="font-heading text-lg font-bold">Tạo tài khoản giáo viên</DialogTitle>
             <DialogDescription className="text-xs">
-              Giáo viên mới sẽ nhận email kích hoạt và mật khẩu tạm thời.
+              Tài khoản giáo viên được kích hoạt ngay sau khi tạo. Hãy sao chép mật khẩu tạm thời để gửi cho giáo viên.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2">
             <div className="space-y-1.5">
-              <Label className="text-xs">Họ và tên</Label>
-              <Input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Nguyễn Mạnh Hùng" className="h-9 text-sm" required />
+              <Label htmlFor="teacher-full-name" className="text-xs">Họ và tên</Label>
+              <Input
+                id="teacher-full-name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Nguyễn Mạnh Hùng"
+                className="h-9 text-sm"
+                required
+              />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Email</Label>
-              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="hung.nguyen@ieltslovers.com" className="h-9 text-sm" required />
+              <Label htmlFor="teacher-email" className="text-xs">Email</Label>
+              <Input
+                id="teacher-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="hung.nguyen@ieltslovers.com"
+                className="h-9 text-sm"
+                required
+              />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Số điện thoại (tuỳ chọn)</Label>
-              <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0901234567" className="h-9 text-sm" />
+              <Label htmlFor="teacher-phone" className="text-xs">Số điện thoại (tuỳ chọn)</Label>
+              <Input
+                id="teacher-phone"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="0901234567"
+                className="h-9 text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="teacher-temp-password" className="text-xs">Mật khẩu tạm thời</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="teacher-temp-password"
+                  type="text"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Tối thiểu 8 ký tự"
+                  minLength={8}
+                  className="h-9 font-mono text-sm"
+                  required
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-9 shrink-0 gap-1.5 px-2.5 text-xs"
+                  onClick={() => setPassword(randomPassword())}
+                >
+                  <IconRefresh size={14} />
+                  <span>Tạo lại</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-9 shrink-0 gap-1.5 px-2.5 text-xs"
+                  onClick={handleCopyPassword}
+                >
+                  <IconCopy size={14} />
+                  <span>Sao chép</span>
+                </Button>
+              </div>
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Hủy</Button>
+            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Hủy</Button>
             <Button type="submit" className="gap-2 font-semibold" disabled={createUser.isPending}>
               <IconUserPlus size={15} />
               {createUser.isPending ? "Đang tạo..." : "Tạo tài khoản"}

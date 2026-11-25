@@ -63,7 +63,7 @@ export function AssignDialog({
   const router = useRouter()
 
   // ── Data sources ──────────────────────────────────────────────────────────
-  const examsQuery = useExamsQuery({ status: "published", kind: "mock" })
+  const examsQuery = useExamsQuery({ status: "published", kind: "mock", limit: 100 })
   const classesQuery = useClassesQuery()
 
   const publishedExams = examsQuery.data?.items ?? []
@@ -89,26 +89,32 @@ export function AssignDialog({
   const [submitting, setSubmitting] = React.useState(false)
   const [progress, setProgress] = React.useState<{ done: number; total: number } | null>(null)
 
-  const classDetailQuery = useClassDetailQuery(classId, target === "students" && !!classId)
-
   // Reset form khi dialog chuyển từ đóng → mở (setState trong render theo props thay đổi —
   // pattern "adjusting state during render" của React, không dùng effect)
   const [wasOpen, setWasOpen] = React.useState(false)
   if (open !== wasOpen) {
     setWasOpen(open)
     if (open) {
-      setExamId(initialExamId ?? publishedExams[0]?.id ?? "")
-      setClassId(initialClassId ?? classes[0]?.id ?? "")
+      setExamId(initialExamId ?? "")
+      setClassId(initialClassId ?? "")
       setTarget(initialStudentId ? "students" : "class")
       setStudentIds(initialStudentId ? [initialStudentId] : [])
       setProgress(null)
     }
   }
 
+  const effectiveExamId = examId || initialExamId || publishedExams[0]?.id || ""
+  const effectiveClassId = classId || initialClassId || classes[0]?.id || ""
+
+  const classDetailQuery = useClassDetailQuery(
+    effectiveClassId,
+    target === "students" && !!effectiveClassId
+  )
+
   const roster = classDetailQuery.data?.students ?? []
 
-  const selectedExam = publishedExams.find((e) => e.id === examId)
-  const selectedClass = classes.find((c) => c.id === classId)
+  const selectedExam = publishedExams.find((e) => e.id === effectiveExamId)
+  const selectedClass = classes.find((c) => c.id === effectiveClassId)
   const recipientCount = target === "class" ? selectedClass?.studentsCount ?? 0 : studentIds.length
 
   const createMutation = useCreateAssignmentMutation()
@@ -118,8 +124,8 @@ export function AssignDialog({
   }
 
   const buildPayload = (studentId?: string): CreateAssignmentPayload => ({
-    examId,
-    classId: target === "class" ? classId : undefined,
+    examId: effectiveExamId,
+    classId: target === "class" ? effectiveClassId : undefined,
     studentId,
     deadline: unlimited ? undefined : new Date(deadline).toISOString(),
     maxAttempts: Number(maxAttempts),
@@ -128,17 +134,24 @@ export function AssignDialog({
   })
 
   const handleSubmit = async () => {
-    if (!examId) {
+    if (!effectiveExamId) {
       toast.error("Vui lòng chọn đề thi cần giao")
       return
     }
-    if (target === "class" && !classId) {
+    if (target === "class" && !effectiveClassId) {
       toast.error("Vui lòng chọn lớp học")
       return
     }
     if (target === "students" && studentIds.length === 0) {
       toast.error("Vui lòng chọn ít nhất một học sinh")
       return
+    }
+    if (!unlimited) {
+      const parsedDeadline = deadline ? new Date(deadline) : null
+      if (!parsedDeadline || Number.isNaN(parsedDeadline.getTime())) {
+        toast.error("Vui lòng chọn hạn nộp hợp lệ")
+        return
+      }
     }
 
     setSubmitting(true)
@@ -152,26 +165,31 @@ export function AssignDialog({
             onClick: () => router.push(`/teacher/assignments/${created.id}`),
           },
         })
+        onOpenChange(false)
       } else {
         // G12 fallback: gửi tuần tự từng studentId, hiển thị tiến trình
         const total = studentIds.length
         setProgress({ done: 0, total })
         let lastCreatedId: string | null = null
+        let successCount = 0
         let failCount = 0
+        let abortedByExamStatus = false
         for (let i = 0; i < studentIds.length; i++) {
           try {
             const created = await createMutation.mutateAsync(buildPayload(studentIds[i]))
             lastCreatedId = created.id
+            successCount++
           } catch (err) {
             failCount++
             if (err instanceof ApiError && err.code === "EXAM_NOT_PUBLISHED") {
+              abortedByExamStatus = true
               toast.error("Đề chưa xuất bản")
               break
             }
           }
           setProgress({ done: i + 1, total })
         }
-        if (failCount === 0) {
+        if (successCount === total && failCount === 0) {
           toast.success("Đã giao bài!", {
             description: `${selectedExam?.title} · ${total} học sinh`,
             action: lastCreatedId
@@ -181,11 +199,14 @@ export function AssignDialog({
                 }
               : undefined,
           })
-        } else {
-          toast.warning(`Đã giao ${total - failCount}/${total} học sinh. Một số học sinh bị lỗi.`)
+          onOpenChange(false)
+        } else if (successCount > 0) {
+          toast.warning(`Đã giao ${successCount}/${total} học sinh. Một số học sinh bị lỗi.`)
+          onOpenChange(false)
+        } else if (!abortedByExamStatus) {
+          toast.error("Không thể giao bài cho học sinh nào. Vui lòng thử lại.")
         }
       }
-      onOpenChange(false)
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code === "EXAM_NOT_PUBLISHED") {
@@ -220,7 +241,7 @@ export function AssignDialog({
             {examsQuery.isLoading ? (
               <Skeleton className="h-10 w-full" />
             ) : (
-              <Select value={examId} onValueChange={setExamId} disabled={submitting}>
+              <Select value={effectiveExamId} onValueChange={setExamId} disabled={submitting}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Chọn đề thi đã xuất bản" />
                 </SelectTrigger>
@@ -273,7 +294,7 @@ export function AssignDialog({
               <Skeleton className="h-10 w-full" />
             ) : (
               <Select
-                value={classId}
+                value={effectiveClassId}
                 onValueChange={(v) => {
                   setClassId(v)
                   setStudentIds([])

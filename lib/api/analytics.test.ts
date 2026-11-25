@@ -37,6 +37,64 @@ describe("getClassAnalyticsApi", () => {
     expect(result.needSupport).toEqual([
       { studentId: "s1", fullName: "A", overall: 5.5 },
     ])
+    expect(result.students).toEqual([
+      {
+        student: { id: "s1", fullName: "A", email: "" },
+        attempts: 0,
+        listening: null,
+        reading: null,
+        writing: null,
+        overall: 5.5,
+      },
+      {
+        student: { id: "s2", fullName: "B", email: "" },
+        attempts: 0,
+        listening: null,
+        reading: null,
+        writing: null,
+        overall: 7.0,
+      },
+      {
+        student: { id: "s3", fullName: "C", email: "" },
+        attempts: 0,
+        listening: null,
+        reading: null,
+        writing: null,
+        overall: null,
+      },
+    ])
+  })
+
+  it("bảo toàn đầy đủ students[] gồm attempts, listening, reading, writing, overall", async () => {
+    mockClient.mockResolvedValueOnce({
+      data: {
+        class: { id: "c1", name: "IELTS B" },
+        totalStudents: 1,
+        classAverages: { listening: 7.5, reading: 7.0, writing: 6.5, overall: 7.0 },
+        students: [
+          {
+            student: { id: "s1", fullName: "Nguyễn A", email: "a@test.com" },
+            attempts: 3,
+            listening: 7.5,
+            reading: 7.0,
+            writing: 6.5,
+            overall: 7.0,
+          },
+        ],
+      },
+    })
+
+    const result = await getClassAnalyticsApi("c1")
+    expect(result.students).toEqual([
+      {
+        student: { id: "s1", fullName: "Nguyễn A", email: "a@test.com" },
+        attempts: 3,
+        listening: 7.5,
+        reading: 7.0,
+        writing: 6.5,
+        overall: 7.0,
+      },
+    ])
   })
 
   it("không crash khi thiếu average (dữ liệu rỗng)", async () => {
@@ -49,6 +107,7 @@ describe("getClassAnalyticsApi", () => {
       overall: null,
     })
     expect(result.needSupport).toEqual([])
+    expect(result.students).toEqual([])
   })
 })
 

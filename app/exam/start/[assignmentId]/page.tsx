@@ -69,7 +69,7 @@ function RealLobby({ assignmentId }: { assignmentId: string }) {
   const handleStartExam = async () => {
     if (!assignment || !exam) return
     try {
-      if (document.documentElement.requestFullscreen) {
+      if (exam.kind === "mock" && document.documentElement.requestFullscreen) {
         document.documentElement.requestFullscreen().catch(() => {})
       }
       const result = await startAttemptMutation.mutateAsync({

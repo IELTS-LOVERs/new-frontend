@@ -63,6 +63,7 @@ export function useUpdateExamResourcesMutation() {
     }) => updateExamResourcesApi(examId, payload),
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.exams.detail(variables.examId) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.exams.teacherDetail(variables.examId) })
       queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
     },
   })
@@ -82,6 +83,7 @@ export function useUpdateExamCurriculumMutation() {
       queryClient.invalidateQueries({ queryKey: queryKeys.exams.detail(variables.examId) })
       queryClient.invalidateQueries({ queryKey: queryKeys.exams.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
     },
   })
 }

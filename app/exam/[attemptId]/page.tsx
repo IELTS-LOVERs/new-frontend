@@ -100,6 +100,7 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
     string | null
   >(null)
   const submitMutation = useSubmitAttemptMutation()
+  const isSubmittingRef = React.useRef(false)
   const handleSubmitRef = React.useRef<(auto?: boolean) => Promise<void>>(
     async () => {}
   )
@@ -111,10 +112,18 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
     confirmResume,
   } = useExamRecovery(attemptId)
 
-  const { secondsLeft } = useExamTimer(() => {
+  React.useEffect(() => {
+    if (recoveryStatus === "finished") {
+      router.replace(`/exam/${attemptId}/submitted`)
+    }
+  }, [recoveryStatus, attemptId, router])
+
+  const handleExpire = React.useCallback(() => {
     // Hết giờ → submit
     void handleSubmitRef.current(true)
-  })
+  }, [])
+
+  const { secondsLeft } = useExamTimer(handleExpire)
 
   const { flush } = useAutosave(attemptId, {
     // FIX-10: if autosave learns the attempt is already over, run the real
@@ -166,7 +175,13 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
 
   // ─── Submit ────────────────────────────────────────────────
   const handleSubmit = async (auto = false) => {
-    if (phase === "submitting" || phase === "finished") return
+    if (
+      isSubmittingRef.current ||
+      useExamSessionStore.getState().phase === "finished"
+    ) {
+      return
+    }
+    isSubmittingRef.current = true
     setPhase("submitting")
     try {
       // Flush tất cả dirty answers trước (tối đa 10s)
@@ -178,6 +193,7 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
       ]).catch(() => {
         // Nếu flush thất bại vì mạng và không phải hết giờ → cho phép thử lại
         if (!auto) {
+          isSubmittingRef.current = false
           setPhase("active")
           toast.error(
             "Chưa thể đồng bộ đáp án. Kiểm tra kết nối rồi bấm Thử lại."
@@ -199,17 +215,25 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
       }
       router.replace(`/exam/${attemptId}/submitted`)
     } catch (err: unknown) {
-      const errObj = typeof err === "object" && err !== null ? (err as Record<string, unknown>) : null
-      const message = typeof errObj?.message === "string" ? errObj.message : String(err)
+      const errObj =
+        typeof err === "object" && err !== null
+          ? (err as Record<string, unknown>)
+          : null
+      const message =
+        typeof errObj?.message === "string" ? errObj.message : String(err)
       if (message === "flush-failed") return
-      setPhase("active")
       const code = errObj?.code
-      if (code === "EXAM_ALREADY_SUBMITTED") {
-        // coi như thành công
+      if (code === "EXAM_ALREADY_SUBMITTED" || code === "EXAM_EXPIRED") {
+        await clearAttemptSnapshot(attemptId)
+        if (typeof document !== "undefined" && document.fullscreenElement) {
+          document.exitFullscreen?.().catch(() => {})
+        }
         setPhase("finished")
         router.replace(`/exam/${attemptId}/submitted`)
         return
       }
+      isSubmittingRef.current = false
+      setPhase("active")
       toast.error(message || "Không thể nộp bài. Vui lòng thử lại.")
     }
   }
@@ -303,6 +327,16 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
     )
   }
 
+  if (recoveryStatus === "finished") {
+    return (
+      <div className="flex h-screen flex-col items-center justify-center gap-3 bg-background p-6">
+        <p className="text-sm text-muted-foreground">
+          Bài thi đã kết thúc. Đang chuyển hướng sang trang kết quả…
+        </p>
+      </div>
+    )
+  }
+
   if (needsGesture) {
     return (
       <div className="flex h-screen flex-col items-center justify-center gap-4 bg-background p-6">
@@ -331,11 +365,12 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
 
   const currentSection = exam.sections[activeSectionIndex] ?? exam.sections[0]
   const allQuestions = buildExamQuestionIndex(exam)
-  const answeredCount = computeAnsweredCount(answers)
+  const answeredCount = computeAnsweredCount(answers, allQuestions)
   const totalQuestions = allQuestions.length
 
   return (
     <div
+      data-exam-overlay-root=""
       className={cn(
         "flex h-dvh flex-col overflow-hidden bg-background text-foreground transition-colors duration-200",
         ui.theme === "cream" && "exam-theme-cream"
@@ -357,7 +392,7 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
         <div className="hidden items-center gap-1 rounded-xl bg-muted/50 p-1 lg:flex">
           {exam.sections.map((sec, idx) => (
             <button
-              key={`${sec.skill}-${sec.part}`}
+              key={sec.id || `${sec.skill}-${sec.part}-${idx}`}
               onClick={() => setActiveSectionIndex(idx)}
               className={cn(
                 "rounded-lg px-3 py-1 text-xs font-medium capitalize transition-colors",

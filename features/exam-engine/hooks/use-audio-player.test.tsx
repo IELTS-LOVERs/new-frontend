@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, renderHook, waitFor } from "@testing-library/react"
-import { resetExamAudioMemory, useExamAudioPlayer } from "./use-audio-player"
+import {
+  normalizeAudioMemorySrc,
+  resetExamAudioMemory,
+  useExamAudioPlayer,
+} from "./use-audio-player"
 
 /**
  * Minimal HTMLAudioElement stand-in. jsdom does not implement media playback,
@@ -166,14 +170,16 @@ describe("useExamAudioPlayer", () => {
     expect(audio.muted).toBe(false)
   })
 
-  it("hiển thị lỗi khi audio không tải được và retry xoá lỗi, load lại", () => {
+  it("hiển thị lỗi khi audio không tải được và retry xoá lỗi, load lại", async () => {
     const { result } = renderHook(() => useExamAudioPlayer("https://cdn/audio.mp3"))
     const audio = FakeAudio.instances[0]
 
     act(() => audio.emit("error"))
     expect(result.current.error).toBe("Không tải được audio. Vui lòng thử lại.")
 
-    act(() => result.current.retry())
+    await act(async () => {
+      result.current.retry()
+    })
     expect(result.current.error).toBeNull()
     expect(audio.load).toHaveBeenCalled()
   })
@@ -379,6 +385,99 @@ describe("useExamAudioPlayer — chế độ thi", () => {
 
     expect(second.play).not.toHaveBeenCalled()
     expect(result.current.ended).toBe(true)
+  })
+
+  it("giữ đúng vị trí phát khi presigned URL xoay vòng query ?X-Amz-... (không truyền mediaId)", () => {
+    const { rerender } = renderHook(
+      ({ src }: { src: string }) =>
+        useExamAudioPlayer(src, { mode: "exam", scope: "att-1" }),
+      {
+        initialProps: {
+          src: "https://cdn.example.com/bucket/audio.mp3?X-Amz-Signature=old111",
+        },
+      }
+    )
+    const first = FakeAudio.instances[0]
+
+    act(() => {
+      first.duration = 300
+      first.currentTime = 95
+      first.emit("loadedmetadata")
+    })
+
+    rerender({
+      src: "https://cdn.example.com/bucket/audio.mp3?X-Amz-Signature=new222",
+    })
+    const second = FakeAudio.instances[1]
+
+    act(() => {
+      second.duration = 300
+      second.emit("loadedmetadata")
+    })
+
+    expect(second.currentTime).toBe(95)
+  })
+
+  it("giữ đúng vị trí phát theo mediaId kể cả khi URL đổi hoàn toàn", () => {
+    const { rerender } = renderHook(
+      ({ src }: { src: string }) =>
+        useExamAudioPlayer(src, {
+          mode: "exam",
+          scope: "att-2",
+          mediaId: "media-99",
+        }),
+      {
+        initialProps: {
+          src: "https://cdn-1.example.com/a.mp3?X-Amz-Signature=111",
+        },
+      }
+    )
+    const first = FakeAudio.instances[0]
+
+    act(() => {
+      first.duration = 240
+      first.currentTime = 77
+      first.emit("loadedmetadata")
+    })
+
+    rerender({
+      src: "https://cdn-2.example.com/b.mp3?X-Amz-Signature=222",
+    })
+    const second = FakeAudio.instances[1]
+
+    act(() => {
+      second.duration = 240
+      second.emit("loadedmetadata")
+    })
+
+    expect(second.currentTime).toBe(77)
+  })
+
+  it("giữ đúng vị trí phát với URL tương đối và bảo toàn blob URL", () => {
+    expect(normalizeAudioMemorySrc("/audio/part1.mp3?v=1#t=5")).toBe("/audio/part1.mp3")
+    expect(normalizeAudioMemorySrc("blob:https://app.local/uuid-1#frag")).toBe(
+      "blob:https://app.local/uuid-1"
+    )
+
+    const { rerender } = renderHook(
+      ({ src }: { src: string }) =>
+        useExamAudioPlayer(src, { mode: "exam", scope: "att-3" }),
+      { initialProps: { src: "/audio/a.mp3?v=1" } }
+    )
+    const first = FakeAudio.instances[0]
+    act(() => {
+      first.duration = 180
+      first.currentTime = 44
+      first.emit("loadedmetadata")
+    })
+
+    rerender({ src: "/audio/a.mp3?v=2" })
+    const second = FakeAudio.instances[1]
+    act(() => {
+      second.duration = 180
+      second.emit("loadedmetadata")
+    })
+    expect(second.currentTime).toBe(44)
   })
 })
 

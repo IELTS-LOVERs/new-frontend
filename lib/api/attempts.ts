@@ -29,10 +29,18 @@ export async function startAttemptApi(payload: CreateAttemptPayload): Promise<St
   return data
 }
 
+export type MyAttemptStatusToken = "in_progress" | "submitted" | "expired"
+
+export type MyAttemptStatusFilter =
+  | SubmissionStatus
+  | MyAttemptStatusToken
+  | `${MyAttemptStatusToken},${MyAttemptStatusToken}`
+  | "in_progress,submitted,expired"
+
 export interface ListMyAttemptsParams {
   page?: number
   limit?: number
-  status?: SubmissionStatus
+  status?: MyAttemptStatusFilter
   examId?: string
 }
 

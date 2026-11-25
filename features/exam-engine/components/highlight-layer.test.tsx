@@ -110,8 +110,10 @@ describe("HighlightLayer + SelectableHighlightedText", () => {
     fireEvent.click(screen.getByRole("button", { name: "Lưu" }))
 
     expect(mark.getAttribute("title")).toBe("Ghi chú: Từ này quan trọng")
-    // Kiểm tra có badge Note inline
-    expect(mark.textContent).toContain("Note")
+    // Badge Note dùng CSS ::after (.exam-highlight-note), không chèn text node vào DOM
+    expect(mark.className).toContain("exam-highlight-note")
+    expect(mark.textContent).not.toContain("Note")
+    expect(target.textContent).toBe(PASSAGE)
 
     // Mở lại → xoá highlight.
     fireEvent.click(mark)
@@ -272,5 +274,64 @@ describe("HighlightLayer + SelectableHighlightedText", () => {
       el.textContent?.includes("experiment proved")
     )
     expect(summaryTarget).toBeTruthy()
+  })
+
+  it("không làm lệch offset của highlight sau khi thêm ghi chú vào highlight trước đó", () => {
+    render(<ControlledPassage />)
+    const target = document.querySelector('[data-hl-target="passage"]') as HTMLElement
+
+    // Highlight + Note ở đầu đoạn: "usually" (0..7)
+    const node1 = target.firstChild as Text
+    selectRange(node1, 0, 7)
+    fireEvent.mouseUp(target)
+    fireEvent.click(screen.getByRole("button", { name: /^Note$/ }))
+    fireEvent.change(screen.getByPlaceholderText("Nhập ghi chú của bạn..."), {
+      target: { value: "Ghi chú 1" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }))
+
+    // textContent của target vẫn giữ nguyên chính xác (không chèn chữ "Note")
+    expect(target.textContent).toBe(PASSAGE)
+
+    // Bôi đen từ "bad" ở cuối đoạn (text node thứ 2: " good. usually bad.", index 15..18 → offset gốc 22..25)
+    const secondTextNode = target.childNodes[1] as Text
+    selectRange(secondTextNode, 15, 18)
+    fireEvent.mouseUp(target)
+    fireEvent.click(screen.getByRole("button", { name: /^Highlight$/ }))
+
+    const marks = target.querySelectorAll("mark")
+    expect(marks).toHaveLength(2)
+    expect(marks[0].textContent).toBe("usually")
+    expect(marks[1].textContent).toBe("bad")
+    expect(target.textContent).toBe(PASSAGE)
+  })
+
+  it("portal tooltip và NoteEditor ra [data-exam-overlay-root] bên ngoài ancestor có CSS zoom", () => {
+    render(
+      <div data-exam-overlay-root="" data-testid="overlay-root">
+        <main style={{ zoom: 1.3 }} data-testid="zoomed-main">
+          <HighlightLayer sectionIndex={0}>
+            <SelectableHighlightedText targetId="passage" text={PASSAGE} />
+          </HighlightLayer>
+        </main>
+      </div>
+    )
+
+    const overlayRoot = screen.getByTestId("overlay-root")
+    const zoomedMain = screen.getByTestId("zoomed-main")
+    const target = document.querySelector('[data-hl-target="passage"]') as HTMLElement
+    const textNode = target.firstChild as Text
+
+    selectRange(textNode, 0, 7)
+    fireEvent.mouseUp(target)
+
+    const noteBtn = screen.getByRole("button", { name: /^Note$/ })
+    expect(overlayRoot.contains(noteBtn)).toBe(true)
+    expect(zoomedMain.contains(noteBtn)).toBe(false)
+
+    fireEvent.click(noteBtn)
+    const editorInput = screen.getByPlaceholderText("Nhập ghi chú của bạn...")
+    expect(overlayRoot.contains(editorInput)).toBe(true)
+    expect(zoomedMain.contains(editorInput)).toBe(false)
   })
 })

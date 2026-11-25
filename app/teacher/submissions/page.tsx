@@ -31,14 +31,11 @@ import {
   IconAward,
   IconCircleCheck,
   IconClock,
-  IconCopy,
   IconInbox,
-  IconMaximize,
   IconSearch,
   IconShield,
 } from "@tabler/icons-react"
 import { usePendingGradingQuery } from "@/hooks/use-grading"
-import { useSuspiciousAttemptsQuery } from "@/hooks/use-admin"
 import { useSubmissionsQuery } from "@/hooks/use-attempts"
 import { useClassesQuery } from "@/hooks/use-classes"
 import { formatBand, formatDate, formatDurationHuman } from "@/lib/format"
@@ -90,6 +87,160 @@ function renderSubmissionScore(item: TeacherSubmissionItem) {
   return <span className="font-mono text-xs text-muted-foreground">—</span>
 }
 
+function SubmissionsTable({
+  items,
+  page,
+  totalPages,
+  totalCount,
+  onPageChange,
+}: {
+  items: TeacherSubmissionItem[]
+  page: number
+  totalPages: number
+  totalCount: number
+  onPageChange: React.Dispatch<React.SetStateAction<number>>
+}) {
+  return (
+    <>
+      <Card className="border-border shadow-xs">
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Học sinh</TableHead>
+                <TableHead>Đề thi</TableHead>
+                <TableHead>Thời gian nộp</TableHead>
+                <TableHead className="text-center">Kết quả</TableHead>
+                <TableHead>Trạng thái</TableHead>
+                <TableHead className="text-right">Hành động</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((item) => {
+                const needsWritingGrading =
+                  item.skills.includes("writing") && !item.writingGraded
+                return (
+                  <TableRow key={item.attemptId}>
+                    <TableCell>
+                      <div className="font-semibold text-foreground">
+                        {item.studentName}
+                      </div>
+                      {item.studentEmail && (
+                        <div className="font-mono text-[11px] text-muted-foreground">
+                          {item.studentEmail}
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1">
+                        <div className="text-xs font-medium text-foreground">
+                          {item.examTitle}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1">
+                          <Badge variant="outline" className="text-[10px] font-normal">
+                            {item.examKind === "practice" ? "Luyện tập" : "Mock test"}
+                          </Badge>
+                          {item.partLabels.map((lbl) => (
+                            <Badge
+                              key={lbl}
+                              variant="secondary"
+                              className="text-[10px] font-normal"
+                            >
+                              {lbl}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      <div className="flex items-center gap-1">
+                        <IconClock size={12} />
+                        <span>{formatDate(item.submittedAt)}</span>
+                      </div>
+                      {item.durationSeconds !== null && (
+                        <div className="font-mono text-[10px]">
+                          Thời lượng: {formatDurationHuman(item.durationSeconds)}
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      {renderSubmissionScore(item)}
+                    </TableCell>
+                    <TableCell>
+                      {item.suspicious ? (
+                        <Badge variant="destructive" className="gap-1 text-[11px] font-normal">
+                          <IconAlertTriangle size={12} />
+                          <span>Cần kiểm tra</span>
+                        </Badge>
+                      ) : needsWritingGrading ? (
+                        <Badge variant="secondary" className="text-[11px] font-normal">
+                          Chờ chấm Writing
+                        </Badge>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Bình thường</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1.5">
+                        <Button size="sm" variant="outline" className="h-8 text-xs" asChild>
+                          <Link href={`/teacher/submissions/${item.attemptId}`}>
+                            Xem bài
+                          </Link>
+                        </Button>
+                        {needsWritingGrading && (
+                          <Button
+                            size="sm"
+                            className="h-8 gap-1 text-xs font-semibold"
+                            asChild
+                          >
+                            <Link href={`/teacher/grading/${item.attemptId}`}>
+                              <IconAward size={13} />
+                              Chấm
+                            </Link>
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between">
+          <p className="text-xs text-muted-foreground">
+            Trang <span className="font-mono font-semibold text-foreground">{page}</span>/
+            <span className="font-mono">{totalPages}</span> · {totalCount} bài nộp
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs"
+              disabled={page <= 1}
+              onClick={() => onPageChange((p) => Math.max(1, p - 1))}
+            >
+              Trang trước
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs"
+              disabled={page >= totalPages}
+              onClick={() => onPageChange((p) => Math.min(totalPages, p + 1))}
+            >
+              Trang sau
+            </Button>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
 export default function TeacherSubmissionsPage() {
   const [tab, setTab] = useQueryState(
     "tab",
@@ -114,30 +265,30 @@ export default function TeacherSubmissionsPage() {
 
   const classesQuery = useClassesQuery()
   const pendingQuery = usePendingGradingQuery()
-  const suspiciousQuery = useSuspiciousAttemptsQuery(50)
-  const submissionsQuery = useSubmissionsQuery({
-    page,
-    limit: PAGE_SIZE,
+  const sharedFilters = {
     search: debouncedSearch || undefined,
     classId: classId !== "all" ? classId : undefined,
     examKind: examKind !== "all" ? (examKind as ExamKind) : undefined,
     skill: skill !== "all" ? (skill as SkillType) : undefined,
-  })
-
-  type SuspiciousRow = {
-    attemptId: string
-    studentName: string
-    studentEmail?: string | null
-    examTitle: string
-    submittedAt: string
-    totalEvents: number
-    eventsByType: Record<string, number>
   }
+  const submissionsQuery = useSubmissionsQuery({
+    ...sharedFilters,
+    page: effectiveTab === "all" ? page : 1,
+    limit: effectiveTab === "all" ? PAGE_SIZE : 1,
+  })
+  const suspiciousQuery = useSubmissionsQuery({
+    ...sharedFilters,
+    page: effectiveTab === "suspicious" ? page : 1,
+    limit: effectiveTab === "suspicious" ? PAGE_SIZE : 1,
+    suspicious: "true",
+  })
 
   const classes = classesQuery.data ?? []
   const pending = pendingQuery.data?.items ?? []
   const pendingCount = pendingQuery.data?.totalPending ?? pending.length
-  const suspicious: SuspiciousRow[] = suspiciousQuery.data ?? []
+  const suspicious = suspiciousQuery.data?.items ?? []
+  const totalSuspicious = suspiciousQuery.data?.total ?? 0
+  const suspiciousTotalPages = suspiciousQuery.data?.totalPages ?? 1
   const submissions = submissionsQuery.data?.items ?? []
   const totalSubmissions = submissionsQuery.data?.total ?? 0
   const totalPages = submissionsQuery.data?.totalPages ?? 1
@@ -179,7 +330,14 @@ export default function TeacherSubmissionsPage() {
         }
       />
 
-      <Tabs value={effectiveTab} onValueChange={(v) => setTab(v as TabValue)} className="w-full space-y-4">
+      <Tabs
+        value={effectiveTab}
+        onValueChange={(v) => {
+          setTab(v as TabValue)
+          setPage(1)
+        }}
+        className="w-full space-y-4"
+      >
         <TabsList className="bg-muted/50 p-1">
           <TabsTrigger value="all" className="gap-2 text-xs">
             <span>Tất cả bài nộp</span>
@@ -196,12 +354,12 @@ export default function TeacherSubmissionsPage() {
           <TabsTrigger value="suspicious" className="gap-2 text-xs">
             <span>Cần kiểm tra</span>
             <Badge variant="destructive" className="px-1.5 py-0 text-[10px] h-4">
-              {suspicious.length}
+              {totalSuspicious}
             </Badge>
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="all" className="space-y-4">
+        {(effectiveTab === "all" || effectiveTab === "suspicious") && (
           <Card className="border-border shadow-xs">
             <CardContent className="flex flex-wrap items-center gap-3 p-4">
               <div className="relative w-full sm:max-w-xs">
@@ -292,7 +450,9 @@ export default function TeacherSubmissionsPage() {
               )}
             </CardContent>
           </Card>
+        )}
 
+        <TabsContent value="all" className="space-y-4">
           {submissionsQuery.isLoading ? (
             <TableSkeleton />
           ) : submissionsQuery.isError ? (
@@ -311,143 +471,13 @@ export default function TeacherSubmissionsPage() {
               }
             />
           ) : (
-            <>
-              <Card className="border-border shadow-xs">
-                <CardContent className="p-0">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Học sinh</TableHead>
-                        <TableHead>Đề thi</TableHead>
-                        <TableHead>Thời gian nộp</TableHead>
-                        <TableHead className="text-center">Kết quả</TableHead>
-                        <TableHead>Trạng thái</TableHead>
-                        <TableHead className="text-right">Hành động</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {submissions.map((item) => {
-                        const needsWritingGrading =
-                          item.skills.includes("writing") && !item.writingGraded
-                        return (
-                          <TableRow key={item.attemptId}>
-                            <TableCell>
-                              <div className="font-semibold text-foreground">
-                                {item.studentName}
-                              </div>
-                              {item.studentEmail && (
-                                <div className="font-mono text-[11px] text-muted-foreground">
-                                  {item.studentEmail}
-                                </div>
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              <div className="space-y-1">
-                                <div className="text-xs font-medium text-foreground">
-                                  {item.examTitle}
-                                </div>
-                                <div className="flex flex-wrap items-center gap-1">
-                                  <Badge variant="outline" className="text-[10px] font-normal">
-                                    {item.examKind === "practice" ? "Luyện tập" : "Mock test"}
-                                  </Badge>
-                                  {item.partLabels.map((lbl) => (
-                                    <Badge
-                                      key={lbl}
-                                      variant="secondary"
-                                      className="text-[10px] font-normal"
-                                    >
-                                      {lbl}
-                                    </Badge>
-                                  ))}
-                                </div>
-                              </div>
-                            </TableCell>
-                            <TableCell className="text-xs text-muted-foreground">
-                              <div className="flex items-center gap-1">
-                                <IconClock size={12} />
-                                <span>{formatDate(item.submittedAt)}</span>
-                              </div>
-                              {item.durationSeconds !== null && (
-                                <div className="font-mono text-[10px]">
-                                  Thời lượng: {formatDurationHuman(item.durationSeconds)}
-                                </div>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              {renderSubmissionScore(item)}
-                            </TableCell>
-                            <TableCell>
-                              {item.suspicious ? (
-                                <Badge variant="destructive" className="gap-1 text-[11px] font-normal">
-                                  <IconAlertTriangle size={12} />
-                                  <span>Cần kiểm tra</span>
-                                </Badge>
-                              ) : needsWritingGrading ? (
-                                <Badge variant="secondary" className="text-[11px] font-normal">
-                                  Chờ chấm Writing
-                                </Badge>
-                              ) : (
-                                <span className="text-xs text-muted-foreground">Bình thường</span>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <div className="flex justify-end gap-1.5">
-                                <Button size="sm" variant="outline" className="h-8 text-xs" asChild>
-                                  <Link href={`/teacher/submissions/${item.attemptId}`}>
-                                    Xem bài
-                                  </Link>
-                                </Button>
-                                {needsWritingGrading && (
-                                  <Button
-                                    size="sm"
-                                    className="h-8 gap-1 text-xs font-semibold"
-                                    asChild
-                                  >
-                                    <Link href={`/teacher/grading/${item.attemptId}`}>
-                                      <IconAward size={13} />
-                                      Chấm
-                                    </Link>
-                                  </Button>
-                                )}
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        )
-                      })}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-
-              {totalPages > 1 && (
-                <div className="flex items-center justify-between">
-                  <p className="text-xs text-muted-foreground">
-                    Trang <span className="font-mono font-semibold text-foreground">{page}</span>/
-                    <span className="font-mono">{totalPages}</span> · {totalSubmissions} bài nộp
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-8 text-xs"
-                      disabled={page <= 1}
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    >
-                      Trang trước
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-8 text-xs"
-                      disabled={page >= totalPages}
-                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    >
-                      Trang sau
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </>
+            <SubmissionsTable
+              items={submissions}
+              page={page}
+              totalPages={totalPages}
+              totalCount={totalSubmissions}
+              onPageChange={setPage}
+            />
           )}
         </TabsContent>
 
@@ -531,73 +561,21 @@ export default function TeacherSubmissionsPage() {
           ) : suspicious.length === 0 ? (
             <EmptyState
               icon={IconShield}
-              title="Không có bài nào cần kiểm tra"
-              description="Chưa ghi nhận bài làm nào có hành vi bất thường."
+              title={hasFilters ? "Không tìm thấy bài nộp phù hợp" : "Không có bài nào cần kiểm tra"}
+              description={
+                hasFilters
+                  ? "Thử thay đổi bộ lọc hoặc từ khoá tìm kiếm."
+                  : "Chưa ghi nhận bài làm nào có hành vi bất thường."
+              }
             />
           ) : (
-            <Card className="border-border shadow-xs">
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Học sinh</TableHead>
-                      <TableHead>Đề thi</TableHead>
-                      <TableHead>Thời gian nộp</TableHead>
-                      <TableHead>Sự kiện ghi nhận</TableHead>
-                      <TableHead className="text-right">Hành động</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {suspicious.map((item) => (
-                      <TableRow key={item.attemptId}>
-                        <TableCell>
-                          <div className="font-semibold text-foreground">{item.studentName}</div>
-                          {item.studentEmail ? (
-                            <div className="font-mono text-[11px] text-muted-foreground">
-                              {item.studentEmail}
-                            </div>
-                          ) : null}
-                        </TableCell>
-                        <TableCell className="text-xs font-medium text-foreground">{item.examTitle}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          {formatDate(item.submittedAt)}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap gap-1">
-                            <Badge variant="destructive" className="text-[10px] font-normal gap-1">
-                              <IconAlertTriangle size={10} />
-                              {item.totalEvents} sự kiện
-                            </Badge>
-                            {(item.eventsByType.TAB_SWITCH ?? 0) + (item.eventsByType.WINDOW_BLUR ?? 0) > 0 && (
-                              <Badge variant="destructive" className="text-[10px] font-normal">
-                                {(item.eventsByType.TAB_SWITCH ?? 0) + (item.eventsByType.WINDOW_BLUR ?? 0)} lần rời tab
-                              </Badge>
-                            )}
-                            {(item.eventsByType.PASTE ?? 0) > 0 && (
-                              <Badge variant="destructive" className="text-[10px] font-normal gap-1">
-                                <IconCopy size={10} />
-                                {item.eventsByType.PASTE} lần dán
-                              </Badge>
-                            )}
-                            {(item.eventsByType.FULLSCREEN_EXIT ?? 0) > 0 && (
-                              <Badge variant="outline" className="text-[10px] font-normal gap-1">
-                                <IconMaximize size={10} />
-                                {item.eventsByType.FULLSCREEN_EXIT} lần thoát fullscreen
-                              </Badge>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button size="sm" variant="outline" className="h-8 text-xs" asChild>
-                            <Link href={`/teacher/submissions/${item.attemptId}`}>Xem bài</Link>
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+            <SubmissionsTable
+              items={suspicious}
+              page={page}
+              totalPages={suspiciousTotalPages}
+              totalCount={totalSuspicious}
+              onPageChange={setPage}
+            />
           )}
         </TabsContent>
       </Tabs>

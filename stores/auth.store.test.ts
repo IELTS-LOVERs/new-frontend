@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest"
-import { buildAuthCookieStrings } from "./auth.store"
+import { beforeEach, describe, expect, it } from "vitest"
+import { buildAuthCookieStrings, useAuthStore } from "./auth.store"
 
 const NOW = 1_700_000_000
 
-function makeToken(expSeconds: number): string {
-  const payload = btoa(JSON.stringify({ exp: expSeconds }))
+function makeToken(expSeconds: number, extra: Record<string, unknown> = {}): string {
+  const payload = btoa(JSON.stringify({ exp: expSeconds, ...extra }))
     .replace(/=+$/, "")
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
@@ -62,5 +62,28 @@ describe("buildAuthCookieStrings (FIX-04)", () => {
     })
 
     expect(access).toContain(`max-age=${2 * 60 * 60}`)
+  })
+})
+
+describe("useAuthStore.setAccessToken", () => {
+  beforeEach(() => {
+    useAuthStore.getState().logout()
+    useAuthStore.getState().setHydrated(false)
+    sessionStorage.clear()
+    document.cookie = "ielts_access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
+    document.cookie = "ielts_user_role=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
+  })
+
+  it("đặt isHydrated=true và suy ra ielts_user_role từ JWT khi user là null", () => {
+    const token = makeToken(Math.floor(Date.now() / 1000) + 3600, { role: "admin" })
+
+    useAuthStore.getState().setAccessToken(token)
+
+    const state = useAuthStore.getState()
+    expect(state.accessToken).toBe(token)
+    expect(state.isAuthenticated).toBe(true)
+    expect(state.isHydrated).toBe(true)
+    expect(sessionStorage.getItem("ielts_access_token")).toBe(token)
+    expect(document.cookie).toContain("ielts_user_role=admin")
   })
 })

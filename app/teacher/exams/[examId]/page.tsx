@@ -48,6 +48,7 @@ import {
 import { useTeacherAssignmentsQuery } from "@/hooks/use-assignments"
 import { useExamAnalyticsQuery } from "@/hooks/use-analytics"
 import { RichText } from "@/features/exam-engine/components/rich-text"
+import { isRichDocEmpty } from "@/features/rich-text/plain-text"
 import { SKILL_LABEL, formatDate, formatBand } from "@/lib/format"
 import type { SkillType } from "@/lib/api/types"
 import type { TeacherExamSection } from "@/lib/api/exams"
@@ -297,14 +298,18 @@ export default function TeacherExamDetailPage() {
                               {hasAudio ? "Có audio" : "Thiếu audio"}
                             </Badge>
                           )}
-                          {section.skill === "reading" && (
-                            <Badge
-                              variant={section.passageText?.trim() ? "secondary" : "destructive"}
-                              className="text-[10px] font-normal"
-                            >
-                              {section.passageText?.trim() ? "Có bài đọc" : "Thiếu bài đọc"}
-                            </Badge>
-                          )}
+                          {section.skill === "reading" && (() => {
+                            const hasPassage =
+                              Boolean(section.passageText?.trim()) || !isRichDocEmpty(section.passageDoc)
+                            return (
+                              <Badge
+                                variant={hasPassage ? "secondary" : "destructive"}
+                                className="text-[10px] font-normal"
+                              >
+                                {hasPassage ? "Có bài đọc" : "Thiếu bài đọc"}
+                              </Badge>
+                            )
+                          })()}
                           {questionCount > 0 && firstGroupType && (
                             <Badge variant="outline" className="text-[10px] font-normal">
                               {firstGroupType.replace(/_/g, " ")}

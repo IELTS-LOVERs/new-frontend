@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import { devtools } from "zustand/middleware"
 import type { User } from "@/lib/api/types"
-import { decodeJwtExpSeconds } from "@/lib/auth-session"
+import { decodeJwtExpSeconds, decodeJwtRole } from "@/lib/auth-session"
 
 interface AuthState {
   user: User | null
@@ -100,10 +100,10 @@ export const useAuthStore = create<AuthState>()(
       setAccessToken: (token) => {
         if (typeof window !== "undefined") {
           sessionStorage.setItem("ielts_access_token", token)
-          const currentRole = useAuthStore.getState().user?.role
+          const currentRole = useAuthStore.getState().user?.role ?? decodeJwtRole(token)
           setAuthCookies(token, currentRole)
         }
-        set({ accessToken: token, isAuthenticated: true })
+        set({ accessToken: token, isAuthenticated: true, isHydrated: true })
       },
       setUser: (user) => {
         if (typeof window !== "undefined") {

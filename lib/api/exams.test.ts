@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 import { apiClient } from "./client"
-import { deleteExamApi, getExamsApi } from "./exams"
+import { deleteExamApi, getExamsApi, updateExamMetadataApi } from "./exams"
 
 vi.mock("./client", () => ({
   apiClient: vi.fn(),
@@ -56,5 +56,31 @@ describe("deleteExamApi", () => {
       method: "DELETE",
     })
     expect(result.deletedAttempts).toBe(3)
+  })
+})
+
+describe("updateExamMetadataApi", () => {
+  it("gửi đầy đủ trường metadata mở rộng (kind, scoringMode, bandConversion, curriculum, postSubmissionResources, description: null)", async () => {
+    mockClient.mockResolvedValueOnce({
+      data: { id: "e1", message: "Cập nhật thành công" },
+    })
+
+    const payload = {
+      title: "Cam 19 Test 1",
+      description: null,
+      kind: "mock" as const,
+      scoringMode: "band" as const,
+      bandConversion: { mode: "auto" as const, readingType: "academic" as const },
+      type: "mock" as const,
+      curriculum: { collectionName: "Cam 19", testNumber: 1, part: null, orderIndex: 1 },
+      postSubmissionResources: { solutionNotes: "Ghi chú", vocabularyItems: [] },
+    }
+
+    const result = await updateExamMetadataApi("e1", payload)
+    expect(mockClient).toHaveBeenCalledWith("/api/exams/e1/metadata", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    })
+    expect(result).toEqual({ id: "e1", message: "Cập nhật thành công" })
   })
 })

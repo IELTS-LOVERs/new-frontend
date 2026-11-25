@@ -107,7 +107,10 @@ export default function TeacherSubmissionDetailPage() {
   )
   const hasWriting = writingDetails.length > 0
 
-  const answered = objectiveDetails.length
+  const objectiveCount = objectiveDetails.length
+  const answeredCount = objectiveDetails.filter((d) =>
+    Boolean(d.studentAnswer?.trim())
+  ).length
   const correct =
     result.correctCount ?? objectiveDetails.filter((d) => d.isCorrect).length
   const blank =
@@ -128,7 +131,7 @@ export default function TeacherSubmissionDetailPage() {
   const isRawPractice =
     result.scoreMode === "raw" || result.examKind === "practice"
 
-  const isTooFast = isSuspiciouslyFast(durationSeconds, answered)
+  const isTooFast = isSuspiciouslyFast(durationSeconds, objectiveCount)
 
   const writingGraded = !!result.writingReview
 
@@ -271,7 +274,7 @@ export default function TeacherSubmissionDetailPage() {
             label="Sai / Bỏ trống"
             value={`${wrong} / ${blank}`}
             icon={IconAlertTriangle}
-            hint={`Tổng ${correct + wrong + blank} câu`}
+            hint={`Đã trả lời ${answeredCount}/${correct + wrong + blank} câu`}
           />
           <StatCard
             label="Thời gian làm bài"
@@ -330,8 +333,14 @@ export default function TeacherSubmissionDetailPage() {
               </Badge>
             </p>
             <p className="text-amber-800/90 dark:text-amber-300/90 leading-relaxed text-xs">
-              Học sinh hoàn thành bài thi với tốc độ cực nhanh (trung bình ~{durationSeconds && answered > 0 ? Math.round(durationSeconds / answered) : "< 3"} giây/câu).
-              Thầy cô nên lưu ý kiểm tra khả năng học sinh sao chép đáp án có sẵn từ nguồn ngoài hoặc điền đáp án mà không đọc kỹ bài đọc/câu hỏi.
+              Học sinh hoàn thành bài thi với tốc độ cực nhanh
+              {objectiveCount > 0 && (
+                <>
+                  {" "}
+                  (trung bình ~{durationSeconds ? Math.round(durationSeconds / objectiveCount) : "< 3"} giây/câu)
+                </>
+              )}
+              . Thầy cô nên lưu ý kiểm tra khả năng học sinh sao chép đáp án có sẵn từ nguồn ngoài hoặc điền đáp án mà không đọc kỹ bài đọc/câu hỏi.
             </p>
           </div>
         </div>
@@ -434,9 +443,10 @@ export default function TeacherSubmissionDetailPage() {
                         </p>
                       )}
                     </div>
-                    {!writingGraded && d.questionId.startsWith("q-w") && (
-                      <WritingPendingBadge />
-                    )}
+                    {!writingGraded &&
+                      (d.skill === "writing" || Boolean(d.groupType?.startsWith("writing"))) && (
+                        <WritingPendingBadge />
+                      )}
                   </div>
                 ))
               )}

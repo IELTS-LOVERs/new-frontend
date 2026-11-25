@@ -92,14 +92,23 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
 
   const writingGraded = !!result.writingReview
   const hasWriting = writingDetails.length > 0 || result.writingReview != null
+  const isWritingPending = hasWriting && !writingGraded
   const submittedAt = formatDate(result.submittedAt ?? null)
   const examTitle = result.examTitle ?? "Bài thi"
 
   const bands = [
-    { label: "Listening", value: result.scores?.listeningBand },
-    { label: "Reading", value: result.scores?.readingBand },
-    { label: "Writing", value: writingGraded ? result.scores?.writingBand : null },
-    { label: "Overall", value: writingGraded ? result.scores?.overallBand : result.scores?.overallBand },
+    { label: "Listening", value: result.scores?.listeningBand, pending: false },
+    { label: "Reading", value: result.scores?.readingBand, pending: false },
+    {
+      label: "Writing",
+      value: writingGraded ? result.scores?.writingBand : null,
+      pending: isWritingPending,
+    },
+    {
+      label: "Overall",
+      value: isWritingPending ? null : result.scores?.overallBand,
+      pending: isWritingPending,
+    },
   ]
 
   return (
@@ -200,6 +209,11 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
                     <span className="font-mono text-xl font-extrabold text-foreground">
                       {formatBand(b.value)}
                     </span>
+                    {b.pending && (
+                      <span className="text-[10px] font-medium text-amber-600">
+                        Chờ chấm Writing
+                      </span>
+                    )}
                   </div>
                 ))}
               </div>

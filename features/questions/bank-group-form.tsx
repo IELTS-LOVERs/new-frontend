@@ -164,7 +164,12 @@ export function BankGroupForm({
           <Label className="text-xs">Kỹ năng</Label>
           <Select
             value={skill}
-            onValueChange={(v) => setSkill(v as SkillType)}
+            onValueChange={(v) => {
+              const nextSkill = v as SkillType
+              setSkill(nextSkill)
+              const maxPart = nextSkill === "listening" ? 4 : nextSkill === "reading" ? 3 : 2
+              setPart((prev) => Math.min(prev, maxPart))
+            }}
             disabled={Boolean(lockedSkill)}
           >
             <SelectTrigger className="h-9 text-xs">
@@ -190,7 +195,7 @@ export function BankGroupForm({
             <SelectContent>
               <SelectItem value="1">Part / Task 1</SelectItem>
               <SelectItem value="2">Part / Task 2</SelectItem>
-              <SelectItem value="3">Part 3</SelectItem>
+              {skill !== "writing" && <SelectItem value="3">Part 3</SelectItem>}
               {skill === "listening" && <SelectItem value="4">Part 4</SelectItem>}
             </SelectContent>
           </Select>

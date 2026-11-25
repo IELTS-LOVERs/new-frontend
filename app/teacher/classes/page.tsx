@@ -59,7 +59,6 @@ import {
   useUpdateClassMutation,
   useDeleteClassMutation,
 } from "@/hooks/use-classes"
-import { useTeacherAssignmentsQuery } from "@/hooks/use-assignments"
 
 export default function TeacherClassesPage() {
   const router = useRouter()
@@ -68,8 +67,6 @@ export default function TeacherClassesPage() {
 
   // Data sources
   const classesQuery = useClassesQuery()
-  // G3: danh sách giao bài đã có `stats` thật + classId chuẩn hóa về string.
-  const assignmentsQuery = useTeacherAssignmentsQuery({ limit: 100 })
 
   const createMutation = useCreateClassMutation()
 
@@ -90,7 +87,6 @@ export default function TeacherClassesPage() {
   const deleteMutation = useDeleteClassMutation()
 
   const classes: ClassSummary[] = classesQuery.data ?? []
-  const allAssignments = assignmentsQuery.data?.items ?? []
 
   const isLoading = classesQuery.isLoading
   const isError = classesQuery.isError
@@ -179,11 +175,8 @@ export default function TeacherClassesPage() {
 
   // Calculations
   const totalStudents = classes.reduce((sum, c) => sum + c.studentsCount, 0)
-  const totalAssignments = allAssignments.length
+  const totalAssignments = classes.reduce((sum, c) => sum + (c.assignmentsCount ?? 0), 0)
   const avgStudentsPerClass = classes.length > 0 ? Math.round(totalStudents / classes.length) : 0
-
-  const assignmentCountByClass = (id: string) =>
-    allAssignments.filter((a) => a.classId === id).length
 
   // Filtered classes by search
   const filteredClasses = classes.filter((c) => {
@@ -340,7 +333,7 @@ export default function TeacherClassesPage() {
               </TableHeader>
               <TableBody>
                 {filteredClasses.map((c) => {
-                  const assignmentCount = assignmentCountByClass(c.id)
+                  const assignmentCount = c.assignmentsCount ?? 0
                   const isCopied = copiedCode === c.code
 
                   return (
@@ -460,7 +453,7 @@ export default function TeacherClassesPage() {
           {/* Mobile Fallback: List of Responsive Cards */}
           <div className="space-y-3 md:hidden">
             {filteredClasses.map((c) => {
-              const assignmentCount = assignmentCountByClass(c.id)
+              const assignmentCount = c.assignmentsCount ?? 0
               const isCopied = copiedCode === c.code
 
               return (

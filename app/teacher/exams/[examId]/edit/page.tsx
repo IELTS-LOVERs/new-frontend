@@ -91,6 +91,7 @@ import { RichTextFormatBar } from "@/features/exam-engine/components/rich-text-f
 import { RichText } from "@/features/exam-engine/components/rich-text"
 import { RichTextEditor } from "@/features/rich-text/lazy-editor"
 import { RichDocView } from "@/features/rich-text/render"
+import { isRichDocEmpty } from "@/features/rich-text/plain-text"
 import { RICH_EDITOR_ENABLED } from "@/features/rich-text/feature-flag"
 import { MediaPicker } from "@/components/shared/media-picker"
 import { AssignDialog } from "@/components/shared/assign-dialog"
@@ -197,7 +198,9 @@ export function computeExamIssues(
         sectionIndex: index,
       })
     }
-    if (section.skill === "reading" && !section.passageText?.trim()) {
+    const hasPassage =
+      Boolean(section.passageText?.trim()) || !isRichDocEmpty(section.passageDoc)
+    if (section.skill === "reading" && !hasPassage) {
       list.push({
         level: "warning",
         message: `${section.title} thiếu nội dung bài đọc.`,
@@ -269,6 +272,9 @@ export default function ExamBuilderPage() {
 
   const saveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const workspaceRef = React.useRef<HTMLDivElement | null>(null)
+  const isMountedRef = React.useRef(true)
+  const dirtyRef = React.useRef(false)
+  const resyncPendingRef = React.useRef(false)
   // Always points at the most recent builder snapshot. `doSave` reads from here
   // instead of closing over `exam`, which otherwise makes the debounced autosave
   // persist data that is one edit behind (the last keystroke is dropped).
@@ -277,16 +283,48 @@ export default function ExamBuilderPage() {
   // never saved in a broken state (the old content keeps serving students).
   const issuesRef = React.useRef<Issue[]>([])
 
-  // Hydrate local state khi query về (chỉ lần đầu / khi id đổi)
+  // Hydrate local state khi query về (lần đầu / khi id đổi / hoặc sau resync có kiểm soát)
   const hydratedFor = React.useRef<string | null>(null)
   React.useEffect(() => {
-    if (examQuery.data && hydratedFor.current !== examId) {
+    if (!examQuery.data) return
+    if (hydratedFor.current !== examId) {
       hydratedFor.current = examId
-      setExam(toLocalExam(examQuery.data))
+      resyncPendingRef.current = false
+      dirtyRef.current = false
+      const nextExam = toLocalExam(examQuery.data)
+      const nextOpenAt = toLocalInputValue(examQuery.data.openAt)
+      const nextCloseAt = toLocalInputValue(examQuery.data.closeAt)
+      setExam(nextExam)
       setResources(examQuery.data.postSubmissionResources)
       setStatus(examQuery.data.status)
-      setOpenAt(toLocalInputValue(examQuery.data.openAt))
-      setCloseAt(toLocalInputValue(examQuery.data.closeAt))
+      setOpenAt(nextOpenAt)
+      setCloseAt(nextCloseAt)
+      latestRef.current = {
+        exam: nextExam,
+        openAt: nextOpenAt,
+        closeAt: nextCloseAt,
+        status: examQuery.data.status,
+      }
+      return
+    }
+    if (resyncPendingRef.current) {
+      resyncPendingRef.current = false
+      setResources(examQuery.data.postSubmissionResources)
+      setStatus(examQuery.data.status)
+      if (!dirtyRef.current) {
+        const nextExam = toLocalExam(examQuery.data)
+        const nextOpenAt = toLocalInputValue(examQuery.data.openAt)
+        const nextCloseAt = toLocalInputValue(examQuery.data.closeAt)
+        setExam(nextExam)
+        setOpenAt(nextOpenAt)
+        setCloseAt(nextCloseAt)
+        latestRef.current = {
+          exam: nextExam,
+          openAt: nextOpenAt,
+          closeAt: nextCloseAt,
+          status: examQuery.data.status,
+        }
+      }
     }
   }, [examQuery.data, examId])
 
@@ -355,50 +393,108 @@ export default function ExamBuilderPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [structureKey])
 
+  const activeAttemptsCountRef = React.useRef(activeAttemptsCount)
+  const numberingRef = React.useRef(numbering)
+  const mutateAsyncRef = React.useRef(updateMutation.mutateAsync)
+  const reportSaveErrorRef = React.useRef(reportSaveError)
+
+  React.useEffect(() => {
+    activeAttemptsCountRef.current = activeAttemptsCount
+    numberingRef.current = numbering
+    mutateAsyncRef.current = updateMutation.mutateAsync
+    reportSaveErrorRef.current = reportSaveError
+  }, [activeAttemptsCount, numbering, updateMutation.mutateAsync, reportSaveError])
+
+  // Flush any pending debounced edit on unmount/navigation so changes within <1.5s are never lost.
+  React.useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+      const hadPendingTimer = saveTimer.current !== null
+      if (saveTimer.current) {
+        clearTimeout(saveTimer.current)
+        saveTimer.current = null
+      }
+      if (!hadPendingTimer && !dirtyRef.current) return
+      dirtyRef.current = false
+      const snapshot = latestRef.current
+      if (!snapshot.exam) return
+      const isLive = snapshot.status !== "draft"
+      if (isLive && activeAttemptsCountRef.current > 0) return
+      if (isLive) {
+        const liveIssues = computeExamIssues(
+          snapshot.exam,
+          snapshot.openAt,
+          snapshot.closeAt,
+          numberingRef.current
+        )
+        if (liveIssues.some((issue) => issue.level === "error")) return
+      } else if (firstDraftValidationIssue(snapshot.exam)) {
+        return
+      }
+      const payload = toUpdatePayload(snapshot.exam, snapshot.openAt, snapshot.closeAt)
+      void mutateAsyncRef.current(payload).catch((err) => {
+        reportSaveErrorRef.current(err, "Lưu đề thất bại.")
+      })
+    }
+  }, [])
+
   const doSave = React.useCallback(
     async (options: { force?: boolean } = {}) => {
+      if (saveTimer.current) {
+        clearTimeout(saveTimer.current)
+        saveTimer.current = null
+      }
       const snapshot = latestRef.current
       if (!snapshot.exam) return
 
       const isLive = snapshot.status !== "draft"
       if (isLive && !options.force && activeAttemptsCount > 0) {
         // Wait for the teacher to confirm via "Lưu thay đổi".
-        setSaveStatus("pending")
+        if (isMountedRef.current) setSaveStatus("pending")
         return
       }
 
       if (isLive) {
         const liveIssues = computeExamIssues(snapshot.exam, snapshot.openAt, snapshot.closeAt, numbering)
         if (liveIssues.some((issue) => issue.level === "error")) {
-          setSaveStatus("error")
+          if (isMountedRef.current) setSaveStatus("error")
           return
         }
       } else {
         // Avoid guaranteed 400s while the title/duration is being typed.
         const draftIssue = firstDraftValidationIssue(snapshot.exam)
         if (draftIssue) {
-          setSaveStatus("error")
+          if (isMountedRef.current) setSaveStatus("error")
           return
         }
       }
 
+      dirtyRef.current = false
       const payload = toUpdatePayload(snapshot.exam, snapshot.openAt, snapshot.closeAt)
       try {
         await updateMutation.mutateAsync(payload)
-        setSaveStatus("saved")
-        setLastSavedAt(new Date())
+        if (isMountedRef.current) {
+          setSaveStatus("saved")
+          setLastSavedAt(new Date())
+        }
       } catch (err) {
-        setSaveStatus("error")
-        reportSaveError(err, "Lưu đề thất bại.")
+        if (isMountedRef.current) {
+          dirtyRef.current = true
+          setSaveStatus("error")
+          reportSaveError(err, "Lưu đề thất bại.")
+        }
       }
     },
     [updateMutation, reportSaveError, activeAttemptsCount, numbering]
   )
 
   const markDirty = React.useCallback(() => {
+    dirtyRef.current = true
     setSaveStatus("saving")
     if (saveTimer.current) clearTimeout(saveTimer.current)
     saveTimer.current = setTimeout(() => {
+      saveTimer.current = null
       void doSave()
     }, 1500)
   }, [doSave])
@@ -936,6 +1032,10 @@ export default function ExamBuilderPage() {
   }
 
   const doPublish = async () => {
+    if (saveTimer.current || dirtyRef.current) {
+      await doSave({ force: true })
+      if (dirtyRef.current) return
+    }
     try {
       await publishMutation.mutateAsync()
       setStatus("published")
@@ -2223,7 +2323,7 @@ export default function ExamBuilderPage() {
               typeof nextPart === "number" &&
               nextPart >= 1 &&
               nextPart <= MAX_PARTS[prev.sections[0].skill]
-            return {
+            const nextExam: BuilderExam = {
               ...prev,
               curriculum,
               sections: shouldSyncSection
@@ -2240,7 +2340,10 @@ export default function ExamBuilderPage() {
                   )
                 : prev.sections,
             }
+            latestRef.current = { ...latestRef.current, exam: nextExam }
+            return nextExam
           })
+          resyncPendingRef.current = true
           void examQuery.refetch()
         }}
       />
@@ -2253,6 +2356,7 @@ export default function ExamBuilderPage() {
         resources={resources}
         onSuccess={(updatedResources) => {
           setResources(updatedResources)
+          resyncPendingRef.current = true
           void examQuery.refetch()
         }}
       />

@@ -14,7 +14,7 @@
   colours, no layout, no pin).
 */
 export const phone = true;
-export default function (root, opts, lib) {
+export default function wordHighlightMoment(root, opts, lib) {
   const text = root.matches('p, h2, h3, blockquote') ? root : (root.querySelector('.mo-wh__text') || [...root.querySelectorAll('p, h2, h3, blockquote')].find(p => !p.matches('.t-label, .t-small, .muted')));
   if (!text) return {};
   root.classList.add('mo-wh');

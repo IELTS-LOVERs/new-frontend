@@ -18,7 +18,7 @@ import {
   RichText,
   renderRichTextNodes,
 } from "@/features/exam-engine/components/rich-text"
-import { RichDocView, applyMarks } from "@/features/rich-text/render"
+import { RichDocInline, RichDocView, applyMarks } from "@/features/rich-text/render"
 import { SelectableRichDoc } from "@/features/rich-text/selectable"
 import { blockStyle } from "@/features/rich-text/style-utils"
 import { SelectableHighlightedText } from "@/features/exam-engine/components/highlight-layer"
@@ -709,6 +709,31 @@ export function FlowChartRenderer({
   )
 }
 
+function PromptText({
+  targetId,
+  text,
+  doc,
+  highlightable,
+}: {
+  targetId: string
+  text: string
+  doc?: RichDoc | null
+  highlightable?: boolean
+}) {
+  if (doc) {
+    return highlightable ? (
+      <SelectableRichDoc targetId={targetId} doc={doc} className="inline" />
+    ) : (
+      <RichDocInline doc={doc} />
+    )
+  }
+  return highlightable ? (
+    <SelectableHighlightedText targetId={targetId} text={text} />
+  ) : (
+    <RichText text={text} />
+  )
+}
+
 // ─── Matching Features — matrix (≤5) or pill list (>5) ────────────────────────
 export function MatchingFeaturesRenderer({
   group,
@@ -820,9 +845,11 @@ export function MatchingFeaturesRenderer({
                           {q.questionNumber}
                         </span>
                         <span className="flex-1 text-xs sm:text-sm leading-snug text-foreground select-text break-words">
-                          <SelectableHighlightedText
+                          <PromptText
                             targetId={`q-${q.id}`}
                             text={q.prompt}
+                            doc={q.promptDoc}
+                            highlightable={highlightable}
                           />
                         </span>
                         <button
@@ -927,9 +954,11 @@ export function MatchingFeaturesRenderer({
                   {q.questionNumber}
                 </span>
                 <span className="flex-1 text-sm leading-snug text-foreground">
-                  <SelectableHighlightedText
+                  <PromptText
                     targetId={`q-${q.id}`}
                     text={q.prompt}
+                    doc={q.promptDoc}
+                    highlightable={highlightable}
                   />
                 </span>
                 <button

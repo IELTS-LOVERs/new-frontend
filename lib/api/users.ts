@@ -17,9 +17,29 @@ export interface ListUsersParams {
   limit?: number
 }
 
+export interface UsersSummary {
+  total: number
+  byRole: {
+    student: number
+    teacher: number
+    admin: number
+  }
+  byStatus: {
+    pending: number
+    active: number
+    inactive: number
+    suspended: number
+    rejected: number
+  }
+}
+
+export interface UsersListMeta extends PaginatedMeta {
+  summary?: UsersSummary
+}
+
 export interface ListUsersResult {
   items: User[]
-  meta?: PaginatedMeta
+  meta?: UsersListMeta
 }
 
 export async function getUsersApi(params: ListUsersParams = {}): Promise<ListUsersResult> {
@@ -32,7 +52,7 @@ export async function getUsersApi(params: ListUsersParams = {}): Promise<ListUse
   if (params.limit) search.set("limit", String(params.limit))
   const qs = search.toString()
   const { data, meta } = await apiClient<User[]>(`/api/users${qs ? `?${qs}` : ""}`)
-  return { items: data, meta: meta as PaginatedMeta | undefined }
+  return { items: data, meta: meta as UsersListMeta | undefined }
 }
 
 export interface StudentClassRef {

@@ -26,7 +26,7 @@ export function BarChart({
     <div className={cn("w-full", className)}>
       <div className="flex items-end gap-2" style={{ height }}>
         {data.map((d) => {
-          const pct = Math.max(2, (d.value / maxValue) * 100)
+          const pct = d.value <= 0 ? 0 : Math.max(2, (d.value / maxValue) * 100)
           return (
             <div key={d.label} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
               <span className="font-mono text-[11px] font-semibold text-foreground tabular-nums">
@@ -538,6 +538,10 @@ export function AreaChart({
   colorVar?: string
   className?: string
 }) {
+  const rawId = React.useId()
+  const gradientId = `area-gradient-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`
+  if (data.length === 0) return null
+
   const width = 480
   const padX = 24
   const padY = 16
@@ -555,7 +559,7 @@ export function AreaChart({
     <div className={cn("w-full", className)}>
       <svg viewBox={`0 0 ${width} ${height}`} width="100%" height={height} className="overflow-visible">
         <defs>
-          <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={colorVar} stopOpacity="0.28" />
             <stop offset="100%" stopColor={colorVar} stopOpacity="0.02" />
           </linearGradient>
@@ -576,7 +580,7 @@ export function AreaChart({
         ))}
 
         {/* Shaded Area */}
-        <polygon points={areaPoints} fill="url(#areaGradient)" />
+        <polygon points={areaPoints} fill={`url(#${gradientId})`} />
 
         {/* Polyline */}
         <polyline

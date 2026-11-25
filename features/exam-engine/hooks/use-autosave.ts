@@ -30,6 +30,7 @@ export function useAutosave(
 ) {
   const answers = useExamSessionStore((s) => s.answers)
   const phase = useExamSessionStore((s) => s.phase)
+  const flagged = useExamSessionStore((s) => s.flagged)
   const setSaveStatus = useExamSessionStore((s) => s.setSaveStatus)
   const markAnswersSynced = useExamSessionStore((s) => s.markAnswersSynced)
   const resyncTimer = useExamSessionStore((s) => s.resyncTimer)
@@ -39,6 +40,9 @@ export function useAutosave(
   const inFlightRef = React.useRef(false)
   const flushAgainRef = React.useRef(false)
   const debounceTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const retryTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const snapshotTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const isUnmountedRef = React.useRef(false)
   const firstChangeAtRef = React.useRef<number | null>(null)
   const retryDelayRef = React.useRef(2000)
   const flushRef = React.useRef<(options?: { keepalive?: boolean }) => Promise<void>>(
@@ -46,16 +50,58 @@ export function useAutosave(
   )
   const onFatalRef = React.useRef<(() => void) | undefined>(options.onFatal)
 
+  const clearRetryTimer = React.useCallback(() => {
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current)
+      retryTimerRef.current = null
+    }
+  }, [])
+
+  React.useEffect(() => {
+    isUnmountedRef.current = false
+    return () => {
+      isUnmountedRef.current = true
+      clearRetryTimer()
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current)
+        debounceTimerRef.current = null
+      }
+    }
+  }, [clearRetryTimer])
+
+  React.useEffect(() => {
+    if (phase === "finished") {
+      clearRetryTimer()
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current)
+        debounceTimerRef.current = null
+      }
+      if (snapshotTimeoutRef.current) {
+        clearTimeout(snapshotTimeoutRef.current)
+        snapshotTimeoutRef.current = null
+      }
+      flushAgainRef.current = false
+    }
+  }, [phase, clearRetryTimer])
+
   // Keep the latest callback without writing to the ref during render.
   React.useEffect(() => {
     onFatalRef.current = options.onFatal
   }, [options.onFatal])
 
   async function flush(flushOptions?: { keepalive?: boolean }) {
-    if (!attemptId || inFlightRef.current) {
+    if (!attemptId) return
+    if (inFlightRef.current) {
       flushAgainRef.current = true
       return
     }
+    if (useExamSessionStore.getState().phase === "finished") {
+      clearRetryTimer()
+      flushAgainRef.current = false
+      return
+    }
+
+    clearRetryTimer()
 
     const state = useExamSessionStore.getState()
     const dirtyEntries = Object.entries(state.answers).filter(([, a]) => a.dirty)
@@ -76,6 +122,7 @@ export function useAutosave(
       const res = flushOptions?.keepalive
         ? await saveAttemptAnswersApi(attemptId, payload, { keepalive: true })
         : await saveAttemptAnswersApi(attemptId, payload)
+      clearRetryTimer()
       markAnswersSynced(sentIds, sentAt)
       resyncTimer(res.serverRemainingSeconds)
       setSaveStatus("saved")
@@ -84,6 +131,12 @@ export function useAutosave(
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code === "EXAM_EXPIRED" || err.code === "EXAM_ALREADY_SUBMITTED") {
+          clearRetryTimer()
+          if (debounceTimerRef.current) {
+            clearTimeout(debounceTimerRef.current)
+            debounceTimerRef.current = null
+          }
+          flushAgainRef.current = false
           setPhase("submitting")
           inFlightRef.current = false
           // FIX-10: hand control back to the page so it can finalize/redirect.
@@ -107,18 +160,38 @@ export function useAutosave(
         err.status === 429 ||
         err.status >= 500
 
-      if (isTransient) {
+      if (
+        isTransient &&
+        !isUnmountedRef.current &&
+        !flushAgainRef.current &&
+        useExamSessionStore.getState().phase !== "finished"
+      ) {
         const delay = retryDelayRef.current
         retryDelayRef.current = Math.min(delay * 2, 30_000)
-        setTimeout(() => {
+        clearRetryTimer()
+        retryTimerRef.current = setTimeout(() => {
+          retryTimerRef.current = null
+          if (
+            isUnmountedRef.current ||
+            useExamSessionStore.getState().phase === "finished"
+          ) {
+            return
+          }
           void flushRef.current()
         }, delay)
       }
     } finally {
       inFlightRef.current = false
-      if (flushAgainRef.current) {
+      if (
+        flushAgainRef.current &&
+        !isUnmountedRef.current &&
+        useExamSessionStore.getState().phase !== "finished"
+      ) {
         flushAgainRef.current = false
+        clearRetryTimer()
         void flushRef.current()
+      } else {
+        flushAgainRef.current = false
       }
     }
   }
@@ -155,7 +228,6 @@ export function useAutosave(
   // các nhịp gõ liên tiếp trong 300ms được gộp lại giảm tải IndexedDB I/O.
   const isMountedRef = React.useRef(false)
   const lastSnapshotAtRef = React.useRef(-Infinity)
-  const snapshotTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
 
   React.useEffect(() => {
     if (!attemptId) return
@@ -163,11 +235,13 @@ export function useAutosave(
       isMountedRef.current = true
       return
     }
+    if (useExamSessionStore.getState().phase === "finished") return
 
     const now = Date.now()
     const elapsed = now - lastSnapshotAtRef.current
 
     const persistSnapshot = () => {
+      if (useExamSessionStore.getState().phase === "finished") return
       lastSnapshotAtRef.current = Date.now()
       const state = useExamSessionStore.getState()
       void saveAttemptSnapshot(attemptId, {
@@ -190,14 +264,27 @@ export function useAutosave(
         persistSnapshot()
       }, 300 - elapsed)
     }
+  }, [answers, highlights, flagged, attemptId])
 
+  // Flush pending trailing snapshot synchronously on unmount or attemptId change.
+  React.useEffect(() => {
+    if (!attemptId) return
     return () => {
       if (snapshotTimeoutRef.current) {
         clearTimeout(snapshotTimeoutRef.current)
         snapshotTimeoutRef.current = null
+        const state = useExamSessionStore.getState()
+        if (state.phase !== "finished") {
+          void saveAttemptSnapshot(attemptId, {
+            answers: state.answers,
+            flagged: state.flagged,
+            highlights: state.highlights,
+            savedAt: Date.now(),
+          })
+        }
       }
     }
-  }, [answers, highlights, attemptId])
+  }, [attemptId])
 
   // flush khi tab ẩn / đóng
   React.useEffect(() => {

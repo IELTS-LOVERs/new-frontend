@@ -71,6 +71,13 @@ import {
 import { useTeacherAssignmentsQuery } from "@/hooks/use-assignments"
 import { useClassAnalyticsQuery } from "@/hooks/use-analytics"
 import type { ClassRosterStudent } from "@/lib/api/types"
+import {
+  buildClassCsvContent,
+  buildClassInviteText,
+  computeBandDistribution,
+  computeTargetAchievement,
+  sortRosterByOverall,
+} from "./class-detail-helpers"
 
 const SKILL_BANDS: Array<{ key: "listening" | "reading" | "writing"; label: string }> = [
   { key: "listening", label: "Listening" },
@@ -94,19 +101,7 @@ export default function ClassDetailPage() {
   // Merge roster + analytics
   const roster: ClassRosterStudent[] = React.useMemo(() => {
     const students = classQuery.data?.students ?? []
-    // API /api/analytics/classes/:id trả về students[] chứa attempts/listening/... theo audit;
-    // nếu backend chưa trả về, fallback về danh sách rỗng (chỉ dùng averages).
-    const analyticsStudents =
-      ((analyticsQuery.data as unknown as {
-        students?: Array<{
-          student: { id: string }
-          attempts?: number
-          listening?: number | null
-          reading?: number | null
-          writing?: number | null
-          overall?: number | null
-        }>
-      })?.students ?? [])
+    const analyticsStudents = analyticsQuery.data?.students ?? []
     const byId = new Map(analyticsStudents.map((s) => [s.student.id, s]))
     return students.map((s) => {
       const stats = byId.get(s.id)
@@ -151,34 +146,10 @@ export default function ClassDetailPage() {
     toast.success(message)
   }
 
-  const inviteText = klass
-    ? `Tham gia lớp ${klass.name} trên IELTS LOVERs: https://ieltslovers.app/register?code=${klass.code} (mã lớp: ${klass.code})`
-    : ""
-
   // CSV Export logic (client-side từ data đã có)
   const handleExportCSV = () => {
     if (!klass) return
-    const headers = [
-      "Họ và tên",
-      "Email",
-      "Target Band",
-      "Lượt làm bài",
-      "Listening Band",
-      "Reading Band",
-      "Writing Band",
-      "Overall Band",
-    ]
-    const rows = roster.map((s) => [
-      `"${s.fullName}"`,
-      `"${s.email}"`,
-      s.targetBand ?? "",
-      s.attemptsCount ?? 0,
-      s.listening ?? "",
-      s.reading ?? "",
-      s.writing ?? "",
-      s.overall ?? "",
-    ])
-    const csvContent = "﻿" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n")
+    const csvContent = buildClassCsvContent(roster)
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" })
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
@@ -191,7 +162,7 @@ export default function ClassDetailPage() {
     toast.success("Đã xuất bảng điểm lớp học ra file CSV!")
   }
 
-  const ranking = [...roster].sort((a, b) => (b.overall ?? 0) - (a.overall ?? 0))
+  const ranking = sortRosterByOverall(roster)
 
   // Radar data for average class skill strengths
   const radarData = [
@@ -201,20 +172,14 @@ export default function ClassDetailPage() {
     { label: "Overall", value: analytics.average.overall ?? 0, max: 9 },
   ]
 
-  // Distribution by band brackets
-  const bandDistributionData = [
-    { label: "< 5.0", value: roster.filter((s) => (s.overall ?? 0) < 5.0).length, colorVar: "var(--chart-1)" },
-    { label: "5.0–6.0", value: roster.filter((s) => (s.overall ?? 0) >= 5.0 && (s.overall ?? 0) <= 6.0).length, colorVar: "var(--chart-2)" },
-    { label: "6.5–7.0", value: roster.filter((s) => (s.overall ?? 0) >= 6.5 && (s.overall ?? 0) <= 7.0).length, colorVar: "var(--chart-3)" },
-    { label: "7.5+", value: roster.filter((s) => (s.overall ?? 0) >= 7.5).length, colorVar: "var(--chart-4)" },
-  ]
+  // Distribution by band brackets (loại bỏ học sinh chưa có điểm Overall)
+  const bandDistributionData = computeBandDistribution(roster)
 
-  // Target achievement stats
-  const achievedTargetCount = roster.filter((s) => (s.overall ?? 0) >= (s.targetBand ?? 6.5)).length
-  const belowTargetCount = roster.length - achievedTargetCount
+  // Target achievement stats (chỉ tính học sinh đã có điểm Overall)
+  const targetAchievement = computeTargetAchievement(roster)
   const targetDonutData = [
-    { label: "Đạt mục tiêu", value: achievedTargetCount, colorVar: "var(--primary)" },
-    { label: "Dưới mục tiêu", value: belowTargetCount, colorVar: "var(--muted)" },
+    { label: "Đạt mục tiêu", value: targetAchievement.achieved, colorVar: "var(--primary)" },
+    { label: "Dưới mục tiêu", value: targetAchievement.below, colorVar: "var(--muted)" },
   ]
 
   const handleConfirmRemove = async () => {
@@ -322,7 +287,13 @@ export default function ClassDetailPage() {
               variant="outline"
               size="sm"
               className="gap-1.5 text-xs font-medium"
-              onClick={() => copy(inviteText, "Đã sao chép lời mời tham gia lớp")}
+              onClick={() => {
+                const origin = typeof window !== "undefined" ? window.location.origin : ""
+                copy(
+                  buildClassInviteText(klass.name, klass.code, origin),
+                  "Đã sao chép lời mời tham gia lớp"
+                )
+              }}
             >
               <IconLink size={14} /> Copy lời mời
             </Button>
@@ -589,13 +560,13 @@ export default function ClassDetailPage() {
                     Tỷ lệ đạt mục tiêu (Target)
                   </h4>
                   <p className="text-xs text-muted-foreground">
-                    So với Target Band từng học sinh
+                    So với Target Band từng học sinh (đã có điểm Overall)
                   </p>
                 </div>
                 <div className="py-2">
                   <DonutChart
                     data={targetDonutData}
-                    centerValue={`${achievedTargetCount}/${roster.length}`}
+                    centerValue={`${targetAchievement.achieved}/${targetAchievement.total}`}
                     centerLabel="Đạt Target"
                     size={160}
                   />

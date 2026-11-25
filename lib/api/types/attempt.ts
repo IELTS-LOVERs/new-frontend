@@ -1,4 +1,4 @@
-import type { SkillType } from "./common"
+import type { MediaItem, RichDoc, SkillType } from "./common"
 import type { CandidateExam, ExamKind, ExamScoringMode, IExamPostSubmissionResources } from "./exam"
 
 export type SubmissionStatus = "not_started" | "in_progress" | "submitted" | "expired"
@@ -244,9 +244,13 @@ export interface PendingWritingSubmission {
 export interface WritingTaskGradingView {
   task: 1 | 2
   prompt: string
+  promptDoc?: RichDoc | null
+  media?: MediaItem[]
   studentContent: string
   wordCount: number
 }
+
+export type GradingWritingTask = WritingTaskGradingView
 
 export interface AttemptGradingView {
   attemptId: string

@@ -53,16 +53,19 @@ export function SubmitReviewDialog({
         <div className="space-y-3 py-2 text-xs">
           <div className="space-y-1.5 rounded-xl border border-border bg-muted/20 p-3">
             {sections.map(
-              ({
-                section: sec,
-                total,
-                answered,
-                flaggedCount,
-                isWriting,
-                wordCounts,
-              }) => (
+              (
+                {
+                  section: sec,
+                  total,
+                  answered,
+                  flaggedCount,
+                  isWriting,
+                  wordCounts,
+                },
+                idx
+              ) => (
                 <div
-                  key={`${sec.skill}-${sec.part}`}
+                  key={sec.id || `${sec.skill}-${sec.part}-${idx}`}
                   className="flex justify-between font-medium"
                 >
                   <span className="capitalize">

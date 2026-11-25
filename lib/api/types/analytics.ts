@@ -1,5 +1,18 @@
 import type { SkillType } from "./common"
 
+export interface ClassStudentAnalyticsRow {
+  student: {
+    id: string
+    fullName: string
+    email: string
+  }
+  attempts: number
+  listening: number | null
+  reading: number | null
+  writing: number | null
+  overall: number | null
+}
+
 export interface ClassAnalytics {
   classId: string
   className: string
@@ -11,6 +24,7 @@ export interface ClassAnalytics {
     overall?: number | null
   }
   needSupport: Array<{ studentId: string; fullName: string; overall?: number | null }>
+  students: ClassStudentAnalyticsRow[]
 }
 
 export interface ExamAnalytics {

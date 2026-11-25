@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { renderHook, waitFor } from "@testing-library/react"
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
 import { useExamContentSync, type ExamContentUpdateEvent } from "./use-exam-content-sync"
 import { useExamSessionStore } from "@/stores/exam-session.store"
 import { getAttemptExamApi, getAttemptRevisionApi } from "@/lib/api/attempts"
@@ -46,6 +46,7 @@ describe("useExamContentSync", () => {
   })
 
   afterEach(() => {
+    cleanup()
     useExamSessionStore.getState().reset()
   })
 
@@ -68,9 +69,13 @@ describe("useExamContentSync", () => {
     })
 
     const onUpdate = vi.fn<(event: ExamContentUpdateEvent) => void>()
-    renderHook(() =>
-      useExamContentSync("attempt-1", { enabled: true, onUpdate })
-    )
+    await act(async () => {
+      renderHook(() =>
+        useExamContentSync("attempt-1", { enabled: true, onUpdate })
+      )
+      await Promise.resolve()
+      await Promise.resolve()
+    })
 
     await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(1))
 
@@ -97,9 +102,13 @@ describe("useExamContentSync", () => {
     })
 
     const onUpdate = vi.fn()
-    renderHook(() =>
-      useExamContentSync("attempt-1", { enabled: true, onUpdate })
-    )
+    await act(async () => {
+      renderHook(() =>
+        useExamContentSync("attempt-1", { enabled: true, onUpdate })
+      )
+      await Promise.resolve()
+      await Promise.resolve()
+    })
 
     await waitFor(() => expect(getAttemptRevisionApi).toHaveBeenCalled())
     expect(getAttemptExamApi).not.toHaveBeenCalled()
@@ -118,9 +127,13 @@ describe("useExamContentSync", () => {
     })
 
     const onUpdate = vi.fn()
-    renderHook(() =>
-      useExamContentSync("attempt-1", { enabled: true, onUpdate })
-    )
+    await act(async () => {
+      renderHook(() =>
+        useExamContentSync("attempt-1", { enabled: true, onUpdate })
+      )
+      await Promise.resolve()
+      await Promise.resolve()
+    })
 
     await waitFor(() => expect(getAttemptRevisionApi).toHaveBeenCalled())
     expect(getAttemptExamApi).not.toHaveBeenCalled()
@@ -132,11 +145,13 @@ describe("useExamContentSync", () => {
       .getState()
       .init("attempt-1", makeExam(["q1"]), 300, 4)
 
-    renderHook(() =>
-      useExamContentSync("attempt-1", { enabled: false })
-    )
+    await act(async () => {
+      renderHook(() =>
+        useExamContentSync("attempt-1", { enabled: false })
+      )
+      await Promise.resolve()
+    })
 
-    await Promise.resolve()
     expect(getAttemptRevisionApi).not.toHaveBeenCalled()
   })
 })

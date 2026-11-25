@@ -6,12 +6,18 @@ import { useAuthStore, initAuthFromStorage } from "@/stores/auth.store"
 import { getMeApi, refreshAccessTokenApi } from "@/lib/api/auth"
 import { ApiError } from "@/lib/api/client"
 import { forceLogout, decodeJwtExpMs } from "@/lib/auth-session"
+import { getDefaultDashboardForRole } from "@/lib/redirect-utils"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { User, UserRole } from "@/lib/api/types"
 
 interface AuthGateProps {
   children: React.ReactNode
   allowedRoles: UserRole[]
+}
+
+function isJwtExpired(token: string): boolean {
+  const expMs = decodeJwtExpMs(token)
+  return expMs !== null && expMs <= Date.now()
 }
 
 /**
@@ -25,15 +31,25 @@ interface AuthGateProps {
 export function AuthGate({ children, allowedRoles }: AuthGateProps) {
   const router = useRouter()
   const pathname = usePathname()
-  const { user, accessToken, isAuthenticated, isHydrated, setAuth, setHydrated, setUser, logout } =
-    useAuthStore()
+  const user = useAuthStore((s) => s.user)
+  const accessToken = useAuthStore((s) => s.accessToken)
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const isHydrated = useAuthStore((s) => s.isHydrated)
+  const setAuth = useAuthStore((s) => s.setAuth)
+  const logout = useAuthStore((s) => s.logout)
+
+  // Ổn định tham chiếu allowedRoles để array literal từ layout không làm restart bootstrap
+  const allowedRolesKey = allowedRoles.join(",")
+  const stableAllowedRoles = React.useMemo(
+    () => allowedRolesKey.split(",").filter(Boolean) as UserRole[],
+    [allowedRolesKey]
+  )
+
   const [status, setStatus] = React.useState<"checking" | "ready" | "redirecting">(() => {
     if (typeof window === "undefined") return "checking"
     const currentStore = useAuthStore.getState()
     if (currentStore.isAuthenticated && currentStore.user && currentStore.accessToken) {
-      const expMs = decodeJwtExpMs(currentStore.accessToken)
-      const isExpired = expMs !== null && expMs <= Date.now()
-      if (!isExpired && allowedRoles.includes(currentStore.user.role)) {
+      if (!isJwtExpired(currentStore.accessToken) && allowedRoles.includes(currentStore.user.role)) {
         return "ready"
       }
     }
@@ -42,13 +58,13 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
       const userStr = sessionStorage.getItem("ielts_user")
       if (token && userStr) {
         const parsedUser = JSON.parse(userStr) as User
-        const expMs = decodeJwtExpMs(token)
-        const isExpired = expMs !== null && expMs <= Date.now()
-        if (!isExpired && allowedRoles.includes(parsedUser.role)) {
+        if (!isJwtExpired(token) && allowedRoles.includes(parsedUser.role)) {
           return "ready"
         }
       }
-    } catch {}
+    } catch (err) {
+      console.warn("Không thể đọc phiên từ sessionStorage", err)
+    }
     return "checking"
   })
 
@@ -74,8 +90,9 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
             result.errorCode === "TOKEN_REVOKED" ? "token_revoked" : "session_replaced"
           )
         }
-      } catch {
+      } catch (err) {
         // Bỏ qua lỗi ngầm (mạng/5xx), client.ts sẽ thử lại khi cần
+        console.warn("Gia hạn phiên ngầm thất bại", err)
       }
     }, msUntilRefresh)
 
@@ -92,42 +109,86 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
 
     let cancelled = false
 
+    function redirectToLogin() {
+      if (cancelled) return
+      setStatus("redirecting")
+      const fullPath =
+        pathname && pathname !== "/"
+          ? `${pathname}${typeof window !== "undefined" ? window.location.search : ""}`
+          : ""
+      const next = fullPath ? `?next=${encodeURIComponent(fullPath)}` : ""
+      router.replace(`/login${next}`)
+    }
+
+    function redirectToRoleHome(role: UserRole) {
+      if (cancelled) return
+      setStatus("redirecting")
+      const dest = getDefaultDashboardForRole(role)
+      router.replace(dest)
+    }
+
     async function bootstrap() {
-      const expMs = decodeJwtExpMs(accessToken)
-      const isTokenExpired = expMs !== null && expMs <= Date.now()
+      // Đọc trực tiếp từ store để cập nhật setAccessToken trong refreshAccessTokenSingleFlight
+      // không hủy ngang getMeApi() đang chờ phản hồi.
+      const storeState = useAuthStore.getState()
+      const currentUser = storeState.user
+      const currentToken = storeState.accessToken
 
       // Đã có user + token VÀ token chưa hết hạn → kiểm tra role
-      if (isAuthenticated && user && accessToken && !isTokenExpired) {
-        if (!allowedRoles.includes(user.role)) {
-          redirectToRoleHome(user.role)
+      if (storeState.isAuthenticated && currentUser && currentToken && !isJwtExpired(currentToken)) {
+        if (!stableAllowedRoles.includes(currentUser.role)) {
+          redirectToRoleHome(currentUser.role)
           return
         }
         if (!cancelled) setStatus("ready")
         return
       }
 
-      // Thử refresh token bằng cookie nếu chưa có token hoặc token đã hết hạn
-      const refreshResult = await refreshAccessTokenApi()
-      if (!refreshResult.token) {
-        if (
-          refreshResult.errorCode === "SESSION_REPLACED" ||
-          refreshResult.errorCode === "TOKEN_REVOKED"
-        ) {
-          forceLogout(
-            refreshResult.errorCode === "TOKEN_REVOKED" ? "token_revoked" : "session_replaced"
-          )
+      // Nếu đã có accessToken hợp lệ trong store hoặc sessionStorage (khi user === null),
+      // bỏ qua refreshAccessTokenApi() và gọi thẳng getMeApi().
+      let validToken: string | null =
+        currentToken && !isJwtExpired(currentToken) ? currentToken : null
+
+      if (!validToken && !currentToken) {
+        try {
+          const storedToken = sessionStorage.getItem("ielts_access_token")
+          if (storedToken && !isJwtExpired(storedToken)) {
+            validToken = storedToken
+            storeState.setAccessToken(storedToken)
+          }
+        } catch (err) {
+          console.warn("Không thể đọc accessToken từ sessionStorage", err)
+        }
+      }
+
+      if (!validToken) {
+        const refreshResult = await refreshAccessTokenApi()
+        if (cancelled) return
+
+        if (!refreshResult.token) {
+          if (
+            refreshResult.errorCode === "SESSION_REPLACED" ||
+            refreshResult.errorCode === "TOKEN_REVOKED"
+          ) {
+            forceLogout(
+              refreshResult.errorCode === "TOKEN_REVOKED" ? "token_revoked" : "session_replaced"
+            )
+            return
+          }
+          logout()
+          redirectToLogin()
           return
         }
-        logout()
-        redirectToLogin()
-        return
+
+        validToken = refreshResult.token
       }
 
       try {
         const me = await getMeApi()
         if (cancelled) return
-        setAuth(me, refreshResult.token)
-        if (!allowedRoles.includes(me.role)) {
+        const resolvedToken = useAuthStore.getState().accessToken ?? validToken
+        setAuth(me, resolvedToken)
+        if (!stableAllowedRoles.includes(me.role)) {
           redirectToRoleHome(me.role)
           return
         }
@@ -145,25 +206,11 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
           logout()
           redirectToLogin()
         } else {
-          // Lỗi mạng/500 — vẫn cho vào nếu có token (degrade gracefully), hoặc thử logout
+          // Lỗi mạng/500 — đăng xuất và đưa về login an toàn
           logout()
           redirectToLogin()
         }
       }
-    }
-
-    function redirectToLogin() {
-      if (cancelled) return
-      setStatus("redirecting")
-      const next = pathname && pathname !== "/" ? `?next=${encodeURIComponent(pathname)}` : ""
-      router.replace(`/login${next}`)
-    }
-
-    function redirectToRoleHome(role: UserRole) {
-      if (cancelled) return
-      setStatus("redirecting")
-      const dest = role === "student" ? "/student" : "/teacher"
-      router.replace(dest)
     }
 
     bootstrap()
@@ -171,7 +218,7 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
     return () => {
       cancelled = true
     }
-  }, [isHydrated, isAuthenticated, user, accessToken, allowedRoles, pathname, router, setAuth, setHydrated, setUser, logout])
+  }, [isHydrated, user, stableAllowedRoles, pathname, router, setAuth, logout])
 
   if (status === "checking") {
     return (

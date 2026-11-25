@@ -43,6 +43,7 @@ export function SharedListeningAudioBar({
     mode: audioMode,
     autoplay: !isPractice,
     scope: audioScope ? `${audioScope}:shared-listening` : undefined,
+    mediaId: audioMedia?.id,
   })
 
   if (!audioMedia?.url) return null

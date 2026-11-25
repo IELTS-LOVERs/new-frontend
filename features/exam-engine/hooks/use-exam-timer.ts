@@ -12,6 +12,11 @@ export function useExamTimer(onExpire?: () => void) {
   const phase = useExamSessionStore((s) => s.phase)
   const [secondsLeft, setSecondsLeft] = React.useState<number>(0)
   const expiredRef = React.useRef(false)
+  const onExpireRef = React.useRef(onExpire)
+
+  React.useEffect(() => {
+    onExpireRef.current = onExpire
+  }, [onExpire])
 
   React.useEffect(() => {
     if (deadlineMono === null) return
@@ -22,14 +27,14 @@ export function useExamTimer(onExpire?: () => void) {
       setSecondsLeft(remaining)
       if (remaining === 0 && !expiredRef.current) {
         expiredRef.current = true
-        onExpire?.()
+        onExpireRef.current?.()
       }
     }
 
     tick()
     const id = setInterval(tick, 250)
     return () => clearInterval(id)
-  }, [deadlineMono, onExpire])
+  }, [deadlineMono])
 
   return { secondsLeft, isActive: phase === "active" }
 }

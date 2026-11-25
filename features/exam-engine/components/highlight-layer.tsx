@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { createPortal } from "react-dom"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -164,6 +165,12 @@ export function HighlightLayer({
   const [tooltip, setTooltip] = React.useState<TooltipState | null>(null)
   const [editor, setEditor] = React.useState<EditorState | null>(null)
   const [isNotesOpen, setIsNotesOpen] = React.useState(false)
+  const [portalTarget, setPortalTarget] = React.useState<HTMLElement | null>(null)
+
+  React.useEffect(() => {
+    const root = containerRef.current?.closest("[data-exam-overlay-root]")
+    setPortalTarget(root instanceof HTMLElement ? root : document.body)
+  }, [])
 
   const sectionItems = React.useMemo(
     () => items.filter((i) => i.sectionIndex === sectionIndex),
@@ -255,7 +262,10 @@ export function HighlightLayer({
         setEditor({
           item,
           style: {
-            left: Math.min(rect.left, (window.innerWidth || 1440) - POPOVER_WIDTH - 16),
+            left: Math.max(
+              8,
+              Math.min(rect.left, (window.innerWidth || 1440) - POPOVER_WIDTH - 16)
+            ),
             top: rect.bottom + 8,
           },
         })
@@ -330,7 +340,10 @@ export function HighlightLayer({
     setEditor({
       item,
       style: {
-        left: Math.min(rect.left, (window.innerWidth || 1440) - POPOVER_WIDTH - 16),
+        left: Math.max(
+          8,
+          Math.min(rect.left, (window.innerWidth || 1440) - POPOVER_WIDTH - 16)
+        ),
         top: rect.bottom + 8,
       },
     })
@@ -391,51 +404,57 @@ export function HighlightLayer({
       </div>
 
       {/* ─── Floating Tooltip (Note / Highlight with real icons) ───── */}
-      {tooltip && (
-        <div
-          {...{ [POPOVER_ATTR]: "" }}
-          style={anchoredStyle(tooltip.rect)}
-          className="fixed z-50 flex items-center gap-1 rounded-xl border border-border bg-popover p-1 shadow-xl animate-in fade-in-0 zoom-in-95"
-        >
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={handleAddNote}
-            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+      {tooltip &&
+        portalTarget &&
+        createPortal(
+          <div
+            {...{ [POPOVER_ATTR]: "" }}
+            style={anchoredStyle(tooltip.rect)}
+            className="fixed z-50 flex items-center gap-1 rounded-xl border border-border bg-popover p-1 shadow-xl animate-in fade-in-0 zoom-in-95"
           >
-            <IconNote size={14} className="text-foreground" />
-            <span>Note</span>
-          </button>
-          <span className="h-4 w-px bg-border" />
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={handleHighlight}
-            className="flex items-center gap-1.5 rounded-lg bg-amber-400/90 px-2.5 py-1.5 text-xs font-semibold text-stone-900 transition-colors hover:bg-amber-400"
-          >
-            <IconHighlight size={14} className="text-stone-900" />
-            <span>Highlight</span>
-          </button>
-        </div>
-      )}
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleAddNote}
+              className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+            >
+              <IconNote size={14} className="text-foreground" />
+              <span>Note</span>
+            </button>
+            <span className="h-4 w-px bg-border" />
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleHighlight}
+              className="flex items-center gap-1.5 rounded-lg bg-amber-400/90 px-2.5 py-1.5 text-xs font-semibold text-stone-900 transition-colors hover:bg-amber-400"
+            >
+              <IconHighlight size={14} className="text-stone-900" />
+              <span>Highlight</span>
+            </button>
+          </div>,
+          portalTarget
+        )}
 
       {/* ─── Popover Note Editor on Mark ────────────────────────────── */}
-      {editor && (
-        <NoteEditor
-          key={editor.item.id}
-          item={editor.item}
-          style={editor.style}
-          onSave={(note) => {
-            updateNote(editor.item.id, note)
-            setEditor(null)
-          }}
-          onDelete={() => {
-            removeItem(editor.item.id)
-            setEditor(null)
-          }}
-          onClose={() => setEditor(null)}
-        />
-      )}
+      {editor &&
+        portalTarget &&
+        createPortal(
+          <NoteEditor
+            key={editor.item.id}
+            item={editor.item}
+            style={editor.style}
+            onSave={(note) => {
+              updateNote(editor.item.id, note)
+              setEditor(null)
+            }}
+            onDelete={() => {
+              removeItem(editor.item.id)
+              setEditor(null)
+            }}
+            onClose={() => setEditor(null)}
+          />,
+          portalTarget
+        )}
 
       {/* ─── Notes Drawer / Panel ──────────────────────────────────── */}
       <Sheet open={isNotesOpen} onOpenChange={setIsNotesOpen}>
@@ -724,19 +743,10 @@ export function SelectableHighlightedText({
             "cursor-pointer rounded bg-amber-200 px-0.5 font-medium text-stone-900 transition-colors",
             "hover:bg-amber-300 dark:bg-amber-400/70 dark:text-stone-950 dark:hover:bg-amber-400/90",
             item.note &&
-              "underline decoration-amber-600 decoration-dotted underline-offset-2"
+              "exam-highlight-note underline decoration-amber-600 decoration-dotted underline-offset-2"
           )}
         >
           {value.slice(Math.max(cursor, from), to)}
-          {item.note && (
-            <span
-              className="ml-1 inline-flex items-center gap-0.5 rounded bg-amber-400/40 px-1 py-0.2 text-[10px] font-bold text-amber-950 align-baseline select-none dark:bg-amber-300/30 dark:text-amber-100"
-              title={`Ghi chú: ${item.note}`}
-            >
-              <IconNote size={10} className="inline" />
-              <span>Note</span>
-            </span>
-          )}
         </mark>
       )
       cursor = to

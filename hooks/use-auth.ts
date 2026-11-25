@@ -27,11 +27,13 @@ export function useMeQuery(enabled = true) {
 }
 
 export function useLoginMutation() {
+  const queryClient = useQueryClient()
   const { setAuth } = useAuthStore()
   return useMutation({
     mutationFn: ({ email, password }: { email: string; password: string }) =>
       loginApi(email, password),
     onSuccess: (data) => {
+      queryClient.clear()
       setAuth(data.user, data.accessToken)
       // #1: let the notice component show a one-time banner on this device.
       if (data.sessionReplaced && typeof window !== "undefined") {
@@ -43,11 +45,13 @@ export function useLoginMutation() {
 }
 
 export function useRegisterMutation() {
+  const queryClient = useQueryClient()
   const { setAuth } = useAuthStore()
   return useMutation({
     mutationFn: (payload: RegisterPayload) => registerApi(payload),
     onSuccess: (data) => {
       if (!data.pendingApproval && data.accessToken) {
+        queryClient.clear()
         setAuth(data.user, data.accessToken)
       }
     },

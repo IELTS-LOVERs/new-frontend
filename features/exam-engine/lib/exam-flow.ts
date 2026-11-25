@@ -224,9 +224,28 @@ export function isAnswered(value: string | undefined | null): boolean {
   return !!value?.trim()
 }
 
-/** Number of answered questions across every recorded answer. */
-export function computeAnsweredCount(answers: BlankAnswers): number {
-  return Object.values(answers).filter((a) => isAnswered(a.value)).length
+/** Number of answered questions across recorded answers (excluding removed questions if validQuestionIds provided). */
+export function computeAnsweredCount(
+  answers: BlankAnswers,
+  validQuestionIds?: ReadonlySet<string> | ReadonlyArray<string | { id: string }>
+): number {
+  if (!validQuestionIds) {
+    return Object.values(answers).filter((a) => isAnswered(a.value)).length
+  }
+  const validSet: ReadonlySet<string> = Array.isArray(validQuestionIds)
+    ? new Set(
+        validQuestionIds.map((item: string | { id: string }) =>
+          typeof item === "string" ? item : item.id
+        )
+      )
+    : (validQuestionIds as ReadonlySet<string>)
+  let count = 0
+  for (const [id, answer] of Object.entries(answers)) {
+    if (validSet.has(id) && isAnswered(answer.value)) {
+      count += 1
+    }
+  }
+  return count
 }
 
 export interface SectionReview {

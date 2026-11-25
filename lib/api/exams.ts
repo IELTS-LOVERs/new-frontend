@@ -134,11 +134,17 @@ export async function updateExamApi(id: string, payload: Partial<CreateExamPaylo
 
 export interface UpdateExamMetadataPayload {
   title?: string
-  description?: string
+  description?: string | null
   bannerUrl?: string | null
+  kind?: ExamKind
+  scoringMode?: ExamScoringMode
+  bandConversion?: BandConversion | null
   disableTextSelection?: boolean
   listeningAudioMediaId?: string | null
   isPremium?: boolean
+  type?: ExamKind
+  curriculum?: IExamCurriculum | null
+  postSubmissionResources?: IExamPostSubmissionResources | null
   openAt?: string | null
   closeAt?: string | null
 }
@@ -215,16 +221,6 @@ export async function convertExamToDraftApi(
   const { data } = await apiClient<{ id: string; status: "draft" }>(
     `/api/exams/${id}/to-draft`,
     { method: "PATCH" }
-  )
-  return data
-}
-
-export async function migrateExamApi(
-  id: string
-): Promise<{ id: string; message: string; migratedSections: number }> {
-  const { data } = await apiClient<{ id: string; message: string; migratedSections: number }>(
-    `/api/exams/${id}/migrate`,
-    { method: "POST" }
   )
   return data
 }

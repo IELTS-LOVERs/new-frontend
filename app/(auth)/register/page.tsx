@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic"
 
 import * as React from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { parseAsString, useQueryState } from "nuqs"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -23,6 +24,7 @@ export default function RegisterPage() {
 }
 
 function RegisterForm() {
+  const router = useRouter()
   const [inviteCode] = useQueryState("code", parseAsString)
   const registerMutation = useRegisterMutation()
 
@@ -83,7 +85,7 @@ function RegisterForm() {
         })
       }
 
-      window.location.assign("/student")
+      router.replace("/student")
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code === "CONFLICT") {

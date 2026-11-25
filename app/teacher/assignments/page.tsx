@@ -63,7 +63,7 @@ import {
   useDeleteAssignmentMutation,
 } from "@/hooks/use-assignments"
 import { exportAssignmentCsvApi } from "@/lib/api/assignments"
-import type { AssignmentSummary } from "@/lib/api/types"
+import type { AssignmentStatus, AssignmentSummary } from "@/lib/api/types"
 
 const PAGE_SIZE = 20
 
@@ -73,17 +73,22 @@ export default function TeacherAssignmentsPage() {
   const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1))
   const [assignOpen, setAssignOpen] = React.useState(false)
   const [assignExam, setAssignExam] = React.useState<string | undefined>(undefined)
-  // "Bây giờ" để tính quá hạn — cập nhật mỗi phút qua interval (callback hợp lệ trong effect)
+  // "Bây giờ" để tính quá hạn — hydrate ngay sau mount + cập nhật mỗi phút
   const [now, setNow] = React.useState(0)
   React.useEffect(() => {
+    const immediate = setTimeout(() => setNow(Date.now()), 0)
     const t = setInterval(() => setNow(Date.now()), 60_000)
-    return () => clearInterval(t)
+    return () => {
+      clearTimeout(immediate)
+      clearInterval(t)
+    }
   }, [])
 
   // ── Data sources ──────────────────────────────────────────────────────────
   const classesQuery = useClassesQuery()
   const assignmentsQuery = useTeacherAssignmentsQuery({
     classId: classId === "all" ? undefined : classId,
+    status: status === "all" ? undefined : (status as AssignmentStatus),
     page,
     limit: PAGE_SIZE,
   })
@@ -92,17 +97,11 @@ export default function TeacherAssignmentsPage() {
   const items: AssignmentSummary[] = assignmentsQuery.data?.items ?? []
   const meta = assignmentsQuery.data?.meta
 
-  // Trạng thái lọc client (server không hỗ trợ filter status)
-  const filtered = items.filter((a) => {
-    if (status !== "all" && a.status !== status) return false
-    return true
-  })
-
   const isLoading = assignmentsQuery.isLoading
   const isError = assignmentsQuery.isError
 
   // ── Mutations & dialogs ───────────────────────────────────────────────────
-  const updateMutation = useUpdateAssignmentMutation("")
+  const updateMutation = useUpdateAssignmentMutation()
   const deleteMutation = useDeleteAssignmentMutation()
   const [extendTarget, setExtendTarget] = React.useState<AssignmentSummary | null>(null)
   const [extendDeadline, setExtendDeadline] = React.useState("")
@@ -126,7 +125,7 @@ export default function TeacherAssignmentsPage() {
   const toggleArchive = async (a: AssignmentSummary) => {
     const next = a.status === "active" ? "archived" : "active"
     try {
-      await updateMutation.mutateAsync({ id: a.id, status: next })
+      await updateMutation.mutateAsync({ id: a.id, payload: { status: next } })
       toast.success(next === "archived" ? "Đã lưu trữ đợt giao bài" : "Đã mở lại đợt giao bài")
     } catch (err) {
       if (err instanceof ApiError) toast.error(err.message)
@@ -148,7 +147,7 @@ export default function TeacherAssignmentsPage() {
     if (!extendTarget || !extendDeadline) return
     const iso = new Date(extendDeadline).toISOString()
     try {
-      await updateMutation.mutateAsync({ id: extendTarget.id, deadline: iso })
+      await updateMutation.mutateAsync({ id: extendTarget.id, payload: { deadline: iso } })
       toast.success("Đã gia hạn deadline")
       setExtendTarget(null)
     } catch (err) {
@@ -230,7 +229,10 @@ export default function TeacherAssignmentsPage() {
               <button
                 key={s.value}
                 type="button"
-                onClick={() => setStatus(s.value === "all" ? null : s.value)}
+                onClick={() => {
+                  setStatus(s.value === "all" ? null : s.value)
+                  setPage(1)
+                }}
                 className={cn(
                   "rounded-full px-3.5 py-1 text-xs font-medium transition-colors",
                   status === s.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
@@ -270,7 +272,7 @@ export default function TeacherAssignmentsPage() {
             </Button>
           }
         />
-      ) : filtered.length === 0 ? (
+      ) : items.length === 0 ? (
         <EmptyState
           icon={IconChecklist}
           title="Không có đợt giao bài nào"
@@ -297,7 +299,7 @@ export default function TeacherAssignmentsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.map((a) => {
+                {items.map((a) => {
                   // G3: server không trả stats tiến độ → hiện "—"
                   const hasStats = a.stats && a.stats.assigned > 0
                   const pct = hasStats ? Math.round((a.stats.submitted / a.stats.assigned) * 100) : 0

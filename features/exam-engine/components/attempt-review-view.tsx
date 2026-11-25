@@ -35,10 +35,24 @@ function countWords(text: string): number {
   return text.trim() ? text.trim().split(/\s+/).length : 0
 }
 
+function detectWritingTask(sec: CandidateSection): 1 | 2 | "both" {
+  const groups = sec.questionGroups ?? []
+  const hasTask1 = groups.some((g) => g.groupType === "writing_task_1")
+  const hasTask2 = groups.some((g) => g.groupType === "writing_task_2")
+  if (hasTask1 && hasTask2) return "both"
+  if (hasTask2) return 2
+  if (hasTask1) return 1
+  return sec.part === 2 ? 2 : 1
+}
+
 function formatSectionTabLabel(sec: CandidateSection, idx: number): string {
   if (sec.skill === "reading") return `Reading P${sec.part || idx + 1}`
   if (sec.skill === "listening") return `Listening Part ${sec.part || idx + 1}`
-  if (sec.skill === "writing") return `Writing Task ${sec.part || idx + 1}`
+  if (sec.skill === "writing") {
+    const task = detectWritingTask(sec)
+    if (task === "both") return sec.title || "Writing"
+    return `Writing Task ${task}`
+  }
   return sec.title || `Phần ${idx + 1}`
 }
 
@@ -363,9 +377,14 @@ function WritingSectionReview({
     .map((g) => (g.config?.sampleAnswer as string | undefined) ?? "")
     .find((s) => s.trim().length > 0)
 
+  const detectedTask = detectWritingTask(section)
   const review = result.writingReview
   const taskScore =
-    section.part === 2 ? review?.task2 : review?.task1
+    detectedTask === "both"
+      ? undefined
+      : detectedTask === 2
+        ? review?.task2
+        : review?.task1
 
   return (
     <div className="space-y-4">
@@ -374,7 +393,9 @@ function WritingSectionReview({
         <Card className="border-border bg-card">
           <CardHeader className="border-b border-border pb-3">
             <CardTitle className="font-heading text-sm font-bold">
-              Đề bài {section.title || `Writing Task ${section.part}`}
+              Đề bài{" "}
+              {section.title ||
+                (detectedTask === "both" ? "Writing" : `Writing Task ${detectedTask}`)}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 p-5">
@@ -452,8 +473,8 @@ function WritingSectionReview({
                     Nhận xét của giáo viên
                   </span>
                   <Badge variant="default" className="font-mono text-xs font-bold">
-                    {taskScore
-                      ? `Task ${section.part}: ${formatBand(taskScore.score)}`
+                    {taskScore && detectedTask !== "both"
+                      ? `Task ${detectedTask}: ${formatBand(taskScore.score)}`
                       : `Writing: ${formatBand(review.overallWritingScore)}`}
                   </Badge>
                 </div>

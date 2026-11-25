@@ -1,11 +1,12 @@
 "use client"
 
-import { QueryError, DashboardSkeleton } from "@/components/shared/query-states"
+import { QueryError } from "@/components/shared/query-states"
 
 import * as React from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Skeleton } from "@/components/ui/skeleton"
 import { StatusBadge } from "@/components/shared/status-badge"
 import { StatCard } from "@/components/shared/stat-card"
 import {
@@ -53,17 +54,6 @@ export default function StudentDashboardPage() {
   const classesQuery = useClassesQuery()
   const warningsQuery = useMyWarningsQuery()
   const acknowledgeMutation = useAcknowledgeWarningMutation()
-
-  if (dashboardQuery.isLoading || progressQuery.isLoading || classesQuery.isLoading) {
-    return <DashboardSkeleton variant="student" />
-  }
-  if (dashboardQuery.isError) {
-    return (
-      <div className="mx-auto max-w-6xl space-y-6">
-        <QueryError fallbackMessage="Không tải được dữ liệu tổng quan." error={dashboardQuery.error} onRetry={() => dashboardQuery.refetch()} />
-      </div>
-    )
-  }
 
   const dashboard = dashboardQuery.data
   const progress = progressQuery.data
@@ -142,7 +132,15 @@ export default function StudentDashboardPage() {
       )}
 
       {/* Active Work In Progress (Next Action Hero) */}
-      {inProgressItem ? (
+      {dashboardQuery.isLoading ? (
+        <Skeleton className="h-28 w-full rounded-2xl" />
+      ) : dashboardQuery.isError ? (
+        <QueryError
+          fallbackMessage="Không tải được dữ liệu tổng quan."
+          error={dashboardQuery.error}
+          onRetry={() => void dashboardQuery.refetch()}
+        />
+      ) : inProgressItem ? (
         <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 transition-colors">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1.5 min-w-0">
@@ -242,36 +240,50 @@ export default function StudentDashboardPage() {
       )}
 
       {/* KPI Scores Row */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        <StatCard
-          label="Overall Band"
-          value={formatBand(progress?.latest?.overall)}
-          hint={
-            targetBand != null
-              ? `Mục tiêu: Band ${formatBand(targetBand)} (${
-                  progress && (progress.deltaFromTarget ?? 0) > 0 ? "+" : ""
-                }${progress?.deltaFromTarget?.toFixed(1) ?? "—"})`
-              : undefined
-          }
-          accent
-          icon={IconAward}
+      {progressQuery.isLoading ? (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-28 w-full rounded-xl" />
+          ))}
+        </div>
+      ) : progressQuery.isError ? (
+        <QueryError
+          fallbackMessage="Không tải được điểm số tiến độ."
+          error={progressQuery.error}
+          onRetry={() => void progressQuery.refetch()}
         />
-        <StatCard
-          label="Listening"
-          value={formatBand(progress?.latest?.listening)}
-          icon={IconBook}
-        />
-        <StatCard
-          label="Reading"
-          value={formatBand(progress?.latest?.reading)}
-          icon={IconBook}
-        />
-        <StatCard
-          label="Writing"
-          value={formatBand(progress?.latest?.writing)}
-          icon={IconBook}
-        />
-      </div>
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+          <StatCard
+            label="Overall Band"
+            value={formatBand(progress?.latest?.overall)}
+            hint={
+              targetBand != null
+                ? `Mục tiêu: Band ${formatBand(targetBand)} (${
+                    progress && (progress.deltaFromTarget ?? 0) > 0 ? "+" : ""
+                  }${progress?.deltaFromTarget?.toFixed(1) ?? "—"})`
+                : undefined
+            }
+            accent
+            icon={IconAward}
+          />
+          <StatCard
+            label="Listening"
+            value={formatBand(progress?.latest?.listening)}
+            icon={IconBook}
+          />
+          <StatCard
+            label="Reading"
+            value={formatBand(progress?.latest?.reading)}
+            icon={IconBook}
+          />
+          <StatCard
+            label="Writing"
+            value={formatBand(progress?.latest?.writing)}
+            icon={IconBook}
+          />
+        </div>
+      )}
 
       {/* Upcoming Assignments Section (Flat List without nested card borders) */}
       <div className="space-y-3">
@@ -292,7 +304,15 @@ export default function StudentDashboardPage() {
           </Button>
         </div>
 
-        {upcoming.length === 0 ? (
+        {dashboardQuery.isLoading ? (
+          <Skeleton className="h-40 w-full rounded-xl" />
+        ) : dashboardQuery.isError ? (
+          <QueryError
+            fallbackMessage="Không tải được danh sách bài tập sắp đến hạn."
+            error={dashboardQuery.error}
+            onRetry={() => void dashboardQuery.refetch()}
+          />
+        ) : upcoming.length === 0 ? (
           <div className="rounded-xl border border-border bg-card p-8 text-center text-xs text-muted-foreground">
             Giáo viên chưa giao bài nào. Bài mới sẽ hiện ở đây.
           </div>
@@ -367,7 +387,19 @@ export default function StudentDashboardPage() {
           </Button>
         </div>
 
-        {classes.length === 0 ? (
+        {classesQuery.isLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {[0, 1].map((i) => (
+              <Skeleton key={i} className="h-20 w-full rounded-xl" />
+            ))}
+          </div>
+        ) : classesQuery.isError ? (
+          <QueryError
+            fallbackMessage="Không tải được danh sách lớp học."
+            error={classesQuery.error}
+            onRetry={() => void classesQuery.refetch()}
+          />
+        ) : classes.length === 0 ? (
           <div className="rounded-xl border border-border bg-card p-8 text-center text-xs text-muted-foreground">
             Bạn chưa tham gia lớp học nào.
           </div>
@@ -426,6 +458,15 @@ export default function StudentDashboardPage() {
           </Button>
         </div>
 
+        {dashboardQuery.isLoading ? (
+          <Skeleton className="h-52 w-full rounded-xl" />
+        ) : dashboardQuery.isError ? (
+          <QueryError
+            fallbackMessage="Không tải được kết quả thi gần đây."
+            error={dashboardQuery.error}
+            onRetry={() => void dashboardQuery.refetch()}
+          />
+        ) : (
         <div className="rounded-xl border border-border bg-card overflow-hidden">
           <Table>
             <TableHeader>
@@ -500,6 +541,7 @@ export default function StudentDashboardPage() {
             </TableBody>
           </Table>
         </div>
+        )}
       </div>
     </div>
   )

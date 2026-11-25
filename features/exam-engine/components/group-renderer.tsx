@@ -158,9 +158,17 @@ export function GroupRendererBody({
 
   // ─── Multiple Choice Multiple ──────────────────────────────────────────────
   if (group.groupType === "multiple_choice_multiple") {
-    const maxSelections =
-      (config.maxSelections as number) || group.questions.length || 2
     const isMultiQuestion = group.questions.length > 1
+    const rawMax =
+      (config.maxSelections as number) || group.questions.length || 2
+    const maxSelections = Math.max(
+      1,
+      isMultiQuestion
+        ? Math.min(rawMax, group.questions.length)
+        : options.length > 0
+          ? Math.min(rawMax, options.length)
+          : rawMax
+    )
 
     const selectedOptionIds: string[] = isMultiQuestion
       ? group.questions.map((q) => answers[q.id]?.value?.trim()).filter(Boolean)
@@ -382,7 +390,7 @@ export function GroupRendererBody({
                             targetId={`q-${q.id}`}
                             text={q.prompt}
                             doc={q.promptDoc}
-                            highlightable
+                            highlightable={highlightable}
                           />
                         </span>
                         <button
@@ -715,7 +723,7 @@ export function GroupRendererBody({
                       targetId={`q-${q.id}`}
                       text={q.prompt}
                       doc={q.promptDoc}
-                      highlightable
+                      highlightable={highlightable}
                     />
                   </p>
                 )}

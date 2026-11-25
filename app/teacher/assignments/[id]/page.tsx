@@ -12,7 +12,6 @@ import {
   AssignmentStatusBadge,
   SubmissionStatusBadge,
   SuspiciousBadge,
-  WritingPendingBadge,
 } from "@/components/shared/status-badge"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -71,12 +70,16 @@ export default function AssignmentProgressPage() {
   const assignmentId = params.id
 
   const [filter, setFilter] = useQueryState("status", parseAsString.withDefault("all"))
-  // 0 nghĩa là chưa hydrate đồng hồ; interval cập nhật mỗi giây (callback hợp lệ trong effect)
+  // 0 nghĩa là chưa hydrate đồng hồ; hydrate ngay sau mount qua timeout + interval mỗi giây
   const [now, setNow] = React.useState(0)
 
   React.useEffect(() => {
+    const immediate = setTimeout(() => setNow(Date.now()), 0)
     const t = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(t)
+    return () => {
+      clearTimeout(immediate)
+      clearInterval(t)
+    }
   }, [])
 
   // ── Data ──────────────────────────────────────────────────────────────────
@@ -224,9 +227,10 @@ export default function AssignmentProgressPage() {
 
   const filtered = students.filter((s) => filter === "all" || s.status === filter)
 
+  const examHasWriting = progress.examSkills.includes("writing")
   const deadline = progress.deadline ? new Date(progress.deadline).getTime() : null
-  const remaining = deadline ? Math.max(0, Math.floor((deadline - now) / 1000)) : null
-  const overdue = deadline !== null && deadline < now
+  const remaining = deadline && now > 0 ? Math.max(0, Math.floor((deadline - now) / 1000)) : null
+  const overdue = deadline !== null && now > 0 && deadline < now
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -246,6 +250,14 @@ export default function AssignmentProgressPage() {
               Số lượt làm tối đa: {progress.maxAttempts}
             </span>
             <AssignmentStatusBadge status={progress.status} />
+            {progress.examId && (
+              <Link
+                href={`/teacher/exams/${progress.examId}`}
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                Xem đề thi
+              </Link>
+            )}
           </span>
         }
         actions={
@@ -305,9 +317,11 @@ export default function AssignmentProgressPage() {
               {overdue ? <IconAlertTriangle size={16} /> : <IconClock size={16} />}
               {overdue
                 ? "Đã quá hạn"
-                : remaining !== null
-                  ? `Còn ${formatDuration(remaining)}`
-                  : "Không giới hạn"}
+                : deadline !== null && now === 0
+                  ? "—"
+                  : remaining !== null
+                    ? `Còn ${formatDuration(remaining)}`
+                    : "Không giới hạn"}
             </div>
           </div>
         </CardHeader>
@@ -391,18 +405,13 @@ export default function AssignmentProgressPage() {
                       {s.submittedAt ? formatDate(s.submittedAt) : "—"}
                     </TableCell>
                     <TableCell className="text-right">
-                      {/*
-                        G2: API /assignments/:id/progress không trả attemptId →
-                        ẩn "Xem bài" / "Chấm Writing" khi không có attemptId,
-                        hướng dẫn dùng tab Bài nộp.
-                      */}
-                      {s.status === "submitted" ? (
+                      {s.status === "submitted" || s.status === "expired" ? (
                         s.attemptId ? (
                           <div className="flex justify-end gap-1.5">
                             <Button variant="ghost" size="sm" className="h-7 text-xs" asChild>
                               <Link href={`/teacher/submissions/${s.attemptId}`}>Xem bài</Link>
                             </Button>
-                            {s.writing == null && (
+                            {examHasWriting && s.writing == null && (
                               <Button size="sm" className="h-7 text-xs font-semibold" asChild>
                                 <Link href={`/teacher/grading/${s.attemptId}`}>Chấm Writing</Link>
                               </Button>
@@ -417,7 +426,9 @@ export default function AssignmentProgressPage() {
                           </span>
                         )
                       ) : s.status === "in_progress" ? (
-                        <WritingPendingBadge className="ml-auto" />
+                        <Badge variant="warning" className="ml-auto font-normal">
+                          Đang thi
+                        </Badge>
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
                       )}

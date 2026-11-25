@@ -183,6 +183,7 @@ function ClassDetailView({
   const completedCount = classAssignments.filter((a) => a.submissionStatus === "submitted").length
   const inProgressCount = classAssignments.filter((a) => a.submissionStatus === "in_progress").length
   const notStartedCount = classAssignments.filter((a) => a.submissionStatus === "not_started").length
+  const expiredCount = classAssignments.filter((a) => a.submissionStatus === "expired").length
   const totalCount = classAssignments.length
   const progressPct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0
 
@@ -327,12 +328,13 @@ function ClassDetailView({
           </TabsList>
 
           {/* Quick status filters for assignments */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {[
               { id: "all", label: "Tất cả" },
               { id: "not_started", label: `Cần làm (${notStartedCount})` },
               { id: "in_progress", label: `Đang làm (${inProgressCount})` },
               { id: "submitted", label: `Đã nộp (${completedCount})` },
+              { id: "expired", label: `Quá hạn (${expiredCount})` },
             ].map((f) => (
               <button
                 key={f.id}
@@ -364,6 +366,7 @@ function ClassDetailView({
                 const isSubmitted = item.submissionStatus === "submitted"
                 const isInProgress = item.submissionStatus === "in_progress"
                 const isNotStarted = item.submissionStatus === "not_started"
+                const isExpired = item.submissionStatus === "expired"
 
                 return (
                   <div
@@ -390,28 +393,30 @@ function ClassDetailView({
                         <span>Giáo viên giao: {item.teacherName}</span>
                       </div>
 
-                      {/* Display Score Badge if submitted */}
-                      {isSubmitted && item.scores && (
-                        <div className="flex items-center gap-2 pt-1">
+                      {/* Display Score Badge if submitted or auto-finalized expired */}
+                      {(isSubmitted || (isExpired && Boolean(item.attemptId))) && item.scores && (
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
                           <span className="text-xs text-muted-foreground">Kết quả:</span>
-                          {item.scores.listeningBand && (
+                          {item.scores.listeningBand != null && (
                             <Badge variant="outline" className="font-mono text-[11px]">
                               L: {item.scores.listeningBand}
                             </Badge>
                           )}
-                          {item.scores.readingBand && (
+                          {item.scores.readingBand != null && (
                             <Badge variant="outline" className="font-mono text-[11px]">
                               R: {item.scores.readingBand}
                             </Badge>
                           )}
-                          {item.scores.writingBand && (
+                          {item.scores.writingBand != null && (
                             <Badge variant="outline" className="font-mono text-[11px]">
                               W: {item.scores.writingBand}
                             </Badge>
                           )}
-                          <Badge variant="default" className="font-mono text-[11px] font-bold">
-                            Overall: {item.scores.overallBand}
-                          </Badge>
+                          {item.scores.overallBand != null && (
+                            <Badge variant="default" className="font-mono text-[11px] font-bold">
+                              Overall: {item.scores.overallBand}
+                            </Badge>
+                          )}
                         </div>
                       )}
                     </div>
@@ -438,7 +443,7 @@ function ClassDetailView({
                           className="w-full sm:w-auto gap-2 font-semibold text-xs bg-amber-600 hover:bg-amber-700 text-white"
                           asChild
                         >
-                          <Link href={`/exam/${item.attemptId || "att-in-progress-03"}`}>
+                          <Link href={item.attemptId ? `/exam/${item.attemptId}` : `/exam/start/${item.id}`}>
                             <IconClockHour4 size={15} />
                             <span>Tiếp tục làm bài</span>
                           </Link>
@@ -446,17 +451,55 @@ function ClassDetailView({
                       )}
 
                       {isSubmitted && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="w-full sm:w-auto gap-1.5 font-medium text-xs"
-                          asChild
-                        >
-                          <Link href={`/student/results/${item.attemptId || "att-101"}`}>
+                        item.attemptId ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="w-full sm:w-auto gap-1.5 font-medium text-xs"
+                            asChild
+                          >
+                            <Link href={`/student/results/${item.attemptId}`}>
+                              <IconAward size={14} />
+                              <span>Xem bài giải chi tiết</span>
+                            </Link>
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled
+                            className="w-full sm:w-auto gap-1.5 font-medium text-xs"
+                          >
                             <IconAward size={14} />
-                            <span>Xem bài giải chi tiết</span>
-                          </Link>
-                        </Button>
+                            <span>Chưa có bài làm</span>
+                          </Button>
+                        )
+                      )}
+
+                      {isExpired && (
+                        item.attemptId ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="w-full sm:w-auto gap-1.5 font-medium text-xs"
+                            asChild
+                          >
+                            <Link href={`/student/results/${item.attemptId}`}>
+                              <IconAward size={14} />
+                              <span>Xem bài giải chi tiết</span>
+                            </Link>
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled
+                            className="w-full sm:w-auto gap-1.5 font-medium text-xs"
+                          >
+                            <IconClockHour4 size={14} />
+                            <span>Đã quá hạn</span>
+                          </Button>
+                        )
                       )}
                     </div>
                   </div>

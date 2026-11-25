@@ -21,63 +21,13 @@ import {
 import { cn } from "@/lib/utils"
 import { BrandLogo } from "@/components/layout/brand-logo"
 import { RichText } from "@/features/exam-engine/components/rich-text"
-import { formatQuestionRange } from "@/features/exam-engine/lib/exam-flow"
+import { GroupRenderer } from "@/features/exam-engine/components/group-renderer"
+import { MediaImages } from "@/features/exam-engine/components/exam-media"
+import { formatQuestionRange, type BlankAnswers } from "@/features/exam-engine/lib/exam-flow"
 import { RichDocView } from "@/features/rich-text/render"
 import { ApiError } from "@/lib/api/client"
 import { useTeacherExamDetailQuery } from "@/hooks/use-exams"
-import type { MediaItem, RichDoc, SkillType } from "@/lib/api/types"
-
-interface PreviewQuestion {
-  id: string
-  questionNumber: number
-  type: string
-  prompt: string
-  promptDoc?: RichDoc | null
-  part?: number
-  data?: Record<string, unknown>
-  acceptedAnswers?: string[]
-}
-
-interface PreviewSection {
-  skill: SkillType
-  part: number
-  title: string
-  instructions?: string | null
-  instructionsDoc?: RichDoc | null
-  passageText?: string | null
-  passageDoc?: RichDoc | null
-  mediaIds?: string[]
-  media?: Array<{ id: string; url: string; type: string; originalName?: string }>
-  questionGroups?: Array<{ id: string; groupType: string; media?: MediaItem[] }>
-  questions: PreviewQuestion[]
-}
-
-/** Flatten a section's question groups into preview questions. */
-function flattenGroupsToPreviewQuestions(section: {
-  questionGroups?: Array<{
-    groupType: string
-    config?: Record<string, unknown>
-    questions?: Array<{
-      id: string
-      questionNumber: number
-      prompt: string
-      promptDoc?: RichDoc | null
-      acceptedAnswers?: string[]
-    }>
-  }>
-}): PreviewQuestion[] {
-  return (section.questionGroups ?? []).flatMap((g) =>
-    (g.questions ?? []).map((q) => ({
-      id: q.id,
-      questionNumber: q.questionNumber,
-      type: g.groupType,
-      prompt: q.prompt,
-      promptDoc: q.promptDoc ?? null,
-      data: (g.config ?? {}) as Record<string, unknown>,
-      acceptedAnswers: q.acceptedAnswers ?? [],
-    }))
-  )
-}
+import type { MediaItem } from "@/lib/api/types"
 
 export default function ExamPreviewPage() {
   const params = useParams<{ examId: string }>()
@@ -87,25 +37,31 @@ export default function ExamPreviewPage() {
 
   const [activeSectionIndex, setActiveSectionIndex] = React.useState(0)
   const [showAnswers, setShowAnswers] = React.useState(false)
+  const [previewAnswers, setPreviewAnswers] = React.useState<BlankAnswers>({})
+  const [previewFlagged, setPreviewFlagged] = React.useState<Record<string, true>>({})
 
-  // Normalize exam data
-  const exam: { title: string; sections: PreviewSection[] } | null = examQuery.data
-    ? {
-        title: examQuery.data.title,
-        sections: examQuery.data.sections.map((s) => ({
-          ...s,
-          questions: flattenGroupsToPreviewQuestions(s),
-        })),
+  const handlePreviewAnswer = React.useCallback((questionId: string, value: string) => {
+    setPreviewAnswers((prev) => ({
+      ...prev,
+      [questionId]: { value, updatedAt: Date.now(), dirty: false },
+    }))
+  }, [])
+
+  const handleTogglePreviewFlag = React.useCallback((questionId: string) => {
+    setPreviewFlagged((prev) => {
+      if (prev[questionId]) {
+        const next = { ...prev }
+        delete next[questionId]
+        return next
       }
-    : null
+      return { ...prev, [questionId]: true }
+    })
+  }, [])
 
+  const exam = examQuery.data ?? null
   const current = exam?.sections[activeSectionIndex]
-  const selectionBlocked = examQuery.data?.disableTextSelection === true
-
-  const sectionImages = (current?.media ?? []).filter((m) => m.type === "image") as MediaItem[]
-  const groupImages = (current?.questionGroups ?? [])
-    .flatMap((g) => g.media ?? [])
-    .filter((m) => m.type === "image")
+  const selectionBlocked = exam?.disableTextSelection === true
+  const currentQuestions = (current?.questionGroups ?? []).flatMap((g) => g.questions ?? [])
 
   if (examQuery.isLoading) {
     return (
@@ -177,7 +133,7 @@ export default function ExamPreviewPage() {
 
       <header className="flex h-14 items-center justify-between border-b border-border bg-background px-6">
         <div className="flex items-center gap-4">
-          <BrandLogo href="/student" compact />
+          <BrandLogo href="/teacher" compact />
           <div className="hidden h-4 w-px bg-border sm:block" />
           <span className="max-w-[260px] truncate font-heading text-sm font-bold text-foreground">
             {exam.title}
@@ -214,23 +170,29 @@ export default function ExamPreviewPage() {
 
       {/* Section tabs */}
       <div className="flex items-center gap-1 border-b border-border bg-muted/30 px-6 py-2">
-        {exam.sections.map((sec, idx) => (
-          <button
-            key={`${sec.skill}-${idx}`}
-            onClick={() => setActiveSectionIndex(idx)}
-            className={cn(
-              "rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition-colors",
-              idx === activeSectionIndex
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            {sec.skill}
-            <span className="ml-1.5 font-mono text-[10px] text-muted-foreground">
-              {sec.questions.length}
-            </span>
-          </button>
-        ))}
+        {exam.sections.map((sec, idx) => {
+          const secCount = (sec.questionGroups ?? []).reduce(
+            (sum, g) => sum + (g.questions?.length ?? 0),
+            0
+          )
+          return (
+            <button
+              key={`${sec.skill}-${idx}`}
+              onClick={() => setActiveSectionIndex(idx)}
+              className={cn(
+                "rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition-colors",
+                idx === activeSectionIndex
+                  ? "bg-background text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {sec.skill}
+              <span className="ml-1.5 font-mono text-[10px] text-muted-foreground">
+                {secCount}
+              </span>
+            </button>
+          )
+        })}
       </div>
 
       <main
@@ -274,57 +236,14 @@ export default function ExamPreviewPage() {
           </div>
         )}
 
-        {current.skill === "writing" && current.questions[0] && (
-          <div className="rounded-2xl border border-primary/20 bg-primary/5 p-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">Đề bài</p>
-            {current.questions[0].promptDoc ? (
-              <RichDocView
-                doc={current.questions[0].promptDoc}
-                className="mt-2 text-sm text-foreground"
-              />
-            ) : (
-              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-foreground">
-                <RichText text={current.questions[0].prompt} />
-              </p>
-            )}
-          </div>
-        )}
-
         {/* Section illustration */}
-        {sectionImages.length > 0 && (
-          <div className="space-y-3">
-            {sectionImages.map((m) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                key={m.id}
-                src={m.url}
-                alt={m.originalName || "Ảnh minh hoạ"}
-                className="w-full rounded-2xl border border-border"
-              />
-            ))}
-          </div>
-        )}
-
-        {/* Group-level images (config.imageMediaId) */}
-        {groupImages.length > 0 && (
-          <div className="space-y-3">
-            {groupImages.map((m) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                key={m.id}
-                src={m.url}
-                alt={m.originalName || "Ảnh của nhóm câu hỏi"}
-                className="w-full rounded-2xl border border-border"
-              />
-            ))}
-          </div>
-        )}
+        <MediaImages media={current.media} />
 
         {/* Questions */}
         <div className="space-y-4">
           <div className="rounded-xl border border-border bg-muted/20 p-4">
             <h3 className="font-heading text-sm font-bold text-foreground">
-              {formatQuestionRange(current.questions)}
+              {formatQuestionRange(currentQuestions)}
             </h3>
             {current.instructionsDoc ? (
               <RichDocView
@@ -333,73 +252,119 @@ export default function ExamPreviewPage() {
               />
             ) : (
               current.instructions && (
-                <p className="text-xs text-muted-foreground"><RichText text={current.instructions} /></p>
+                <p className="text-xs text-muted-foreground">
+                  <RichText text={current.instructions} />
+                </p>
               )
             )}
           </div>
 
-          {current.questions.map((q) => {
-            const answers = q.acceptedAnswers ?? []
-            const options =
-              (q.data?.options as Array<{ id: string; text: string }>) ??
-              (q.data?.headings as Array<{ id: string; text: string }>) ??
-              []
-            return (
-              <div key={q.id} className="rounded-xl border border-border bg-card p-5 shadow-xs">
-                <div className="mb-3 flex items-start gap-2">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 font-mono text-xs font-bold text-primary">
-                    {q.questionNumber}
-                  </span>
-                  <span className="text-sm font-semibold text-foreground"><RichText text={q.prompt} /></span>
-                </div>
-
-                {options.length > 0 ? (
-                  <div className="space-y-2">
-                    {options.map((opt) => {
-                      const isAnswer = showAnswers && answers.includes(opt.id)
+          {current.skill === "writing" ? (
+            <div className="space-y-4">
+              {(current.questionGroups ?? []).map((group) => {
+                const minWords =
+                  typeof group.config?.minWords === "number"
+                    ? group.config.minWords
+                    : group.groupType === "writing_task_1"
+                      ? 150
+                      : 250
+                const taskLabel =
+                  group.groupType === "writing_task_1"
+                    ? "Task 1"
+                    : group.groupType === "writing_task_2"
+                      ? "Task 2"
+                      : current.title
+                return (
+                  <div
+                    key={group.id}
+                    className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                        Đề bài {taskLabel}
+                      </p>
+                      {showAnswers && (
+                        <Badge variant="outline" className="font-mono text-[10px]">
+                          Yêu cầu tối thiểu {minWords} từ
+                        </Badge>
+                      )}
+                    </div>
+                    {group.instructionsDoc ? (
+                      <RichDocView
+                        doc={group.instructionsDoc}
+                        className="text-xs text-muted-foreground"
+                      />
+                    ) : (
+                      group.instructions && (
+                        <p className="text-xs text-muted-foreground">
+                          <RichText text={group.instructions} />
+                        </p>
+                      )
+                    )}
+                    <MediaImages media={group.media} />
+                    {group.questions.map((q) => {
+                      const qMedia = (q as { media?: MediaItem[] }).media
                       return (
-                        <div
-                          key={opt.id}
-                          className={cn(
-                            "flex items-center gap-3 rounded-lg border p-3 text-xs font-medium",
-                            isAnswer
-                              ? "border-primary bg-primary/5 font-semibold text-primary"
-                              : "border-border text-foreground"
+                        <div key={q.id} className="space-y-2">
+                          {q.promptDoc ? (
+                            <RichDocView
+                              doc={q.promptDoc}
+                              className="text-sm text-foreground"
+                            />
+                          ) : (
+                            <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
+                              <RichText text={q.prompt} />
+                            </p>
                           )}
-                        >
-                          <span className={cn("flex size-5 items-center justify-center rounded-full border font-mono text-[11px] font-bold", isAnswer ? "border-primary bg-primary text-primary-foreground" : "border-border")}>
-                            {opt.id}
-                          </span>
-                          <span><RichText text={opt.text} /></span>
-                          {isAnswer && <Badge variant="default" className="ml-auto text-[10px]">Đáp án</Badge>}
+                          <MediaImages media={qMedia} />
                         </div>
                       )
                     })}
+                    <div className="rounded-lg border border-dashed border-border bg-background/60 px-3 py-3 text-xs text-muted-foreground">
+                      [Khu vực viết bài của học sinh]
+                    </div>
                   </div>
-                ) : (
-                  <div className="rounded-lg border border-dashed border-border bg-muted/20 px-3 py-3 text-sm text-muted-foreground">
-                    {(q.data?.templateText as string) ?? "[Chỗ trả lời của học sinh]"}
-                    {showAnswers && answers.length > 0 && (
-                      <Badge variant="default" className="ml-2 font-mono text-[10px]">
-                        {answers.join(" / ")}
-                      </Badge>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {(current.questionGroups ?? []).map((group) => {
+                const keyRows = group.questions.filter(
+                  (q) => (q.acceptedAnswers ?? []).length > 0
+                )
+                return (
+                  <div key={group.id} className="space-y-2">
+                    <GroupRenderer
+                      group={group}
+                      answers={previewAnswers}
+                      flagged={previewFlagged}
+                      onAnswer={handlePreviewAnswer}
+                      onToggleFlag={handleTogglePreviewFlag}
+                      highlightable={false}
+                    />
+                    {showAnswers && keyRows.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/25 bg-primary/5 px-4 py-2.5 text-xs">
+                        <span className="font-semibold text-primary">Đáp án chuẩn:</span>
+                        {keyRows.map((q) => (
+                          <Badge
+                            key={q.id}
+                            variant="secondary"
+                            className="gap-1 font-mono text-[11px]"
+                          >
+                            <span>Q{q.questionNumber}:</span>
+                            <span className="font-bold text-primary">
+                              {q.acceptedAnswers.join(" / ")}
+                            </span>
+                          </Badge>
+                        ))}
+                      </div>
                     )}
                   </div>
-                )}
-
-                {showAnswers && q.type === "writing_task_1" && (
-                  <p className="mt-2 text-[11px] text-muted-foreground">
-                    Yêu cầu tối thiểu {(q.data?.minWords as number) ?? 150} từ.
-                  </p>
-                )}
-                {showAnswers && q.type === "writing_task_2" && (
-                  <p className="mt-2 text-[11px] text-muted-foreground">
-                    Yêu cầu tối thiểu {(q.data?.minWords as number) ?? 250} từ.
-                  </p>
-                )}
-              </div>
-            )
-          })}
+                )
+              })}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center justify-between border-t border-border pt-4">

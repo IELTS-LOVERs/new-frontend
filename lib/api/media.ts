@@ -46,6 +46,7 @@ export interface PresignMediaResponse {
   mediaId: string
   uploadUrl: string
   publicUrl: string
+  previewUrl?: string
   expiresInSeconds: number
 }
 
@@ -57,10 +58,15 @@ export async function presignMediaApi(payload: PresignMediaPayload): Promise<Pre
   return data
 }
 
-export async function confirmMediaApi(id: string): Promise<{ id: string; status: string }> {
-  const { data } = await apiClient<{ id: string; status: string }>(`/api/media/${id}/confirm`, {
-    method: "POST",
-  })
+export async function confirmMediaApi(
+  id: string
+): Promise<{ id: string; status: string; previewUrl?: string }> {
+  const { data } = await apiClient<{ id: string; status: string; previewUrl?: string }>(
+    `/api/media/${id}/confirm`,
+    {
+      method: "POST",
+    }
+  )
   return data
 }
 
@@ -91,6 +97,7 @@ export async function presignAvatarApi(
 export async function uploadAvatarFile(file: File): Promise<{
   mediaId: string
   publicUrl: string
+  previewUrl: string
 }> {
   if (!ALLOWED_AVATAR_MIMES.has(file.type)) {
     throw new Error("Chỉ hỗ trợ ảnh định dạng JPG, PNG hoặc WebP.")
@@ -121,6 +128,10 @@ export async function uploadAvatarFile(file: File): Promise<{
     throw new Error("Không thể tải ảnh đại diện lên máy chủ lưu trữ.")
   }
 
-  await confirmMediaApi(presign.mediaId)
-  return { mediaId: presign.mediaId, publicUrl: presign.publicUrl }
+  const confirmed = await confirmMediaApi(presign.mediaId)
+  return {
+    mediaId: presign.mediaId,
+    publicUrl: presign.publicUrl,
+    previewUrl: confirmed.previewUrl ?? presign.previewUrl ?? presign.publicUrl,
+  }
 }

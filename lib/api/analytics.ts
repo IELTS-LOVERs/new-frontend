@@ -1,5 +1,11 @@
 import { apiClient } from "./client"
-import type { ExamAnalytics, ClassAnalytics, SkillType, StudentProgressAnalytics } from "./types"
+import type {
+  ExamAnalytics,
+  ClassAnalytics,
+  ClassStudentAnalyticsRow,
+  SkillType,
+  StudentProgressAnalytics,
+} from "./types"
 
 export async function getStudentProgressApi(
   studentId?: string,
@@ -17,7 +23,7 @@ export async function getStudentProgressApi(
 
 // ─── Adapter: hình dạng backend → type UI ───────────────────────────────────
 // Backend trả { class, totalStudents, classAverages, students[] }, UI cần
-// { classId, className, studentsCount, average, needSupport }.
+// { classId, className, studentsCount, average, needSupport, students }.
 interface RawClassAnalytics {
   class?: { id?: string; name?: string; code?: string }
   totalStudents?: number
@@ -29,6 +35,10 @@ interface RawClassAnalytics {
   }
   students?: Array<{
     student?: { id?: string; fullName?: string; email?: string }
+    attempts?: number
+    listening?: number | null
+    reading?: number | null
+    writing?: number | null
     overall?: number | null
   }>
 }
@@ -39,6 +49,19 @@ export async function getClassAnalyticsApi(classId: string): Promise<ClassAnalyt
   const averages = data?.classAverages ?? {}
   const students = data?.students ?? []
   const classOverall = averages.overall ?? null
+
+  const mappedStudents: ClassStudentAnalyticsRow[] = students.map((s) => ({
+    student: {
+      id: s.student?.id ?? "",
+      fullName: s.student?.fullName ?? "",
+      email: s.student?.email ?? "",
+    },
+    attempts: s.attempts ?? 0,
+    listening: s.listening ?? null,
+    reading: s.reading ?? null,
+    writing: s.writing ?? null,
+    overall: s.overall ?? null,
+  }))
 
   // "Cần hỗ trợ": học sinh có Overall dưới trung bình lớp (chưa có targetBand cấp lớp).
   const needSupport = students
@@ -66,6 +89,7 @@ export async function getClassAnalyticsApi(classId: string): Promise<ClassAnalyt
       overall: classOverall,
     },
     needSupport,
+    students: mappedStudents,
   }
 }
 

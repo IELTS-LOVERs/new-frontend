@@ -88,6 +88,7 @@ function MediaPickerBody({ open, onOpenChange, type = "all", onSelect }: MediaPi
   const [localUploaded, setLocalUploaded] = React.useState<MediaAsset[]>([])
   const [uploadingState, setUploadingState] = React.useState<UploadingState | null>(null)
   const [isDragging, setIsDragging] = React.useState(false)
+  const [failedUrls, setFailedUrls] = React.useState<Record<string, true>>({})
 
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
   const queryClient = useQueryClient()
@@ -219,11 +220,12 @@ function MediaPickerBody({ open, onOpenChange, type = "all", onSelect }: MediaPi
       })
 
       setUploadingState((prev) => (prev ? { ...prev, status: "confirming", progress: 100 } : null))
-      await confirmMutation.mutateAsync(presign.mediaId)
+      const confirmed = await confirmMutation.mutateAsync(presign.mediaId)
+      const resolvedUrl = confirmed.previewUrl ?? presign.previewUrl ?? presign.publicUrl
 
       const newAsset: MediaAsset = {
         id: presign.mediaId,
-        url: presign.publicUrl,
+        url: resolvedUrl,
         type: fileKind,
         originalName: uploadFile.name,
         mimeType: validMime,
@@ -462,8 +464,22 @@ function MediaPickerBody({ open, onOpenChange, type = "all", onSelect }: MediaPi
                           : "border-transparent hover:border-border"
                       )}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={asset.url} alt={asset.originalName} className="size-full object-cover" />
+                      {!asset.url || failedUrls[asset.url] ? (
+                        <div className="flex size-full flex-col items-center justify-center gap-1 bg-muted text-muted-foreground">
+                          <IconPhoto size={22} />
+                          <span className="text-[10px]">Không tải được ảnh</span>
+                        </div>
+                      ) : (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={asset.url}
+                          alt={asset.originalName}
+                          onError={() =>
+                            setFailedUrls((prev) => ({ ...prev, [asset.url]: true }))
+                          }
+                          className="size-full object-cover"
+                        />
+                      )}
                       {selectedId === asset.id && (
                         <span className="absolute top-1.5 right-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
                           <IconCircleCheck size={13} />

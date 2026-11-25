@@ -1,5 +1,6 @@
 import { useAuthStore } from "@/stores/auth.store"
 import { decodeBase64Url } from "@/lib/redirect-utils"
+import type { UserRole } from "@/lib/api/types"
 
 export type ForcedLogoutReason =
   | "session_replaced"
@@ -9,15 +10,20 @@ export type ForcedLogoutReason =
 /** sessionStorage key used for the one-time "another device logged in" notice. */
 export const SESSION_REPLACED_FLAG = "auth:session-replaced"
 
+interface JwtPayload {
+  exp?: unknown
+  role?: unknown
+}
+
 /** Decode the JWT payload without verifying it (client has no secret). */
-function decodeJwtPayload(token?: string | null): { exp?: unknown } | null {
+function decodeJwtPayload(token?: string | null): JwtPayload | null {
   if (!token) return null
 
   try {
     const parts = token.split(".")
     if (parts.length !== 3) return null
 
-    return JSON.parse(decodeBase64Url(parts[1])) as { exp?: unknown }
+    return JSON.parse(decodeBase64Url(parts[1])) as JwtPayload
   } catch {
     return null
   }
@@ -33,6 +39,16 @@ export function decodeJwtExpSeconds(token?: string | null): number | null {
 export function decodeJwtExpMs(token?: string | null): number | null {
   const seconds = decodeJwtExpSeconds(token)
   return seconds === null ? null : seconds * 1000
+}
+
+/** Extract user role claim from JWT payload when present and valid. */
+export function decodeJwtRole(token?: string | null): UserRole | undefined {
+  const payload = decodeJwtPayload(token)
+  if (!payload) return undefined
+  if (payload.role === "student" || payload.role === "teacher" || payload.role === "admin") {
+    return payload.role
+  }
+  return undefined
 }
 
 let redirecting = false

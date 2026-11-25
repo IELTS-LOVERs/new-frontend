@@ -64,6 +64,8 @@ export function DeleteExamDialog({
     attempts: boolean
     assignments: boolean
   } | null>(null)
+  const [fetchError, setFetchError] = React.useState<string | null>(null)
+  const [retryNonce, setRetryNonce] = React.useState(0)
 
   // Flags come from the list endpoint; the detail page may not know them yet,
   // so fall back to the detail in that one case.
@@ -95,25 +97,31 @@ export function DeleteExamDialog({
     getTeacherExamDetailApi(examId)
       .then((detail) => {
         if (cancelled) return
+        setFetchError(null)
         setFetched({
           examId,
           attempts: detail.hasAttempts === true,
           assignments: detail.hasAssignments === true,
         })
       })
-      .catch(() => {
-        // Keep flags null: the primary button stays disabled so a blocked
-        // delete never reaches the API. The server still enforces the rules.
+      .catch((err) => {
+        if (cancelled) return
+        setFetchError(
+          err instanceof ApiError
+            ? err.message
+            : `Không thể kiểm tra trạng thái ${entityLabel}. Vui lòng thử lại.`
+        )
       })
     return () => {
       cancelled = true
     }
-  }, [open, exam, flags])
+  }, [open, exam, flags, retryNonce, entityLabel])
 
   const handleOpenChange = (next: boolean) => {
     if (!next) {
       setConfirmText("")
       setFetched(null)
+      setFetchError(null)
     }
     onOpenChange(next)
   }
@@ -212,6 +220,24 @@ export function DeleteExamDialog({
                 </p>
               )}
 
+              {fetchError && (
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-destructive">
+                  <span className="text-xs font-medium">{fetchError}</span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 shrink-0 text-xs"
+                    onClick={() => {
+                      setFetchError(null)
+                      setRetryNonce((n) => n + 1)
+                    }}
+                  >
+                    Thử lại
+                  </Button>
+                </div>
+              )}
+
               {!teacherBlocked && exam?.hasAssignments && (
                 <p className="font-medium text-amber-600 dark:text-amber-400">
                   Đã được giao cho lớp. Các bài tập đã giao kèm {entityLabel} này
@@ -262,11 +288,13 @@ export function DeleteExamDialog({
               <IconTrash size={14} className="mr-1" />
               {deleteMutation.isPending
                 ? "Đang xoá…"
-                : needsFlags
-                  ? "Đang kiểm tra…"
-                  : needsForce
-                    ? "Xoá vĩnh viễn"
-                    : "Xoá"}
+                : fetchError
+                  ? "Không thể kiểm tra"
+                  : needsFlags
+                    ? "Đang kiểm tra…"
+                    : needsForce
+                      ? "Xoá vĩnh viễn"
+                      : "Xoá"}
             </AlertDialogAction>
           )}
         </AlertDialogFooter>
