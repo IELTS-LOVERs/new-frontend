@@ -2,8 +2,7 @@
 
 import * as React from "react"
 import { Checkbox as CheckboxPrimitive } from "radix-ui"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { Tick02Icon } from "@hugeicons/core-free-icons"
+import { IconCheck } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 
 export function Checkbox({
@@ -23,7 +22,7 @@ export function Checkbox({
         data-slot="checkbox-indicator"
         className="flex items-center justify-center text-current"
       >
-        <HugeiconsIcon icon={Tick02Icon} size={12} strokeWidth={3} />
+        <IconCheck size={12} stroke={3} />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   )

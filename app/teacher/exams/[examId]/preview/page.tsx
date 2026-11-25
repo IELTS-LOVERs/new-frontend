@@ -7,18 +7,17 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardContent } from "@/components/ui/card"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  ArrowLeft01Icon,
-  CheckmarkCircle02Icon,
-  Clock01Icon,
-  EyeIcon,
-  Flag01Icon,
-  MusicNote01Icon,
-  PlayIcon,
-  RefreshIcon,
-  Timer01Icon,
-} from "@hugeicons/core-free-icons"
+  IconChevronLeft,
+  IconCircleCheck,
+  IconClock,
+  IconClockHour4,
+  IconEye,
+  IconFlag,
+  IconMusic,
+  IconPlayerPlay,
+  IconRefresh,
+} from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 import { BrandLogo } from "@/components/layout/brand-logo"
 import { RichText } from "@/features/exam-engine/components/rich-text"
@@ -112,7 +111,7 @@ export default function ExamPreviewPage() {
     return (
       <div className="flex min-h-screen flex-col bg-background">
         <div className="flex items-center justify-center gap-2 bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground">
-          <HugeiconsIcon icon={EyeIcon} size={14} />
+          <IconEye size={14} />
           Chế độ xem trước — không lưu kết quả
         </div>
         <header className="flex h-14 items-center justify-between border-b border-border bg-background px-6">
@@ -133,7 +132,7 @@ export default function ExamPreviewPage() {
     return (
       <div className="flex min-h-screen flex-col bg-background">
         <div className="flex items-center justify-center gap-2 bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground">
-          <HugeiconsIcon icon={EyeIcon} size={14} />
+          <IconEye size={14} />
           Chế độ xem trước — không lưu kết quả
         </div>
         <main className="mx-auto w-full max-w-2xl flex-1 py-16">
@@ -152,12 +151,12 @@ export default function ExamPreviewPage() {
                   className="gap-1.5 text-xs font-medium"
                   onClick={() => examQuery.refetch()}
                 >
-                  <HugeiconsIcon icon={RefreshIcon} size={14} />
+                  <IconRefresh size={14} />
                   <span>Thử lại</span>
                 </Button>
                 <Button variant="outline" size="sm" className="gap-1.5" asChild>
                   <Link href={`/teacher/exams/${examId}`}>
-                    <HugeiconsIcon icon={ArrowLeft01Icon} size={14} /> Quay lại
+                    <IconChevronLeft size={14} /> Quay lại
                   </Link>
                 </Button>
               </div>
@@ -172,7 +171,7 @@ export default function ExamPreviewPage() {
     <div className="flex min-h-screen flex-col bg-background">
       {/* Preview banner */}
       <div className="flex items-center justify-center gap-2 bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground">
-        <HugeiconsIcon icon={EyeIcon} size={14} />
+        <IconEye size={14} />
         Chế độ xem trước — không lưu kết quả
       </div>
 
@@ -187,7 +186,7 @@ export default function ExamPreviewPage() {
 
         <div className="flex items-center gap-3">
           <div className="hidden items-center gap-1 rounded-lg border border-border bg-muted/40 px-3 py-1 font-mono text-sm font-extrabold md:flex">
-            <HugeiconsIcon icon={Timer01Icon} size={15} className="text-primary" />
+            <IconClockHour4 size={15} className="text-primary" />
             <span>--:--</span>
           </div>
           <button
@@ -201,13 +200,13 @@ export default function ExamPreviewPage() {
             )}
           >
             <span className={cn("flex size-4 items-center justify-center rounded-full border", showAnswers ? "border-primary bg-primary text-primary-foreground" : "border-border")}>
-              {showAnswers && <HugeiconsIcon icon={CheckmarkCircle02Icon} size={11} />}
+              {showAnswers && <IconCircleCheck size={11} />}
             </span>
             Hiện đáp án đúng
           </button>
           <Button variant="outline" size="sm" className="gap-1.5" asChild>
             <Link href={`/teacher/exams/${examId}`}>
-              <HugeiconsIcon icon={ArrowLeft01Icon} size={15} /> Thoát
+              <IconChevronLeft size={15} /> Thoát
             </Link>
           </Button>
         </div>
@@ -243,11 +242,11 @@ export default function ExamPreviewPage() {
         {current.skill === "listening" && (
           <div className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-xs">
             <span className="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground">
-              <HugeiconsIcon icon={PlayIcon} size={16} />
+              <IconPlayerPlay size={16} />
             </span>
             <div className="flex-1">
               <p className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-                <HugeiconsIcon icon={MusicNote01Icon} size={13} className="text-primary" />
+                <IconMusic size={13} className="text-primary" />
                 {current.media?.[0]?.originalName ??
                   (current.mediaIds?.length ? `${current.mediaIds.length} tệp audio` : "Chưa gắn audio")}
               </p>
@@ -413,7 +412,7 @@ export default function ExamPreviewPage() {
             Phần trước
           </Button>
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <HugeiconsIcon icon={Clock01Icon} size={13} />
+            <IconClock size={13} />
             {current.skill === "listening" ? "Part" : current.skill === "reading" ? "Passage" : "Task"}{" "}
             {current.part}
           </span>
@@ -429,7 +428,7 @@ export default function ExamPreviewPage() {
       </main>
 
       <footer className="flex items-center justify-center gap-2 border-t border-border py-3 text-[11px] text-muted-foreground">
-        <HugeiconsIcon icon={Flag01Icon} size={12} />
+        <IconFlag size={12} />
         Đây là bản xem trước dành cho giáo viên. Học sinh không thấy nội dung này.
       </footer>
     </div>

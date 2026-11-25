@@ -1,9 +1,9 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
-import { HugeiconsIcon } from "@hugeicons/react"
+import type { TablerIcon } from "@tabler/icons-react"
 
 interface EmptyStateProps {
-  icon: React.ComponentProps<typeof HugeiconsIcon>["icon"]
+  icon: TablerIcon
   title: string
   description?: string
   action?: React.ReactNode
@@ -11,7 +11,7 @@ interface EmptyStateProps {
 }
 
 export function EmptyState({
-  icon,
+  icon: Icon,
   title,
   description,
   action,
@@ -25,7 +25,7 @@ export function EmptyState({
       )}
     >
       <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-        <HugeiconsIcon icon={icon} size={24} />
+        <Icon size={24} />
       </div>
       <div className="space-y-1">
         <p className="font-heading text-base font-semibold text-foreground">{title}</p>

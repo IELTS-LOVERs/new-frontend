@@ -83,13 +83,17 @@ export function ReadingSection({
           {section.title}
         </h3>
         {section.instructionsDoc ? (
-          <RichDocView
+          <SelectableRichDoc
+            targetId="reading-sec-instr"
             doc={section.instructionsDoc}
             className="text-xs sm:text-sm text-muted-foreground"
           />
         ) : (
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            <RichText text={section.instructions} />
+            <SelectableHighlightedText
+              targetId="reading-sec-instr"
+              text={section.instructions ?? ""}
+            />
           </p>
         )}
       </div>
@@ -103,6 +107,7 @@ export function ReadingSection({
             flagged={flagged}
             onAnswer={onAnswer}
             onToggleFlag={onToggleFlag}
+            highlightable
           />
         ))}
       </div>

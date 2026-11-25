@@ -4,12 +4,12 @@ export const dynamic = "force-dynamic"
 
 import * as React from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { parseAsString, useQueryState } from "nuqs"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card"
+import { IconCircleCheck, IconClockHour4 } from "@tabler/icons-react"
 import { toast } from "sonner"
 import { useRegisterMutation } from "@/hooks/use-auth"
 import { ApiError } from "@/lib/api/client"
@@ -23,7 +23,6 @@ export default function RegisterPage() {
 }
 
 function RegisterForm() {
-  const router = useRouter()
   const [inviteCode] = useQueryState("code", parseAsString)
   const registerMutation = useRegisterMutation()
 
@@ -32,6 +31,7 @@ function RegisterForm() {
   const [password, setPassword] = React.useState("")
   const [classCode, setClassCode] = React.useState("")
   const [formError, setFormError] = React.useState<string | null>(null)
+  const [pendingNotice, setPendingNotice] = React.useState<string | null>(null)
 
   // Đồng bộ mã lớp từ URL khi tải trang (điều chỉnh state trong render)
   const [syncedCode, setSyncedCode] = React.useState<string | null>(null)
@@ -43,19 +43,32 @@ function RegisterForm() {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
     setFormError(null)
+    setPendingNotice(null)
+
+    const cleanClassCode = classCode.trim().toUpperCase()
 
     try {
-      await registerMutation.mutateAsync({
+      const result = await registerMutation.mutateAsync({
         fullName,
         email,
         password,
+        ...(cleanClassCode ? { classCode: cleanClassCode } : {}),
       })
 
-      // Nếu có mã lớp, tự động tham gia sau khi đăng ký thành công
-      if (classCode && classCode.length === 6) {
+      if (result.pendingApproval || !result.accessToken) {
+        const msg =
+          result.message ||
+          "Đăng ký thành công! Tài khoản của bạn đang chờ giáo viên hoặc quản trị viên duyệt."
+        setPendingNotice(msg)
+        toast.success("Đã gửi yêu cầu đăng ký", { description: msg })
+        return
+      }
+
+      // Nếu có mã lớp và tài khoản được kích hoạt ngay, tự động tham gia lớp
+      if (cleanClassCode && cleanClassCode.length === 6) {
         try {
           const { joinClassApi } = await import("@/lib/api/classes")
-          const joinRes = await joinClassApi(classCode)
+          const joinRes = await joinClassApi(cleanClassCode)
           toast.success("Đăng ký tài khoản thành công!", {
             description: `Đã tham gia lớp "${joinRes.name}"`,
           })
@@ -70,7 +83,7 @@ function RegisterForm() {
         })
       }
 
-      router.push("/student")
+      window.location.assign("/student")
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code === "CONFLICT") {
@@ -86,6 +99,45 @@ function RegisterForm() {
       }
       setFormError("Đã xảy ra lỗi. Vui lòng thử lại.")
     }
+  }
+
+  if (pendingNotice) {
+    return (
+      <Card className="border border-border shadow-xs bg-card animate-fade-in">
+        <CardHeader className="space-y-2 text-center">
+          <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <IconClockHour4 size={24} />
+          </div>
+          <CardTitle className="font-heading text-xl font-extrabold tracking-tight">
+            Đăng ký đang chờ duyệt
+          </CardTitle>
+          <CardDescription className="text-xs leading-relaxed">
+            {pendingNotice}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3 pt-0">
+          <div className="rounded-xl border border-border bg-muted/40 p-3.5 text-xs space-y-1">
+            <div className="flex items-center gap-2 font-semibold text-foreground">
+              <IconCircleCheck size={15} className="text-emerald-600 shrink-0" />
+              <span>Thông tin đã ghi nhận</span>
+            </div>
+            <p className="text-muted-foreground">
+              Email: <span className="font-mono text-foreground">{email}</span>
+            </p>
+            {classCode && (
+              <p className="text-muted-foreground">
+                Mã lớp đăng ký:{" "}
+                <span className="font-mono font-semibold text-foreground">{classCode}</span>
+                {" "}(sẽ tự động thêm vào lớp khi được duyệt)
+              </p>
+            )}
+          </div>
+          <Button asChild className="w-full font-semibold h-10">
+            <Link href="/login">Quay lại trang đăng nhập</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    )
   }
 
   return (

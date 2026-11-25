@@ -7,15 +7,14 @@ import { BrandLogo } from "@/components/layout/brand-logo"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  VolumeHighIcon,
-  Book02Icon,
-  PencilEdit02Icon,
-  Timer01Icon,
-  CheckmarkCircle02Icon,
-  ArrowRight01Icon,
-} from "@hugeicons/core-free-icons"
+  IconBook,
+  IconChevronRight,
+  IconCircleCheck,
+  IconClockHour4,
+  IconPencil,
+  IconVolume,
+} from "@tabler/icons-react"
 import { useAuthStore } from "@/stores/auth.store"
 
 export default function LandingPage() {
@@ -94,7 +93,7 @@ export default function LandingPage() {
             <Button size="default" className="font-medium gap-2 px-5" asChild>
               <Link href="/student">
                 <span>Bắt đầu học</span>
-                <HugeiconsIcon icon={ArrowRight01Icon} size={15} />
+                <IconChevronRight size={15} />
               </Link>
             </Button>
             <Button size="default" variant="outline" className="font-medium px-5" asChild>
@@ -187,7 +186,7 @@ export default function LandingPage() {
             <Card className="border-border bg-card hover:bg-muted/20 transition-colors">
               <CardContent className="p-5 space-y-3">
                 <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <HugeiconsIcon icon={VolumeHighIcon} size={20} />
+                  <IconVolume size={20} />
                 </div>
                 <h3 className="font-heading font-semibold text-sm text-foreground">
                   Listening Experience
@@ -201,7 +200,7 @@ export default function LandingPage() {
             <Card className="border-border bg-card hover:bg-muted/20 transition-colors">
               <CardContent className="p-5 space-y-3">
                 <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <HugeiconsIcon icon={Book02Icon} size={20} />
+                  <IconBook size={20} />
                 </div>
                 <h3 className="font-heading font-semibold text-sm text-foreground">
                   Reading Split-Screen
@@ -215,7 +214,7 @@ export default function LandingPage() {
             <Card className="border-border bg-card hover:bg-muted/20 transition-colors">
               <CardContent className="p-5 space-y-3">
                 <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <HugeiconsIcon icon={PencilEdit02Icon} size={20} />
+                  <IconPencil size={20} />
                 </div>
                 <h3 className="font-heading font-semibold text-sm text-foreground">
                   Writing Workspace
@@ -229,7 +228,7 @@ export default function LandingPage() {
             <Card className="border-border bg-card hover:bg-muted/20 transition-colors">
               <CardContent className="p-5 space-y-3">
                 <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <HugeiconsIcon icon={Timer01Icon} size={20} />
+                  <IconClockHour4 size={20} />
                 </div>
                 <h3 className="font-heading font-semibold text-sm text-foreground">
                   Đồng bộ & Tự động lưu
@@ -266,7 +265,7 @@ export default function LandingPage() {
                   "Ghi nhận tiến độ làm bài và lịch sử nộp bài chi tiết",
                 ].map((item) => (
                   <div key={item} className="flex items-center gap-2.5 text-xs sm:text-sm font-medium">
-                    <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} className="text-primary shrink-0" />
+                    <IconCircleCheck size={16} className="text-primary shrink-0" />
                     <span>{item}</span>
                   </div>
                 ))}

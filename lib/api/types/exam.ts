@@ -82,6 +82,7 @@ export interface QuestionGroupConfig {
   endingsPool?: Array<{ id: string; text: string }>
   allowReuse?: boolean
   template?: string
+  templateDoc?: RichDoc | null
   maxWords?: number
   allowNumbers?: boolean
   wordLimitText?: string
@@ -186,6 +187,9 @@ export interface CandidateExam {
   scoringMode?: ExamScoringMode
   bandConversion?: BandConversion
   disableTextSelection?: boolean
+  listeningAudioMediaId?: string | null
+  listeningAudio?: MediaItem | null
+  isPremium?: boolean
   curriculum?: IExamCurriculum
   sections: CandidateSection[]
 }
@@ -203,6 +207,7 @@ export interface ExamListItem {
   kind?: ExamKind
   scoringMode?: ExamScoringMode
   bandConversion?: BandConversion
+  isPremium?: boolean
   curriculum?: IExamCurriculum
   /** Teacher view: true when at least one student has attempted this exam. */
   hasAttempts?: boolean
@@ -298,6 +303,9 @@ export interface BuilderExam {
   openAt?: string | null
   closeAt?: string | null
   disableTextSelection?: boolean
+  listeningAudioMediaId?: string | null
+  listeningAudio?: MediaItem | null
+  isPremium?: boolean
   allowChangeAnswer?: boolean
   collectionId?: string | null
   createdAt?: string

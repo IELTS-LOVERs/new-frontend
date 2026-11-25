@@ -6,13 +6,12 @@ import { useParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Award01Icon,
-  CheckmarkCircle02Icon,
-  Clock01Icon,
-  Home01Icon,
-} from "@hugeicons/core-free-icons"
+  IconAward,
+  IconCircleCheck,
+  IconClock,
+  IconHome,
+} from "@tabler/icons-react"
 import { BrandLogo } from "@/components/layout/brand-logo"
 import { formatBand, formatDate } from "@/lib/format"
 import { useAttemptResultQuery } from "@/hooks/use-attempts"
@@ -109,14 +108,14 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
         <BrandLogo href={homeHref} compact />
         <Button variant="ghost" size="sm" asChild className="text-xs">
           <Link href={homeHref}>
-            <HugeiconsIcon icon={Home01Icon} size={15} /> {homeLabel}
+            <IconHome size={15} /> {homeLabel}
           </Link>
         </Button>
       </header>
 
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-6 px-4 py-10">
         <div className="flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <HugeiconsIcon icon={CheckmarkCircle02Icon} size={44} />
+          <IconCircleCheck size={44} />
         </div>
 
         <div className="space-y-2 text-center">
@@ -208,7 +207,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
 
             {hasWriting && !writingGraded && (
               <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5">
-                <HugeiconsIcon icon={Clock01Icon} size={16} className="mt-0.5 text-amber-600" />
+                <IconClock size={16} className="mt-0.5 text-amber-600" />
                 <p className="text-xs text-foreground/90">
                   Writing sẽ được giáo viên chấm. Bạn sẽ thấy kết quả và nhận xét chi tiết tại trang{" "}
                   <span className="font-semibold">Kết quả</span> khi hoàn tất.
@@ -217,7 +216,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
             )}
             {hasWriting && writingGraded && (
               <div className="flex items-start gap-2.5 rounded-xl border border-primary/20 bg-primary/5 p-3.5">
-                <HugeiconsIcon icon={Award01Icon} size={16} className="mt-0.5 text-primary" />
+                <IconAward size={16} className="mt-0.5 text-primary" />
                 <p className="text-xs text-foreground/90">
                   Bài Writing đã được chấm. Xem nhận xét chi tiết của giáo viên ở trang kết quả.
                 </p>
@@ -229,13 +228,13 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
           <Button asChild className="gap-2 font-semibold sm:min-w-48">
             <Link href={`/student/results/${attemptId}`}>
-              <HugeiconsIcon icon={Award01Icon} size={16} />
-              {isPractice ? "Xem giải thích & từ vựng" : "Xem kết quả chi tiết"}
+              <IconAward size={16} />
+              Xem kết quả &amp; coi lại bài làm
             </Link>
           </Button>
           <Button variant="outline" asChild className="gap-2 sm:min-w-40">
             <Link href={homeHref}>
-              <HugeiconsIcon icon={Home01Icon} size={16} />
+              <IconHome size={16} />
               {homeLabel}
             </Link>
           </Button>

@@ -1,8 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { Add01Icon, Delete02Icon } from "@hugeicons/core-free-icons"
+import { IconPlus, IconTrash } from "@tabler/icons-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -123,7 +122,7 @@ export function AcceptedAnswersField({
               aria-label="Thêm cách viết khác"
               title="Thêm cách viết khác"
             >
-              <HugeiconsIcon icon={Add01Icon} size={13} />
+              <IconPlus size={13} />
             </Button>
           )}
           {!disabled && (
@@ -136,7 +135,7 @@ export function AcceptedAnswersField({
               aria-label={`Xoá đáp án ${index + 1}`}
               title="Xoá cách viết này"
             >
-              <HugeiconsIcon icon={Delete02Icon} size={13} />
+              <IconTrash size={13} />
             </Button>
           )}
         </div>
@@ -150,7 +149,7 @@ export function AcceptedAnswersField({
           onClick={handleAdd}
           className="h-7 gap-1 border-dashed text-[11px] text-muted-foreground"
         >
-          <HugeiconsIcon icon={Add01Icon} size={12} /> {addLabel}
+          <IconPlus size={12} /> {addLabel}
         </Button>
       )}
     </div>

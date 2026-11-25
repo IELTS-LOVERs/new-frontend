@@ -25,6 +25,8 @@ export interface PracticeCatalogItem {
   questionCount: number
   totalPoints?: number
   kind: "practice"
+  isPremium?: boolean
+  hasPostSubmissionResources?: boolean
   curriculum?: IExamCurriculum
   skills: SkillType[]
   parts?: number[]

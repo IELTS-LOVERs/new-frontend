@@ -102,6 +102,8 @@ export interface CreateExamPayload {
   scoringMode?: ExamScoringMode
   bandConversion?: BandConversion
   disableTextSelection?: boolean
+  listeningAudioMediaId?: string | null
+  isPremium?: boolean
   curriculum?: IExamCurriculum
   postSubmissionResources?: IExamPostSubmissionResources
 }
@@ -135,6 +137,8 @@ export interface UpdateExamMetadataPayload {
   description?: string
   bannerUrl?: string | null
   disableTextSelection?: boolean
+  listeningAudioMediaId?: string | null
+  isPremium?: boolean
   openAt?: string | null
   closeAt?: string | null
 }
@@ -275,6 +279,9 @@ export interface TeacherExamDetail {
   scoringMode?: ExamScoringMode
   bandConversion?: BandConversion
   disableTextSelection?: boolean
+  listeningAudioMediaId?: string | null
+  listeningAudio?: MediaItem | null
+  isPremium?: boolean
   bandConversionDefaults?: {
     listening: BandThreshold[]
     readingAcademic: BandThreshold[]

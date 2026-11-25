@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest"
 
-import { clampFontSize, FONT_SIZE_OPTIONS, clampTextAlign, textAlignStyle } from "./schema"
+import {
+  clampFontSize,
+  FONT_SIZE_OPTIONS,
+  clampLineHeight,
+  LINE_HEIGHT_OPTIONS,
+  clampTextAlign,
+  textAlignStyle,
+  blockStyle,
+} from "./schema"
 
 describe("clampFontSize", () => {
   it("accepts values inside the toolbar scale", () => {
@@ -44,5 +52,27 @@ describe("textAlignStyle", () => {
     expect(textAlignStyle("center")).toEqual({ textAlign: "center" })
     expect(textAlignStyle("bogus")).toBeUndefined()
     expect(textAlignStyle(undefined)).toBeUndefined()
+  })
+})
+
+describe("clampLineHeight & blockStyle", () => {
+  it("accepts toolbar line-height options and clamps numbers into 1.0–3.0", () => {
+    for (const lh of LINE_HEIGHT_OPTIONS) {
+      expect(clampLineHeight(lh)).toBe(String(Number.parseFloat(lh)))
+    }
+    expect(clampLineHeight("0.5")).toBe("1")
+    expect(clampLineHeight("9")).toBe("3")
+    expect(clampLineHeight("1.5")).toBe("1.5")
+    expect(clampLineHeight("expression(1)")).toBeNull()
+    expect(clampLineHeight(null)).toBeNull()
+  })
+
+  it("merges textAlign and lineHeight safely in blockStyle", () => {
+    expect(blockStyle({ textAlign: "center", lineHeight: "1.8" })).toEqual({
+      textAlign: "center",
+      lineHeight: "1.8",
+    })
+    expect(blockStyle({ lineHeight: "2.0" })).toEqual({ lineHeight: "2" })
+    expect(blockStyle({})).toBeUndefined()
   })
 })

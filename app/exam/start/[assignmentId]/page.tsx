@@ -7,16 +7,15 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  VolumeHighIcon,
-  PlayIcon,
-  PauseIcon,
-  Timer01Icon,
-  CheckmarkCircle02Icon,
-  Alert02Icon,
-  ArrowLeft01Icon,
-} from "@hugeicons/core-free-icons"
+  IconAlertTriangle,
+  IconChevronLeft,
+  IconCircleCheck,
+  IconClockHour4,
+  IconPlayerPause,
+  IconPlayerPlay,
+  IconVolume,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import { useQuery } from "@tanstack/react-query"
 import { BrandLogo } from "@/components/layout/brand-logo"
@@ -114,7 +113,7 @@ function RealLobby({ assignmentId }: { assignmentId: string }) {
       <div className="flex min-h-screen flex-col items-center justify-center p-6 bg-muted/20">
         <Card className="w-full max-w-md border-destructive/40">
           <CardContent className="p-6 text-center space-y-3">
-            <HugeiconsIcon icon={Alert02Icon} size={32} className="mx-auto text-destructive" />
+            <IconAlertTriangle size={32} className="mx-auto text-destructive" />
             <h2 className="font-heading font-semibold text-base">Không thể mở phòng chờ thi</h2>
             <p className="text-xs text-muted-foreground">{isError ?? "Không có dữ liệu đề thi."}</p>
             <Button variant="outline" size="sm" asChild className="mt-2">
@@ -206,7 +205,7 @@ function LobbyUI({
           <BrandLogo href="/student" />
           <Button variant="ghost" size="sm" asChild className="gap-1 text-xs">
             <Link href="/student/exams">
-              <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
+              <IconChevronLeft size={16} />
               <span>Thoát ra danh sách đề thi</span>
             </Link>
           </Button>
@@ -220,7 +219,7 @@ function LobbyUI({
                 Phòng thi trực tuyến
               </Badge>
               <span className="text-xs font-mono text-muted-foreground flex items-center gap-1.5">
-                <HugeiconsIcon icon={Timer01Icon} size={14} />
+                <IconClockHour4 size={14} />
                 Thời lượng: {exam.durationMinutes} phút
               </span>
             </div>
@@ -263,7 +262,7 @@ function LobbyUI({
               <div className="rounded-xl border border-border bg-surface p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <HugeiconsIcon icon={VolumeHighIcon} size={20} className="text-primary" />
+                    <IconVolume size={20} className="text-primary" />
                     <span className="font-heading font-bold text-sm text-foreground">
                       Kiểm tra tai nghe / âm thanh
                     </span>
@@ -273,7 +272,7 @@ function LobbyUI({
                       variant="secondary"
                       className="gap-1 text-emerald-600 bg-emerald-500/10 border border-emerald-500/20 text-xs font-medium"
                     >
-                      <HugeiconsIcon icon={CheckmarkCircle02Icon} size={14} />
+                      <IconCircleCheck size={14} />
                       <span>Đã kiểm tra ✓</span>
                     </Badge>
                   )}
@@ -287,7 +286,7 @@ function LobbyUI({
                   onClick={toggleSoundCheck}
                   className="gap-2 text-xs font-semibold"
                 >
-                  <HugeiconsIcon icon={isPlayingAudio ? PauseIcon : PlayIcon} size={14} />
+                  {isPlayingAudio ? <IconPlayerPause size={14} /> : <IconPlayerPlay size={14} />}
                   <span>{isPlayingAudio ? "Dừng âm thanh thử" : "Phát âm thanh thử nghiệm"}</span>
                 </Button>
               </div>
@@ -296,7 +295,7 @@ function LobbyUI({
             {/* Exam Rules */}
             <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 space-y-2 text-xs text-muted-foreground">
               <span className="font-semibold text-amber-700 dark:text-orange-400 flex items-center gap-1.5">
-                <HugeiconsIcon icon={Alert02Icon} size={16} />
+                <IconAlertTriangle size={16} />
                 Quy chế phòng thi IELTS LOVERs:
               </span>
               <ul className="list-disc list-inside space-y-1 text-foreground/85 pl-1 leading-relaxed">
@@ -336,7 +335,7 @@ function LobbyUI({
               onClick={onStart}
               className="w-full h-12 text-base font-bold shadow-xs gap-2"
             >
-              <HugeiconsIcon icon={PlayIcon} size={18} />
+              <IconPlayerPlay size={18} />
               <span>{isPending ? "Đang vào phòng thi…" : "Bắt đầu làm bài thi"}</span>
             </Button>
           </CardContent>

@@ -11,27 +11,31 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Add01Icon,
-  BookmarkAdd01Icon,
-  Delete02Icon,
-  Image01Icon,
-} from "@hugeicons/core-free-icons"
+  IconBookmarkPlus,
+  IconPhoto,
+  IconPlus,
+  IconTrash,
+} from "@tabler/icons-react"
 import { createClientId } from "@/lib/utils"
+import type { Editor } from "@tiptap/react"
 import {
   appendToken,
   buildSampleTable,
   compactTemplateQuestions,
+  compactTemplateWithDoc,
   insertTokenAtCursor,
   isPartialTemplate,
   nextBlankNumber,
   reconcileTemplateQuestions,
+  removeRichDocPlaceholder,
   removeTemplatePlaceholder,
 } from "./lib/completion-template"
 import { TemplateLivePreview } from "./group-editor/template-live-preview"
 import { CompletionAnswerTable } from "./group-editor/completion-answer-table"
 import { RichTextEditor } from "@/features/rich-text/lazy-editor"
+import { richDocToPlainText } from "@/features/rich-text/plain-text"
+import { RichTextFormatBar } from "@/features/exam-engine/components/rich-text-format-bar"
 import { RICH_EDITOR_ENABLED } from "@/features/rich-text/feature-flag"
 import { htmlToTemplateDsl } from "@/features/rich-text/word-paste"
 import { toast } from "sonner"
@@ -40,6 +44,7 @@ import type {
   CandidateQuestionGroup,
   QuestionItem,
   QuestionGroup,
+  RichDoc,
 } from "@/lib/api/types"
 import { MediaPicker } from "@/components/shared/media-picker"
 import {
@@ -109,6 +114,7 @@ export interface GroupConfig {
   allowChangeAnswer?: boolean
   maxWords?: number
   imageMediaId?: string
+  templateDoc?: RichDoc | null
   [key: string]: unknown
 }
 
@@ -145,10 +151,18 @@ function QuestionGroupEditorInner({
     "flow_chart_completion",
   ].includes(group.groupType)
   const isSummaryWithOptions = group.groupType === "summary_completion_options"
+  const useRichTemplateEditor =
+    isTemplateCompletion &&
+    group.groupType !== "table_completion" &&
+    RICH_EDITOR_ENABLED
 
   const templateValue: string =
     typeof config.template === "string" ? config.template : ""
+  const templateDocValue =
+    (config.templateDoc as RichDoc | null | undefined) ?? null
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null)
+  const tableTemplateContainerRef = React.useRef<HTMLDivElement | null>(null)
+  const templateEditorRef = React.useRef<Editor | null>(null)
 
   const lastSyncedTemplate = React.useRef<string | null>(null)
   const templateInitialized = React.useRef(false)
@@ -178,10 +192,21 @@ function QuestionGroupEditorInner({
       : group.questions
   }
 
-  /** Update the template and its answer rows in the same `onUpdateGroup` call. */
-  const applyTemplate = (template: string, questions: QuestionItem[]) => {
+  /** Update the template, optional rich doc, and answer rows in one `onUpdateGroup` call. */
+  const applyTemplate = (
+    template: string,
+    questions: QuestionItem[],
+    templateDoc?: RichDoc | null
+  ) => {
     pendingQuestionsRef.current = { template, questions }
-    onUpdateGroup({ config: { ...config, template }, questions })
+    onUpdateGroup({
+      config: {
+        ...config,
+        template,
+        ...(templateDoc !== undefined ? { templateDoc } : {}),
+      },
+      questions,
+    })
   }
 
   // Realtime two-way sync: adding/removing a `[X]` blank in the template
@@ -216,6 +241,8 @@ function QuestionGroupEditorInner({
       const currentConfig = (group.config || {}) as GroupConfig
       const currentTemplate =
         typeof currentConfig.template === "string" ? currentConfig.template : ""
+      const currentDoc =
+        (currentConfig.templateDoc as RichDoc | null | undefined) ?? undefined
       const { questions, changed } = reconcileTemplateQuestions(
         currentTemplate,
         readQuestions(),
@@ -224,9 +251,20 @@ function QuestionGroupEditorInner({
       if (!changed) return
       // Keep answer numbering consecutive: deleting `[2]` out of `[1] [2] [3]`
       // leaves `[1] [3]`, which is renumbered to `[1] [2]` along with the row.
-      const compacted = compactTemplateQuestions(currentTemplate, questions)
-      if (compacted.template !== currentTemplate) {
-        applyTemplate(compacted.template, compacted.questions)
+      const compacted = compactTemplateWithDoc(
+        currentTemplate,
+        currentDoc,
+        questions
+      )
+      if (
+        compacted.template !== currentTemplate ||
+        compacted.templateDoc !== currentDoc
+      ) {
+        applyTemplate(
+          compacted.template,
+          compacted.questions,
+          compacted.templateDoc
+        )
         lastSyncedTemplate.current = compacted.template
         return
       }
@@ -240,15 +278,32 @@ function QuestionGroupEditorInner({
   const nextBlank = nextBlankNumber(group.questions)
 
   /**
-   * Insert a snippet at the caret (when the textarea is focused) or append it
-   * to the end otherwise. `block` snippets (e.g. a Markdown table) are placed on
-   * their own paragraph.
-   *
-   * The matching answer rows are created in the same update, so "Chèn ô trống"
-   * shows the new row immediately and the button label moves to the next number
-   * without waiting for the debounced sync.
+   * Insert a snippet at the caret (when focused) or append it to the end.
+   * For TipTap rich templates, inserts directly at the TipTap caret.
    */
   const insertTemplateText = (snippet: string, block = false) => {
+    const editor = useRichTemplateEditor ? templateEditorRef.current : null
+    if (editor) {
+      const currentQuestions = readQuestions()
+      editor.chain().focus().insertContent(snippet).run()
+      const rawDoc = editor.getJSON() as RichDoc
+      const plain = richDocToPlainText(rawDoc)
+      const { questions: withBlanks } = reconcileTemplateQuestions(
+        plain,
+        currentQuestions,
+        (num) => createClientId(`q-${num}`),
+        { addOnly: true }
+      )
+      const compacted = compactTemplateWithDoc(plain, rawDoc, withBlanks)
+      lastSyncedTemplate.current = compacted.template
+      applyTemplate(
+        compacted.template,
+        compacted.questions,
+        compacted.templateDoc ?? rawDoc
+      )
+      return
+    }
+
     const el = textareaRef.current
     const isFocused =
       !!el && typeof document !== "undefined" && document.activeElement === el
@@ -313,11 +368,16 @@ function QuestionGroupEditorInner({
    * rest to stay consecutive (`[1] [2] [3]` → delete 2 → `[1] [2]`).
    */
   const handleRemoveBlankQuestion = (q: QuestionItem) => {
-    const nextTemplate = compactTemplateQuestions(
-      removeTemplatePlaceholder(templateValue, q.questionNumber),
-      readQuestions().filter((item) => item.id !== q.id)
+    const cleanedTemplate = removeTemplatePlaceholder(templateValue, q.questionNumber)
+    const cleanedDoc = removeRichDocPlaceholder(templateDocValue, q.questionNumber)
+    const remaining = readQuestions().filter((item) => item.id !== q.id)
+    const nextTemplate = compactTemplateWithDoc(cleanedTemplate, cleanedDoc, remaining)
+    lastSyncedTemplate.current = nextTemplate.template
+    applyTemplate(
+      nextTemplate.template,
+      nextTemplate.questions,
+      templateDocValue ? nextTemplate.templateDoc : undefined
     )
-    applyTemplate(nextTemplate.template, nextTemplate.questions)
   }
 
   // -------------------------------------------------------------------------
@@ -524,7 +584,7 @@ function QuestionGroupEditorInner({
                   className="text-muted-foreground hover:text-primary"
                   onClick={onSaveToBank}
                 >
-                  <HugeiconsIcon icon={BookmarkAdd01Icon} size={14} />
+                  <IconBookmarkPlus size={14} />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
@@ -541,7 +601,7 @@ function QuestionGroupEditorInner({
                 className="text-muted-foreground hover:text-destructive"
                 onClick={onRemoveGroup}
               >
-                <HugeiconsIcon icon={Delete02Icon} size={14} />
+                <IconTrash size={14} />
               </Button>
             </TooltipTrigger>
             <TooltipContent>Xóa nhóm câu hỏi này</TooltipContent>
@@ -606,7 +666,7 @@ function QuestionGroupEditorInner({
                   onClick={() => setMediaPickerOpen(true)}
                   className="h-7 shrink-0 gap-1.5 text-xs"
                 >
-                  <HugeiconsIcon icon={Image01Icon} size={12} /> Chọn ảnh
+                  <IconPhoto size={12} /> Chọn ảnh
                 </Button>
               )}
             </div>
@@ -641,7 +701,7 @@ function QuestionGroupEditorInner({
                     }
                     className="text-muted-foreground hover:text-destructive"
                   >
-                    <HugeiconsIcon icon={Delete02Icon} size={13} />
+                    <IconTrash size={13} />
                   </Button>
                 )}
               </div>
@@ -824,7 +884,7 @@ function QuestionGroupEditorInner({
                     và đồng bộ đáp án bên dưới ngay lập tức.
                   </p>
                 </div>
-                {!examReadonly && (
+                {!examReadonly && !useRichTemplateEditor && (
                   <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                     {group.groupType === "table_completion" && (
                       <Button
@@ -834,7 +894,7 @@ function QuestionGroupEditorInner({
                         onMouseDown={(e) => e.preventDefault()}
                         className="h-7 gap-1.5 text-xs"
                       >
-                        <HugeiconsIcon icon={Add01Icon} size={12} /> Chèn khung
+                        <IconPlus size={12} /> Chèn khung
                         Bảng mẫu
                       </Button>
                     )}
@@ -845,62 +905,104 @@ function QuestionGroupEditorInner({
                       onMouseDown={(e) => e.preventDefault()}
                       className="h-7 gap-1.5 border-primary/30 text-xs text-primary hover:bg-primary/5"
                     >
-                      <HugeiconsIcon icon={Add01Icon} size={12} /> Chèn ô trống
+                      <IconPlus size={12} /> Chèn ô trống
                       [{nextBlank}]
                     </Button>
                   </div>
                 )}
               </div>
-              <Textarea
-                ref={textareaRef}
-                value={config.template ?? ""}
-                disabled={examReadonly}
-                onChange={(e) => updateConfig({ template: e.target.value })}
-                onPaste={(e) => {
-                  const clipboard = e.clipboardData
-                  if (!clipboard) return
-                  const hasImage = Array.from(clipboard.items ?? []).some((item) =>
-                    item.type.startsWith("image/")
-                  )
-                  if (hasImage) {
-                    e.preventDefault()
-                    toast.info(
-                      "Ảnh trong clipboard chưa được dán vào mẫu. Hãy thêm ảnh qua mục “Ảnh của nhóm”."
-                    )
-                    return
+              {useRichTemplateEditor ? (
+                <RichTextEditor
+                  key={`template-doc-${group.id}`}
+                  value={templateDocValue}
+                  legacyText={templateValue}
+                  disabled={examReadonly}
+                  minHeight={150}
+                  placeholder={
+                    "Complete the notes below:\n- Ancient people discovered tea in [1] around 2700 BC.\n- The leaves were initially used for [2] purposes."
                   }
-                  const html = clipboard.getData("text/html")
-                  if (!html) return
-                  const dsl = htmlToTemplateDsl(html)
-                  if (!dsl) return
-                  e.preventDefault()
-                  const el = e.currentTarget
-                  const start = el.selectionStart ?? templateValue.length
-                  const end = el.selectionEnd ?? start
-                  const nextValue =
-                    templateValue.slice(0, start) + dsl + templateValue.slice(end)
-                  updateConfig({ template: nextValue })
-                  requestAnimationFrame(() => {
-                    const node = textareaRef.current
-                    if (node) {
-                      node.focus()
-                      const caret = start + dsl.length
-                      node.setSelectionRange(caret, caret)
+                  ariaLabel="Đoạn văn tóm tắt / Ghi chú"
+                  onEditorReady={(editor) => {
+                    templateEditorRef.current = editor
+                  }}
+                  toolbarExtra={
+                    !examReadonly ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={handleInsertBlank}
+                        className="h-8 gap-1 border-primary/30 px-2.5 text-xs text-primary hover:bg-primary/5"
+                      >
+                        <IconPlus size={12} /> Chèn ô trống [{nextBlank}]
+                      </Button>
+                    ) : undefined
+                  }
+                  onChange={(doc, plainText) =>
+                    updateConfig({ templateDoc: doc, template: plainText })
+                  }
+                />
+              ) : (
+                <div ref={tableTemplateContainerRef} className="space-y-1.5">
+                  <RichTextFormatBar
+                    containerRef={tableTemplateContainerRef}
+                    disabled={examReadonly}
+                    className="rounded-lg border border-border bg-card px-2 py-1"
+                  />
+                  <Textarea
+                    ref={textareaRef}
+                    value={config.template ?? ""}
+                    disabled={examReadonly}
+                    onChange={(e) => updateConfig({ template: e.target.value })}
+                    onPaste={(e) => {
+                      const clipboard = e.clipboardData
+                      if (!clipboard) return
+                      const hasImage = Array.from(clipboard.items ?? []).some((item) =>
+                        item.type.startsWith("image/")
+                      )
+                      if (hasImage) {
+                        e.preventDefault()
+                        toast.info(
+                          "Ảnh trong clipboard chưa được dán vào mẫu. Hãy thêm ảnh qua mục “Ảnh của nhóm”."
+                        )
+                        return
+                      }
+                      const html = clipboard.getData("text/html")
+                      if (!html) return
+                      const dsl = htmlToTemplateDsl(html)
+                      if (!dsl) return
+                      e.preventDefault()
+                      const el = e.currentTarget
+                      const start = el.selectionStart ?? templateValue.length
+                      const end = el.selectionEnd ?? start
+                      const nextValue =
+                        templateValue.slice(0, start) + dsl + templateValue.slice(end)
+                      updateConfig({ template: nextValue })
+                      requestAnimationFrame(() => {
+                        const node = textareaRef.current
+                        if (node) {
+                          node.focus()
+                          const caret = start + dsl.length
+                          node.setSelectionRange(caret, caret)
+                        }
+                      })
+                      toast.success("Đã chuyển nội dung dán từ Word sang định dạng mẫu.")
+                    }}
+                    rows={5}
+                    className="resize-y font-mono text-xs leading-relaxed"
+                    placeholder={
+                      group.groupType === "table_completion"
+                        ? "| Country | Capital | Note |\n| --- | --- | --- |\n| France | [1] | [2] |\n| Japan | [3] | [4] |"
+                        : "Complete the notes below:\n- Ancient people discovered tea in [1] around 2700 BC.\n- The leaves were initially used for [2] purposes."
                     }
-                  })
-                  toast.success("Đã chuyển nội dung dán từ Word sang định dạng mẫu.")
-                }}
-                rows={5}
-                className="resize-y font-mono text-xs leading-relaxed"
-                placeholder={
-                  group.groupType === "table_completion"
-                    ? "| Country | Capital | Note |\n| --- | --- | --- |\n| France | [1] | [2] |\n| Japan | [3] | [4] |"
-                    : "Complete the notes below:\n- Ancient people discovered tea in [1] around 2700 BC.\n- The leaves were initially used for [2] purposes."
-                }
-              />
-              {templateValue.trim().length > 0 && (
+                  />
+                </div>
+              )}
+              {(templateValue.trim().length > 0 || Boolean(templateDocValue)) && (
                 <TemplateLivePreview
                   template={templateValue}
+                  templateDoc={templateDocValue}
                   groupType={group.groupType}
                 />
               )}
@@ -924,7 +1026,7 @@ function QuestionGroupEditorInner({
                   onClick={() => setMediaPickerOpen(true)}
                   className="h-7 gap-1.5 text-xs"
                 >
-                  <HugeiconsIcon icon={Image01Icon} size={12} /> Chọn ảnh từ thư
+                  <IconPhoto size={12} /> Chọn ảnh từ thư
                   viện
                 </Button>
               )}

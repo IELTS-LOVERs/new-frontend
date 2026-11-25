@@ -1,13 +1,13 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Card, CardContent } from "@/components/ui/card"
-import { HugeiconsIcon } from "@hugeicons/react"
+import type { TablerIcon } from "@tabler/icons-react"
 
 interface StatCardProps {
   label: string
   value: React.ReactNode
   hint?: React.ReactNode
-  icon?: React.ComponentProps<typeof HugeiconsIcon>["icon"]
+  icon?: TablerIcon
   accent?: boolean
   className?: string
 }
@@ -16,7 +16,7 @@ export function StatCard({
   label,
   value,
   hint,
-  icon,
+  icon: Icon,
   accent = false,
   className,
 }: StatCardProps) {
@@ -30,9 +30,8 @@ export function StatCard({
       <CardContent className="p-4 sm:p-5 space-y-2">
         <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
           <span className="truncate">{label}</span>
-          {icon && (
-            <HugeiconsIcon
-              icon={icon}
+          {Icon && (
+            <Icon
               size={15}
               className={accent ? "text-primary" : "text-muted-foreground/80"}
             />

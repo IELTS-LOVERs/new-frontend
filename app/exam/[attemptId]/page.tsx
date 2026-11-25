@@ -14,17 +14,16 @@ import {
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  PlayIcon,
-  Timer01Icon,
-  CheckmarkCircle02Icon,
-  Alert02Icon,
-  ArrowRight01Icon,
-  ArrowLeft01Icon,
-  RefreshIcon,
-  TextFontIcon,
-} from "@hugeicons/core-free-icons"
+  IconAlertTriangle,
+  IconChevronLeft,
+  IconChevronRight,
+  IconCircleCheck,
+  IconClockHour4,
+  IconPlayerPlay,
+  IconRefresh,
+  IconTypography,
+} from "@tabler/icons-react"
 import {
   buildExamQuestionIndex,
   computeAnsweredCount,
@@ -32,6 +31,7 @@ import {
 import { scrollToQuestion } from "@/features/exam-engine/lib/question-nav"
 import { SubmitReviewDialog } from "@/features/exam-engine/components/submit-review-dialog"
 import { ListeningSection } from "@/features/exam-engine/components/listening-section"
+import { SharedListeningAudioBar } from "@/features/exam-engine/components/shared-listening-audio-bar"
 import { ReadingSection } from "@/features/exam-engine/components/reading-section"
 import { WritingSection } from "@/features/exam-engine/components/writing-section"
 import { toast } from "sonner"
@@ -289,11 +289,7 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
   if (recoveryStatus === "error") {
     return (
       <div className="flex h-screen flex-col items-center justify-center gap-4 bg-background p-6">
-        <HugeiconsIcon
-          icon={Alert02Icon}
-          size={40}
-          className="text-destructive"
-        />
+        <IconAlertTriangle size={40} className="text-destructive" />
         <h1 className="font-heading text-lg font-semibold">
           Không thể mở bài thi
         </h1>
@@ -316,7 +312,7 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
           Bấm nút bên dưới để vào lại chế độ toàn màn hình và tiếp tục bài thi.
         </p>
         <Button size="lg" onClick={confirmResume} className="gap-2">
-          <HugeiconsIcon icon={PlayIcon} size={16} />
+          <IconPlayerPlay size={16} />
           Tiếp tục làm bài
         </Button>
       </div>
@@ -341,21 +337,12 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
   return (
     <div
       className={cn(
-        "flex h-dvh flex-col overflow-hidden transition-colors duration-200",
-        ui.theme === "cream"
-          ? "bg-[#FAF8F5] text-[#2D2A26]"
-          : "bg-background text-foreground"
+        "flex h-dvh flex-col overflow-hidden bg-background text-foreground transition-colors duration-200",
+        ui.theme === "cream" && "exam-theme-cream"
       )}
     >
       {/* TOP BAR */}
-      <header
-        className={cn(
-          "z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b px-3 select-none sm:gap-4 sm:px-6",
-          ui.theme === "cream"
-            ? "border-[#E8E4DD] bg-[#FAF8F5]"
-            : "border-border bg-background"
-        )}
-      >
+      <header className="z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 select-none sm:gap-4 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-6">
           <BrandLogo href="/student" compact />
           <div className="hidden h-4 w-px bg-border sm:block" />
@@ -391,17 +378,17 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
               <span className="animate-pulse">Đang lưu...</span>
             ) : saveStatus === "saved" ? (
               <span className="flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
-                <HugeiconsIcon icon={CheckmarkCircle02Icon} size={14} />
+                <IconCircleCheck size={14} />
                 Đã lưu
               </span>
             ) : saveStatus === "offline" ? (
               <span className="flex items-center gap-1 font-medium text-amber-600">
-                <HugeiconsIcon icon={Alert02Icon} size={14} />
+                <IconAlertTriangle size={14} />
                 Chưa đồng bộ
               </span>
             ) : saveStatus === "error" ? (
               <span className="flex items-center gap-1 font-medium text-destructive">
-                <HugeiconsIcon icon={Alert02Icon} size={14} />
+                <IconAlertTriangle size={14} />
                 Lỗi lưu
               </span>
             ) : (
@@ -411,11 +398,7 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
 
           {/* Timer */}
           <div className="flex items-center gap-1 rounded-xl border border-border bg-muted/40 px-2 py-1 font-mono text-xs font-semibold sm:gap-1.5 sm:px-3 sm:text-sm">
-            <HugeiconsIcon
-              icon={Timer01Icon}
-              size={15}
-              className="text-primary"
-            />
+            <IconClockHour4 size={15} className="text-primary" />
             <span
               className={cn(
                 secondsLeft <= 60
@@ -449,7 +432,7 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
               className={cn(
                 "rounded-lg px-2 py-0.5 text-[11px] font-medium transition-colors",
                 ui.theme === "cream"
-                  ? "bg-[#EFECE6] font-semibold text-[#2D2A26]"
+                  ? "bg-accent font-semibold text-foreground shadow-2xs"
                   : "text-muted-foreground"
               )}
             >
@@ -498,7 +481,7 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
             title="Cỡ chữ và giao diện"
             aria-label="Cỡ chữ và giao diện"
           >
-            <HugeiconsIcon icon={TextFontIcon} size={16} />
+            <IconTypography size={16} />
           </Button>
 
           <Button
@@ -515,11 +498,7 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
 
       {contentUpdate && (
         <div className="flex items-start gap-2 border-b border-primary/20 bg-primary/5 px-3 py-2 sm:px-6">
-          <HugeiconsIcon
-            icon={RefreshIcon}
-            size={16}
-            className="mt-0.5 shrink-0 text-primary"
-          />
+          <IconRefresh size={16} className="mt-0.5 shrink-0 text-primary" />
           <div className="min-w-0 flex-1 text-xs">
             <p className="font-medium text-foreground">
               Giáo viên vừa cập nhật đề lúc{" "}
@@ -641,44 +620,54 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
           không làm chữ to lên. `zoom` scale toàn bộ nội dung bài thi. */}
       <main
         className={cn(
-          "min-h-0 flex-1 overflow-hidden",
+          "flex min-h-0 flex-1 flex-col overflow-hidden",
           selectionBlocked && "exam-no-select"
         )}
         style={{ zoom: ui.fontScale }}
       >
-        {currentSection.skill === "listening" && (
-          <ListeningSection
-            section={currentSection}
-            sectionIndex={activeSectionIndex}
-            answers={answers}
-            flagged={flagged}
-            onAnswer={(qid, v) => setAnswer(qid, v)}
-            onToggleFlag={toggleFlag}
-            uiTheme={ui.theme}
+        {currentSection.skill === "listening" && Boolean(exam?.listeningAudio?.url) && (
+          <SharedListeningAudioBar
+            audioMedia={exam?.listeningAudio}
             audioMode={exam?.kind === "practice" ? "practice" : "exam"}
             audioScope={attemptId}
           />
         )}
-        {currentSection.skill === "reading" && (
-          <ReadingSection
-            section={currentSection}
-            sectionIndex={activeSectionIndex}
-            answers={answers}
-            flagged={flagged}
-            onAnswer={(qid, v) => setAnswer(qid, v)}
-            onToggleFlag={toggleFlag}
-            selectionDisabled={selectionBlocked}
-          />
-        )}
-        {currentSection.skill === "writing" && (
-          <WritingSection
-            section={currentSection}
-            answers={answers}
-            writingTask={writingTask}
-            onSwitchTask={setWritingTask}
-            onAnswer={(qid, v) => setAnswer(qid, v)}
-          />
-        )}
+        <div className="min-h-0 flex-1 overflow-hidden">
+          {currentSection.skill === "listening" && (
+            <ListeningSection
+              section={currentSection}
+              sectionIndex={activeSectionIndex}
+              answers={answers}
+              flagged={flagged}
+              onAnswer={(qid, v) => setAnswer(qid, v)}
+              onToggleFlag={toggleFlag}
+              uiTheme={ui.theme}
+              hasSharedAudio={Boolean(exam?.listeningAudio?.url)}
+              audioMode={exam?.kind === "practice" ? "practice" : "exam"}
+              audioScope={attemptId}
+            />
+          )}
+          {currentSection.skill === "reading" && (
+            <ReadingSection
+              section={currentSection}
+              sectionIndex={activeSectionIndex}
+              answers={answers}
+              flagged={flagged}
+              onAnswer={(qid, v) => setAnswer(qid, v)}
+              onToggleFlag={toggleFlag}
+              selectionDisabled={selectionBlocked}
+            />
+          )}
+          {currentSection.skill === "writing" && (
+            <WritingSection
+              section={currentSection}
+              answers={answers}
+              writingTask={writingTask}
+              onSwitchTask={setWritingTask}
+              onAnswer={(qid, v) => setAnswer(qid, v)}
+            />
+          )}
+        </div>
       </main>
 
       {/* BOTTOM PALETTE */}
@@ -755,7 +744,7 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
             className="h-10 gap-1 text-xs sm:h-8"
             aria-label="Phần trước"
           >
-            <HugeiconsIcon icon={ArrowLeft01Icon} size={14} />
+            <IconChevronLeft size={14} />
             <span className="hidden sm:inline">Phần trước</span>
           </Button>
           <Button
@@ -771,7 +760,7 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
             aria-label="Phần tiếp theo"
           >
             <span className="hidden sm:inline">Phần tiếp theo</span>
-            <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
+            <IconChevronRight size={14} />
           </Button>
         </div>
       </footer>

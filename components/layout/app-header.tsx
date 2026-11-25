@@ -4,16 +4,15 @@ import * as React from "react"
 import Link from "next/link"
 import { useTheme } from "next-themes"
 import { usePathname } from "next/navigation"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Sun02Icon,
-  Moon02Icon,
-  Search01Icon,
-  Menu01Icon,
-  UserIcon,
-  Key01Icon,
-  Logout01Icon,
-} from "@hugeicons/core-free-icons"
+  IconKey,
+  IconLogout,
+  IconMenu2,
+  IconMoon,
+  IconSearch,
+  IconSun,
+  IconUser,
+} from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -31,6 +30,7 @@ import { useLogout } from "@/hooks/use-logout"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { TeacherSidebarContent } from "@/components/layout/teacher-sidebar"
 import { StudentSidebarContent } from "@/components/layout/student-sidebar"
+import { UserAvatar } from "@/components/shared/user-avatar"
 import { cn } from "@/lib/utils"
 
 interface AppHeaderProps {
@@ -92,7 +92,7 @@ export function AppHeader({ title, subtitle, children }: AppHeaderProps) {
                 )}
                 aria-label="Mở menu điều hướng"
               >
-                <HugeiconsIcon icon={Menu01Icon} size={18} />
+                <IconMenu2 size={18} />
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="p-0 w-72 sm:w-80">
@@ -128,7 +128,7 @@ export function AppHeader({ title, subtitle, children }: AppHeaderProps) {
             className="hidden h-9 items-center gap-2 rounded-xl border border-border bg-muted/40 px-3 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:flex"
             title="Mở bảng lệnh nhanh (Ctrl/⌘ + K)"
           >
-            <HugeiconsIcon icon={Search01Icon} size={14} />
+            <IconSearch size={14} />
             <span className="w-24 text-left">Tìm kiếm…</span>
             <kbd className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px]">
               ⌘K
@@ -143,10 +143,7 @@ export function AppHeader({ title, subtitle, children }: AppHeaderProps) {
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
             aria-label="Chuyển giao diện sáng/tối"
           >
-            <HugeiconsIcon
-              icon={theme === "dark" ? Sun02Icon : Moon02Icon}
-              size={16}
-            />
+            {theme === "dark" ? <IconSun size={16} /> : <IconMoon size={16} />}
           </Button>
 
           {/* Mobile Profile & Logout Dropdown (Đặc biệt tiện lợi khi dùng điện thoại) */}
@@ -155,10 +152,14 @@ export function AppHeader({ title, subtitle, children }: AppHeaderProps) {
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-xs ring-1 ring-border hover:bg-primary/20 transition-colors"
+                  className="rounded-lg ring-1 ring-border hover:opacity-90 transition-opacity"
                   aria-label="Tài khoản và đăng xuất"
                 >
-                  {user?.fullName ? user.fullName.slice(0, 2).toUpperCase() : "U"}
+                  <UserAvatar
+                    fullName={user?.fullName}
+                    avatarUrl={user?.avatarUrl}
+                    size="sm"
+                  />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
@@ -167,9 +168,11 @@ export function AppHeader({ title, subtitle, children }: AppHeaderProps) {
                 className="w-56 p-1.5 shadow-xl border-border bg-popover"
               >
                 <div className="flex items-center gap-2.5 p-2 border-b border-border mb-1">
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-xs">
-                    {user?.fullName ? user.fullName.slice(0, 2).toUpperCase() : "U"}
-                  </div>
+                  <UserAvatar
+                    fullName={user?.fullName}
+                    avatarUrl={user?.avatarUrl}
+                    size="sm"
+                  />
                   <div className="min-w-0 flex-1 leading-tight">
                     <p className="text-xs font-semibold truncate text-foreground">
                       {user?.fullName}
@@ -182,14 +185,14 @@ export function AppHeader({ title, subtitle, children }: AppHeaderProps) {
 
                 <DropdownMenuItem asChild className="gap-2 cursor-pointer text-xs">
                   <Link href={profileHref}>
-                    <HugeiconsIcon icon={UserIcon} size={15} />
+                    <IconUser size={15} />
                     <span>Hồ sơ của tôi</span>
                   </Link>
                 </DropdownMenuItem>
 
                 <DropdownMenuItem asChild className="gap-2 cursor-pointer text-xs">
                   <Link href={passwordHref}>
-                    <HugeiconsIcon icon={Key01Icon} size={15} />
+                    <IconKey size={15} />
                     <span>Đổi mật khẩu</span>
                   </Link>
                 </DropdownMenuItem>
@@ -201,7 +204,7 @@ export function AppHeader({ title, subtitle, children }: AppHeaderProps) {
                   disabled={logoutMutation.isPending}
                   className="gap-2 cursor-pointer text-xs text-destructive focus:text-destructive focus:bg-destructive/10 font-medium"
                 >
-                  <HugeiconsIcon icon={Logout01Icon} size={15} />
+                  <IconLogout size={15} />
                   <span>Đăng xuất</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>

@@ -46,20 +46,19 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Add01Icon,
-  Book02Icon,
-  Copy01Icon,
-  Delete02Icon,
-  EyeIcon,
-  MoreHorizontalIcon,
-  PencilEdit02Icon,
-  RefreshIcon,
-  Task01Icon,
-  Analytics01Icon,
-  LockIcon,
-} from "@hugeicons/core-free-icons"
+  IconBook,
+  IconChartBar,
+  IconChecklist,
+  IconCopy,
+  IconDots,
+  IconEye,
+  IconLock,
+  IconPencil,
+  IconPlus,
+  IconRefresh,
+  IconTrash,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { ApiError } from "@/lib/api/client"
@@ -401,7 +400,7 @@ export default function TeacherExamsPage() {
         actions={
           <Button variant="default" size="sm" asChild className="gap-2 font-semibold">
             <Link href="/teacher/exams/new">
-              <HugeiconsIcon icon={Add01Icon} size={16} />
+              <IconPlus size={16} />
               <span>Tạo đề thi mới</span>
             </Link>
           </Button>
@@ -447,20 +446,20 @@ export default function TeacherExamsPage() {
               className="gap-1.5 text-xs font-medium"
               onClick={() => examsQuery.refetch()}
             >
-              <HugeiconsIcon icon={RefreshIcon} size={14} />
+              <IconRefresh size={14} />
               <span>Thử lại</span>
             </Button>
           </CardContent>
         </Card>
       ) : items.length === 0 ? (
         <EmptyState
-          icon={Book02Icon}
+          icon={IconBook}
           title="Chưa có đề thi nào"
           description="Tạo đề thi đầu tiên để bắt đầu soạn và giao bài cho học sinh."
           action={
             <Button asChild className="gap-2">
               <Link href="/teacher/exams/new">
-                <HugeiconsIcon icon={Add01Icon} size={16} /> Tạo đề thi
+                <IconPlus size={16} /> Tạo đề thi
               </Link>
             </Button>
           }
@@ -560,7 +559,7 @@ export default function TeacherExamsPage() {
               onClick={handleBulkClone}
               className="h-8 gap-1.5 text-xs font-medium"
             >
-              <HugeiconsIcon icon={Copy01Icon} size={14} />
+              <IconCopy size={14} />
               <span>Nhân bản</span>
             </Button>
 
@@ -573,7 +572,7 @@ export default function TeacherExamsPage() {
                   onClick={handleBulkUnpublish}
                   className="h-8 gap-1.5 text-xs font-medium"
                 >
-                  <HugeiconsIcon icon={LockIcon} size={14} />
+                  <IconLock size={14} />
                   <span>Về nháp ({selectedPublished.length})</span>
                 </Button>
                 <Button
@@ -583,7 +582,7 @@ export default function TeacherExamsPage() {
                   onClick={handleBulkClose}
                   className="h-8 gap-1.5 text-xs font-medium"
                 >
-                  <HugeiconsIcon icon={LockIcon} size={14} />
+                  <IconLock size={14} />
                   <span>Đóng đề ({selectedPublished.length})</span>
                 </Button>
               </>
@@ -596,7 +595,7 @@ export default function TeacherExamsPage() {
               onClick={() => setBulkDeleteDialogOpen(true)}
               className="h-8 gap-1.5 text-xs font-medium bg-rose-600 hover:bg-rose-700 text-white shadow-xs"
             >
-              <HugeiconsIcon icon={Delete02Icon} size={14} />
+              <IconTrash size={14} />
               <span>
                 Xoá ({selectedDeletable.length})
               </span>
@@ -760,7 +759,7 @@ function ExamRow({
           {exam.status === "draft" && (
             <Button size="sm" className="h-8 text-xs font-semibold" asChild>
               <Link href={`/teacher/exams/${exam.id}/edit`}>
-                <HugeiconsIcon icon={PencilEdit02Icon} size={13} className="mr-1" />
+                <IconPencil size={13} className="mr-1" />
                 Tiếp tục soạn
               </Link>
             </Button>
@@ -780,14 +779,14 @@ function ExamRow({
               className="h-8 text-xs font-semibold"
               onClick={onAssign}
             >
-              <HugeiconsIcon icon={Task01Icon} size={13} className="mr-1" />
+              <IconChecklist size={13} className="mr-1" />
               Giao bài
             </Button>
           )}
           {exam.status === "closed" && (
             <Button size="sm" variant="outline" className="h-8 text-xs font-semibold" asChild>
               <Link href={`/teacher/exams/${exam.id}?tab=analytics`}>
-                <HugeiconsIcon icon={Analytics01Icon} size={13} className="mr-1" />
+                <IconChartBar size={13} className="mr-1" />
                 Thống kê
               </Link>
             </Button>
@@ -796,7 +795,7 @@ function ExamRow({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon-sm" disabled={actionBusy}>
-                <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
+                <IconDots size={16} />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -804,15 +803,15 @@ function ExamRow({
                 <>
                   <DropdownMenuItem asChild>
                     <Link href={`/teacher/exams/${exam.id}/preview`}>
-                      <HugeiconsIcon icon={EyeIcon} size={15} /> Xem trước
+                      <IconEye size={15} /> Xem trước
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={onClone}>
-                    <HugeiconsIcon icon={Copy01Icon} size={15} /> Nhân bản
+                    <IconCopy size={15} /> Nhân bản
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem variant="destructive" onClick={onDelete}>
-                    <HugeiconsIcon icon={Delete02Icon} size={15} /> Xoá
+                    <IconTrash size={15} /> Xoá
                   </DropdownMenuItem>
                 </>
               )}
@@ -820,31 +819,31 @@ function ExamRow({
                 <>
                   <DropdownMenuItem asChild>
                     <Link href={`/teacher/exams/${exam.id}`}>
-                      <HugeiconsIcon icon={EyeIcon} size={15} /> Xem chi tiết
+                      <IconEye size={15} /> Xem chi tiết
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href={`/teacher/exams/${exam.id}/preview`}>
-                      <HugeiconsIcon icon={EyeIcon} size={15} /> Xem trước
+                      <IconEye size={15} /> Xem trước
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href={`/teacher/exams/${exam.id}?tab=analytics`}>
-                      <HugeiconsIcon icon={Analytics01Icon} size={15} /> Thống kê
+                      <IconChartBar size={15} /> Thống kê
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={onClone}>
-                    <HugeiconsIcon icon={Copy01Icon} size={15} /> Nhân bản
+                    <IconCopy size={15} /> Nhân bản
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleClose} disabled={closeMutation.isPending}>
-                    <HugeiconsIcon icon={LockIcon} size={15} /> Đóng đề
+                    <IconLock size={15} /> Đóng đề
                   </DropdownMenuItem>
                   {isAdmin && (
                     <>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem variant="destructive" onClick={onDelete}>
-                        <HugeiconsIcon icon={Delete02Icon} size={15} /> Xoá
+                        <IconTrash size={15} /> Xoá
                       </DropdownMenuItem>
                     </>
                   )}
@@ -854,23 +853,23 @@ function ExamRow({
                 <>
                   <DropdownMenuItem asChild>
                     <Link href={`/teacher/exams/${exam.id}?tab=analytics`}>
-                      <HugeiconsIcon icon={Analytics01Icon} size={15} /> Thống kê
+                      <IconChartBar size={15} /> Thống kê
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href={`/teacher/exams/${exam.id}/preview`}>
-                      <HugeiconsIcon icon={EyeIcon} size={15} /> Xem trước
+                      <IconEye size={15} /> Xem trước
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={onClone}>
-                    <HugeiconsIcon icon={Copy01Icon} size={15} /> Nhân bản
+                    <IconCopy size={15} /> Nhân bản
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleReopen} disabled={reopenMutation.isPending}>
-                    <HugeiconsIcon icon={RefreshIcon} size={15} /> Mở lại
+                    <IconRefresh size={15} /> Mở lại
                   </DropdownMenuItem>
                   <DropdownMenuItem variant="destructive" onClick={onDelete}>
-                    <HugeiconsIcon icon={Delete02Icon} size={15} /> Xoá
+                    <IconTrash size={15} /> Xoá
                   </DropdownMenuItem>
                 </>
               )}

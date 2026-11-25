@@ -53,19 +53,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Add01Icon,
-  Copy01Icon,
-  Delete02Icon,
-  Folder02Icon,
-  Image01Icon,
-  MusicNote01Icon,
-  MoreHorizontalIcon,
-  PencilEdit02Icon,
-  RefreshIcon,
-  Search01Icon,
-} from "@hugeicons/core-free-icons"
+  IconCopy,
+  IconDots,
+  IconFolder,
+  IconMusic,
+  IconPencil,
+  IconPhoto,
+  IconPlus,
+  IconRefresh,
+  IconSearch,
+  IconTrash,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { ApiError } from "@/lib/api/client"
@@ -266,7 +265,7 @@ export default function TeacherQuestionsPage() {
             className="gap-2 font-semibold"
             onClick={() => setOpen("new")}
           >
-            <HugeiconsIcon icon={Add01Icon} size={16} />
+            <IconPlus size={16} />
             <span>Tạo nhóm câu hỏi</span>
           </Button>
         }
@@ -276,11 +275,7 @@ export default function TeacherQuestionsPage() {
         <CardContent className="space-y-4 p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="relative w-full lg:max-w-xs">
-              <HugeiconsIcon
-                icon={Search01Icon}
-                size={15}
-                className="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-              />
+              <IconSearch size={15} className="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
@@ -368,19 +363,19 @@ export default function TeacherQuestionsPage() {
               className="gap-1.5 text-xs font-medium"
               onClick={() => groupsQuery.refetch()}
             >
-              <HugeiconsIcon icon={RefreshIcon} size={14} />
+              <IconRefresh size={14} />
               <span>Thử lại</span>
             </Button>
           </CardContent>
         </Card>
       ) : groups.length === 0 ? (
         <EmptyState
-          icon={Folder02Icon}
+          icon={IconFolder}
           title="Chưa có nhóm câu hỏi nào"
           description="Thử thay đổi bộ lọc, hoặc tạo nhóm câu hỏi mới để bổ sung vào ngân hàng."
           action={
             <Button className="gap-2" onClick={() => setOpen("new")}>
-              <HugeiconsIcon icon={Add01Icon} size={16} /> Tạo nhóm câu hỏi
+              <IconPlus size={16} /> Tạo nhóm câu hỏi
             </Button>
           }
         />
@@ -424,11 +419,7 @@ export default function TeacherQuestionsPage() {
                       </TableCell>
                       <TableCell className="text-center">
                         {hasMedia ? (
-                          <HugeiconsIcon
-                            icon={g.skill === "listening" ? MusicNote01Icon : Image01Icon}
-                            size={15}
-                            className="mx-auto text-primary"
-                          />
+                          (g.skill === "listening" ? <IconMusic size={15} className="mx-auto text-primary" /> : <IconPhoto size={15} className="mx-auto text-primary" />)
                         ) : (
                           <span className="text-xs text-muted-foreground">—</span>
                         )}
@@ -440,18 +431,18 @@ export default function TeacherQuestionsPage() {
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon-sm">
-                              <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
+                              <IconDots size={16} />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => setOpen(g.id)}>
-                              <HugeiconsIcon icon={PencilEdit02Icon} size={15} /> Sửa nhóm
+                              <IconPencil size={15} /> Sửa nhóm
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => handleDuplicate(g)}
                               disabled={createMutation.isPending}
                             >
-                              <HugeiconsIcon icon={Copy01Icon} size={15} /> Nhân bản
+                              <IconCopy size={15} /> Nhân bản
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
@@ -459,7 +450,7 @@ export default function TeacherQuestionsPage() {
                               onClick={() => handleDelete(g)}
                               disabled={deleteMutation.isPending}
                             >
-                              <HugeiconsIcon icon={Delete02Icon} size={15} /> Xoá
+                              <IconTrash size={15} /> Xoá
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>

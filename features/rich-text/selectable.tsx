@@ -12,7 +12,7 @@ import {
   type ExamHighlightItem,
 } from "@/features/exam-engine/lib/highlight"
 import { applyMarks } from "./render"
-import { textAlignStyle } from "./style-utils"
+import { blockStyle } from "./style-utils"
 
 const EMPTY_ITEMS: ExamHighlightItem[] = []
 
@@ -113,7 +113,7 @@ export function SelectableRichDoc({
         switch (node.type) {
           case "paragraph":
             rendered = (
-              <p key={key} style={textAlignStyle(node.attrs?.textAlign)}>
+              <p key={key} style={blockStyle(node.attrs)}>
                 {child.nodes.length > 0 ? child.nodes : <br />}
               </p>
             )
@@ -126,7 +126,7 @@ export function SelectableRichDoc({
             )
             rendered = React.createElement(
               `h${level}`,
-              { key, style: textAlignStyle(node.attrs?.textAlign) },
+              { key, style: blockStyle(node.attrs) },
               ...child.nodes
             )
             break

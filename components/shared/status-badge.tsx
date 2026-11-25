@@ -1,10 +1,6 @@
 import * as React from "react"
 import { Badge } from "@/components/ui/badge"
-import { HugeiconsIcon } from "@hugeicons/react"
-import {
-  Alert02Icon,
-  Clock01Icon,
-} from "@hugeicons/core-free-icons"
+import { IconAlertTriangle, IconClock } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 import type { AssignmentStatus, SubmissionStatus } from "@/lib/api/types"
 
@@ -45,7 +41,7 @@ export function AssignmentStatusBadge({ status }: { status: AssignmentStatus }) 
 export function WritingPendingBadge({ className }: { className?: string }) {
   return (
     <Badge variant="warning" className={cn("gap-1 font-normal", className)}>
-      <HugeiconsIcon icon={Clock01Icon} size={14} aria-hidden />
+      <IconClock size={14} aria-hidden />
       Chờ chấm
     </Badge>
   )
@@ -54,7 +50,7 @@ export function WritingPendingBadge({ className }: { className?: string }) {
 export function SuspiciousBadge({ label = "Cần kiểm tra", className }: { label?: string; className?: string }) {
   return (
     <Badge variant="destructive" className={cn("gap-1 font-normal", className)}>
-      <HugeiconsIcon icon={Alert02Icon} size={14} aria-hidden />
+      <IconAlertTriangle size={14} aria-hidden />
       {label}
     </Badge>
   )

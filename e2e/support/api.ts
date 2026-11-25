@@ -30,7 +30,7 @@ async function readEnvelope(
 }
 
 /** Gọi API backend trực tiếp bằng APIRequestContext (Node-side, không qua CORS). */
-export async function apiRequest<T = any>(
+export async function apiRequest<T = unknown>(
   api: APIRequestContext,
   method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
   path: string,
@@ -49,15 +49,15 @@ export async function apiRequest<T = any>(
   return body?.data as T
 }
 
-export const apiGet = <T = any>(api: APIRequestContext, path: string, token?: string): Promise<T> =>
+export const apiGet = <T = unknown>(api: APIRequestContext, path: string, token?: string): Promise<T> =>
   apiRequest<T>(api, "GET", path, token)
-export const apiPost = <T = any>(api: APIRequestContext, path: string, token: string | undefined, data?: unknown): Promise<T> =>
+export const apiPost = <T = unknown>(api: APIRequestContext, path: string, token: string | undefined, data?: unknown): Promise<T> =>
   apiRequest<T>(api, "POST", path, token, data)
-export const apiPatch = <T = any>(api: APIRequestContext, path: string, token: string | undefined, data?: unknown): Promise<T> =>
+export const apiPatch = <T = unknown>(api: APIRequestContext, path: string, token: string | undefined, data?: unknown): Promise<T> =>
   apiRequest<T>(api, "PATCH", path, token, data)
-export const apiPut = <T = any>(api: APIRequestContext, path: string, token: string | undefined, data?: unknown): Promise<T> =>
+export const apiPut = <T = unknown>(api: APIRequestContext, path: string, token: string | undefined, data?: unknown): Promise<T> =>
   apiRequest<T>(api, "PUT", path, token, data)
-export const apiDelete = <T = any>(api: APIRequestContext, path: string, token?: string): Promise<T> =>
+export const apiDelete = <T = unknown>(api: APIRequestContext, path: string, token?: string): Promise<T> =>
   apiRequest<T>(api, "DELETE", path, token)
 
 export async function loginViaApi(

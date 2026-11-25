@@ -2,21 +2,32 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Book02Icon,
-  HeadphonesIcon,
-  PencilEdit02Icon,
-  Search01Icon,
-  Clock01Icon,
-  PlayIcon,
-  SparklesIcon,
-  FilterIcon,
-  LibraryIcon,
-} from "@hugeicons/core-free-icons"
+  IconBook,
+  IconBooks,
+  IconCheck,
+  IconClock,
+  IconCrown,
+  IconFilter,
+  IconHeadphones,
+  IconLock,
+  IconMicrophone,
+  IconPencil,
+  IconPlayerPlay,
+  IconSearch,
+  IconSparkles,
+} from "@tabler/icons-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import {
   Select,
   SelectContent,
@@ -24,6 +35,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { useAuthStore } from "@/stores/auth.store"
+import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import { usePracticeCatalogQuery } from "@/hooks/use-practice"
 import { useCollectionTreeQuery } from "@/hooks/use-collections"
 import {
@@ -208,6 +221,12 @@ export default function StudentPracticePage() {
     writeStoredPracticeSkill(skill)
   }, [])
 
+  const authUser = useAuthStore((s) => s.user)
+  const isPremiumUser =
+    authUser?.role !== "student" || authUser?.accountTier === "premium"
+  const [speakingTabActive, setSpeakingTabActive] = React.useState(false)
+  const [upgradeModalOpen, setUpgradeModalOpen] = React.useState(false)
+
   // Practice Mode: single (Bài lẻ) | full (Full đề) | dictation
   const [practiceMode, setPracticeMode] = React.useState<"single" | "full" | "dictation">("single")
 
@@ -340,6 +359,7 @@ export default function StudentPracticePage() {
 
   const handleSkillSelect = React.useCallback(
     (skill: PracticeSkill) => {
+      setSpeakingTabActive(false)
       changeSkill(skill)
       setPracticeMode("single")
       setSubPart(0)
@@ -395,6 +415,13 @@ export default function StudentPracticePage() {
           <div className="absolute top-2 left-2 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-xs text-white text-[10px] font-medium tracking-tight">
             <span>{item.durationMinutes} phút · {item.questionCount} câu</span>
           </div>
+
+          {ENABLE_PREMIUM_TIERS && item.isPremium && (
+            <div className="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-xs">
+              <IconCrown size={11} />
+              <span>PRO</span>
+            </div>
+          )}
 
           {/* Bottom Overlay Chip: Passage / Part / Full Test */}
           <div className="absolute bottom-2 left-2">
@@ -490,17 +517,63 @@ export default function StudentPracticePage() {
                   </Link>
                 </Button>
               </div>
-            ) : (
+            ) : !ENABLE_PREMIUM_TIERS ? (
               <Button
                 asChild
                 size="sm"
                 className="w-full h-7 text-[11px] font-semibold rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground gap-1 cursor-pointer"
               >
                 <Link href={`/exam/start/practice/${item.examId}`}>
-                  <HugeiconsIcon icon={PlayIcon} size={12} />
+                  <IconPlayerPlay size={12} />
                   <span>Làm bài ngay</span>
                 </Link>
               </Button>
+            ) : item.isPremium && !isPremiumUser ? (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setUpgradeModalOpen(true)}
+                className="w-full h-7 text-[11px] font-semibold rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 gap-1 cursor-pointer"
+              >
+                <IconLock size={12} />
+                <span>Mở khóa Premium</span>
+              </Button>
+            ) : (
+              <div className="grid grid-cols-2 gap-1.5 w-full">
+                <Button
+                  asChild
+                  size="sm"
+                  variant="outline"
+                  className="h-7 px-2 text-[11px] font-semibold rounded-lg border-border hover:bg-muted gap-1"
+                >
+                  <Link href={`/exam/start/practice/${item.examId}?mode=free`}>
+                    <IconPlayerPlay size={11} />
+                    <span>Luyện FREE</span>
+                  </Link>
+                </Button>
+                {isPremiumUser ? (
+                  <Button
+                    asChild
+                    size="sm"
+                    className="h-7 px-2 text-[11px] font-semibold rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground gap-1"
+                  >
+                    <Link href={`/exam/start/practice/${item.examId}?mode=premium`}>
+                      <IconCrown size={11} />
+                      <span>Luyện Pro</span>
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setUpgradeModalOpen(true)}
+                    className="h-7 px-2 text-[11px] font-semibold rounded-lg bg-amber-500 hover:bg-amber-600 text-white gap-1 cursor-pointer"
+                  >
+                    <IconCrown size={11} />
+                    <span>Luyện Pro</span>
+                  </Button>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -515,19 +588,15 @@ export default function StudentPracticePage() {
         <button
           onClick={() => handleSkillSelect("reading")}
           className={cn(
-            "flex items-center gap-2 pb-3 pt-1 text-sm font-semibold transition-all cursor-pointer relative",
-            activeSkill === "reading"
+            "flex items-center gap-2 pb-3 pt-1 text-sm font-semibold transition-all cursor-pointer relative shrink-0",
+            !speakingTabActive && activeSkill === "reading"
               ? "text-primary"
               : "text-muted-foreground hover:text-foreground"
           )}
         >
-          <HugeiconsIcon
-            icon={Book02Icon}
-            size={21}
-            className={activeSkill === "reading" ? "text-primary" : "text-muted-foreground/45"}
-          />
+          <IconBook size={21} className={!speakingTabActive && activeSkill === "reading" ? "text-primary" : "text-muted-foreground/45"} />
           <span>Reading</span>
-          {activeSkill === "reading" && (
+          {!speakingTabActive && activeSkill === "reading" && (
             <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
           )}
         </button>
@@ -535,19 +604,15 @@ export default function StudentPracticePage() {
         <button
           onClick={() => handleSkillSelect("listening")}
           className={cn(
-            "flex items-center gap-2 pb-3 pt-1 text-sm font-semibold transition-all cursor-pointer relative",
-            activeSkill === "listening"
+            "flex items-center gap-2 pb-3 pt-1 text-sm font-semibold transition-all cursor-pointer relative shrink-0",
+            !speakingTabActive && activeSkill === "listening"
               ? "text-primary"
               : "text-muted-foreground hover:text-foreground"
           )}
         >
-          <HugeiconsIcon
-            icon={HeadphonesIcon}
-            size={21}
-            className={activeSkill === "listening" ? "text-primary" : "text-muted-foreground/45"}
-          />
+          <IconHeadphones size={21} className={!speakingTabActive && activeSkill === "listening" ? "text-primary" : "text-muted-foreground/45"} />
           <span>Listening</span>
-          {activeSkill === "listening" && (
+          {!speakingTabActive && activeSkill === "listening" && (
             <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
           )}
         </button>
@@ -555,23 +620,114 @@ export default function StudentPracticePage() {
         <button
           onClick={() => handleSkillSelect("writing")}
           className={cn(
-            "flex items-center gap-2 pb-3 pt-1 text-sm font-semibold transition-all cursor-pointer relative",
-            activeSkill === "writing"
+            "flex items-center gap-2 pb-3 pt-1 text-sm font-semibold transition-all cursor-pointer relative shrink-0",
+            !speakingTabActive && activeSkill === "writing"
               ? "text-primary"
               : "text-muted-foreground hover:text-foreground"
           )}
         >
-          <HugeiconsIcon
-            icon={PencilEdit02Icon}
-            size={21}
-            className={activeSkill === "writing" ? "text-primary" : "text-muted-foreground/45"}
-          />
+          <IconPencil size={21} className={!speakingTabActive && activeSkill === "writing" ? "text-primary" : "text-muted-foreground/45"} />
           <span>Writing</span>
-          {activeSkill === "writing" && (
+          {ENABLE_PREMIUM_TIERS && (
+            <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+              PRO
+            </span>
+          )}
+          {!speakingTabActive && activeSkill === "writing" && (
             <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
           )}
         </button>
+
+        {ENABLE_PREMIUM_TIERS && (
+          <button
+            onClick={() => setSpeakingTabActive(true)}
+            className={cn(
+              "flex items-center gap-2 pb-3 pt-1 text-sm font-semibold transition-all cursor-pointer relative shrink-0",
+              speakingTabActive
+                ? "text-primary"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <IconMicrophone size={21} className={speakingTabActive ? "text-primary" : "text-muted-foreground/45"} />
+            <span>Speaking</span>
+            <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+              PRO
+            </span>
+            {speakingTabActive && (
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
+            )}
+          </button>
+        )}
+
+        {ENABLE_PREMIUM_TIERS && (
+          <button
+            type="button"
+            onClick={() => setUpgradeModalOpen(true)}
+            className={cn(
+              "ml-auto mb-2 inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer",
+              isPremiumUser
+                ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                : "bg-muted text-muted-foreground hover:text-foreground border border-border"
+            )}
+          >
+            <IconCrown size={13} />
+            <span>{isPremiumUser ? "Tài khoản Premium" : "Tài khoản Free · Nâng cấp"}</span>
+          </button>
+        )}
       </div>
+
+      {ENABLE_PREMIUM_TIERS && speakingTabActive ? (
+        <Card className="rounded-2xl border border-border bg-card p-8 sm:p-10 text-center space-y-4">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+            <IconMicrophone size={28} />
+          </div>
+          <div className="space-y-1.5 max-w-lg mx-auto">
+            <div className="flex items-center justify-center gap-2">
+              <h3 className="font-heading text-lg font-bold text-foreground">
+                Luyện Speaking IELTS
+              </h3>
+              <Badge className="bg-amber-500 text-white text-[10px] font-bold gap-1">
+                <IconCrown size={11} /> PRO
+              </Badge>
+            </div>
+            {isPremiumUser ? (
+              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                Tính năng luyện nói Speaking Part 1–2–3 chấm điểm & nhận xét đang được
+                hoàn thiện dành riêng cho hội viên <strong>Premium</strong>. Trong thời gian
+                này, bạn có thể luyện đầy đủ Reading, Listening và Writing PRO không giới hạn.
+              </p>
+            ) : (
+              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                Phòng luyện Speaking Part 1–2–3 cùng hệ thống nhận xét chi tiết và bộ đề dự
+                đoán chỉ dành riêng cho tài khoản <strong>Premium</strong>.
+              </p>
+            )}
+          </div>
+          <div className="flex items-center justify-center gap-3 pt-1 flex-wrap">
+            {!isPremiumUser && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setUpgradeModalOpen(true)}
+                className="gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold px-5 cursor-pointer"
+              >
+                <IconCrown size={14} />
+                Nâng cấp tài khoản Premium
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => handleSkillSelect("reading")}
+              className="rounded-xl text-xs font-semibold px-4 cursor-pointer"
+            >
+              Quay lại luyện Reading / Listening
+            </Button>
+          </div>
+        </Card>
+      ) : (
+        <>
 
 
       {/* ─── 2. SUB-FILTER ROW & SEARCH BAR (Design System Primary) ─────────── */}
@@ -614,7 +770,7 @@ export default function StudentPracticePage() {
             href="/student/results"
             className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline transition-colors"
           >
-            <HugeiconsIcon icon={Clock01Icon} size={14} />
+            <IconClock size={14} />
             <span>Xem lịch sử làm bài</span>
           </Link>
         </div>
@@ -622,7 +778,7 @@ export default function StudentPracticePage() {
         {/* Right: Pill Search Bar */}
         <form onSubmit={handleSearchSubmit} className="flex items-center">
           <div className="relative flex items-center w-full sm:w-72 bg-card border border-border rounded-full pl-3 pr-1 py-1 focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary">
-            <HugeiconsIcon icon={Search01Icon} size={14} className="text-muted-foreground shrink-0 mr-2" />
+            <IconSearch size={14} className="text-muted-foreground shrink-0 mr-2" />
             <input
               type="text"
               value={searchInput}
@@ -648,7 +804,7 @@ export default function StudentPracticePage() {
           {/* Header Card */}
           <div className="rounded-2xl border border-border bg-card p-3.5 flex items-center gap-3">
             <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
-              <HugeiconsIcon icon={FilterIcon} size={15} />
+              <IconFilter size={15} />
             </div>
             <div className="leading-tight">
               <h3 className="font-heading text-xs font-bold text-foreground">
@@ -671,7 +827,7 @@ export default function StudentPracticePage() {
               onClick={() => handleSkillSelect("reading")}
               className="flex items-center gap-2 p-3.5 cursor-pointer font-bold text-xs text-foreground select-none"
             >
-              <HugeiconsIcon icon={Book02Icon} size={16} className={activeSkill === "reading" ? "text-primary" : "text-muted-foreground"} />
+              <IconBook size={16} className={activeSkill === "reading" ? "text-primary" : "text-muted-foreground"} />
               <span>Reading</span>
             </div>
 
@@ -759,7 +915,7 @@ export default function StudentPracticePage() {
               onClick={() => handleSkillSelect("listening")}
               className="flex items-center gap-2 p-3.5 cursor-pointer font-bold text-xs text-foreground select-none"
             >
-              <HugeiconsIcon icon={HeadphonesIcon} size={16} className={activeSkill === "listening" ? "text-primary" : "text-muted-foreground"} />
+              <IconHeadphones size={16} className={activeSkill === "listening" ? "text-primary" : "text-muted-foreground"} />
               <span>Listening</span>
             </div>
 
@@ -857,7 +1013,7 @@ export default function StudentPracticePage() {
               onClick={() => handleSkillSelect("writing")}
               className="flex items-center gap-2 p-3.5 cursor-pointer font-bold text-xs text-foreground select-none"
             >
-              <HugeiconsIcon icon={PencilEdit02Icon} size={16} className={activeSkill === "writing" ? "text-primary" : "text-muted-foreground"} />
+              <IconPencil size={16} className={activeSkill === "writing" ? "text-primary" : "text-muted-foreground"} />
               <span>Writing</span>
             </div>
             {activeSkill === "writing" && (
@@ -877,11 +1033,7 @@ export default function StudentPracticePage() {
           {(activeSkill === "reading" || activeSkill === "listening") && (
             <div className="rounded-2xl border border-border bg-card overflow-hidden">
               <div className="flex items-center gap-2 p-3.5 font-bold text-xs text-foreground select-none">
-                <HugeiconsIcon
-                  icon={LibraryIcon}
-                  size={16}
-                  className="text-muted-foreground"
-                />
+                <IconBooks size={16} className="text-muted-foreground" />
                 <span>Nhóm bộ đề</span>
               </div>
 
@@ -923,7 +1075,7 @@ export default function StudentPracticePage() {
                   </button>
                 ))}
 
-                {selectedFacet && selectedFacet.books.length > 1 && (
+                {selectedFacet && selectedFacet.books.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1.5 pl-1">
                     <button
                       type="button"
@@ -1036,7 +1188,7 @@ export default function StudentPracticePage() {
           ) : activeSkill === "writing" && displayItems.length === 0 ? (
             <Card className="rounded-2xl border border-border bg-card p-10 text-center space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
-                <HugeiconsIcon icon={SparklesIcon} size={22} />
+                <IconSparkles size={22} />
               </div>
               <div className="space-y-1 max-w-md mx-auto">
                 <h4 className="font-heading text-base font-bold text-foreground">
@@ -1052,7 +1204,7 @@ export default function StudentPracticePage() {
                   size="sm"
                   className="rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold px-4 cursor-pointer"
                 >
-                  <HugeiconsIcon icon={Book02Icon} size={14} className="mr-1.5" />
+                  <IconBook size={14} className="mr-1.5" />
                   Luyện Reading ngay
                 </Button>
                 <Button
@@ -1061,7 +1213,7 @@ export default function StudentPracticePage() {
                   size="sm"
                   className="rounded-xl text-xs font-semibold px-4 cursor-pointer"
                 >
-                  <HugeiconsIcon icon={HeadphonesIcon} size={14} className="mr-1.5" />
+                  <IconHeadphones size={14} className="mr-1.5" />
                   Luyện Listening ngay
                 </Button>
               </div>
@@ -1069,7 +1221,7 @@ export default function StudentPracticePage() {
           ) : displayItems.length === 0 ? (
             <Card className="rounded-2xl border border-border bg-card p-12 text-center space-y-3">
               <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mx-auto text-muted-foreground mb-1">
-                <HugeiconsIcon icon={Book02Icon} size={22} />
+                <IconBook size={22} />
               </div>
               <p className="text-sm font-semibold text-foreground">
                 Chưa có bài luyện tập nào trong mục này
@@ -1121,6 +1273,85 @@ export default function StudentPracticePage() {
           )}
         </div>
       </div>
+        </>
+      )}
+
+      {/* Upgrade Free vs Premium Info Modal */}
+      {ENABLE_PREMIUM_TIERS && (
+        <Dialog open={upgradeModalOpen} onOpenChange={setUpgradeModalOpen}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <div className="mx-auto flex size-11 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                <IconCrown size={22} />
+              </div>
+              <DialogTitle className="text-center font-heading text-lg font-bold">
+                So sánh gói Luyện đề FREE & Premium
+              </DialogTitle>
+              <DialogDescription className="text-center text-xs">
+                Mở khoá toàn bộ bộ đề chuyên sâu, Transcript Listening, Bài mẫu & tài liệu giải chi tiết.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-2 text-xs">
+              <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-2">
+                <p className="font-heading font-bold text-foreground">Gói FREE</p>
+                <ul className="space-y-1.5 text-muted-foreground">
+                  <li className="flex items-start gap-1.5">
+                    <IconCheck size={14} className="text-emerald-600 shrink-0 mt-0.5" />
+                    <span>Làm toàn bộ bộ đề miễn phí</span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <IconCheck size={14} className="text-emerald-600 shrink-0 mt-0.5" />
+                    <span>Xem điểm số & đáp án đúng/sai ngay</span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <IconLock size={14} className="text-muted-foreground/70 shrink-0 mt-0.5" />
+                    <span>Khoá Transcript & giải thích chi tiết</span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <IconLock size={14} className="text-muted-foreground/70 shrink-0 mt-0.5" />
+                    <span>Khoá bộ đề Premium & Speaking PRO</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-3.5 space-y-2">
+                <div className="flex items-center gap-1.5">
+                  <p className="font-heading font-bold text-foreground">Gói Premium</p>
+                  <Badge className="h-4 px-1.5 bg-amber-500 text-white text-[9px]">PRO</Badge>
+                </div>
+                <ul className="space-y-1.5 text-foreground">
+                  <li className="flex items-start gap-1.5">
+                    <IconCheck size={14} className="text-amber-600 shrink-0 mt-0.5" />
+                    <span>Toàn bộ kho đề Premium độc quyền</span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <IconCheck size={14} className="text-amber-600 shrink-0 mt-0.5" />
+                    <span>Xem Transcript & giải thích chi tiết từng câu</span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <IconCheck size={14} className="text-amber-600 shrink-0 mt-0.5" />
+                    <span>Video bài giảng, tài liệu & từ vựng mở rộng</span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <IconCheck size={14} className="text-amber-600 shrink-0 mt-0.5" />
+                    <span>Mở khoá bài mẫu Writing & Speaking PRO</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <DialogFooter className="sm:justify-between gap-2">
+              <p className="text-[11px] text-muted-foreground self-center">
+                Liên hệ giáo viên phụ trách hoặc quản trị viên để nâng cấp tài khoản.
+              </p>
+              <Button size="sm" onClick={() => setUpgradeModalOpen(false)}>
+                Đã hiểu
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   )
 }

@@ -2,19 +2,19 @@
 
 import * as React from "react"
 import { useSearchParams, useRouter } from "next/navigation"
-import { HugeiconsIcon } from "@hugeicons/react"
+import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import {
-  Add01Icon,
-  Book02Icon,
-  Delete02Icon,
-  Folder02Icon,
-  MoreHorizontalIcon,
-  PencilEdit02Icon,
-  Search01Icon,
-  Menu01Icon,
-  DragDropVerticalIcon,
-  ArrowRight01Icon,
-} from "@hugeicons/core-free-icons"
+  IconBook,
+  IconChevronRight,
+  IconDots,
+  IconFolder,
+  IconGripVertical,
+  IconMenu2,
+  IconPencil,
+  IconPlus,
+  IconSearch,
+  IconTrash,
+} from "@tabler/icons-react"
 import {
   DndContext,
   closestCenter,
@@ -76,6 +76,7 @@ import {
   useCollectionTreeQuery,
   useCreateCollectionMutation,
   useDeleteCollectionMutation,
+  useMoveExamsBetweenCollectionsMutation,
   useRemoveExamFromCollectionMutation,
   useReorderExamsMutation,
   useUpdateCollectionMutation,
@@ -89,11 +90,17 @@ import { computeReorder } from "@/features/collections/lib/compute-reorder"
 // Sortable exam row component
 function SortableExamRow({
   exam,
+  selected,
+  onToggleSelect,
   onEditPosition,
+  onMove,
   onRemove,
 }: {
   exam: CollectionDetailExam
+  selected: boolean
+  onToggleSelect: (examId: string) => void
   onEditPosition: (exam: CollectionDetailExam) => void
+  onMove: (exam: CollectionDetailExam) => void
   onRemove: (exam: CollectionDetailExam) => void
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -116,6 +123,11 @@ function SortableExamRow({
       className="flex items-center justify-between gap-3 p-3.5 hover:bg-muted/20 transition-colors bg-card"
     >
       <div className="flex items-center gap-2.5 flex-1 min-w-0">
+        <Checkbox
+          checked={selected}
+          onCheckedChange={() => onToggleSelect(exam._id)}
+          aria-label={`Chọn ${exam.title}`}
+        />
         <button
           type="button"
           {...attributes}
@@ -123,7 +135,7 @@ function SortableExamRow({
           className="cursor-grab active:cursor-grabbing p-1 text-muted-foreground hover:text-foreground rounded"
           title="Kéo để đổi thứ tự"
         >
-          <HugeiconsIcon icon={DragDropVerticalIcon} className="size-4" />
+          <IconGripVertical className="size-4" />
         </button>
 
         <div className="space-y-1 flex-1 min-w-0">
@@ -145,20 +157,24 @@ function SortableExamRow({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-foreground">
-              <HugeiconsIcon icon={MoreHorizontalIcon} className="size-4" />
+              <IconDots className="size-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => onEditPosition(exam)}>
-              <HugeiconsIcon icon={PencilEdit02Icon} className="mr-2 size-4" />
+              <IconPencil className="mr-2 size-4" />
               Đổi vị trí (Test / Part / Thứ tự)
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onMove(exam)}>
+              <IconFolder className="mr-2 size-4" />
+              Chuyển sang bộ đề / quyển con khác
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => onRemove(exam)}
               className="text-destructive focus:text-destructive"
             >
-              <HugeiconsIcon icon={Delete02Icon} className="mr-2 size-4" />
+              <IconTrash className="mr-2 size-4" />
               Gỡ khỏi bộ đề
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -203,6 +219,7 @@ export default function CollectionsManagementPage() {
   }, [selectedIdFromUrl, allNodesFlat])
 
   const handleSelectCollection = (id: string) => {
+    setSelectedColExamIds([])
     router.replace(`/teacher/collections?c=${id}`)
     setMobileSheetOpen(false)
   }
@@ -227,13 +244,26 @@ export default function CollectionsManagementPage() {
   const reorderMutation = useReorderExamsMutation()
   const updateExamMutation = useUpdateExamInCollectionMutation()
   const removeExamMutation = useRemoveExamFromCollectionMutation()
+  const moveExamsMutation = useMoveExamsBetweenCollectionsMutation()
 
   // Modal Create / Edit Collection
   const [colDialogOpen, setColDialogOpen] = React.useState(false)
-  const [editingNode, setEditingNode] = React.useState<{ id?: string; name: string; parentId?: string | null; description?: string } | null>(null)
+  const [editingNode, setEditingNode] = React.useState<{
+    id?: string
+    name: string
+    parentId?: string | null
+    description?: string
+    isPremium?: boolean
+  } | null>(null)
   const [formColName, setFormColName] = React.useState("")
   const [formColParentId, setFormColParentId] = React.useState<string>("root")
   const [formColDesc, setFormColDesc] = React.useState("")
+  const [formColIsPremium, setFormColIsPremium] = React.useState(false)
+
+  // Move Exams to Sub-group / Another Collection
+  const [selectedColExamIds, setSelectedColExamIds] = React.useState<string[]>([])
+  const [moveDialogOpen, setMoveDialogOpen] = React.useState(false)
+  const [moveTargetColId, setMoveTargetColId] = React.useState("")
 
   // Delete Alert
   const [deletingCol, setDeletingCol] = React.useState<{ id: string; name: string; childCount?: number; examCount?: number } | null>(null)
@@ -311,14 +341,22 @@ export default function CollectionsManagementPage() {
     setFormColName("")
     setFormColParentId(defaultParentId || "root")
     setFormColDesc("")
+    setFormColIsPremium(false)
     setColDialogOpen(true)
   }
 
-  const handleOpenEdit = (id: string, name: string, parentId?: string | null, description?: string) => {
-    setEditingNode({ id, name, parentId, description })
+  const handleOpenEdit = (
+    id: string,
+    name: string,
+    parentId?: string | null,
+    description?: string,
+    isPremium?: boolean
+  ) => {
+    setEditingNode({ id, name, parentId, description, isPremium })
     setFormColName(name)
     setFormColParentId(parentId || "root")
     setFormColDesc(description || "")
+    setFormColIsPremium(Boolean(isPremium))
     setColDialogOpen(true)
   }
 
@@ -339,6 +377,7 @@ export default function CollectionsManagementPage() {
             name: formColName.trim(),
             parentId,
             description: formColDesc.trim() || null,
+            isPremium: formColIsPremium,
           },
         })
         toast.success("Cập nhật bộ đề thành công")
@@ -347,6 +386,7 @@ export default function CollectionsManagementPage() {
           name: formColName.trim(),
           parentId,
           description: formColDesc.trim() || undefined,
+          isPremium: formColIsPremium,
         })
         toast.success("Tạo bộ đề thành công")
         handleSelectCollection(created._id)
@@ -354,6 +394,48 @@ export default function CollectionsManagementPage() {
       setColDialogOpen(false)
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Thao tác thất bại")
+    }
+  }
+
+  // Leaf collections eligible as move targets (roots with no children or any child collection, excluding current)
+  const moveTargets = React.useMemo(() => {
+    const list: Array<{ id: string; label: string }> = []
+    for (const root of tree) {
+      const children = root.children || []
+      if (children.length === 0 && root._id !== activeColId) {
+        list.push({ id: root._id, label: root.name })
+      }
+      for (const child of children) {
+        if (child._id !== activeColId) {
+          list.push({ id: child._id, label: `${root.name} → ${child.name}` })
+        }
+      }
+    }
+    return list
+  }, [tree, activeColId])
+
+  const openMoveDialog = (examIds: string[]) => {
+    setSelectedColExamIds(examIds)
+    const preferredChild = activeRootNode?.children?.[0]?._id ?? moveTargets[0]?.id ?? ""
+    setMoveTargetColId(preferredChild)
+    setMoveDialogOpen(true)
+  }
+
+  const handleConfirmMoveExams = async () => {
+    if (!activeColId || !moveTargetColId || selectedColExamIds.length === 0) return
+    try {
+      const res = await moveExamsMutation.mutateAsync({
+        sourceCollectionId: activeColId,
+        payload: {
+          targetCollectionId: moveTargetColId,
+          examIds: selectedColExamIds,
+        },
+      })
+      toast.success(res.message || `Đã chuyển ${res.count} đề thi sang bộ đề mới`)
+      setMoveDialogOpen(false)
+      setSelectedColExamIds([])
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Không thể chuyển đề thi")
     }
   }
 
@@ -450,13 +532,13 @@ export default function CollectionsManagementPage() {
       <div className="flex items-center justify-between gap-2 px-1">
         <span className="font-semibold text-sm">Danh mục bộ đề</span>
         <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => handleOpenCreate()}>
-          <HugeiconsIcon icon={Add01Icon} className="size-3.5" />
+          <IconPlus className="size-3.5" />
           Bộ đề gốc
         </Button>
       </div>
 
       <div className="relative">
-        <HugeiconsIcon icon={Search01Icon} className="text-muted-foreground absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
+        <IconSearch className="text-muted-foreground absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
         <Input
           value={treeSearch}
           onChange={(e) => setTreeSearch(e.target.value)}
@@ -488,8 +570,16 @@ export default function CollectionsManagementPage() {
                   onClick={() => handleSelectCollection(root._id)}
                 >
                   <div className="flex items-center gap-2 truncate">
-                    <HugeiconsIcon icon={Folder02Icon} className="size-3.5 shrink-0" />
+                    <IconFolder className="size-3.5 shrink-0" />
                     <span className="truncate">{root.name}</span>
+                    {ENABLE_PREMIUM_TIERS && root.isPremium && (
+                      <Badge
+                        variant={isSelected ? "secondary" : "outline"}
+                        className="px-1 py-0 text-[9px] font-bold"
+                      >
+                        PRO
+                      </Badge>
+                    )}
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className={`text-[11px] ${isSelected ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
@@ -498,16 +588,16 @@ export default function CollectionsManagementPage() {
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                         <button className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10 transition-opacity">
-                          <HugeiconsIcon icon={MoreHorizontalIcon} className="size-3" />
+                          <IconDots className="size-3" />
                         </button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => handleOpenCreate(root._id)}>
-                          <HugeiconsIcon icon={Add01Icon} className="mr-2 size-3.5" />
+                          <IconPlus className="mr-2 size-3.5" />
                           Thêm bộ đề con
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleOpenEdit(root._id, root.name, null, root.description)}>
-                          <HugeiconsIcon icon={PencilEdit02Icon} className="mr-2 size-3.5" />
+                        <DropdownMenuItem onClick={() => handleOpenEdit(root._id, root.name, null, root.description, root.isPremium)}>
+                          <IconPencil className="mr-2 size-3.5" />
                           Sửa thông tin
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
@@ -515,7 +605,7 @@ export default function CollectionsManagementPage() {
                           onClick={() => setDeletingCol({ id: root._id, name: root.name, childCount: root.children?.length, examCount: root.examCount })}
                           className="text-destructive focus:text-destructive"
                         >
-                          <HugeiconsIcon icon={Delete02Icon} className="mr-2 size-3.5" />
+                          <IconTrash className="mr-2 size-3.5" />
                           Xoá bộ đề
                         </DropdownMenuItem>
                       </DropdownMenuContent>
@@ -539,20 +629,28 @@ export default function CollectionsManagementPage() {
                           onClick={() => handleSelectCollection(child._id)}
                         >
                           <div className="flex items-center gap-1.5 truncate">
-                            <HugeiconsIcon icon={Book02Icon} className="size-3 shrink-0" />
+                            <IconBook className="size-3 shrink-0" />
                             <span className="truncate">{child.name}</span>
+                            {ENABLE_PREMIUM_TIERS && child.isPremium && (
+                              <Badge
+                                variant={isChildSelected ? "secondary" : "outline"}
+                                className="px-1 py-0 text-[9px] font-bold"
+                              >
+                                PRO
+                              </Badge>
+                            )}
                           </div>
                           <div className="flex items-center gap-1">
                             <span className="text-[10px]">{child.examCount}</span>
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                                 <button className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10 transition-opacity">
-                                  <HugeiconsIcon icon={MoreHorizontalIcon} className="size-3" />
+                                  <IconDots className="size-3" />
                                 </button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => handleOpenEdit(child._id, child.name, root._id, child.description)}>
-                                  <HugeiconsIcon icon={PencilEdit02Icon} className="mr-2 size-3.5" />
+                                <DropdownMenuItem onClick={() => handleOpenEdit(child._id, child.name, root._id, child.description, child.isPremium)}>
+                                  <IconPencil className="mr-2 size-3.5" />
                                   Sửa thông tin
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
@@ -560,7 +658,7 @@ export default function CollectionsManagementPage() {
                                   onClick={() => setDeletingCol({ id: child._id, name: child.name, examCount: child.examCount })}
                                   className="text-destructive focus:text-destructive"
                                 >
-                                  <HugeiconsIcon icon={Delete02Icon} className="mr-2 size-3.5" />
+                                  <IconTrash className="mr-2 size-3.5" />
                                   Xoá bộ đề con
                                 </DropdownMenuItem>
                               </DropdownMenuContent>
@@ -592,7 +690,7 @@ export default function CollectionsManagementPage() {
           <Sheet open={mobileSheetOpen} onOpenChange={setMobileSheetOpen}>
             <SheetTrigger asChild>
               <Button variant="outline" size="sm" className="gap-1.5">
-                <HugeiconsIcon icon={Menu01Icon} className="size-4" />
+                <IconMenu2 className="size-4" />
                 Bộ đề
               </Button>
             </SheetTrigger>
@@ -623,12 +721,12 @@ export default function CollectionsManagementPage() {
             </div>
           ) : !activeCol ? (
             <EmptyState
-              icon={Folder02Icon}
+              icon={IconFolder}
               title="Chưa chọn bộ đề nào"
               description="Chọn một bộ đề từ cây bên trái hoặc bấm tạo mới."
               action={
                 <Button onClick={() => handleOpenCreate()} className="gap-2">
-                  <HugeiconsIcon icon={Add01Icon} className="size-4" />
+                  <IconPlus className="size-4" />
                   Tạo bộ đề gốc mới
                 </Button>
               }
@@ -643,6 +741,11 @@ export default function CollectionsManagementPage() {
                       <span className="text-xs text-muted-foreground">
                         {activeCol.parentId ? "Bộ đề con" : "Bộ đề gốc"}
                       </span>
+                      {ENABLE_PREMIUM_TIERS && activeCol.isPremium && (
+                        <Badge variant="default" className="px-1.5 py-0 text-[10px] font-bold">
+                          PRO
+                        </Badge>
+                      )}
                     </div>
                     <h2 className="text-xl font-bold tracking-tight text-foreground">{activeCol.name}</h2>
                     {activeCol.description && (
@@ -650,30 +753,38 @@ export default function CollectionsManagementPage() {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {!hasChildren && (
                       <Button onClick={() => setAddDialogOpen(true)} className="gap-1.5 h-8 text-xs">
-                        <HugeiconsIcon icon={Add01Icon} className="size-4" />
+                        <IconPlus className="size-4" />
                         Thêm đề vào bộ
                       </Button>
                     )}
                     {!activeCol.parentId && (
                       <Button
-                        variant="outline"
+                        variant={hasChildren || exams.length > 0 ? "default" : "outline"}
                         onClick={() => handleOpenCreate(activeCol._id)}
                         className="gap-1.5 h-8 text-xs"
                       >
-                        <HugeiconsIcon icon={Add01Icon} className="size-4" />
-                        Tạo quyển con
+                        <IconPlus className="size-4" />
+                        Thêm bộ đề con
                       </Button>
                     )}
                     <Button
                       variant="outline"
                       size="icon"
                       className="size-8"
-                      onClick={() => handleOpenEdit(activeCol._id, activeCol.name, activeCol.parentId, activeCol.description)}
+                      onClick={() =>
+                        handleOpenEdit(
+                          activeCol._id,
+                          activeCol.name,
+                          activeCol.parentId,
+                          activeCol.description,
+                          activeCol.isPremium
+                        )
+                      }
                     >
-                      <HugeiconsIcon icon={PencilEdit02Icon} className="size-3.5" />
+                      <IconPencil className="size-3.5" />
                     </Button>
                   </div>
                 </div>
@@ -696,9 +807,16 @@ export default function CollectionsManagementPage() {
                         className="p-4 cursor-pointer hover:border-primary/50 transition-all hover:shadow-xs group flex flex-col justify-between"
                       >
                         <div className="space-y-1">
-                          <div className="font-semibold text-sm group-hover:text-primary transition-colors flex items-center justify-between">
-                            <span>{child.name}</span>
-                            <HugeiconsIcon icon={ArrowRight01Icon} className="size-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
+                          <div className="font-semibold text-sm group-hover:text-primary transition-colors flex items-center justify-between gap-2">
+                            <span className="flex items-center gap-1.5 truncate">
+                              <span className="truncate">{child.name}</span>
+                              {ENABLE_PREMIUM_TIERS && child.isPremium && (
+                                <Badge variant="outline" className="px-1 py-0 text-[9px] font-bold">
+                                  PRO
+                                </Badge>
+                              )}
+                            </span>
+                            <IconChevronRight className="size-3.5 shrink-0 text-muted-foreground group-hover:text-primary transition-colors" />
                           </div>
                           {child.description && (
                             <p className="text-xs text-muted-foreground line-clamp-1">{child.description}</p>
@@ -719,8 +837,19 @@ export default function CollectionsManagementPage() {
 
                   {/* Warning banner if root has direct exams */}
                   {exams.length > 0 && (
-                    <div className="rounded-lg border border-amber-300 bg-amber-50/50 dark:bg-amber-950/20 p-3.5 text-xs text-amber-800 dark:text-amber-300">
-                      <strong>Lưu ý:</strong> Bộ đề gốc này hiện còn <strong>{exams.length} bài thi trực tiếp</strong> chưa được xếp vào các quyển con. Hãy mở từng bài thi để chuyển vào quyển con phù hợp.
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50/50 dark:bg-amber-950/20 p-3.5 text-xs text-amber-800 dark:text-amber-300">
+                      <span>
+                        <strong>Lưu ý:</strong> Bộ đề gốc này hiện còn <strong>{exams.length} bài thi trực tiếp</strong> chưa được xếp vào các quyển con. Tick chọn các bài thi bên dưới hoặc bấm chuyển nhanh vào quyển con.
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs bg-background"
+                        onClick={() => openMoveDialog(exams.map((ex) => ex._id))}
+                      >
+                        Chuyển tất cả vào bộ con...
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -729,23 +858,59 @@ export default function CollectionsManagementPage() {
               {/* View 2: List of Exams grouped by Test with Drag and Drop */}
               {(!hasChildren || exams.length > 0) && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold text-foreground">
                       Cơ cấu bài thi ({exams.length} bài)
                     </h3>
-                    <span className="text-[11px] text-muted-foreground">
-                      Kéo thả biểu tượng ⠿ để đổi vị trí
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {selectedColExamIds.length > 0 ? (
+                        <>
+                          <Button
+                            type="button"
+                            size="sm"
+                            className="h-7 gap-1.5 text-xs"
+                            disabled={moveTargets.length === 0}
+                            onClick={() => openMoveDialog(selectedColExamIds)}
+                          >
+                            <IconFolder className="size-3.5" />
+                            Chuyển {selectedColExamIds.length} đề sang bộ khác...
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 text-xs"
+                            onClick={() => setSelectedColExamIds([])}
+                          >
+                            Bỏ chọn
+                          </Button>
+                        </>
+                      ) : !activeCol.parentId && exams.length > 0 && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-7 text-xs gap-1"
+                          onClick={() => handleOpenCreate(activeCol._id)}
+                        >
+                          <IconPlus className="size-3.5" />
+                          Chia nhóm con cho bộ này
+                        </Button>
+                      )}
+                      <span className="text-[11px] text-muted-foreground">
+                        Kéo thả biểu tượng ⠿ để đổi vị trí
+                      </span>
+                    </div>
                   </div>
 
                   {groupedExams.length === 0 ? (
                     <EmptyState
-                      icon={Book02Icon}
+                      icon={IconBook}
                       title="Chưa có đề thi nào trong bộ đề này"
                       description="Nhấn 'Thêm đề vào bộ' để đưa bài thi vào quyển này."
                       action={
                         <Button onClick={() => setAddDialogOpen(true)} className="gap-1.5 h-8 text-xs">
-                          <HugeiconsIcon icon={Add01Icon} className="size-4" />
+                          <IconPlus className="size-4" />
                           Thêm đề vào bộ
                         </Button>
                       }
@@ -776,12 +941,21 @@ export default function CollectionsManagementPage() {
                                 <SortableExamRow
                                   key={exam._id}
                                   exam={exam}
+                                  selected={selectedColExamIds.includes(exam._id)}
+                                  onToggleSelect={(examId) =>
+                                    setSelectedColExamIds((prev) =>
+                                      prev.includes(examId)
+                                        ? prev.filter((id) => id !== examId)
+                                        : [...prev, examId]
+                                    )
+                                  }
                                   onEditPosition={(ex) => {
                                     setEditingExam(ex)
                                     setEditTestNumber(String(ex.curriculum?.testNumber ?? 1))
                                     setEditPart(String(ex.curriculum?.part ?? 1))
                                     setEditOrderIndex(String(ex.curriculum?.orderIndex ?? 0))
                                   }}
+                                  onMove={(ex) => openMoveDialog([ex._id])}
                                   onRemove={(ex) => setRemovingExam(ex)}
                                 />
                               ))}
@@ -857,6 +1031,25 @@ export default function CollectionsManagementPage() {
                   rows={2}
                 />
               </div>
+
+              {ENABLE_PREMIUM_TIERS && (
+                <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/20 p-3">
+                  <Checkbox
+                    id="col-is-premium"
+                    checked={formColIsPremium}
+                    onCheckedChange={(checked) => setFormColIsPremium(checked === true)}
+                    className="mt-0.5"
+                  />
+                  <div className="space-y-0.5">
+                    <Label htmlFor="col-is-premium" className="cursor-pointer text-xs font-semibold">
+                      Bộ đề Premium (chỉ tài khoản Premium)
+                    </Label>
+                    <p className="text-[11px] text-muted-foreground">
+                      Nếu bật, toàn bộ đề thi trong bộ đề (hoặc quyển con của nó) chỉ học viên Premium mới có thể tự luyện tập.
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
 
             <DialogFooter>
@@ -907,7 +1100,7 @@ export default function CollectionsManagementPage() {
 
           <div className="flex items-center gap-2 py-1">
             <div className="relative flex-1">
-              <HugeiconsIcon icon={Search01Icon} className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+              <IconSearch className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
               <Input
                 value={examSearch}
                 onChange={(e) => setExamSearch(e.target.value)}
@@ -1099,6 +1292,54 @@ export default function CollectionsManagementPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Dialog Move Exams Between Collections */}
+      <Dialog open={moveDialogOpen} onOpenChange={setMoveDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Chuyển đề thi sang bộ đề khác</DialogTitle>
+            <DialogDescription>
+              Đang chọn <strong>{selectedColExamIds.length}</strong> đề thi từ &quot;{activeCol?.name}&quot;. Chọn bộ đề hoặc quyển con đích:
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2 text-xs">
+            {moveTargets.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border p-3 text-muted-foreground">
+                Chưa có bộ đề / quyển con đích nào phù hợp. Hãy bấm &quot;Thêm bộ đề con&quot; trước rồi quay lại chuyển đề.
+              </p>
+            ) : (
+              <div className="space-y-1.5">
+                <Label htmlFor="move-target" className="text-xs">Bộ đề đích</Label>
+                <select
+                  id="move-target"
+                  value={moveTargetColId}
+                  onChange={(e) => setMoveTargetColId(e.target.value)}
+                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-xs shadow-xs"
+                >
+                  {moveTargets.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" size="sm" onClick={() => setMoveDialogOpen(false)}>
+              Huỷ
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={!moveTargetColId || moveTargets.length === 0 || moveExamsMutation.isPending}
+              onClick={handleConfirmMoveExams}
+            >
+              {moveExamsMutation.isPending ? "Đang chuyển..." : "Xác nhận chuyển"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

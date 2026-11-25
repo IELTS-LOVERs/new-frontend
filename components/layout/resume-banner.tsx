@@ -4,8 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { PlayIcon, Timer01Icon } from "@hugeicons/core-free-icons"
+import { IconClockHour4, IconPlayerPlay } from "@tabler/icons-react"
 import { useStudentDashboardQuery } from "@/hooks/use-dashboard"
 
 export function ResumeBanner() {
@@ -23,7 +22,7 @@ export function ResumeBanner() {
   return (
     <div className="flex items-center justify-between gap-3 border-b border-primary/20 bg-primary/10 px-4 py-2 text-xs sm:px-8">
       <div className="flex min-w-0 items-center gap-2">
-        <HugeiconsIcon icon={Timer01Icon} size={15} className="shrink-0 text-primary" />
+        <IconClockHour4 size={15} className="shrink-0 text-primary" />
         <span className="truncate text-foreground">
           Bạn đang làm dở <span className="font-semibold">{inProgress.examTitle}</span>
         </span>
@@ -33,7 +32,7 @@ export function ResumeBanner() {
       </div>
       <Button size="sm" className="h-7 shrink-0 gap-1.5 text-xs font-semibold" asChild>
         <Link href={`/exam/${inProgress.attemptId}`}>
-          <HugeiconsIcon icon={PlayIcon} size={13} />
+          <IconPlayerPlay size={13} />
           Tiếp tục
         </Link>
       </Button>

@@ -16,19 +16,24 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  ArrowRight01Icon,
-  Book02Icon,
-  PlayIcon,
-  Timer01Icon,
-  Award01Icon,
-  Calendar01Icon,
-  SchoolIcon,
-} from "@hugeicons/core-free-icons"
+  IconAlertTriangle,
+  IconAward,
+  IconBook,
+  IconCalendar,
+  IconCheck,
+  IconChevronRight,
+  IconClockHour4,
+  IconPlayerPlay,
+  IconSchool,
+} from "@tabler/icons-react"
 import { useStudentDashboardQuery } from "@/hooks/use-dashboard"
 import { useStudentProgressQuery } from "@/hooks/use-analytics"
 import { useClassesQuery } from "@/hooks/use-classes"
+import {
+  useAcknowledgeWarningMutation,
+  useMyWarningsQuery,
+} from "@/hooks/use-students"
 import { formatBand, formatDateShort, deadlineLabel, greeting } from "@/lib/format"
 import { useAuthStore } from "@/stores/auth.store"
 import type { MyAssignment, ClassSummary } from "@/lib/api/types"
@@ -46,6 +51,8 @@ export default function StudentDashboardPage() {
   const dashboardQuery = useStudentDashboardQuery()
   const progressQuery = useStudentProgressQuery()
   const classesQuery = useClassesQuery()
+  const warningsQuery = useMyWarningsQuery()
+  const acknowledgeMutation = useAcknowledgeWarningMutation()
 
   if (dashboardQuery.isLoading || progressQuery.isLoading || classesQuery.isLoading) {
     return <DashboardSkeleton variant="student" />
@@ -62,6 +69,9 @@ export default function StudentDashboardPage() {
   const progress = progressQuery.data
   const classes = classesQuery.data ?? []
   const targetBand = progress?.targetBand ?? authUser?.targetBand
+  const unacknowledgedWarnings = (warningsQuery.data ?? []).filter(
+    (w) => !w.acknowledgedAt
+  )
 
   const upcoming = (dashboard?.upcomingAssignments ?? []).slice(0, 5)
   const recentAttempts = dashboard?.recentAttempts ?? []
@@ -93,6 +103,44 @@ export default function StudentDashboardPage() {
         </p>
       </div>
 
+      {/* Unacknowledged disciplinary / homework warnings */}
+      {unacknowledgedWarnings.length > 0 && (
+        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-3">
+          <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300">
+            <IconAlertTriangle size={18} className="shrink-0" />
+            <h2 className="font-heading text-sm font-bold">
+              Cảnh cáo & Nhắc nhở từ giáo viên ({unacknowledgedWarnings.length})
+            </h2>
+          </div>
+          <div className="space-y-2">
+            {unacknowledgedWarnings.map((warning) => (
+              <div
+                key={warning.id}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-amber-500/25 bg-card/90 p-3 text-xs"
+              >
+                <div className="space-y-0.5 min-w-0">
+                  <p className="font-medium text-foreground">{warning.reason}</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Gửi bởi {warning.issuedByName || "Giáo viên"} ·{" "}
+                    {formatDateShort(warning.createdAt)}
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 shrink-0 gap-1 text-[11px] font-semibold border-amber-500/40 hover:bg-amber-500/10"
+                  disabled={acknowledgeMutation.isPending}
+                  onClick={() => acknowledgeMutation.mutate(warning.id)}
+                >
+                  <IconCheck size={13} />
+                  Đã hiểu
+                </Button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Active Work In Progress (Next Action Hero) */}
       {inProgressItem ? (
         <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 transition-colors">
@@ -101,7 +149,7 @@ export default function StudentDashboardPage() {
               <div className="flex items-center gap-2">
                 <StatusBadge status="in_progress" label="Đang làm dở" />
                 <span className="text-xs font-mono text-muted-foreground flex items-center gap-1">
-                  <HugeiconsIcon icon={Timer01Icon} size={14} />
+                  <IconClockHour4 size={14} />
                   {inProgressItem.durationMinutes} phút làm bài
                 </span>
               </div>
@@ -119,7 +167,7 @@ export default function StudentDashboardPage() {
             <div className="sm:shrink-0">
               <Button size="default" className="w-full sm:w-auto font-medium gap-2" asChild>
                 <Link href={`/exam/${inProgressItem.attemptId}`}>
-                  <HugeiconsIcon icon={PlayIcon} size={15} />
+                  <IconPlayerPlay size={15} />
                   <span>Tiếp tục làm bài</span>
                 </Link>
               </Button>
@@ -134,7 +182,7 @@ export default function StudentDashboardPage() {
                 <StatusBadge status="info" label="Việc tiếp theo" />
                 {nextTodo.deadline && (
                   <span className="text-xs font-mono text-muted-foreground flex items-center gap-1">
-                    <HugeiconsIcon icon={Timer01Icon} size={14} />
+                    <IconClockHour4 size={14} />
                     {deadlineLabel(nextTodo.deadline)}
                   </span>
                 )}
@@ -151,7 +199,7 @@ export default function StudentDashboardPage() {
             <div className="sm:shrink-0">
               <Button size="default" className="w-full sm:w-auto font-medium gap-2" asChild>
                 <Link href={`/exam/start/${nextTodo.id}`}>
-                  <HugeiconsIcon icon={PlayIcon} size={15} />
+                  <IconPlayerPlay size={15} />
                   <span>Bắt đầu</span>
                 </Link>
               </Button>
@@ -173,7 +221,7 @@ export default function StudentDashboardPage() {
             <div className="sm:shrink-0">
               <Button size="default" className="w-full sm:w-auto font-medium gap-2" asChild>
                 <Link href="/student/classes">
-                  <HugeiconsIcon icon={SchoolIcon} size={15} />
+                  <IconSchool size={15} />
                   <span>Tham gia lớp học</span>
                 </Link>
               </Button>
@@ -206,22 +254,22 @@ export default function StudentDashboardPage() {
               : undefined
           }
           accent
-          icon={Award01Icon}
+          icon={IconAward}
         />
         <StatCard
           label="Listening"
           value={formatBand(progress?.latest?.listening)}
-          icon={Book02Icon}
+          icon={IconBook}
         />
         <StatCard
           label="Reading"
           value={formatBand(progress?.latest?.reading)}
-          icon={Book02Icon}
+          icon={IconBook}
         />
         <StatCard
           label="Writing"
           value={formatBand(progress?.latest?.writing)}
-          icon={Book02Icon}
+          icon={IconBook}
         />
       </div>
 
@@ -239,7 +287,7 @@ export default function StudentDashboardPage() {
           <Button variant="ghost" size="sm" asChild className="text-xs font-medium h-8">
             <Link href="/student/exams" className="flex items-center gap-1">
               <span>Xem tất cả</span>
-              <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
+              <IconChevronRight size={14} />
             </Link>
           </Button>
         </div>
@@ -269,7 +317,7 @@ export default function StudentDashboardPage() {
                     {" · "}GV: {assignment.teacherName}
                   </p>
                   <div className="text-xs text-destructive font-medium flex items-center gap-1">
-                    <HugeiconsIcon icon={Calendar01Icon} size={13} />
+                    <IconCalendar size={13} />
                     <span>
                       Hạn nộp: {formatDateShort(assignment.deadline)}
                       {assignment.deadline ? ` (${deadlineLabel(assignment.deadline)})` : ""}
@@ -281,14 +329,14 @@ export default function StudentDashboardPage() {
                   {assignment.submissionStatus === "in_progress" && assignment.attemptId ? (
                     <Button size="sm" asChild className="gap-1.5 font-medium text-xs">
                       <Link href={`/exam/${assignment.attemptId}`}>
-                        <HugeiconsIcon icon={PlayIcon} size={14} />
+                        <IconPlayerPlay size={14} />
                         <span>Tiếp tục làm bài</span>
                       </Link>
                     </Button>
                   ) : (
                     <Button size="sm" variant="outline" asChild className="gap-1.5 font-medium text-xs">
                       <Link href={`/exam/start/${assignment.id}`}>
-                        <HugeiconsIcon icon={Book02Icon} size={14} />
+                        <IconBook size={14} />
                         <span>Bắt đầu thi</span>
                       </Link>
                     </Button>
@@ -314,7 +362,7 @@ export default function StudentDashboardPage() {
           <Button variant="ghost" size="sm" asChild className="text-xs font-medium h-8">
             <Link href="/student/classes" className="flex items-center gap-1">
               <span>Xem tất cả lớp</span>
-              <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
+              <IconChevronRight size={14} />
             </Link>
           </Button>
         </div>
@@ -334,7 +382,7 @@ export default function StudentDashboardPage() {
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                      <HugeiconsIcon icon={SchoolIcon} size={20} />
+                      <IconSchool size={20} />
                     </div>
                     <div className="min-w-0">
                       <h4 className="font-medium text-sm text-foreground truncate">
@@ -373,7 +421,7 @@ export default function StudentDashboardPage() {
           <Button variant="ghost" size="sm" asChild className="text-xs font-medium h-8">
             <Link href="/student/results" className="flex items-center gap-1">
               <span>Toàn bộ lịch sử</span>
-              <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
+              <IconChevronRight size={14} />
             </Link>
           </Button>
         </div>

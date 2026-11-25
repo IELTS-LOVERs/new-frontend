@@ -6,7 +6,7 @@ export async function getPendingGradingApi(): Promise<{
   totalPending: number
 }> {
   const { data, meta } = await apiClient<PendingWritingSubmission[]>("/api/grading/pending")
-  return { items: data, totalPending: meta?.totalPending ?? data.length }
+  return { items: data, totalPending: (meta as { totalPending?: number } | undefined)?.totalPending ?? data.length }
 }
 
 export async function getAttemptGradingViewApi(attemptId: string): Promise<AttemptGradingView> {

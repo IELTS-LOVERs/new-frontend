@@ -17,18 +17,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  ArrowLeft01Icon,
-  ArrowRight01Icon,
-  Calendar01Icon,
-  Download04Icon,
-  RefreshIcon,
-  Alert02Icon,
-  CheckmarkCircle02Icon,
-  UserGroupIcon,
-  Task01Icon,
-} from "@hugeicons/core-free-icons"
+  IconAlertTriangle,
+  IconCalendar,
+  IconChecklist,
+  IconChevronLeft,
+  IconChevronRight,
+  IconCircleCheck,
+  IconFileDownload,
+  IconRefresh,
+  IconUsers,
+} from "@tabler/icons-react"
 import { useClassDetailQuery } from "@/hooks/use-classes"
 import { useClassWeeklyReportQuery } from "@/hooks/use-practice"
 import { downloadWeeklyReportCsvApi } from "@/lib/api/practice"
@@ -126,7 +125,7 @@ export default function TeacherClassWeeklyReportPage() {
               disabled={isExporting}
               className="gap-1.5 text-xs font-semibold"
             >
-              <HugeiconsIcon icon={Download04Icon} size={15} />
+              <IconFileDownload size={15} />
               <span>{isExporting ? "Đang xuất file..." : "Xuất file CSV"}</span>
             </Button>
           </div>
@@ -136,7 +135,7 @@ export default function TeacherClassWeeklyReportPage() {
       {/* Week Selector Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border border-border bg-card">
         <div className="flex items-center gap-2">
-          <HugeiconsIcon icon={Calendar01Icon} size={18} className="text-primary" />
+          <IconCalendar size={18} className="text-primary" />
           <span className="text-xs font-semibold text-foreground">
             Tuần từ {formatDayMonth(weekStart)} đến {formatDayMonth(shiftWeek(weekStart, 6))}
           </span>
@@ -154,7 +153,7 @@ export default function TeacherClassWeeklyReportPage() {
             onClick={handlePrevWeek}
             className="gap-1 text-xs h-8"
           >
-            <HugeiconsIcon icon={ArrowLeft01Icon} size={14} />
+            <IconChevronLeft size={14} />
             <span>Tuần trước</span>
           </Button>
           {weekStart !== currentMonday && (
@@ -174,14 +173,14 @@ export default function TeacherClassWeeklyReportPage() {
             className="gap-1 text-xs h-8"
           >
             <span>Tuần sau</span>
-            <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
+            <IconChevronRight size={14} />
           </Button>
         </div>
       </div>
 
       {/* Privacy Notice */}
       <div className="flex items-start gap-2.5 p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-800 dark:text-amber-300">
-        <HugeiconsIcon icon={Alert02Icon} size={16} className="shrink-0 mt-0.5" />
+        <IconAlertTriangle size={16} className="shrink-0 mt-0.5" />
         <div className="space-y-0.5">
           <p className="font-semibold">Lưu ý bảo mật & quyền riêng tư:</p>
           <p className="text-[11px] opacity-90 leading-relaxed">
@@ -196,17 +195,17 @@ export default function TeacherClassWeeklyReportPage() {
           <StatCard
             label="Sĩ số lớp"
             value={String(report.totals.students)}
-            icon={UserGroupIcon}
+            icon={IconUsers}
           />
           <StatCard
             label="Bài tập đến hạn"
             value={String(report.totals.assignmentsDue)}
-            icon={Task01Icon}
+            icon={IconChecklist}
           />
           <StatCard
             label="Bài tập đã nộp"
             value={String(report.totals.assignmentsCompleted)}
-            icon={CheckmarkCircle02Icon}
+            icon={IconCircleCheck}
           />
           <StatCard
             label="Tỷ lệ hoàn thành"
@@ -215,7 +214,7 @@ export default function TeacherClassWeeklyReportPage() {
                 ? `${Math.round(report.totals.completionRate * 100)}%`
                 : "—"
             }
-            icon={CheckmarkCircle02Icon}
+            icon={IconCircleCheck}
           />
         </div>
       )}
@@ -241,7 +240,7 @@ export default function TeacherClassWeeklyReportPage() {
               onClick={() => reportQuery.refetch()}
               className="gap-1.5 text-xs font-medium"
             >
-              <HugeiconsIcon icon={RefreshIcon} size={14} />
+              <IconRefresh size={14} />
               <span>Thử lại</span>
             </Button>
           </CardContent>

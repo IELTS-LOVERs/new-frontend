@@ -9,11 +9,14 @@ import {
   saveAttemptAnswersApi,
   submitAttemptApi,
   getAttemptResultApi,
+  getAttemptReviewApi,
   getAttemptEventsApi,
+  listSubmissionsApi,
   type CreateAttemptPayload,
   type SaveAnswersPayload,
   type ListMyAttemptsParams,
 } from "@/lib/api/attempts"
+import type { ListSubmissionsParams } from "@/lib/api/types"
 
 export function useMyAttemptsQuery(params: ListMyAttemptsParams = {}, enabled = true) {
   return useQuery({
@@ -21,6 +24,16 @@ export function useMyAttemptsQuery(params: ListMyAttemptsParams = {}, enabled = 
     queryFn: () => getMyAttemptsApi(params),
     enabled,
     staleTime: 30_000,
+    placeholderData: (prev) => prev,
+  })
+}
+
+export function useSubmissionsQuery(params: ListSubmissionsParams = {}, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.attempts.submissions(params),
+    queryFn: () => listSubmissionsApi(params),
+    enabled,
+    staleTime: 20_000,
     placeholderData: (prev) => prev,
   })
 }
@@ -40,6 +53,15 @@ export function useAttemptResultQuery(attemptId: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.attempts.result(attemptId),
     queryFn: () => getAttemptResultApi(attemptId),
+    enabled: enabled && !!attemptId,
+    staleTime: 60_000,
+  })
+}
+
+export function useAttemptReviewQuery(attemptId: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.attempts.review(attemptId),
+    queryFn: () => getAttemptReviewApi(attemptId),
     enabled: enabled && !!attemptId,
     staleTime: 60_000,
   })

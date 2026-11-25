@@ -3,8 +3,7 @@
 import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { Image01Icon, RefreshIcon } from "@hugeicons/core-free-icons"
+import { IconPhoto, IconRefresh } from "@tabler/icons-react"
 import type { MediaItem } from "@/lib/api/types"
 
 /**
@@ -52,11 +51,7 @@ export function ExamImage({
           className
         )}
       >
-        <HugeiconsIcon
-          icon={Image01Icon}
-          size={24}
-          className="text-muted-foreground"
-        />
+        <IconPhoto size={24} className="text-muted-foreground" />
         <p className="text-xs font-semibold text-foreground">
           Không tải được hình ảnh
         </p>
@@ -67,7 +62,7 @@ export function ExamImage({
         </p>
         {!mixedContent && (
           <Button type="button" size="sm" variant="outline" onClick={retry}>
-            <HugeiconsIcon icon={RefreshIcon} size={13} className="mr-1" />
+            <IconRefresh size={13} className="mr-1" />
             Thử lại
           </Button>
         )}

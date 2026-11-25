@@ -9,23 +9,30 @@ import { parseAsString, useQueryState } from "nuqs"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  ArrowLeft01Icon,
-  CheckmarkCircle02Icon,
-  MultiplicationSignCircleIcon,
-  Award01Icon,
-  RotateRight01Icon,
-  Analytics01Icon,
-  Clock01Icon,
-} from "@hugeicons/core-free-icons"
+  IconAward,
+  IconChartBar,
+  IconChevronLeft,
+  IconCircleCheck,
+  IconCircleX,
+  IconClock,
+  IconEye,
+  IconLock,
+  IconRotateClockwise,
+} from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 import { ApiError } from "@/lib/api/client"
 import { formatBand, QUESTION_GROUP_TYPE_LABEL } from "@/lib/format"
-import { useAttemptResultQuery, useMyAttemptsQuery } from "@/hooks/use-attempts"
+import {
+  useAttemptResultQuery,
+  useAttemptReviewQuery,
+  useMyAttemptsQuery,
+} from "@/hooks/use-attempts"
 import { useExamDetailQuery } from "@/hooks/use-exams"
 import { PostSubmissionResources } from "@/features/practice/components/post-submission-resources"
+import { AttemptReviewView } from "@/features/exam-engine/components/attempt-review-view"
 import { RichText } from "@/features/exam-engine/components/rich-text"
+import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import type {
   AttemptResult,
   AttemptResultDetail,
@@ -83,6 +90,7 @@ function RealResultDetail({ attemptId }: { attemptId: string }) {
 
   return (
     <ResultDetailView
+      attemptId={attemptId}
       result={resultQuery.data}
       exam={examQuery.data}
       isLoading={isLoading}
@@ -94,6 +102,7 @@ function RealResultDetail({ attemptId }: { attemptId: string }) {
 
 // ─── Shared View ─────────────────────────────────────────────────────────────
 interface ResultDetailViewProps {
+  attemptId: string
   result: AttemptResult | undefined
   exam: CandidateExam | undefined
   isLoading: boolean
@@ -101,9 +110,11 @@ interface ResultDetailViewProps {
   refetch: () => void
 }
 
-function ResultDetailView({ result, exam, isLoading, error, refetch }: ResultDetailViewProps) {
+function ResultDetailView({ attemptId, result, exam, isLoading, error, refetch }: ResultDetailViewProps) {
+  const [viewMode, setViewMode] = useQueryState("view", parseAsString.withDefault("review"))
   const [tab, setTab] = useQueryState("tab", parseAsString.withDefault("listening"))
   const [filter, setFilter] = useQueryState("filter", parseAsString.withDefault("all"))
+  const reviewQuery = useAttemptReviewQuery(attemptId, Boolean(result) && viewMode === "review")
 
   if (isLoading) {
     return <DetailSkeleton variant="result" />
@@ -116,7 +127,7 @@ function ResultDetailView({ result, exam, isLoading, error, refetch }: ResultDet
       <div className="mx-auto max-w-5xl space-y-6 pb-12">
         <Button variant="ghost" size="sm" asChild className="gap-2 text-xs">
           <Link href="/student/results">
-            <HugeiconsIcon icon={ArrowLeft01Icon} size={15} />
+            <IconChevronLeft size={15} />
             <span>Quay lại danh sách kết quả</span>
           </Link>
         </Button>
@@ -287,7 +298,7 @@ function ResultDetailView({ result, exam, isLoading, error, refetch }: ResultDet
       <div>
         <Button variant="ghost" size="sm" asChild className="gap-2 text-xs">
           <Link href={backHref}>
-            <HugeiconsIcon icon={ArrowLeft01Icon} size={15} />
+            <IconChevronLeft size={15} />
             <span>{backLabel}</span>
           </Link>
         </Button>
@@ -329,12 +340,12 @@ function ResultDetailView({ result, exam, isLoading, error, refetch }: ResultDet
           </p>
         </div>
 
-        {/* Action buttons: retake TODO(G5), progress, back */}
+        {/* Action buttons: retake (G5), progress, back */}
         <div className="flex flex-wrap items-center gap-2.5">
           {canRetake && (
             <Button size="sm" asChild className="gap-1.5 font-medium text-xs">
               <Link href={retakeHref}>
-                <HugeiconsIcon icon={RotateRight01Icon} size={14} />
+                <IconRotateClockwise size={14} />
                 <span>Làm lại bài thi{retakeCountLabel}</span>
               </Link>
             </Button>
@@ -342,7 +353,7 @@ function ResultDetailView({ result, exam, isLoading, error, refetch }: ResultDet
 
           <Button variant="outline" size="sm" asChild className="gap-1.5 text-xs">
             <Link href="/student/progress">
-              <HugeiconsIcon icon={Analytics01Icon} size={14} />
+              <IconChartBar size={14} />
               <span>Xem tiến độ</span>
             </Link>
           </Button>
@@ -357,7 +368,7 @@ function ResultDetailView({ result, exam, isLoading, error, refetch }: ResultDet
       {isObjectiveEmpty ? (
         <Card className="border-border bg-card">
           <CardContent className="flex items-start gap-3 p-5 text-sm">
-            <HugeiconsIcon icon={Clock01Icon} size={16} className="mt-0.5 shrink-0 text-amber-600" />
+            <IconClock size={16} className="mt-0.5 shrink-0 text-amber-600" />
             <div className="space-y-1">
               <p className="font-medium text-foreground">
                 {isWritingGraded
@@ -507,7 +518,7 @@ function ResultDetailView({ result, exam, isLoading, error, refetch }: ResultDet
                 <span className="text-muted-foreground">Đã chấm bởi giáo viên</span>
               ) : hasWritingSection ? (
                 <span className="inline-flex items-center gap-1 text-amber-600 font-medium">
-                  <HugeiconsIcon icon={Clock01Icon} size={12} />
+                  <IconClock size={12} />
                   Chờ giáo viên chấm
                 </span>
               ) : (
@@ -529,7 +540,7 @@ function ResultDetailView({ result, exam, isLoading, error, refetch }: ResultDet
         isWritingGraded && result.writingReview ? (
           <div className="rounded-xl border border-border bg-card p-5 space-y-4">
             <div className="flex items-center gap-2 border-b border-border pb-3">
-              <HugeiconsIcon icon={Award01Icon} size={18} className="text-primary" />
+              <IconAward size={18} className="text-primary" />
               <h3 className="font-heading text-sm sm:text-base font-semibold text-foreground">
                 Nhận xét & Đánh giá Writing từ Giáo viên
               </h3>
@@ -581,7 +592,7 @@ function ResultDetailView({ result, exam, isLoading, error, refetch }: ResultDet
         ) : (
           <div className="rounded-xl border border-dashed border-border p-5 text-center space-y-2 bg-muted/10">
             <div className="inline-flex size-9 items-center justify-center rounded-full bg-amber-500/10 text-amber-600">
-              <HugeiconsIcon icon={Clock01Icon} size={18} />
+              <IconClock size={18} />
             </div>
             <h4 className="font-heading font-semibold text-sm text-foreground">
               Phần thi Writing đang trong hàng đợi chấm điểm
@@ -595,15 +606,93 @@ function ResultDetailView({ result, exam, isLoading, error, refetch }: ResultDet
       )}
 
       {/* Post-submission learning resources */}
-      {result.postSubmissionResources && (
+      {ENABLE_PREMIUM_TIERS && result.resourcesLocked ? (
+        <Card className="border-amber-500/30 bg-amber-500/5">
+          <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4">
+            <div className="flex items-start gap-2.5">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                <IconLock size={16} />
+              </span>
+              <div className="space-y-0.5 text-xs">
+                <p className="font-semibold text-foreground">
+                  Video chữa bài, Tài liệu &amp; Từ vựng chỉ mở ở chế độ Luyện đề Premium
+                </p>
+                <p className="text-muted-foreground">
+                  Bạn đang xem kết quả ở chế độ Luyện đề FREE. Liên hệ giáo viên để kích hoạt tài khoản Premium.
+                </p>
+              </div>
+            </div>
+            <Badge variant="outline" className="w-fit border-amber-500/40 text-amber-700 dark:text-amber-300 text-[11px] font-semibold">
+              PRO
+            </Badge>
+          </CardContent>
+        </Card>
+      ) : result.postSubmissionResources ? (
         <PostSubmissionResources resources={result.postSubmissionResources} />
-      )}
+      ) : null}
 
-      {/* Detailed Question Review with tabs + filter (URL state qua nuqs) */}
+      {/* Switcher: Full Exam Review vs Answer Key Table */}
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-muted/50 p-1 w-fit">
+          <button
+            type="button"
+            onClick={() => setViewMode("review")}
+            className={cn(
+              "flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors",
+              viewMode === "review"
+                ? "bg-background text-foreground font-semibold shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <IconEye size={14} />
+            Xem lại bài làm
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("details")}
+            className={cn(
+              "rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors",
+              viewMode === "details"
+                ? "bg-background text-foreground font-semibold shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            Bảng chi tiết đáp án
+          </button>
+        </div>
+
+        {viewMode === "review" ? (
+          reviewQuery.isLoading ? (
+            <DetailSkeleton variant="result" />
+          ) : reviewQuery.isError || !reviewQuery.data ? (
+            <Card className="border-border">
+              <CardContent className="p-6 text-center space-y-3">
+                <p className="text-xs text-muted-foreground">
+                  {reviewQuery.error instanceof ApiError
+                    ? reviewQuery.error.message
+                    : "Không tải được nội dung coi lại bài làm."}
+                </p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void reviewQuery.refetch()}
+                >
+                  Thử lại
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <AttemptReviewView
+              review={reviewQuery.data}
+              result={result}
+              attemptId={attemptId}
+            />
+          )
+        ) : (
       <div className="space-y-3">
         <div>
           <h3 className="font-heading text-base font-semibold text-foreground">
-            Chi tiết đáp án & giải thích từng câu hỏi
+            Chi tiết đáp án &amp; giải thích từng câu hỏi
           </h3>
           <p className="text-xs text-muted-foreground">
             Đối chiếu câu trả lời của bạn với đáp án chuẩn
@@ -694,12 +783,12 @@ function ResultDetailView({ result, exam, isLoading, error, refetch }: ResultDet
                         </Badge>
                       ) : isCorrect ? (
                         <Badge variant="success" withDot className="text-[11px]">
-                          <HugeiconsIcon icon={CheckmarkCircle02Icon} size={11} className="mr-0.5" />
+                          <IconCircleCheck size={11} className="mr-0.5" />
                           Chính xác
                         </Badge>
                       ) : (
                         <Badge variant="destructive" withDot className="text-[11px]">
-                          <HugeiconsIcon icon={MultiplicationSignCircleIcon} size={11} className="mr-0.5" />
+                          <IconCircleX size={11} className="mr-0.5" />
                           Chưa chính xác
                         </Badge>
                       )}
@@ -756,12 +845,14 @@ function ResultDetailView({ result, exam, isLoading, error, refetch }: ResultDet
           )}
         </div>
       </div>
+        )}
+      </div>
 
       {/* Bottom CTA */}
       <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2 border-t border-border">
         <Button variant="default" size="sm" asChild className="gap-1.5 font-medium text-xs">
           <Link href="/student/progress">
-            <HugeiconsIcon icon={Analytics01Icon} size={14} />
+            <IconChartBar size={14} />
             <span>Xem tiến độ của tôi</span>
           </Link>
         </Button>

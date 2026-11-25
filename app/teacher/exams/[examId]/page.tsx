@@ -26,19 +26,19 @@ import {
 } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "sonner"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Book02Icon,
-  Clock01Icon,
-  Delete02Icon,
-  EyeIcon,
-  HeadphonesIcon,
-  MusicNote01Icon,
-  PenTool01Icon,
-  PencilEdit02Icon,
-  RefreshIcon,
-  Task01Icon,
-} from "@hugeicons/core-free-icons"
+  IconBallpen,
+  IconBook,
+  IconChecklist,
+  IconClock,
+  IconEye,
+  IconHeadphones,
+  IconMusic,
+  IconPencil,
+  IconRefresh,
+  IconTrash,
+  type TablerIcon,
+} from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 import { ApiError } from "@/lib/api/client"
 import {
@@ -53,10 +53,10 @@ import type { SkillType } from "@/lib/api/types"
 import type { TeacherExamSection } from "@/lib/api/exams"
 import { useAuthStore } from "@/stores/auth.store"
 
-const SKILL_ICON: Record<SkillType, React.ComponentProps<typeof HugeiconsIcon>["icon"]> = {
-  listening: HeadphonesIcon,
-  reading: Book02Icon,
-  writing: PenTool01Icon,
+const SKILL_ICON: Record<SkillType, TablerIcon> = {
+  listening: IconHeadphones,
+  reading: IconBook,
+  writing: IconBallpen,
 }
 
 export default function TeacherExamDetailPage() {
@@ -149,7 +149,7 @@ export default function TeacherExamDetailPage() {
               className="gap-1.5 text-xs font-medium"
               onClick={() => examQuery.refetch()}
             >
-              <HugeiconsIcon icon={RefreshIcon} size={14} />
+              <IconRefresh size={14} />
               <span>Thử lại</span>
             </Button>
           </CardContent>
@@ -174,7 +174,7 @@ export default function TeacherExamDetailPage() {
         description={
           <span className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
             <span className="flex items-center gap-1 font-mono">
-              <HugeiconsIcon icon={Clock01Icon} size={13} /> {exam.durationMinutes} phút
+              <IconClock size={13} /> {exam.durationMinutes} phút
             </span>
             <span>· {totalQuestions} câu hỏi</span>
             <span>· {exam.skills.map((s) => SKILL_LABEL[s]).join(", ")}</span>
@@ -191,13 +191,13 @@ export default function TeacherExamDetailPage() {
           <>
             <Button variant="outline" size="sm" className="gap-1.5" asChild>
               <Link href={`/teacher/exams/${examId}/preview`}>
-                <HugeiconsIcon icon={EyeIcon} size={15} /> Xem trước
+                <IconEye size={15} /> Xem trước
               </Link>
             </Button>
             {exam.status === "draft" ? (
               <Button variant="default" size="sm" className="gap-1.5 font-semibold" asChild>
                 <Link href={`/teacher/exams/${examId}/edit`}>
-                  <HugeiconsIcon icon={PencilEdit02Icon} size={15} /> Soạn tiếp
+                  <IconPencil size={15} /> Soạn tiếp
                 </Link>
               </Button>
             ) : (
@@ -219,7 +219,7 @@ export default function TeacherExamDetailPage() {
                 onClick={handleReopen}
                 isLoading={reopenMutation.isPending}
               >
-                <HugeiconsIcon icon={RefreshIcon} size={15} /> Mở lại
+                <IconRefresh size={15} /> Mở lại
               </Button>
             )}
             {exam.status === "published" && exam.kind !== "practice" && (
@@ -229,7 +229,7 @@ export default function TeacherExamDetailPage() {
                 className="gap-1.5 font-semibold"
                 onClick={() => setAssignOpen(true)}
               >
-                <HugeiconsIcon icon={Task01Icon} size={15} /> Giao bài
+                <IconChecklist size={15} /> Giao bài
               </Button>
             )}
             {(exam.status !== "published" || isAdmin) && (
@@ -239,7 +239,7 @@ export default function TeacherExamDetailPage() {
                 className="gap-1.5 text-destructive hover:text-destructive"
                 onClick={() => setDeleteOpen(true)}
               >
-                <HugeiconsIcon icon={Delete02Icon} size={15} /> Xoá
+                <IconTrash size={15} /> Xoá
               </Button>
             )}
           </>
@@ -258,7 +258,7 @@ export default function TeacherExamDetailPage() {
         <TabsContent value="overview" className="space-y-3">
           {exam.sections.length === 0 ? (
             <EmptyState
-              icon={Book02Icon}
+              icon={IconBook}
               title="Đề chưa có phần nào"
               description="Mở trình soạn đề để thêm phần và câu hỏi."
               action={
@@ -283,7 +283,7 @@ export default function TeacherExamDetailPage() {
                   <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-start gap-3">
                       <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                        <HugeiconsIcon icon={SKILL_ICON[section.skill]} size={19} />
+                        {React.createElement(SKILL_ICON[section.skill], { size: 19 })}
                       </span>
                       <div className="space-y-1">
                         <p className="font-medium text-foreground">{section.title}</p>
@@ -293,7 +293,7 @@ export default function TeacherExamDetailPage() {
                         <div className="flex flex-wrap gap-1.5 pt-1">
                           {section.skill === "listening" && (
                             <Badge variant={hasAudio ? "secondary" : "destructive"} className="gap-1 text-[10px] font-normal">
-                              <HugeiconsIcon icon={MusicNote01Icon} size={10} />
+                              <IconMusic size={10} />
                               {hasAudio ? "Có audio" : "Thiếu audio"}
                             </Badge>
                           )}
@@ -336,12 +336,12 @@ export default function TeacherExamDetailPage() {
             </div>
           ) : assignments.length === 0 ? (
             <EmptyState
-              icon={Task01Icon}
+              icon={IconChecklist}
               title="Đề chưa được giao"
               description="Giao đề này cho một lớp hoặc học sinh để theo dõi tiến độ."
               action={
                 <Button className="gap-2" onClick={() => setAssignOpen(true)}>
-                  <HugeiconsIcon icon={Task01Icon} size={16} /> Giao bài
+                  <IconChecklist size={16} /> Giao bài
                 </Button>
               }
             />
@@ -390,7 +390,7 @@ export default function TeacherExamDetailPage() {
             </div>
           ) : !analytics || analytics.attemptCount === 0 ? (
             <EmptyState
-              icon={Task01Icon}
+              icon={IconChecklist}
               title="Chưa có dữ liệu thống kê"
               description="Đề này chưa có lượt làm bài nào. Thống kê sẽ xuất hiện sau khi học sinh nộp bài."
             />

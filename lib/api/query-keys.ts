@@ -13,12 +13,12 @@ export const queryKeys = {
   },
   questions: {
     all: ["questions"] as const,
-    list: (filters?: Record<string, any>) => ["questions", "list", filters] as const,
+    list: (filters?: Record<string, unknown>) => ["questions", "list", filters] as const,
     detail: (id: string) => ["questions", "detail", id] as const,
   },
   exams: {
     all: ["exams"] as const,
-    list: (filters?: Record<string, any>) => ["exams", "list", filters] as const,
+    list: (filters?: Record<string, unknown>) => ["exams", "list", filters] as const,
     detail: (id: string) => ["exams", "detail", id] as const,
   },
   assignments: {
@@ -31,9 +31,11 @@ export const queryKeys = {
     progress: (id: string) => ["assignments", "progress", id] as const,
   },
   attempts: {
-    my: (filters?: Record<string, any>) => ["attempts", "my", filters] as const,
+    my: (filters?: Record<string, unknown>) => ["attempts", "my", filters] as const,
+    submissions: (filters?: object) => ["attempts", "submissions", filters] as const,
     detail: (attemptId: string) => ["attempts", "detail", attemptId] as const,
     result: (attemptId: string) => ["attempts", "result", attemptId] as const,
+    review: (attemptId: string) => ["attempts", "review", attemptId] as const,
     events: (attemptId: string) => ["attempts", "events", attemptId] as const,
   },
   grading: {
@@ -54,14 +56,14 @@ export const queryKeys = {
   },
   practice: {
     all: ["practice"] as const,
-    catalog: (params?: Record<string, any>) => ["practice", "catalog", params] as const,
-    heatmap: (params?: Record<string, any>) => ["practice", "heatmap", params] as const,
-    weeklyReport: (classId: string, params?: Record<string, any>) =>
+    catalog: (params?: object) => ["practice", "catalog", params] as const,
+    heatmap: (params?: object) => ["practice", "heatmap", params] as const,
+    weeklyReport: (classId: string, params?: object) =>
       ["practice", "weeklyReport", classId, params] as const,
   },
   collections: {
     all: ["collections"] as const,
-    list: (filters?: Record<string, any>) => ["collections", "list", filters] as const,
+    list: (filters?: Record<string, unknown>) => ["collections", "list", filters] as const,
     tree: () => ["collections", "tree"] as const,
     detail: (id: string) => ["collections", "detail", id] as const,
   },

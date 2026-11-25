@@ -1,5 +1,6 @@
 import { apiClient, downloadCsv } from "./client"
 import type {
+  AssignmentDetail,
   AssignmentProgress,
   AssignmentSummary,
   AssignmentStatus,
@@ -136,9 +137,9 @@ export async function createAssignmentApi(
   return data
 }
 
-export async function getAssignmentDetailApi(id: string) {
-  const { data } = await apiClient(`/api/assignments/${id}`)
-  return data as any
+export async function getAssignmentDetailApi(id: string): Promise<AssignmentDetail> {
+  const { data } = await apiClient<AssignmentDetail>(`/api/assignments/${id}`)
+  return data
 }
 
 export async function updateAssignmentApi(
@@ -151,11 +152,15 @@ export async function updateAssignmentApi(
     showScoreAfterSubmit: boolean
   }>
 ) {
-  const { data } = await apiClient(`/api/assignments/${id}`, {
+  const { data } = await apiClient<{
+    id: string
+    deadline: string | null
+    status: AssignmentStatus
+  }>(`/api/assignments/${id}`, {
     method: "PATCH",
     body: JSON.stringify(payload),
   })
-  return data as { id: string; deadline: string | null; status: AssignmentStatus }
+  return data
 }
 
 export async function deleteAssignmentApi(id: string): Promise<string> {

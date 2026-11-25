@@ -32,6 +32,9 @@ describe("RichTextEditor", () => {
         (option) => option.textContent
       )
     ).toEqual(["Cỡ mặc định", "14", "16", "18", "20", "24", "28"])
+    expect(
+      container.querySelector('select[aria-label="Giãn dòng"]')
+    ).not.toBeNull()
     expect(container.textContent).toContain("H1")
     expect(
       container.querySelector('[role="toolbar"] button[aria-label="Danh sách gạch đầu dòng"]')

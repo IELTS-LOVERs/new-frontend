@@ -30,20 +30,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  ArrowLeft01Icon,
-  Award01Icon,
-  Book02Icon,
-  Calendar01Icon,
-  CheckmarkCircle02Icon,
-  Copy01Icon,
-  Logout01Icon,
-  PlayIcon,
-  SchoolIcon,
-  Timer01Icon,
-  UserGroupIcon,
-} from "@hugeicons/core-free-icons"
+  IconAward,
+  IconBook,
+  IconCalendar,
+  IconChevronLeft,
+  IconCircleCheck,
+  IconClockHour4,
+  IconCopy,
+  IconLogout,
+  IconPlayerPlay,
+  IconSchool,
+  IconUsers,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import { formatDate } from "@/lib/format"
 import { useClassDetailQuery, useLeaveClassMutation } from "@/hooks/use-classes"
@@ -90,7 +89,7 @@ function RealClassDetail({ classId }: { classId: string }) {
           title="Chi tiết lớp học"
         />
         <EmptyState
-          icon={SchoolIcon}
+          icon={IconSchool}
           title="Không tải được lớp học"
           description={message}
           action={
@@ -219,11 +218,7 @@ function ClassDetailView({
               className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/40 px-2 py-0.5 font-mono text-[11px] font-semibold text-foreground hover:bg-muted transition-colors"
             >
               <span>Mã: {classDetail.code}</span>
-              <HugeiconsIcon
-                icon={copiedCode ? CheckmarkCircle02Icon : Copy01Icon}
-                size={12}
-                className={copiedCode ? "text-emerald-500" : "text-muted-foreground"}
-              />
+              {copiedCode ? <IconCircleCheck size={12} className={copiedCode ? "text-emerald-500" : "text-muted-foreground"} /> : <IconCopy size={12} className={copiedCode ? "text-emerald-500" : "text-muted-foreground"} />}
             </button>
             {/* targetBand của lớp chưa có trong model → chưa hiện badge (câu hỏi mở REQ-003) */}
           </div>
@@ -232,7 +227,7 @@ function ClassDetailView({
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" className="gap-1.5" asChild>
               <Link href="/student/classes">
-                <HugeiconsIcon icon={ArrowLeft01Icon} size={15} />
+                <IconChevronLeft size={15} />
                 <span>Danh sách lớp</span>
               </Link>
             </Button>
@@ -243,7 +238,7 @@ function ClassDetailView({
               className="gap-1.5 text-destructive hover:text-destructive"
               onClick={() => setIsLeaveOpen(true)}
             >
-              <HugeiconsIcon icon={Logout01Icon} size={15} />
+              <IconLogout size={15} />
               <span>Rời lớp</span>
             </Button>
           </div>
@@ -256,26 +251,26 @@ function ClassDetailView({
           label="Tổng số bài tập"
           value={totalCount}
           hint="Đã được giao cho lớp"
-          icon={Book02Icon}
+          icon={IconBook}
         />
         <StatCard
           label="Đã hoàn thành"
           value={`${completedCount}/${totalCount}`}
           hint={`${progressPct}% tỷ lệ hoàn thành`}
           accent
-          icon={CheckmarkCircle02Icon}
+          icon={IconCircleCheck}
         />
         <StatCard
           label="Bài đang làm dở"
           value={inProgressCount}
           hint="Cần tiếp tục hoàn thiện"
-          icon={Timer01Icon}
+          icon={IconClockHour4}
         />
         <StatCard
           label="Sĩ số lớp"
           value={`${classDetail.studentsCount} bạn`}
           hint="Cùng luyện tập"
-          icon={UserGroupIcon}
+          icon={IconUsers}
         />
       </div>
 
@@ -322,11 +317,11 @@ function ClassDetailView({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-2">
           <TabsList className="bg-muted/50 p-1">
             <TabsTrigger value="assignments" className="gap-2 text-xs">
-              <HugeiconsIcon icon={Book02Icon} size={14} />
+              <IconBook size={14} />
               <span>Bài tập & Đề thi ({classAssignments.length})</span>
             </TabsTrigger>
             <TabsTrigger value="members" className="gap-2 text-xs">
-              <HugeiconsIcon icon={UserGroupIcon} size={14} />
+              <IconUsers size={14} />
               <span>Thành viên ({classDetail.students.length})</span>
             </TabsTrigger>
           </TabsList>
@@ -359,7 +354,7 @@ function ClassDetailView({
         <TabsContent value="assignments" className="space-y-4 m-0">
           {filteredAssignments.length === 0 ? (
             <EmptyState
-              icon={Book02Icon}
+              icon={IconBook}
               title="Không có bài tập nào"
               description="Hiện chưa có bài tập nào thuộc trạng thái này trong lớp học."
             />
@@ -388,7 +383,7 @@ function ClassDetailView({
 
                       <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
-                          <HugeiconsIcon icon={Calendar01Icon} size={13} />
+                          <IconCalendar size={13} />
                           Hạn nộp: {item.deadline ? formatDate(item.deadline) : "Không giới hạn"}
                         </span>
                         <span>·</span>
@@ -430,7 +425,7 @@ function ClassDetailView({
                           asChild
                         >
                           <Link href={`/exam/start/${item.id}`}>
-                            <HugeiconsIcon icon={PlayIcon} size={15} />
+                            <IconPlayerPlay size={15} />
                             <span>Bắt đầu làm bài</span>
                           </Link>
                         </Button>
@@ -444,7 +439,7 @@ function ClassDetailView({
                           asChild
                         >
                           <Link href={`/exam/${item.attemptId || "att-in-progress-03"}`}>
-                            <HugeiconsIcon icon={Timer01Icon} size={15} />
+                            <IconClockHour4 size={15} />
                             <span>Tiếp tục làm bài</span>
                           </Link>
                         </Button>
@@ -458,7 +453,7 @@ function ClassDetailView({
                           asChild
                         >
                           <Link href={`/student/results/${item.attemptId || "att-101"}`}>
-                            <HugeiconsIcon icon={Award01Icon} size={14} />
+                            <IconAward size={14} />
                             <span>Xem bài giải chi tiết</span>
                           </Link>
                         </Button>

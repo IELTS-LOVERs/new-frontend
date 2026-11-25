@@ -1,11 +1,13 @@
 import * as React from "react"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen } from "@testing-library/react"
 import {
   HighlightControls,
   HighlightLayer,
   SelectableHighlightedText,
 } from "./highlight-layer"
+import { GroupRenderer } from "./group-renderer"
+import type { CandidateQuestionGroup } from "@/lib/api/types"
 import type { ExamHighlightItem } from "@/features/exam-engine/lib/highlight"
 
 function selectRange(node: Node, start: number, end: number) {
@@ -178,5 +180,97 @@ describe("HighlightLayer + SelectableHighlightedText", () => {
     fireEvent.mouseUp(target)
     expect(screen.queryByRole("button", { name: /^Highlight$/ })).toBeNull()
     expect(screen.queryByRole("button", { name: /^Note$/ })).toBeNull()
+  })
+
+  it("hỗ trợ highlight câu hỏi, đáp án MC và đoạn summary trong GroupRenderer mà không chọn nhầm đáp án", () => {
+    const onAnswer = vi.fn()
+    const onToggleFlag = vi.fn()
+
+    const mcGroup: CandidateQuestionGroup = {
+      id: "g-mc",
+      groupType: "multiple_choice_single",
+      instructions: "Choose the correct letter A or B.",
+      config: {
+        options: [
+          { id: "A", text: "Solar energy reduces household costs." },
+          { id: "B", text: "Coal plants are expanding rapidly." },
+        ],
+      },
+      questions: [
+        {
+          id: "q-mc-1",
+          questionNumber: 1,
+          prompt: "What does the writer say about renewables?",
+        },
+      ],
+    }
+
+    const summaryGroup: CandidateQuestionGroup = {
+      id: "g-sum",
+      groupType: "summary_completion",
+      instructions: "Complete the summary below.",
+      config: {
+        template: "The experiment proved that [2] improves memory recall.",
+        maxWords: 2,
+      },
+      questions: [
+        {
+          id: "q-sum-2",
+          questionNumber: 2,
+          prompt: "Blank 2",
+        },
+      ],
+    }
+
+    render(
+      <HighlightLayer sectionIndex={0}>
+        <HighlightControls />
+        <GroupRenderer
+          group={mcGroup}
+          answers={{}}
+          flagged={{}}
+          onAnswer={onAnswer}
+          onToggleFlag={onToggleFlag}
+          highlightable
+        />
+        <GroupRenderer
+          group={summaryGroup}
+          answers={{}}
+          flagged={{}}
+          onAnswer={onAnswer}
+          onToggleFlag={onToggleFlag}
+          highlightable
+        />
+      </HighlightLayer>
+    )
+
+    const targets = document.querySelectorAll("[data-hl-target]")
+    expect(targets.length).toBeGreaterThanOrEqual(4)
+
+    const optionTarget = Array.from(targets).find((el) =>
+      el.textContent?.includes("Solar energy reduces")
+    ) as HTMLElement | undefined
+    expect(optionTarget).toBeTruthy()
+
+    const textNode = optionTarget!.firstChild as Text
+    selectRange(textNode, 0, 5)
+    fireEvent.mouseUp(optionTarget!)
+
+    // Simulate click event that follows drag selection in browsers
+    const radioOption = optionTarget!.closest('[role="radio"]') as HTMLElement
+    expect(radioOption).toBeTruthy()
+    fireEvent.click(radioOption)
+    expect(onAnswer).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole("button", { name: /^Highlight$/ }))
+
+    const marks = optionTarget!.querySelectorAll("mark")
+    expect(marks).toHaveLength(1)
+    expect(marks[0].textContent).toContain("Solar")
+
+    const summaryTarget = Array.from(document.querySelectorAll("[data-hl-target]")).find((el) =>
+      el.textContent?.includes("experiment proved")
+    )
+    expect(summaryTarget).toBeTruthy()
   })
 })

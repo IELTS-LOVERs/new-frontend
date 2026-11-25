@@ -22,13 +22,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  ArrowDown01Icon,
-  ArrowUp01Icon,
-  CheckmarkCircle02Icon,
-  Task01Icon,
-} from "@hugeicons/core-free-icons"
+  IconChecklist,
+  IconChevronDown,
+  IconChevronUp,
+  IconCircleCheck,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { ApiError } from "@/lib/api/client"
@@ -342,7 +341,7 @@ export function AssignDialog({
                             checked ? "border-primary bg-primary text-primary-foreground" : "border-border"
                           )}
                         >
-                          {checked && <HugeiconsIcon icon={CheckmarkCircle02Icon} size={11} />}
+                          {checked && <IconCircleCheck size={11} />}
                         </span>
                         <span className="flex size-6 items-center justify-center rounded-full bg-muted text-[10px] font-bold">
                           {initials(student.fullName)}
@@ -388,7 +387,7 @@ export function AssignDialog({
             className="flex w-full items-center justify-between text-xs font-semibold text-foreground"
           >
             <span>Tuỳ chọn nâng cao</span>
-            <HugeiconsIcon icon={advanced ? ArrowUp01Icon : ArrowDown01Icon} size={14} />
+            {advanced ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />}
           </button>
 
           {advanced && (
@@ -420,7 +419,7 @@ export function AssignDialog({
           )}
 
           <div className="flex items-start gap-2.5 rounded-xl border border-primary/20 bg-primary/5 p-3.5">
-            <HugeiconsIcon icon={Task01Icon} size={16} className="mt-0.5 text-primary" />
+            <IconChecklist size={16} className="mt-0.5 text-primary" />
             <p className="text-xs text-foreground/90">
               Giao <span className="font-semibold">{selectedExam?.title ?? "—"}</span> cho{" "}
               <span className="font-semibold">{recipientCount} học sinh</span>
@@ -441,7 +440,7 @@ export function AssignDialog({
             Hủy
           </Button>
           <Button onClick={handleSubmit} className="gap-2 font-semibold" disabled={submitting}>
-            <HugeiconsIcon icon={Task01Icon} size={16} />
+            <IconChecklist size={16} />
             {submitting ? "Đang giao..." : "Giao bài"}
           </Button>
         </DialogFooter>

@@ -3,6 +3,9 @@
 import * as React from "react"
 import { parseMarkdownTable } from "@/features/exam-engine/lib/template-layout"
 import { RichText } from "@/features/exam-engine/components/rich-text"
+import { applyMarks } from "@/features/rich-text/render"
+import { blockStyle } from "@/features/rich-text/style-utils"
+import type { RichDoc, RichTextNodeJSON } from "@/lib/api/types"
 
 /** Render DSL text with `[n]` blanks turned into visible chips. */
 export function TemplatePreviewText({
@@ -40,14 +43,112 @@ export function TemplatePreviewText({
  * (GFM table / bullet list / inline blanks) without changing the persisted
  * string, so authoring and rendering can never drift apart.
  */
+function PreviewRichTextChunk({
+  value,
+  marks,
+  keyPrefix,
+}: {
+  value: string
+  marks?: RichTextNodeJSON["marks"]
+  keyPrefix: string
+}) {
+  return (
+    <>
+      {value
+        .split(/(\[\d+\])/g)
+        .filter((chunk) => chunk.length > 0)
+        .map((chunk, index) => {
+          const blank = /^\[(\d+)\]$/.exec(chunk)
+          if (blank) {
+            return (
+              <span
+                key={`${keyPrefix}-blank-${index}`}
+                className="mx-0.5 inline-flex min-w-6 items-center justify-center rounded border border-primary/40 bg-primary/10 px-1 font-mono text-[10px] font-bold text-primary"
+              >
+                {blank[1]}
+              </span>
+            )
+          }
+          return (
+            <React.Fragment key={`${keyPrefix}-txt-${index}`}>
+              {applyMarks(chunk, marks)}
+            </React.Fragment>
+          )
+        })}
+    </>
+  )
+}
+
+function renderRichDocPreviewNode(
+  node: RichTextNodeJSON,
+  key: string
+): React.ReactNode {
+  const children = (node.content ?? []).map((child, idx) =>
+    renderRichDocPreviewNode(child, `${key}-${idx}`)
+  )
+  switch (node.type) {
+    case "text":
+      return (
+        <PreviewRichTextChunk
+          key={key}
+          value={node.text ?? ""}
+          marks={node.marks}
+          keyPrefix={key}
+        />
+      )
+    case "hardBreak":
+      return <br key={key} />
+    case "horizontalRule":
+      return <hr key={key} />
+    case "paragraph":
+      return (
+        <p key={key} style={blockStyle(node.attrs)}>
+          {children.length > 0 ? children : <br />}
+        </p>
+      )
+    case "heading": {
+      const rawLevel = Number(node.attrs?.level ?? 1)
+      const level = Math.min(3, Math.max(1, Number.isFinite(rawLevel) ? rawLevel : 1))
+      return React.createElement(`h${level}`, { key, style: blockStyle(node.attrs) }, ...children)
+    }
+    case "bulletList":
+      return <ul key={key}>{children}</ul>
+    case "orderedList":
+      return <ol key={key}>{children}</ol>
+    case "listItem":
+      return <li key={key}>{children}</li>
+    case "blockquote":
+      return <blockquote key={key}>{children}</blockquote>
+    default:
+      return <React.Fragment key={key}>{children}</React.Fragment>
+  }
+}
+
 export function TemplateLivePreview({
   template,
+  templateDoc,
   groupType,
 }: {
   template: string
+  templateDoc?: RichDoc | null
   groupType: string
 }) {
   const table = React.useMemo(() => parseMarkdownTable(template), [template])
+
+  if (!table && templateDoc && groupType !== "table_completion") {
+    const content = templateDoc.content ?? []
+    if (content.length === 0) return null
+    return (
+      <div className="space-y-1.5 rounded-lg border border-dashed border-border bg-muted/15 p-2.5">
+        <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          Xem trước{groupType === "flow_chart_completion" ? " · Flow chart" : ""}
+        </p>
+        <div className="exam-prose text-xs leading-relaxed">
+          {content.map((node, index) => renderRichDocPreviewNode(node, `doc-${index}`))}
+        </div>
+      </div>
+    )
+  }
 
   if (table) {
     return (

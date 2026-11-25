@@ -4,10 +4,10 @@ import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { Add01Icon, Delete02Icon } from "@hugeicons/core-free-icons"
+import { IconPlus, IconTrash } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 import { RichTextEditor } from "@/features/rich-text/lazy-editor"
+import { RichTextFormatBar } from "@/features/exam-engine/components/rich-text-format-bar"
 import { RICH_EDITOR_ENABLED } from "@/features/rich-text/feature-flag"
 import { AcceptedAnswersField } from "../accepted-answers-field"
 import type { QuestionGroupType, QuestionItem } from "@/lib/api/types"
@@ -69,23 +69,32 @@ export function QuestionItemList({
     groupType === "table_completion" ||
     groupType === "flow_chart_completion" ||
     groupType === "form_completion"
+  const listContainerRef = React.useRef<HTMLDivElement | null>(null)
 
   return (
-    <div className="space-y-2 pt-1">
-      <div className="flex items-center justify-between">
+    <div ref={listContainerRef} className="space-y-2 pt-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Label className="text-xs font-bold text-foreground">
           Danh sách câu hỏi trong nhóm ({questions.length})
         </Label>
-        {!examReadonly && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onAddQuestion}
-            className="h-7 gap-1 border-primary/30 text-xs text-primary"
-          >
-            <HugeiconsIcon icon={Add01Icon} size={12} /> Thêm câu hỏi
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {!isWriting && !examReadonly && (
+            <RichTextFormatBar
+              containerRef={listContainerRef}
+              disabled={examReadonly}
+            />
+          )}
+          {!examReadonly && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onAddQuestion}
+              className="h-7 gap-1 border-primary/30 text-xs text-primary"
+            >
+              <IconPlus size={12} /> Thêm câu hỏi
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="space-y-2.5">
@@ -506,7 +515,7 @@ export function QuestionItemList({
                     onClick={() => onRemoveQuestion(q.id)}
                     className="mt-1 text-muted-foreground hover:text-destructive"
                   >
-                    <HugeiconsIcon icon={Delete02Icon} size={13} />
+                    <IconTrash size={13} />
                   </Button>
                 )}
               </div>

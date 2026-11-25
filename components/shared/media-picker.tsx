@@ -14,16 +14,15 @@ import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Progress } from "@/components/ui/progress"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  CheckmarkCircle02Icon,
-  Image01Icon,
-  Loading03Icon,
-  MusicNote01Icon,
-  PlayIcon,
-  Search01Icon,
-  Upload04Icon,
-} from "@hugeicons/core-free-icons"
+  IconCircleCheck,
+  IconLoader2,
+  IconMusic,
+  IconPhoto,
+  IconPlayerPlay,
+  IconSearch,
+  IconUpload,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import {
@@ -317,7 +316,7 @@ function MediaPickerBody({ open, onOpenChange, type = "all", onSelect }: MediaPi
           {/* Drag overlay */}
           {isDragging && (
             <div className="absolute inset-0 z-50 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-primary bg-primary/10 backdrop-blur-xs">
-              <HugeiconsIcon icon={Upload04Icon} size={36} className="text-primary animate-bounce mb-2" />
+              <IconUpload size={36} className="text-primary animate-bounce mb-2" />
               <p className="text-sm font-semibold text-primary">Thả tệp vào đây để tải lên ngay</p>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {targetType === "audio" ? "Hỗ trợ định dạng MP3, WAV" : "Hỗ trợ định dạng PNG, JPG"}
@@ -330,26 +329,22 @@ function MediaPickerBody({ open, onOpenChange, type = "all", onSelect }: MediaPi
               {type === "all" ? (
                 <TabsList className="bg-muted/50 p-1">
                   <TabsTrigger value="image" className="gap-1.5 text-xs">
-                    <HugeiconsIcon icon={Image01Icon} size={14} /> Hình ảnh
+                    <IconPhoto size={14} /> Hình ảnh
                   </TabsTrigger>
                   <TabsTrigger value="audio" className="gap-1.5 text-xs">
-                    <HugeiconsIcon icon={MusicNote01Icon} size={14} /> Audio
+                    <IconMusic size={14} /> Audio
                   </TabsTrigger>
                 </TabsList>
               ) : (
                 <div className="inline-flex items-center gap-1.5 rounded-lg bg-muted px-2.5 py-1 text-xs font-semibold text-foreground">
-                  <HugeiconsIcon icon={targetType === "audio" ? MusicNote01Icon : Image01Icon} size={14} />
+                  {targetType === "audio" ? <IconMusic size={14} /> : <IconPhoto size={14} />}
                   <span>{targetType === "audio" ? "Audio (Âm thanh)" : "Hình ảnh"}</span>
                 </div>
               )}
 
               <div className="flex items-center gap-2">
                 <div className="relative w-44 sm:w-56">
-                  <HugeiconsIcon
-                    icon={Search01Icon}
-                    size={14}
-                    className="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground pointer-events-none"
-                  />
+                  <IconSearch size={14} className="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                   <Input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
@@ -365,7 +360,7 @@ function MediaPickerBody({ open, onOpenChange, type = "all", onSelect }: MediaPi
                   onClick={() => fileInputRef.current?.click()}
                   className="gap-1.5 text-xs h-8 shrink-0 border-primary/30 text-primary hover:bg-primary/5"
                 >
-                  <HugeiconsIcon icon={Upload04Icon} size={14} />
+                  <IconUpload size={14} />
                   <span>Tải tệp lên</span>
                 </Button>
               </div>
@@ -376,11 +371,7 @@ function MediaPickerBody({ open, onOpenChange, type = "all", onSelect }: MediaPi
               <div className="shrink-0 rounded-xl border border-primary/30 bg-primary/5 p-3 space-y-2 mt-2">
                 <div className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2 min-w-0">
-                    <HugeiconsIcon
-                      icon={Loading03Icon}
-                      size={15}
-                      className="animate-spin text-primary shrink-0"
-                    />
+                    <IconLoader2 size={15} className="animate-spin text-primary shrink-0" />
                     <span className="font-medium truncate text-foreground">{uploadingState.name}</span>
                     <span className="text-[11px] text-muted-foreground shrink-0">
                       ({formatSize(uploadingState.size)})
@@ -429,7 +420,7 @@ function MediaPickerBody({ open, onOpenChange, type = "all", onSelect }: MediaPi
               ) : assets.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-border py-10 px-4 text-center space-y-3">
                   <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                    <HugeiconsIcon icon={Upload04Icon} size={22} />
+                    <IconUpload size={22} />
                   </div>
                   <div className="space-y-1">
                     <p className="text-xs font-semibold text-foreground">
@@ -447,7 +438,7 @@ function MediaPickerBody({ open, onOpenChange, type = "all", onSelect }: MediaPi
                       disabled={isUploading}
                       className="gap-1.5 text-xs"
                     >
-                      <HugeiconsIcon icon={Upload04Icon} size={14} />
+                      <IconUpload size={14} />
                       Tải tệp từ máy tính
                     </Button>
                   </div>
@@ -475,7 +466,7 @@ function MediaPickerBody({ open, onOpenChange, type = "all", onSelect }: MediaPi
                       <img src={asset.url} alt={asset.originalName} className="size-full object-cover" />
                       {selectedId === asset.id && (
                         <span className="absolute top-1.5 right-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
-                          <HugeiconsIcon icon={CheckmarkCircle02Icon} size={13} />
+                          <IconCircleCheck size={13} />
                         </span>
                       )}
                       <span className="absolute inset-x-0 bottom-0 truncate bg-black/60 px-2 py-1 text-[10px] text-white">
@@ -499,7 +490,7 @@ function MediaPickerBody({ open, onOpenChange, type = "all", onSelect }: MediaPi
                       )}
                     >
                       <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                        <HugeiconsIcon icon={PlayIcon} size={16} />
+                        <IconPlayerPlay size={16} />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-medium text-foreground">
@@ -510,7 +501,7 @@ function MediaPickerBody({ open, onOpenChange, type = "all", onSelect }: MediaPi
                         </span>
                       </span>
                       {selectedId === asset.id && (
-                        <HugeiconsIcon icon={CheckmarkCircle02Icon} size={18} className="text-primary shrink-0" />
+                        <IconCircleCheck size={18} className="text-primary shrink-0" />
                       )}
                     </button>
                   ))}
@@ -529,7 +520,7 @@ function MediaPickerBody({ open, onOpenChange, type = "all", onSelect }: MediaPi
             onClick={() => fileInputRef.current?.click()}
             className="gap-1.5 text-xs"
           >
-            <HugeiconsIcon icon={Upload04Icon} size={14} />
+            <IconUpload size={14} />
             Tải tệp từ máy tính
           </Button>
           <div className="flex gap-2">

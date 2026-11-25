@@ -2,7 +2,7 @@ import {
   parseRichText,
   type RichTextMark,
   type RichTextNode,
-} from "@/features/exam-engine/lib/rich-text"
+} from "./rich-text"
 import type { RichDoc, RichTextMarkJSON, RichTextNodeJSON } from "@/lib/api/types"
 
 const MARK_TO_PM: Record<RichTextMark, string> = {

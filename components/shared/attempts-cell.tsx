@@ -1,8 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { Loading03Icon } from "@hugeicons/core-free-icons"
+import { IconLoader2 } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 
 interface AttemptsCellProps {
@@ -32,7 +31,7 @@ export function AttemptsCell({
       <span className="font-mono tabular-nums">{attemptsCount}</span>
       {activeAttemptsCount > 0 && (
         <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-600">
-          <HugeiconsIcon icon={Loading03Icon} size={10} className="animate-spin" />
+          <IconLoader2 size={10} className="animate-spin" />
           {activeAttemptsCount} đang làm
         </span>
       )}

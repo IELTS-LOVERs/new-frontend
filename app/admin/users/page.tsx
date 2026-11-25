@@ -43,32 +43,44 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Alert02Icon,
-  Analytics01Icon,
-  Copy01Icon,
-  Key01Icon,
-  LockIcon,
-  Logout01Icon,
-  MoreHorizontalIcon,
-  Search01Icon,
-  Shield01Icon,
-  UserAdd01Icon,
-  UserIcon,
-  UserSwitchIcon,
-} from "@hugeicons/core-free-icons"
+  IconAlertTriangle,
+  IconChartBar,
+  IconCheck,
+  IconCopy,
+  IconCrown,
+  IconDots,
+  IconKey,
+  IconLock,
+  IconLogout,
+  IconSearch,
+  IconTrash,
+  IconUser,
+  IconUserCog,
+  IconUserPlus,
+  IconX,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
-import { formatDateShort, initials } from "@/lib/format"
-import type { User, UserRole, UserStatus } from "@/lib/api/types"
+import { formatDateShort } from "@/lib/format"
+import type { AccountTier, User, UserRole, UserStatus } from "@/lib/api/types"
 import { ApiError } from "@/lib/api/client"
+import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
+import { UserAvatar } from "@/components/shared/user-avatar"
+import {
+  DeleteUserAlertDialog,
+  RejectUserDialog,
+  StudentWarningsDialog,
+  type LifecycleTargetUser,
+} from "@/components/shared/user-lifecycle-dialogs"
 import {
   useUsersQuery,
   useCreateUserMutation,
   useUpdateUserStatusMutation,
   useResetUserPasswordMutation,
   useRevokeUserSessionsMutation,
+  useApproveUserMutation,
+  useUpdateUserTierMutation,
 } from "@/hooks/use-admin"
 
 const ROLE_LABEL: Record<UserRole, string> = {
@@ -78,9 +90,11 @@ const ROLE_LABEL: Record<UserRole, string> = {
 }
 
 const STATUS_LABEL: Record<UserStatus, string> = {
+  pending: "Chờ duyệt",
   active: "Hoạt động",
   inactive: "Ngừng hoạt động",
   suspended: "Bị khoá",
+  rejected: "Từ chối",
 }
 
 const PAGE_SIZE = 20
@@ -103,6 +117,9 @@ export default function AdminUsersPage() {
   const [newPassword, setNewPassword] = React.useState("")
   const [suspendUser, setSuspendUser] = React.useState<User | null>(null)
   const [revokeUser, setRevokeUser] = React.useState<User | null>(null)
+  const [rejectTarget, setRejectTarget] = React.useState<LifecycleTargetUser | null>(null)
+  const [warningsTarget, setWarningsTarget] = React.useState<LifecycleTargetUser | null>(null)
+  const [deleteTarget, setDeleteTarget] = React.useState<LifecycleTargetUser | null>(null)
 
   // Debounce ô tìm kiếm
   const [debouncedQuery, setDebouncedQuery] = React.useState("")
@@ -126,21 +143,56 @@ export default function AdminUsersPage() {
       limit: PAGE_SIZE,
     },
   )
+  const pendingQuery = useUsersQuery({ status: "pending", limit: 1 })
   const updateStatus = useUpdateUserStatusMutation()
   const resetPassword = useResetUserPasswordMutation()
   const revokeSessions = useRevokeUserSessionsMutation()
+  const approveUser = useApproveUserMutation()
+  const updateTier = useUpdateUserTierMutation()
 
   const filtered = usersQuery.data?.items ?? []
 
   const meta = usersQuery.data?.meta
   const totalPages = meta?.totalPages ?? 1
   const totalUsers = meta?.total ?? filtered.length
+  const pendingCount = pendingQuery.data?.meta?.total ?? 0
 
   const counts = {
     total: totalUsers,
+    pending: pendingCount,
     teachers: filtered.filter((u) => u.role === "teacher").length,
     suspended: filtered.filter((u) => u.status === "suspended").length,
-    admins: filtered.filter((u) => u.role === "admin").length,
+  }
+
+  const handleQuickApprove = (u: User, tier: AccountTier) => {
+    approveUser.mutate(
+      { id: u.id, accountTier: tier },
+      {
+        onSuccess: () =>
+          toast.success(
+            ENABLE_PREMIUM_TIERS
+              ? `Đã duyệt ${u.fullName} (${tier === "premium" ? "Premium" : "Free"})`
+              : `Đã duyệt tài khoản ${u.fullName}`
+          ),
+        onError: (err) =>
+          toast.error(err instanceof ApiError ? err.message : "Không duyệt được tài khoản."),
+      }
+    )
+  }
+
+  const handleToggleTier = (u: User) => {
+    const nextTier: AccountTier = u.accountTier === "premium" ? "free" : "premium"
+    updateTier.mutate(
+      { id: u.id, accountTier: nextTier },
+      {
+        onSuccess: () =>
+          toast.success(
+            `Đã chuyển ${u.fullName} sang gói ${nextTier === "premium" ? "Premium" : "Free"}`
+          ),
+        onError: (err) =>
+          toast.error(err instanceof ApiError ? err.message : "Không đổi được gói."),
+      }
+    )
   }
 
   const handleReset = (user: User) => {
@@ -211,23 +263,28 @@ export default function AdminUsersPage() {
         description="Tạo tài khoản giáo viên, phân quyền và quản lý trạng thái tài khoản."
         actions={
           <Button className="gap-2 font-semibold" onClick={() => setCreateOpen(true)}>
-            <HugeiconsIcon icon={UserAdd01Icon} size={16} />
+            <IconUserPlus size={16} />
             Tạo tài khoản giáo viên
           </Button>
         }
       />
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <StatCard label="Tổng người dùng" value={counts.total} icon={UserIcon} />
-        <StatCard label="Giáo viên" value={counts.teachers} icon={UserSwitchIcon} />
-        <StatCard label="Bị khoá" value={counts.suspended} icon={Alert02Icon} accent />
-        <StatCard label="Quản trị" value={counts.admins} icon={Shield01Icon} />
+        <StatCard label="Tổng người dùng" value={counts.total} icon={IconUser} />
+        <StatCard
+          label="Đang chờ duyệt"
+          value={counts.pending}
+          icon={IconCheck}
+          accent={counts.pending > 0}
+        />
+        <StatCard label="Giáo viên" value={counts.teachers} icon={IconUserCog} />
+        <StatCard label="Bị khoá" value={counts.suspended} icon={IconAlertTriangle} />
       </div>
 
       <Card className="border-border shadow-xs">
         <CardContent className="flex flex-wrap items-center gap-3 p-4">
           <div className="relative w-full sm:max-w-xs">
-            <HugeiconsIcon icon={Search01Icon} size={15} className="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
+            <IconSearch size={15} className="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -246,22 +303,36 @@ export default function AdminUsersPage() {
               <SelectItem value="admin">Quản trị</SelectItem>
             </SelectContent>
           </Select>
-          <div className="flex rounded-full border border-border p-0.5">
+          <div className="flex flex-wrap rounded-full border border-border p-0.5">
             {[
               { value: "all", label: "Tất cả" },
+              { value: "pending", label: "Chờ duyệt", badge: counts.pending },
               { value: "active", label: "Hoạt động" },
               { value: "suspended", label: "Bị khoá" },
+              { value: "rejected", label: "Từ chối" },
             ].map((s) => (
               <button
                 key={s.value}
                 type="button"
                 onClick={() => setStatus(s.value === "all" ? null : s.value)}
                 className={cn(
-                  "rounded-full px-3.5 py-1 text-xs font-medium transition-colors",
+                  "flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition-colors cursor-pointer",
                   status === s.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                {s.label}
+                <span>{s.label}</span>
+                {s.badge !== undefined && s.badge > 0 && (
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 text-[10px] font-bold",
+                      status === s.value
+                        ? "bg-white/20 text-white"
+                        : "bg-amber-500/20 text-amber-700 dark:text-amber-300"
+                    )}
+                  >
+                    {s.badge}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -274,7 +345,7 @@ export default function AdminUsersPage() {
         <QueryError error={usersQuery.error} onRetry={() => usersQuery.refetch()} />
       ) : filtered.length === 0 ? (
         <EmptyState
-          icon={UserIcon}
+          icon={IconUser}
           title="Không tìm thấy người dùng"
           description="Thử thay đổi bộ lọc hoặc từ khoá tìm kiếm."
         />
@@ -287,88 +358,234 @@ export default function AdminUsersPage() {
                   <TableRow>
                     <TableHead>Người dùng</TableHead>
                     <TableHead>Email</TableHead>
-                    <TableHead>Vai trò</TableHead>
+                    <TableHead>
+                      {ENABLE_PREMIUM_TIERS ? "Vai trò & Gói" : "Vai trò"}
+                    </TableHead>
                     <TableHead>Trạng thái</TableHead>
                     <TableHead>Ngày tạo</TableHead>
-                    <TableHead className="w-10" />
+                    <TableHead className="w-36 text-right">Thao tác</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filtered.map((u) => (
-                    <TableRow key={u.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-2.5">
-                          <span className="flex size-8 items-center justify-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">
-                            {initials(u.fullName)}
-                          </span>
-                          <span className="font-medium text-foreground">{u.fullName}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="font-mono text-xs text-muted-foreground">{u.email}</TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={u.role === "admin" ? "default" : u.role === "teacher" ? "secondary" : "outline"}
-                          className="font-normal"
-                        >
-                          {ROLE_LABEL[u.role]}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <span className="flex items-center gap-1.5">
-                          <span
-                            className={cn(
-                              "size-2 rounded-full",
-                              u.status === "active" ? "bg-emerald-500" : u.status === "suspended" ? "bg-destructive" : "bg-muted-foreground"
-                            )}
-                          />
-                          <span className="text-xs text-muted-foreground">{STATUS_LABEL[u.status]}</span>
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {formatDateShort(u.createdAt)}
-                      </TableCell>
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon-sm">
-                              <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            {u.role === "student" && (
-                              <DropdownMenuItem asChild>
-                                <Link href={`/admin/students/${u.id}/progress`}>
-                                  <HugeiconsIcon icon={Analytics01Icon} size={15} /> Xem tiến độ
-                                </Link>
-                              </DropdownMenuItem>
-                            )}
-                            <DropdownMenuItem onClick={() => handleReset(u)}>
-                              <HugeiconsIcon icon={Key01Icon} size={15} /> Đặt lại mật khẩu
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => setRevokeUser(u)}>
-                              <HugeiconsIcon icon={Logout01Icon} size={15} /> Đăng xuất mọi thiết bị
-                            </DropdownMenuItem>
-                            {u.status === "active" ? (
-                              <DropdownMenuItem variant="destructive" onClick={() => setSuspendUser(u)}>
-                                <HugeiconsIcon icon={LockIcon} size={15} /> Khoá tài khoản
-                              </DropdownMenuItem>
-                            ) : (
-                              <DropdownMenuItem
-                                disabled={updateStatus.isPending}
-                                onClick={() => activateUser(u)}
+                  {filtered.map((u) => {
+                    const tier = u.accountTier ?? "free"
+                    const warningsCount = u.warningCount ?? 0
+                    return (
+                      <TableRow key={u.id}>
+                        <TableCell>
+                          <div className="flex items-center gap-2.5">
+                            <UserAvatar
+                              fullName={u.fullName}
+                              avatarUrl={u.avatarUrl}
+                              size="sm"
+                            />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-medium text-foreground">{u.fullName}</span>
+                                {u.pendingClassCode && (
+                                  <Badge variant="outline" className="h-4 px-1.5 font-mono text-[10px]">
+                                    Mã lớp: {u.pendingClassCode}
+                                  </Badge>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="font-mono text-xs text-muted-foreground">{u.email}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <Badge
+                              variant={u.role === "admin" ? "default" : u.role === "teacher" ? "secondary" : "outline"}
+                              className="font-normal"
+                            >
+                              {ROLE_LABEL[u.role]}
+                            </Badge>
+                            {ENABLE_PREMIUM_TIERS && u.role === "student" && (
+                              <Badge
+                                variant={tier === "premium" ? "default" : "outline"}
+                                className="h-5 px-1.5 text-[10px] gap-0.5"
                               >
-                                <HugeiconsIcon icon={UserSwitchIcon} size={15} /> Kích hoạt lại
-                              </DropdownMenuItem>
+                                {tier === "premium" && <IconCrown size={10} />}
+                                {tier === "premium" ? "PRO" : "FREE"}
+                              </Badge>
                             )}
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => toast.success("Đã gửi lại lời mời qua email")}>
-                              Gửi lại lời mời
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="flex items-center gap-1.5">
+                              <span
+                                className={cn(
+                                  "size-2 rounded-full",
+                                  u.status === "active"
+                                    ? "bg-emerald-500"
+                                    : u.status === "pending"
+                                      ? "bg-amber-500"
+                                      : u.status === "suspended" || u.status === "rejected"
+                                        ? "bg-destructive"
+                                        : "bg-muted-foreground"
+                                )}
+                              />
+                              <span className="text-xs text-muted-foreground">
+                                {STATUS_LABEL[u.status] ?? u.status}
+                              </span>
+                            </span>
+                            {u.role === "student" && warningsCount > 0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setWarningsTarget({
+                                    id: u.id,
+                                    fullName: u.fullName,
+                                    email: u.email,
+                                  })
+                                }
+                                className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 cursor-pointer"
+                                title="Xem lịch sử cảnh cáo"
+                              >
+                                <IconAlertTriangle size={10} />
+                                {warningsCount}
+                              </button>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {formatDateShort(u.createdAt)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {u.status === "pending" ? (
+                            <div className="flex items-center justify-end gap-1">
+                              {ENABLE_PREMIUM_TIERS ? (
+                                <>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-7 px-2 text-[11px] font-semibold text-emerald-700 border-emerald-500/40 hover:bg-emerald-500/10"
+                                    disabled={approveUser.isPending}
+                                    onClick={() => handleQuickApprove(u, "free")}
+                                  >
+                                    Free
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    className="h-7 px-2 text-[11px] font-semibold gap-1"
+                                    disabled={approveUser.isPending}
+                                    onClick={() => handleQuickApprove(u, "premium")}
+                                  >
+                                    <IconCrown size={11} /> Pro
+                                  </Button>
+                                </>
+                              ) : (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7 px-2.5 text-[11px] font-semibold text-emerald-700 border-emerald-500/40 hover:bg-emerald-500/10"
+                                  disabled={approveUser.isPending}
+                                  onClick={() => handleQuickApprove(u, "free")}
+                                >
+                                  Duyệt
+                                </Button>
+                              )}
+                              <Button
+                                size="icon-sm"
+                                variant="ghost"
+                                className="size-7 text-destructive hover:bg-destructive/10"
+                                title="Từ chối"
+                                onClick={() =>
+                                  setRejectTarget({
+                                    id: u.id,
+                                    fullName: u.fullName,
+                                    email: u.email,
+                                  })
+                                }
+                              >
+                                <IconX size={14} />
+                              </Button>
+                            </div>
+                          ) : (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon-sm">
+                                  <IconDots size={16} />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-52">
+                                {u.role === "student" && (
+                                  <>
+                                    <DropdownMenuItem asChild>
+                                      <Link href={`/admin/students/${u.id}/progress`}>
+                                        <IconChartBar size={15} /> Xem tiến độ
+                                      </Link>
+                                    </DropdownMenuItem>
+                                    {ENABLE_PREMIUM_TIERS && (
+                                      <DropdownMenuItem
+                                        onClick={() => handleToggleTier(u)}
+                                        disabled={updateTier.isPending}
+                                      >
+                                        <IconCrown size={15} />
+                                        {tier === "premium"
+                                          ? "Chuyển về gói Free"
+                                          : "Nâng cấp Premium"}
+                                      </DropdownMenuItem>
+                                    )}
+                                    <DropdownMenuItem
+                                      onClick={() =>
+                                        setWarningsTarget({
+                                          id: u.id,
+                                          fullName: u.fullName,
+                                          email: u.email,
+                                        })
+                                      }
+                                    >
+                                      <IconAlertTriangle size={15} />
+                                      Cảnh cáo ({warningsCount})
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                  </>
+                                )}
+                                <DropdownMenuItem onClick={() => handleReset(u)}>
+                                  <IconKey size={15} /> Đặt lại mật khẩu
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => setRevokeUser(u)}>
+                                  <IconLogout size={15} /> Đăng xuất mọi thiết bị
+                                </DropdownMenuItem>
+                                {u.status === "active" ? (
+                                  <DropdownMenuItem variant="destructive" onClick={() => setSuspendUser(u)}>
+                                    <IconLock size={15} /> Khoá tài khoản
+                                  </DropdownMenuItem>
+                                ) : (
+                                  <DropdownMenuItem
+                                    disabled={updateStatus.isPending}
+                                    onClick={() => activateUser(u)}
+                                  >
+                                    <IconUserCog size={15} /> Kích hoạt lại
+                                  </DropdownMenuItem>
+                                )}
+                                {u.role !== "admin" && (
+                                  <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                      variant="destructive"
+                                      onClick={() =>
+                                        setDeleteTarget({
+                                          id: u.id,
+                                          fullName: u.fullName,
+                                          email: u.email,
+                                          role: u.role,
+                                        })
+                                      }
+                                    >
+                                      <IconTrash size={15} /> Xoá tài khoản
+                                    </DropdownMenuItem>
+                                  </>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
                 </TableBody>
               </Table>
             </CardContent>
@@ -418,7 +635,7 @@ export default function AdminUsersPage() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <HugeiconsIcon icon={Key01Icon} size={24} />
+              <IconKey size={24} />
             </div>
             <DialogTitle className="text-center font-heading text-lg font-bold">
               Đặt lại mật khẩu
@@ -440,7 +657,7 @@ export default function AdminUsersPage() {
                 toast.success("Đã sao chép mật khẩu mới")
               }}
             >
-              <HugeiconsIcon icon={Copy01Icon} size={14} /> Copy
+              <IconCopy size={14} /> Copy
             </Button>
           </div>
           <DialogFooter>
@@ -504,6 +721,19 @@ export default function AdminUsersPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <RejectUserDialog
+        user={rejectTarget}
+        onOpenChange={(open) => !open && setRejectTarget(null)}
+      />
+      <StudentWarningsDialog
+        student={warningsTarget}
+        onOpenChange={(open) => !open && setWarningsTarget(null)}
+      />
+      <DeleteUserAlertDialog
+        user={deleteTarget}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      />
     </div>
   )
 }
@@ -577,7 +807,7 @@ function CreateTeacherDialog({
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Hủy</Button>
             <Button type="submit" className="gap-2 font-semibold" disabled={createUser.isPending}>
-              <HugeiconsIcon icon={UserAdd01Icon} size={15} />
+              <IconUserPlus size={15} />
               {createUser.isPending ? "Đang tạo..." : "Tạo tài khoản"}
             </Button>
           </DialogFooter>

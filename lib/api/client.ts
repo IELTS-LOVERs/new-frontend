@@ -83,10 +83,10 @@ interface RequestOptions extends RequestInit {
   keepalive?: boolean
 }
 
-export async function apiClient<T = any>(
+export async function apiClient<T = unknown>(
   path: string,
   options: RequestOptions = {}
-): Promise<{ data: T; meta?: any }> {
+): Promise<{ data: T; meta?: unknown }> {
   const { timeoutMs = 15000, skipAuth = false, headers = {}, ...rest } = options
 
   const controller = new AbortController()

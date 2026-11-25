@@ -6,7 +6,7 @@ import { toast } from "sonner"
 
 import { cn } from "@/lib/utils"
 import type { RichDoc } from "@/lib/api/types"
-import { legacyTextToDoc } from "./legacy"
+import { legacyTextToDoc } from "./legacy/convert"
 import { richDocToPlainText } from "./plain-text"
 import { createRichTextExtensions } from "./schema"
 import { RichTextToolbar } from "./toolbar"
@@ -25,6 +25,8 @@ export interface RichTextEditorProps {
   className?: string
   editorClassName?: string
   ariaLabel?: string
+  toolbarExtra?: React.ReactNode
+  onEditorReady?: (editor: Editor | null) => void
 }
 
 const UPDATE_DEBOUNCE_MS = 300
@@ -51,6 +53,8 @@ export function RichTextEditor({
   className,
   editorClassName,
   ariaLabel,
+  toolbarExtra,
+  onEditorReady,
 }: RichTextEditorProps) {
   const initialDoc = React.useMemo(
     () => resolveInitialDoc(value, legacyText),
@@ -154,6 +158,13 @@ export function RichTextEditor({
   }, [editor, incomingDoc, incomingJson])
 
   React.useEffect(() => {
+    onEditorReady?.(editor ?? null)
+    return () => {
+      onEditorReady?.(null)
+    }
+  }, [editor, onEditorReady])
+
+  React.useEffect(() => {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current)
     }
@@ -167,7 +178,12 @@ export function RichTextEditor({
       )}
     >
       <div className="border-b border-border bg-muted/20 px-2 py-1.5">
-        <RichTextToolbar editor={editor} disabled={disabled} compact={compact} />
+        <RichTextToolbar
+          editor={editor}
+          disabled={disabled}
+          compact={compact}
+          extra={toolbarExtra}
+        />
       </div>
       <EditorContent
         editor={editor}

@@ -14,15 +14,15 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Add01Icon,
-  Alert02Icon,
-  Copy01Icon,
-  Delete02Icon,
-  DragDropVerticalIcon,
-  RefreshIcon,
-} from "@hugeicons/core-free-icons"
+  IconAlertTriangle,
+  IconCopy,
+  IconGripVertical,
+  IconPlus,
+  IconRefresh,
+  IconTrash,
+  type TablerIcon,
+} from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 import type { BuilderExam, BuilderSection, SkillType } from "@/lib/api/types"
 
@@ -46,7 +46,7 @@ export interface ExamBuilderSidebarProps {
     skill: SkillType
     sections: Array<{ section: BuilderSection; index: number }>
   }>
-  skillIcon: Record<SkillType, React.ComponentProps<typeof HugeiconsIcon>["icon"]>
+  skillIcon: Record<SkillType, TablerIcon>
   skillLabel: Record<SkillType, string>
   maxParts: Record<SkillType, number>
   skillOrder: SkillType[]
@@ -89,7 +89,7 @@ export function ExamBuilderSidebar({
               onClick={onRenumberAll}
               className="h-6 w-6 text-muted-foreground hover:text-foreground"
             >
-              <HugeiconsIcon icon={RefreshIcon} size={13} />
+              <IconRefresh size={13} />
             </Button>
           </TooltipTrigger>
           <TooltipContent>Đánh số lại câu hỏi</TooltipContent>
@@ -99,7 +99,7 @@ export function ExamBuilderSidebar({
         {grouped.map((group) => (
           <div key={group.skill} className="space-y-1">
             <div className="flex items-center gap-2 px-2 py-1 text-xs font-semibold text-foreground">
-              <HugeiconsIcon icon={skillIcon[group.skill]} size={14} className="text-primary" />
+              {React.createElement(skillIcon[group.skill], { size: 14, className: "text-primary" })}
               {skillLabel[group.skill]}
             </div>
             {group.sections.map(({ section, index }) => {
@@ -151,7 +151,7 @@ export function ExamBuilderSidebar({
                       <span className="flex items-center gap-1 shrink-0">
                         {count > 0 && <span className="font-mono text-[10px]">({count})</span>}
                         {(count === 0 || missing) && (
-                          <HugeiconsIcon icon={Alert02Icon} size={12} className="text-amber-600" />
+                          <IconAlertTriangle size={12} className="text-amber-600" />
                         )}
                       </span>
                     </button>
@@ -162,7 +162,7 @@ export function ExamBuilderSidebar({
                           title="Kéo để đổi thứ tự"
                           className="flex h-5 w-5 items-center justify-center text-muted-foreground/60"
                         >
-                          <HugeiconsIcon icon={DragDropVerticalIcon} size={13} />
+                          <IconGripVertical size={13} />
                         </span>
                         <Button
                           variant="ghost"
@@ -179,7 +179,7 @@ export function ExamBuilderSidebar({
                               : "Nhân bản phần này"
                           }
                         >
-                          <HugeiconsIcon icon={Copy01Icon} size={11} />
+                          <IconCopy size={11} />
                         </Button>
                         <Button
                           variant="ghost"
@@ -191,7 +191,7 @@ export function ExamBuilderSidebar({
                           className="h-5 w-5 p-0 text-muted-foreground hover:text-destructive"
                           title="Xoá phần này"
                         >
-                          <HugeiconsIcon icon={Delete02Icon} size={11} />
+                          <IconTrash size={11} />
                         </Button>
                       </div>
                     )}
@@ -222,7 +222,7 @@ export function ExamBuilderSidebar({
                 onClick={() => onAddSection(skill)}
                 className="w-full justify-start gap-2 text-xs"
               >
-                <HugeiconsIcon icon={Add01Icon} size={13} />
+                <IconPlus size={13} />
                 {skillLabel[skill]}
               </Button>
             )

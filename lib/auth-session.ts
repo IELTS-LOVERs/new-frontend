@@ -1,4 +1,5 @@
 import { useAuthStore } from "@/stores/auth.store"
+import { decodeBase64Url } from "@/lib/redirect-utils"
 
 export type ForcedLogoutReason =
   | "session_replaced"
@@ -16,10 +17,7 @@ function decodeJwtPayload(token?: string | null): { exp?: unknown } | null {
     const parts = token.split(".")
     if (parts.length !== 3) return null
 
-    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/")
-    const binary = atob(base64)
-    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0))
-    return JSON.parse(new TextDecoder().decode(bytes)) as { exp?: unknown }
+    return JSON.parse(decodeBase64Url(parts[1])) as { exp?: unknown }
   } catch {
     return null
   }

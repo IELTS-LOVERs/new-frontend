@@ -132,7 +132,7 @@ export async function createScenario(
 
   // 2. Tạo đề nháp: mỗi section nhúng bản sao các Question Group (giữ thứ tự).
   const examTitle = `${options.titlePrefix} ${suffix}`
-  const exam = await apiPost(api, "/api/exams", teacher.token, {
+  const exam = await apiPost<{ id: string }>(api, "/api/exams", teacher.token, {
     title: examTitle,
     description: "Đề E2E được tạo tự động cho kiểm thử nghiệm thu.",
     durationMinutes: options.durationMinutes ?? 60,
@@ -165,7 +165,7 @@ export async function createScenario(
 
   // 4. Tạo lớp và học sinh mới.
   const className = `${options.classPrefix ?? "E2E Class"} ${suffix}`
-  const klass = await apiPost(api, "/api/classes", teacher.token, {
+  const klass = await apiPost<{ id: string }>(api, "/api/classes", teacher.token, {
     name: className,
     description: "Lớp E2E dùng một lần.",
   })
@@ -176,7 +176,7 @@ export async function createScenario(
 
   // 5. Giao bài cho lớp với hạn xa trong tương lai.
   const deadline = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
-  const assignment = await apiPost(api, "/api/assignments", teacher.token, {
+  const assignment = await apiPost<{ id: string }>(api, "/api/assignments", teacher.token, {
     examId: exam.id,
     classId: klass.id,
     deadline,
@@ -186,10 +186,12 @@ export async function createScenario(
   })
 
   // 6. Đọc lại đề để lấy id câu hỏi đã nhúng (bản sao trong đề, không phải id bank).
-  const detail = await apiGet(api, `/api/exams/${exam.id}`, teacher.token)
-  const questionIds: string[] = ((detail?.sections ?? []) as Array<{
-    questionGroups?: Array<{ questions?: Array<{ id: string }> }>
-  }>).flatMap((s) =>
+  const detail = await apiGet<{
+    sections?: Array<{
+      questionGroups?: Array<{ questions?: Array<{ id: string }> }>
+    }>
+  }>(api, `/api/exams/${exam.id}`, teacher.token)
+  const questionIds: string[] = (detail?.sections ?? []).flatMap((s) =>
     (s.questionGroups ?? []).flatMap((g) => (g.questions ?? []).map((q) => q.id))
   )
 

@@ -4,26 +4,46 @@ import { TableSkeleton } from "@/components/shared/query-states"
 
 import * as React from "react"
 import Link from "next/link"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Alert02Icon,
-  Analytics01Icon,
-  Copy01Icon,
-  RefreshIcon,
-  Search01Icon,
-  UserAdd01Icon,
-  UserGroupIcon,
-  UserIcon,
-} from "@hugeicons/core-free-icons"
+  IconAlertTriangle,
+  IconChartBar,
+  IconCheck,
+  IconCopy,
+  IconCrown,
+  IconDots,
+  IconLock,
+  IconLockOpen,
+  IconRefresh,
+  IconSearch,
+  IconTrash,
+  IconUser,
+  IconUserPlus,
+  IconUsers,
+  IconX,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import { PageHeader } from "@/components/shared/page-header"
 import { StatCard } from "@/components/shared/stat-card"
 import { EmptyState } from "@/components/shared/empty-state"
+import { UserAvatar } from "@/components/shared/user-avatar"
+import {
+  DeleteUserAlertDialog,
+  RejectUserDialog,
+  StudentWarningsDialog,
+  type LifecycleTargetUser,
+} from "@/components/shared/user-lifecycle-dialogs"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import {
   Select,
   SelectContent,
@@ -40,15 +60,28 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
-import { formatDateShort, initials } from "@/lib/format"
+import { formatDateShort } from "@/lib/format"
 import { ApiError } from "@/lib/api/client"
+import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
+import type { AccountTier, UserStatus } from "@/lib/api/types"
 import { useClassesQuery } from "@/hooks/use-classes"
 import {
   useAddStudentsToClassMutation,
+  useApproveUserMutation,
   useRegisteredStudentsQuery,
+  useUpdateStudentStatusMutation,
+  useUpdateUserTierMutation,
 } from "@/hooks/use-students"
 
 const PAGE_SIZE = 20
+
+const STUDENT_STATUS_LABEL: Record<UserStatus, string> = {
+  pending: "Chờ duyệt",
+  active: "Hoạt động",
+  inactive: "Ngừng hoạt động",
+  suspended: "Đã khoá",
+  rejected: "Từ chối",
+}
 
 function copyToClipboard(text: string, message: string) {
   navigator.clipboard?.writeText(text)
@@ -59,16 +92,22 @@ function copyToClipboard(text: string, message: string) {
 /**
  * Danh sách học sinh đã tự đăng ký trên web.
  *
- * Giáo viên dùng trang này để biết bạn nào đã có tài khoản mà chưa vào lớp, rồi
- * chọn nhiều bạn và thêm vào lớp của mình — thay vì phải mở trang quản trị.
+ * Giáo viên dùng trang này để duyệt tài khoản chờ, phân hạng Free/Premium,
+ * gửi cảnh cáo, khoá/xoá hoặc thêm nhanh học viên vào lớp của mình.
  */
 export default function TeacherStudentsPage() {
   const [searchInput, setSearchInput] = React.useState("")
   const [search, setSearch] = React.useState("")
+  const [statusFilter, setStatusFilter] = React.useState<"all" | UserStatus>("all")
+  const [tierFilter, setTierFilter] = React.useState<"all" | AccountTier>("all")
   const [unassignedOnly, setUnassignedOnly] = React.useState(false)
   const [page, setPage] = React.useState(1)
   const [selected, setSelected] = React.useState<Set<string>>(new Set())
   const [targetClassId, setTargetClassId] = React.useState("")
+
+  const [rejectTarget, setRejectTarget] = React.useState<LifecycleTargetUser | null>(null)
+  const [warningsTarget, setWarningsTarget] = React.useState<LifecycleTargetUser | null>(null)
+  const [deleteTarget, setDeleteTarget] = React.useState<LifecycleTargetUser | null>(null)
 
   // Gõ tìm kiếm → chờ 300ms rồi mới gọi API và quay về trang 1.
   React.useEffect(() => {
@@ -81,28 +120,40 @@ export default function TeacherStudentsPage() {
   }, [searchInput])
 
   const studentsQuery = useRegisteredStudentsQuery({
+    status: statusFilter !== "all" ? statusFilter : undefined,
+    accountTier:
+      ENABLE_PREMIUM_TIERS && tierFilter !== "all" ? tierFilter : undefined,
     search: search || undefined,
     unassigned: unassignedOnly || undefined,
     page,
     limit: PAGE_SIZE,
   })
-  // Hai truy vấn nhẹ chỉ để lấy số liệu tổng quan (không phụ thuộc bộ lọc).
+  // Truy vấn nhẹ chỉ để lấy số liệu tổng quan.
   const totalsQuery = useRegisteredStudentsQuery({ limit: 1 })
+  const pendingQuery = useRegisteredStudentsQuery({ status: "pending", limit: 1 })
   const unassignedQuery = useRegisteredStudentsQuery({ unassigned: true, limit: 1 })
   const classesQuery = useClassesQuery()
   const addStudents = useAddStudentsToClassMutation()
+  const approveUser = useApproveUserMutation()
+  const updateTier = useUpdateUserTierMutation()
+  const updateStatus = useUpdateStudentStatusMutation()
 
   const students = studentsQuery.data?.items ?? []
   const meta = studentsQuery.data?.meta
   const totalPages = meta?.totalPages ?? 1
   const totalStudents = totalsQuery.data?.meta?.total ?? 0
+  const pendingCount = pendingQuery.data?.meta?.total ?? 0
   const unassignedCount = unassignedQuery.data?.meta?.total ?? 0
   const classes = classesQuery.data ?? []
 
   const selectedStudents = students.filter((student) => selected.has(student.id))
   const allSelected =
     students.length > 0 && students.every((student) => selected.has(student.id))
-  const hasFilters = Boolean(search) || unassignedOnly
+  const hasFilters =
+    Boolean(search) ||
+    unassignedOnly ||
+    statusFilter !== "all" ||
+    (ENABLE_PREMIUM_TIERS && tierFilter !== "all")
 
   const toggleOne = (id: string) => {
     setSelected((prev) => {
@@ -134,9 +185,61 @@ export default function TeacherStudentsPage() {
   const clearFilters = () => {
     setSearchInput("")
     setSearch("")
+    setStatusFilter("all")
+    setTierFilter("all")
     setUnassignedOnly(false)
     setPage(1)
     setSelected(new Set())
+  }
+
+  const handleQuickApprove = (id: string, fullName: string, tier: AccountTier) => {
+    approveUser.mutate(
+      { id, accountTier: tier },
+      {
+        onSuccess: () =>
+          toast.success(
+            ENABLE_PREMIUM_TIERS
+              ? `Đã duyệt ${fullName} (${tier === "premium" ? "Premium" : "Free"})`
+              : `Đã duyệt tài khoản ${fullName}`
+          ),
+        onError: (err) =>
+          toast.error(err instanceof ApiError ? err.message : "Không duyệt được tài khoản."),
+      }
+    )
+  }
+
+  const handleToggleTier = (id: string, fullName: string, currentTier?: AccountTier) => {
+    const nextTier: AccountTier = currentTier === "premium" ? "free" : "premium"
+    updateTier.mutate(
+      { id, accountTier: nextTier },
+      {
+        onSuccess: () =>
+          toast.success(
+            `Đã chuyển ${fullName} sang gói ${nextTier === "premium" ? "Premium" : "Free"}`
+          ),
+        onError: (err) =>
+          toast.error(err instanceof ApiError ? err.message : "Không đổi được gói tài khoản."),
+      }
+    )
+  }
+
+  const handleToggleSuspend = (id: string, fullName: string, currentStatus: UserStatus) => {
+    const nextStatus: UserStatus = currentStatus === "active" ? "suspended" : "active"
+    updateStatus.mutate(
+      { id, status: nextStatus },
+      {
+        onSuccess: () =>
+          toast.success(
+            nextStatus === "suspended"
+              ? `Đã khoá tài khoản ${fullName}`
+              : `Đã mở khoá tài khoản ${fullName}`
+          ),
+        onError: (err) =>
+          toast.error(
+            err instanceof ApiError ? err.message : "Không cập nhật được trạng thái."
+          ),
+      }
+    )
   }
 
   const goToPage = (next: number) => {
@@ -201,7 +304,11 @@ export default function TeacherStudentsPage() {
       <PageHeader
         breadcrumbs={[{ label: "Học viên" }]}
         title="Học viên đã đăng ký"
-        description="Tài khoản học sinh tự đăng ký trên web. Chọn những bạn chưa vào lớp rồi thêm vào lớp của bạn."
+        description={
+          ENABLE_PREMIUM_TIERS
+            ? "Duyệt tài khoản mới, phân gói Free/Premium, gửi cảnh cáo và thêm học viên vào lớp."
+            : "Duyệt tài khoản mới, gửi cảnh cáo và thêm học viên vào lớp."
+        }
         actions={
           <>
             <Button
@@ -211,39 +318,47 @@ export default function TeacherStudentsPage() {
               onClick={() => {
                 void studentsQuery.refetch()
                 void totalsQuery.refetch()
+                void pendingQuery.refetch()
                 void unassignedQuery.refetch()
               }}
               disabled={studentsQuery.isFetching}
             >
-              <HugeiconsIcon icon={RefreshIcon} size={14} /> Làm mới
+              <IconRefresh size={14} /> Làm mới
             </Button>
             <Button asChild variant="outline" size="sm" className="gap-1.5 text-xs font-medium">
               <Link href="/teacher/classes">
-                <HugeiconsIcon icon={UserIcon} size={14} /> Quản lý lớp học
+                <IconUser size={14} /> Quản lý lớp học
               </Link>
             </Button>
           </>
         }
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
         <StatCard
           label="Học sinh đã đăng ký"
           value={totalStudents}
-          icon={UserGroupIcon}
+          icon={IconUsers}
           hint="Tất cả tài khoản học sinh"
+        />
+        <StatCard
+          label="Đang chờ duyệt"
+          value={pendingCount}
+          icon={IconCheck}
+          accent={pendingCount > 0}
+          hint="Cần duyệt để đăng nhập"
         />
         <StatCard
           label="Chưa vào lớp nào"
           value={unassignedCount}
-          icon={Alert02Icon}
+          icon={IconAlertTriangle}
           accent={unassignedCount > 0}
           hint="Nên thêm vào lớp"
         />
         <StatCard
           label="Lớp đang phụ trách"
           value={classes.length}
-          icon={UserIcon}
+          icon={IconUser}
           hint="Lớp bạn tạo hoặc quản lý"
         />
       </div>
@@ -251,11 +366,7 @@ export default function TeacherStudentsPage() {
       <Card className="border-border shadow-xs">
         <CardContent className="flex flex-wrap items-center gap-3 p-4">
           <div className="relative w-full sm:max-w-xs">
-            <HugeiconsIcon
-              icon={Search01Icon}
-              size={15}
-              className="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-            />
+            <IconSearch size={15} className="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
@@ -264,19 +375,78 @@ export default function TeacherStudentsPage() {
             />
           </div>
 
+          <div className="flex flex-wrap rounded-full border border-border p-0.5">
+            {[
+              { value: "all" as const, label: "Tất cả" },
+              { value: "pending" as const, label: "Chờ duyệt", badge: pendingCount },
+              { value: "active" as const, label: "Hoạt động" },
+              { value: "suspended" as const, label: "Đã khoá" },
+              { value: "rejected" as const, label: "Từ chối" },
+            ].map((tab) => (
+              <button
+                key={tab.value}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(tab.value)
+                  setPage(1)
+                  setSelected(new Set())
+                }}
+                className={cn(
+                  "flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
+                  statusFilter === tab.value
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <span>{tab.label}</span>
+                {tab.badge !== undefined && tab.badge > 0 && (
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 py-0.2 text-[10px] font-bold",
+                      statusFilter === tab.value
+                        ? "bg-white/20 text-white"
+                        : "bg-amber-500/20 text-amber-700 dark:text-amber-300"
+                    )}
+                  >
+                    {tab.badge}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          {ENABLE_PREMIUM_TIERS && (
+            <Select
+              value={tierFilter}
+              onValueChange={(v) => {
+                setTierFilter(v as "all" | AccountTier)
+                setPage(1)
+              }}
+            >
+              <SelectTrigger size="sm" className="w-36">
+                <SelectValue placeholder="Tất cả gói" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tất cả gói</SelectItem>
+                <SelectItem value="free">Gói Free</SelectItem>
+                <SelectItem value="premium">Gói Premium</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
+
           <button
             type="button"
             onClick={toggleUnassigned}
             className={cn(
-              "flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors",
+              "flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
               unassignedOnly
                 ? "border-primary/40 bg-primary/10 text-primary"
                 : "border-border text-muted-foreground hover:text-foreground"
             )}
             aria-pressed={unassignedOnly}
           >
-            <HugeiconsIcon icon={Alert02Icon} size={13} />
-            Chỉ hiện bạn chưa vào lớp
+            <IconAlertTriangle size={13} />
+            Chưa vào lớp
           </button>
 
           {hasFilters && (
@@ -321,7 +491,7 @@ export default function TeacherStudentsPage() {
               isLoading={addStudents.isPending}
               onClick={() => void handleAddSelected()}
             >
-              <HugeiconsIcon icon={UserAdd01Icon} size={14} /> Thêm vào lớp
+              <IconUserPlus size={14} /> Thêm vào lớp
             </Button>
             <Button
               size="sm"
@@ -362,12 +532,12 @@ export default function TeacherStudentsPage() {
             className="mt-3 gap-1.5 text-xs"
             onClick={() => void studentsQuery.refetch()}
           >
-            <HugeiconsIcon icon={RefreshIcon} size={14} /> Thử lại
+            <IconRefresh size={14} /> Thử lại
           </Button>
         </Card>
       ) : students.length === 0 ? (
         <EmptyState
-          icon={UserGroupIcon}
+          icon={IconUsers}
           title={
             totalStudents === 0
               ? "Chưa có học sinh nào đăng ký"
@@ -407,14 +577,19 @@ export default function TeacherStudentsPage() {
                     </TableHead>
                     <TableHead>Học sinh</TableHead>
                     <TableHead>Email</TableHead>
+                    <TableHead>
+                      {ENABLE_PREMIUM_TIERS ? "Trạng thái & Gói" : "Trạng thái"}
+                    </TableHead>
                     <TableHead>Lớp hiện tại</TableHead>
                     <TableHead>Ngày đăng ký</TableHead>
-                    <TableHead className="w-24" />
+                    <TableHead className="w-40 text-right">Thao tác</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {students.map((student) => {
                     const isSelected = selected.has(student.id)
+                    const warningsCount = student.warningCount ?? 0
+                    const tier = student.accountTier ?? "free"
                     return (
                       <TableRow
                         key={student.id}
@@ -429,13 +604,22 @@ export default function TeacherStudentsPage() {
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2.5">
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">
-                              {initials(student.fullName)}
-                            </span>
+                            <UserAvatar
+                              fullName={student.fullName}
+                              avatarUrl={student.avatarUrl}
+                              size="sm"
+                            />
                             <div className="min-w-0">
-                              <p className="truncate font-medium text-foreground">
-                                {student.fullName}
-                              </p>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <p className="truncate font-medium text-foreground">
+                                  {student.fullName}
+                                </p>
+                                {student.pendingClassCode && (
+                                  <Badge variant="outline" className="h-4 px-1.5 font-mono text-[10px]">
+                                    Mã lớp: {student.pendingClassCode}
+                                  </Badge>
+                                )}
+                              </div>
                               <p className="text-[11px] text-muted-foreground">
                                 {student.phone || "Chưa có số điện thoại"}
                               </p>
@@ -452,12 +636,53 @@ export default function TeacherStudentsPage() {
                             title="Bấm để sao chép email"
                           >
                             {student.email}
-                            <HugeiconsIcon
-                              icon={Copy01Icon}
-                              size={12}
-                              className="opacity-0 transition-opacity group-hover:opacity-100"
-                            />
+                            <IconCopy size={12} className="opacity-0 transition-opacity group-hover:opacity-100" />
                           </button>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <Badge
+                              variant={
+                                student.status === "active"
+                                  ? "success"
+                                  : student.status === "pending"
+                                    ? "warning"
+                                    : student.status === "suspended" || student.status === "rejected"
+                                      ? "destructive"
+                                      : "neutral"
+                              }
+                              withDot
+                              className="text-[10px]"
+                            >
+                              {STUDENT_STATUS_LABEL[student.status] ?? student.status}
+                            </Badge>
+                            {ENABLE_PREMIUM_TIERS && student.status !== "pending" && (
+                              <Badge
+                                variant={tier === "premium" ? "default" : "outline"}
+                                className="h-5 px-1.5 text-[10px] gap-0.5"
+                              >
+                                {tier === "premium" && <IconCrown size={10} />}
+                                {tier === "premium" ? "PRO" : "FREE"}
+                              </Badge>
+                            )}
+                            {warningsCount > 0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setWarningsTarget({
+                                    id: student.id,
+                                    fullName: student.fullName,
+                                    email: student.email,
+                                  })
+                                }
+                                className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 cursor-pointer"
+                                title="Xem lịch sử cảnh cáo"
+                              >
+                                <IconAlertTriangle size={10} />
+                                {warningsCount}
+                              </button>
+                            )}
+                          </div>
                         </TableCell>
                         <TableCell className="whitespace-normal">
                           {student.classes.length === 0 ? (
@@ -481,18 +706,156 @@ export default function TeacherStudentsPage() {
                         <TableCell className="text-xs text-muted-foreground">
                           {formatDateShort(student.createdAt)}
                         </TableCell>
-                        <TableCell>
-                          <Button
-                            asChild
-                            variant="ghost"
-                            size="sm"
-                            className="gap-1 text-xs"
-                          >
-                            <Link href={`/teacher/students/${student.id}/progress`}>
-                              <HugeiconsIcon icon={Analytics01Icon} size={14} />
-                              Tiến độ
-                            </Link>
-                          </Button>
+                        <TableCell className="text-right">
+                          {student.status === "pending" ? (
+                            <div className="flex items-center justify-end gap-1">
+                              {ENABLE_PREMIUM_TIERS ? (
+                                <>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-7 px-2 text-[11px] font-semibold text-emerald-700 border-emerald-500/40 hover:bg-emerald-500/10"
+                                    disabled={approveUser.isPending}
+                                    onClick={() =>
+                                      handleQuickApprove(student.id, student.fullName, "free")
+                                    }
+                                  >
+                                    Duyệt Free
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    className="h-7 px-2 text-[11px] font-semibold gap-1"
+                                    disabled={approveUser.isPending}
+                                    onClick={() =>
+                                      handleQuickApprove(student.id, student.fullName, "premium")
+                                    }
+                                  >
+                                    <IconCrown size={11} />
+                                    Pro
+                                  </Button>
+                                </>
+                              ) : (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7 px-2.5 text-[11px] font-semibold text-emerald-700 border-emerald-500/40 hover:bg-emerald-500/10"
+                                  disabled={approveUser.isPending}
+                                  onClick={() =>
+                                    handleQuickApprove(student.id, student.fullName, "free")
+                                  }
+                                >
+                                  Duyệt
+                                </Button>
+                              )}
+                              <Button
+                                size="icon-sm"
+                                variant="ghost"
+                                className="size-7 text-destructive hover:bg-destructive/10"
+                                title="Từ chối"
+                                onClick={() =>
+                                  setRejectTarget({
+                                    id: student.id,
+                                    fullName: student.fullName,
+                                    email: student.email,
+                                  })
+                                }
+                              >
+                                <IconX size={14} />
+                              </Button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-end gap-1">
+                              <Button
+                                asChild
+                                variant="ghost"
+                                size="sm"
+                                className="gap-1 text-xs h-7 px-2"
+                              >
+                                <Link href={`/teacher/students/${student.id}/progress`}>
+                                  <IconChartBar size={14} />
+                                  Tiến độ
+                                </Link>
+                              </Button>
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="icon-sm" className="size-7">
+                                    <IconDots size={15} />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-48">
+                                  {ENABLE_PREMIUM_TIERS && (
+                                    <DropdownMenuItem
+                                      onClick={() =>
+                                        handleToggleTier(student.id, student.fullName, tier)
+                                      }
+                                      disabled={updateTier.isPending}
+                                    >
+                                      <IconCrown size={15} />
+                                      {tier === "premium"
+                                        ? "Chuyển về gói Free"
+                                        : "Nâng cấp Premium"}
+                                    </DropdownMenuItem>
+                                  )}
+                                  <DropdownMenuItem
+                                    onClick={() =>
+                                      setWarningsTarget({
+                                        id: student.id,
+                                        fullName: student.fullName,
+                                        email: student.email,
+                                      })
+                                    }
+                                  >
+                                    <IconAlertTriangle size={15} />
+                                    Cảnh cáo ({warningsCount})
+                                  </DropdownMenuItem>
+                                  {student.status === "rejected" ? (
+                                    <DropdownMenuItem
+                                      onClick={() =>
+                                        handleQuickApprove(student.id, student.fullName, tier)
+                                      }
+                                    >
+                                      <IconCheck size={15} /> Duyệt hoạt động lại
+                                    </DropdownMenuItem>
+                                  ) : (
+                                    <DropdownMenuItem
+                                      onClick={() =>
+                                        handleToggleSuspend(
+                                          student.id,
+                                          student.fullName,
+                                          student.status
+                                        )
+                                      }
+                                      disabled={updateStatus.isPending}
+                                    >
+                                      {student.status === "active" ? (
+                                        <>
+                                          <IconLock size={15} /> Khoá tài khoản
+                                        </>
+                                      ) : (
+                                        <>
+                                          <IconLockOpen size={15} /> Mở khoá tài khoản
+                                        </>
+                                      )}
+                                    </DropdownMenuItem>
+                                  )}
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem
+                                    variant="destructive"
+                                    onClick={() =>
+                                      setDeleteTarget({
+                                        id: student.id,
+                                        fullName: student.fullName,
+                                        email: student.email,
+                                        role: "student",
+                                      })
+                                    }
+                                  >
+                                    <IconTrash size={15} /> Xoá tài khoản
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
+                          )}
                         </TableCell>
                       </TableRow>
                     )
@@ -533,6 +896,19 @@ export default function TeacherStudentsPage() {
           )}
         </>
       )}
+
+      <RejectUserDialog
+        user={rejectTarget}
+        onOpenChange={(open) => !open && setRejectTarget(null)}
+      />
+      <StudentWarningsDialog
+        student={warningsTarget}
+        onOpenChange={(open) => !open && setWarningsTarget(null)}
+      />
+      <DeleteUserAlertDialog
+        user={deleteTarget}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      />
     </div>
   )
 }

@@ -4,7 +4,6 @@ export const dynamic = "force-dynamic"
 
 import * as React from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { parseAsString, useQueryState } from "nuqs"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -13,6 +12,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { toast } from "sonner"
 import { useLoginMutation } from "@/hooks/use-auth"
 import { ApiError } from "@/lib/api/client"
+import {
+  getDefaultDashboardForRole,
+  sanitizeRedirectPath,
+} from "@/lib/redirect-utils"
 
 export default function LoginPage() {
   return (
@@ -23,7 +26,6 @@ export default function LoginPage() {
 }
 
 function LoginForm() {
-  const router = useRouter()
   const [next] = useQueryState("next", parseAsString)
   const [reason] = useQueryState("reason", parseAsString)
   const loginMutation = useLoginMutation()
@@ -41,18 +43,33 @@ function LoginForm() {
       toast.success("Đăng nhập thành công!", {
         description: `Chào mừng ${result.user.fullName}`,
       })
-      const safeNext = next && next.startsWith("/") ? next : null
-      const fallback =
-        result.user.role === "student"
-          ? "/student"
-          : result.user.role === "admin"
-            ? "/admin/users"
-            : "/teacher"
-      router.push(safeNext ?? fallback)
+      const safeNext = sanitizeRedirectPath(next)
+      const fallback = getDefaultDashboardForRole(result.user.role)
+      window.location.assign(safeNext ?? fallback)
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code === "INVALID_CREDENTIALS") {
           setFormError(err.message)
+          return
+        }
+        if (err.code === "ACCOUNT_PENDING") {
+          setFormError(
+            err.message ||
+              "Tài khoản của bạn đang chờ giáo viên hoặc quản trị viên duyệt."
+          )
+          return
+        }
+        if (err.code === "ACCOUNT_REJECTED") {
+          setFormError(
+            err.message || "Tài khoản của bạn đã bị từ chối đăng ký."
+          )
+          return
+        }
+        if (err.code === "ACCOUNT_SUSPENDED") {
+          setFormError(
+            err.message ||
+              "Tài khoản đã bị khoá hoặc ngừng hoạt động. Vui lòng liên hệ quản trị viên."
+          )
           return
         }
         if (err.code === "TOO_MANY_REQUESTS") {

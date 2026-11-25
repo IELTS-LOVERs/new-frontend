@@ -45,22 +45,21 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Alert02Icon,
-  Analytics01Icon,
-  CheckmarkCircle02Icon,
-  Copy01Icon,
-  Download04Icon,
-  Link01Icon,
-  MoreHorizontalIcon,
-  Refresh01Icon,
-  SchoolIcon,
-  Task01Icon,
-  UserAdd01Icon,
-  UserIcon,
-  UserRemove01Icon,
-} from "@hugeicons/core-free-icons"
+  IconAlertTriangle,
+  IconChartBar,
+  IconChecklist,
+  IconCircleCheck,
+  IconCopy,
+  IconDots,
+  IconFileDownload,
+  IconLink,
+  IconRefresh,
+  IconSchool,
+  IconUser,
+  IconUserMinus,
+  IconUserPlus,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import { SKILL_LABEL, formatBand, formatDateShort } from "@/lib/format"
 import { ApiError } from "@/lib/api/client"
@@ -263,7 +262,7 @@ export default function ClassDetailPage() {
           title="Chi tiết lớp học"
         />
         <EmptyState
-          icon={SchoolIcon}
+          icon={IconSchool}
           title="Không thể tải thông tin lớp học"
           description={
             classQuery.error instanceof ApiError
@@ -277,7 +276,7 @@ export default function ClassDetailPage() {
               className="gap-2"
               onClick={() => classQuery.refetch()}
             >
-              <HugeiconsIcon icon={Refresh01Icon} size={15} />
+              <IconRefresh size={15} />
               Thử lại
             </Button>
           }
@@ -303,7 +302,7 @@ export default function ClassDetailPage() {
               title="Bấm để sao chép mã lớp"
             >
               {klass.code}
-              <HugeiconsIcon icon={Copy01Icon} size={13} className="text-muted-foreground" />
+              <IconCopy size={13} className="text-muted-foreground" />
             </button>
           </span>
         }
@@ -317,7 +316,7 @@ export default function ClassDetailPage() {
               onClick={handleExportCSV}
               title="Tải bảng điểm của lớp học định dạng CSV"
             >
-              <HugeiconsIcon icon={Download04Icon} size={14} /> Xuất bảng điểm CSV
+              <IconFileDownload size={14} /> Xuất bảng điểm CSV
             </Button>
             <Button
               variant="outline"
@@ -325,10 +324,10 @@ export default function ClassDetailPage() {
               className="gap-1.5 text-xs font-medium"
               onClick={() => copy(inviteText, "Đã sao chép lời mời tham gia lớp")}
             >
-              <HugeiconsIcon icon={Link01Icon} size={14} /> Copy lời mời
+              <IconLink size={14} /> Copy lời mời
             </Button>
             <Button variant="outline" size="sm" className="gap-1.5 text-xs font-medium" onClick={() => setAddOpen(true)}>
-              <HugeiconsIcon icon={UserAdd01Icon} size={14} /> Thêm học sinh
+              <IconUserPlus size={14} /> Thêm học sinh
             </Button>
             <Button
               variant="default"
@@ -339,27 +338,27 @@ export default function ClassDetailPage() {
                 setAssignOpen(true)
               }}
             >
-              <HugeiconsIcon icon={Task01Icon} size={14} /> Giao bài cho lớp
+              <IconChecklist size={14} /> Giao bài cho lớp
             </Button>
           </>
         }
       />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
-        <StatCard label="Sĩ số" value={roster.length} icon={UserIcon} hint="Học sinh trong lớp" />
+        <StatCard label="Sĩ số" value={roster.length} icon={IconUser} hint="Học sinh trong lớp" />
         {SKILL_BANDS.slice(0, 2).map((s) => (
           <StatCard
             key={s.key}
             label={s.label}
             value={formatBand(analytics.average[s.key])}
-            icon={Analytics01Icon}
+            icon={IconChartBar}
             hint="Band trung bình"
           />
         ))}
         <StatCard
           label="Overall TB"
           value={formatBand(analytics.average.overall)}
-          icon={SchoolIcon}
+          icon={IconSchool}
           accent
           hint="Điểm trung bình cả lớp"
         />
@@ -381,12 +380,12 @@ export default function ClassDetailPage() {
         <TabsContent value="students">
           {roster.length === 0 ? (
             <EmptyState
-              icon={UserAdd01Icon}
+              icon={IconUserPlus}
               title="Lớp chưa có học sinh"
               description="Mời học sinh bằng mã lớp hoặc thêm trực tiếp qua danh sách email."
               action={
                 <Button className="gap-2" onClick={() => setAddOpen(true)}>
-                  <HugeiconsIcon icon={UserAdd01Icon} size={16} /> Thêm học sinh
+                  <IconUserPlus size={16} /> Thêm học sinh
                 </Button>
               }
             />
@@ -441,16 +440,16 @@ export default function ClassDetailPage() {
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon" className="size-8">
-                              <HugeiconsIcon icon={MoreHorizontalIcon} size={15} />
+                              <IconDots size={15} />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => setProgressStudent(student)}>
-                              <HugeiconsIcon icon={Analytics01Icon} size={14} /> Xem nhanh
+                              <IconChartBar size={14} /> Xem nhanh
                             </DropdownMenuItem>
                             <DropdownMenuItem asChild>
                               <Link href={`/teacher/students/${student.id}/progress`}>
-                                <HugeiconsIcon icon={Analytics01Icon} size={14} /> Xem tiến độ
+                                <IconChartBar size={14} /> Xem tiến độ
                               </Link>
                             </DropdownMenuItem>
                             <DropdownMenuItem
@@ -459,14 +458,14 @@ export default function ClassDetailPage() {
                                 setAssignOpen(true)
                               }}
                             >
-                              <HugeiconsIcon icon={Task01Icon} size={14} /> Giao bài riêng
+                              <IconChecklist size={14} /> Giao bài riêng
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               className="text-destructive focus:text-destructive"
                               onClick={() => setRemoveTarget(student)}
                             >
-                              <HugeiconsIcon icon={UserRemove01Icon} size={14} /> Xoá khỏi lớp
+                              <IconUserMinus size={14} /> Xoá khỏi lớp
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -488,12 +487,12 @@ export default function ClassDetailPage() {
             </>
           ) : assignments.length === 0 ? (
             <EmptyState
-              icon={Task01Icon}
+              icon={IconChecklist}
               title="Chưa có bài tập nào"
               description="Giao bài thi đầu tiên cho lớp học này."
               action={
                 <Button className="gap-2" onClick={() => setAssignOpen(true)}>
-                  <HugeiconsIcon icon={Task01Icon} size={16} /> Giao bài ngay
+                  <IconChecklist size={16} /> Giao bài ngay
                 </Button>
               }
             />
@@ -794,17 +793,17 @@ function AddStudentsDialog({
                   <span className="truncate font-mono text-muted-foreground">{r.email}</span>
                   {r.status === "added" && (
                     <Badge variant="secondary" className="gap-1 text-emerald-600">
-                      <HugeiconsIcon icon={CheckmarkCircle02Icon} size={11} /> Đã thêm
+                      <IconCircleCheck size={11} /> Đã thêm
                     </Badge>
                   )}
                   {r.status === "exists" && (
                     <Badge variant="outline" className="gap-1">
-                      <HugeiconsIcon icon={Alert02Icon} size={11} /> Đã ở trong lớp
+                      <IconAlertTriangle size={11} /> Đã ở trong lớp
                     </Badge>
                   )}
                   {r.status === "invalid" && (
                     <Badge variant="destructive" className="gap-1">
-                      <HugeiconsIcon icon={Alert02Icon} size={11} /> Chưa có tài khoản
+                      <IconAlertTriangle size={11} /> Chưa có tài khoản
                     </Badge>
                   )}
                 </div>
@@ -817,7 +816,7 @@ function AddStudentsDialog({
             Đóng
           </Button>
           <Button onClick={handleSubmit} className="gap-2 font-semibold" disabled={isSubmitting}>
-            <HugeiconsIcon icon={UserAdd01Icon} size={15} />
+            <IconUserPlus size={15} />
             {isSubmitting ? `Đang thêm (${results.length})...` : "Thêm học sinh"}
           </Button>
         </DialogFooter>

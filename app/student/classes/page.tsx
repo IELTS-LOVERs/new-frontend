@@ -26,17 +26,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Add01Icon,
-  ArrowRight01Icon,
-  Book02Icon,
-  CheckmarkCircle02Icon,
-  Copy01Icon,
-  SchoolIcon,
-  Search01Icon,
-  UserIcon,
-} from "@hugeicons/core-free-icons"
+  IconBook,
+  IconChevronRight,
+  IconCircleCheck,
+  IconCopy,
+  IconPlus,
+  IconSchool,
+  IconSearch,
+  IconUser,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import { parseAsString, useQueryState } from "nuqs"
 import { useClassesQuery, useJoinClassMutation } from "@/hooks/use-classes"
@@ -194,7 +193,7 @@ function ClassesListView({
           description="Theo dõi các lớp học đang tham gia, tiến độ bài tập và thông tin giáo viên phụ trách"
         />
         <EmptyState
-          icon={SchoolIcon}
+          icon={IconSchool}
           title="Không tải được danh sách lớp"
           description={message}
           action={
@@ -224,7 +223,7 @@ function ClassesListView({
             className="gap-2 font-semibold"
             onClick={() => setIsJoinOpen(true)}
           >
-            <HugeiconsIcon icon={Add01Icon} size={16} />
+            <IconPlus size={16} />
             <span>Tham gia lớp học</span>
           </Button>
         }
@@ -236,31 +235,27 @@ function ClassesListView({
           label="Lớp đang tham gia"
           value={items.length}
           hint="Đang học trong kỳ"
-          icon={SchoolIcon}
+          icon={IconSchool}
           accent
         />
         <StatCard
           label="Bài tập cần làm"
           value={pendingAssignments}
           hint={`${completedAssignments}/${totalAssignments} bài đã hoàn thành`}
-          icon={Book02Icon}
+          icon={IconBook}
         />
         <StatCard
           label="Giáo viên phụ trách"
           value={teacherCount}
           hint="Đồng hành giảng dạy & chấm thi"
-          icon={UserIcon}
+          icon={IconUser}
         />
       </div>
 
       {/* Search & Toolbar Bar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 max-w-sm">
-          <HugeiconsIcon
-            icon={Search01Icon}
-            size={15}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-          />
+          <IconSearch size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -276,7 +271,7 @@ function ClassesListView({
       {/* Classes Table View */}
       {filteredClasses.length === 0 ? (
         <EmptyState
-          icon={SchoolIcon}
+          icon={IconSchool}
           title="Không tìm thấy lớp học"
           description={
             searchQuery
@@ -290,7 +285,7 @@ function ClassesListView({
               className="gap-2 font-semibold"
               onClick={() => setIsJoinOpen(true)}
             >
-              <HugeiconsIcon icon={Add01Icon} size={16} />
+              <IconPlus size={16} />
               <span>Tham gia lớp ngay</span>
             </Button>
           }
@@ -329,7 +324,7 @@ function ClassesListView({
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                            <HugeiconsIcon icon={SchoolIcon} size={18} />
+                            <IconSchool size={18} />
                           </span>
                           <div className="min-w-0 space-y-0.5">
                             <Link
@@ -354,11 +349,7 @@ function ClassesListView({
                           title="Bấm để sao chép mã lớp"
                         >
                           <span>{cls.code}</span>
-                          <HugeiconsIcon
-                            icon={isCopied ? CheckmarkCircle02Icon : Copy01Icon}
-                            size={13}
-                            className={isCopied ? "text-emerald-600" : "text-muted-foreground group-hover:text-foreground"}
-                          />
+                          {isCopied ? <IconCircleCheck size={13} className={isCopied ? "text-emerald-600" : "text-muted-foreground group-hover:text-foreground"} /> : <IconCopy size={13} className={isCopied ? "text-emerald-600" : "text-muted-foreground group-hover:text-foreground"} />}
                         </button>
                       </TableCell>
 
@@ -417,7 +408,7 @@ function ClassesListView({
                         >
                           <Link href={`/student/classes/${cls.id}`}>
                             <span>Vào lớp</span>
-                            <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
+                            <IconChevronRight size={14} />
                           </Link>
                         </Button>
                       </TableCell>
@@ -443,7 +434,7 @@ function ClassesListView({
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                        <HugeiconsIcon icon={SchoolIcon} size={18} />
+                        <IconSchool size={18} />
                       </span>
                       <div>
                         <h4 className="font-heading text-sm font-bold text-foreground">
@@ -478,12 +469,12 @@ function ClassesListView({
                       className="font-mono text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
                     >
                       <span>Mã: {cls.code}</span>
-                      <HugeiconsIcon icon={Copy01Icon} size={12} />
+                      <IconCopy size={12} />
                     </button>
                     <Button variant="default" size="sm" className="h-7 text-xs font-semibold gap-1 px-3" asChild>
                       <Link href={`/student/classes/${cls.id}`}>
                         <span>Vào lớp</span>
-                        <HugeiconsIcon icon={ArrowRight01Icon} size={13} />
+                        <IconChevronRight size={13} />
                       </Link>
                     </Button>
                   </div>
@@ -558,7 +549,7 @@ function ClassesListView({
                 disabled={!joinCode.trim() || joinMutation.isPending}
               >
                 <span>{joinMutation.isPending ? "Đang tham gia…" : "Tham gia ngay"}</span>
-                <HugeiconsIcon icon={ArrowRight01Icon} size={15} />
+                <IconChevronRight size={15} />
               </Button>
             </DialogFooter>
           </form>

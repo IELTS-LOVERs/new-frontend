@@ -23,17 +23,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  CheckmarkCircle02Icon,
-  Key01Icon,
-  LockIcon,
-  PlusSignIcon,
-  SchoolIcon,
-} from "@hugeicons/core-free-icons"
+  IconCamera,
+  IconCircleCheck,
+  IconCrown,
+  IconKey,
+  IconLock,
+  IconPlus,
+  IconSchool,
+  IconTrash,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
-import { initials } from "@/lib/format"
+import { UserAvatar } from "@/components/shared/user-avatar"
+import { uploadAvatarFile } from "@/lib/api/media"
 import { useAuthStore } from "@/stores/auth.store"
+import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import { useMeQuery, useUpdateMeMutation, useChangePasswordMutation } from "@/hooks/use-auth"
 import { useClassesQuery, useJoinClassMutation } from "@/hooks/use-classes"
 import { ApiError } from "@/lib/api/client"
@@ -41,18 +45,30 @@ import type { ClassSummary, User } from "@/lib/api/types"
 
 const BANDS = ["4.0", "4.5", "5.0", "5.5", "6.0", "6.5", "7.0", "7.5", "8.0", "8.5", "9.0"]
 
+function toBandOption(val?: number | null): string {
+  if (typeof val !== "number" || Number.isNaN(val)) return "6.5"
+  const clamped = Math.min(9, Math.max(4, Math.round(val * 2) / 2))
+  return clamped.toFixed(1)
+}
+
 export default function StudentProfilePage() {
   return <RealProfile />
 }
 
 // ─── REAL ────────────────────────────────────────────────────────────────────
 function RealProfile() {
-  const { user: storeUser } = useAuthStore()
-  const meQuery = useMeQuery(!storeUser)
+  const { user: storeUser, setUser } = useAuthStore()
+  const meQuery = useMeQuery(true)
   const classesQuery = useClassesQuery()
 
-  const user = storeUser ?? meQuery.data ?? null
-  const isLoadingUser = !storeUser && meQuery.isLoading
+  React.useEffect(() => {
+    if (meQuery.data) {
+      setUser(meQuery.data)
+    }
+  }, [meQuery.data, setUser])
+
+  const user = meQuery.data ?? storeUser ?? null
+  const isLoadingUser = !user && meQuery.isLoading
 
   if (isLoadingUser) {
     return (
@@ -105,6 +121,7 @@ function RealProfile() {
 
   return (
     <ProfileView
+      key={`${user.id}:${user.updatedAt ?? ""}:${user.targetBand ?? ""}:${user.phone ?? ""}`}
       user={user}
       classes={classesQuery.data ?? []}
       isLoadingClasses={classesQuery.isLoading}
@@ -141,8 +158,43 @@ function ProfileView({
 
   const [fullName, setFullName] = React.useState(user.fullName)
   const [phone, setPhone] = React.useState(user.phone ?? "")
-  const [targetBand, setTargetBand] = React.useState(String(user.targetBand ?? 6.5))
+  const [targetBand, setTargetBand] = React.useState(toBandOption(user.targetBand))
   const [profileFieldError, setProfileFieldError] = React.useState<Record<string, string>>({})
+  const [uploadingAvatar, setUploadingAvatar] = React.useState(false)
+  const avatarInputRef = React.useRef<HTMLInputElement>(null)
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ""
+    if (!file) return
+
+    setUploadingAvatar(true)
+    try {
+      const uploaded = await uploadAvatarFile(file)
+      await updateMeMutation.mutateAsync({ avatarMediaId: uploaded.mediaId })
+      toast.success("Đã cập nhật ảnh đại diện")
+    } catch (err) {
+      const msg =
+        err instanceof ApiError || err instanceof Error
+          ? err.message
+          : "Không thể tải ảnh đại diện lên."
+      toast.error("Cập nhật ảnh thất bại", { description: msg })
+    } finally {
+      setUploadingAvatar(false)
+    }
+  }
+
+  const handleRemoveAvatar = async () => {
+    setUploadingAvatar(true)
+    try {
+      await updateMeMutation.mutateAsync({ avatarMediaId: null })
+      toast.success("Đã xoá ảnh đại diện")
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Không thể xoá ảnh đại diện")
+    } finally {
+      setUploadingAvatar(false)
+    }
+  }
 
   const [joinOpen, setJoinOpen] = React.useState(false)
   const [code, setCode] = React.useState("")
@@ -271,13 +323,62 @@ function ProfileView({
             <CardDescription className="text-xs">Cập nhật họ tên, số điện thoại và band mục tiêu.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5 p-5">
-            <div className="flex items-center gap-4">
-              <div className="flex size-16 items-center justify-center rounded-2xl bg-primary/10 font-heading text-xl font-bold text-primary">
-                {initials(user.fullName)}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <UserAvatar
+                  fullName={user.fullName}
+                  avatarUrl={user.avatarUrl}
+                  size="xl"
+                />
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="text-sm font-semibold text-foreground">{user.fullName}</p>
+                    {ENABLE_PREMIUM_TIERS && (
+                      <Badge
+                        variant={user.accountTier === "premium" ? "default" : "neutral"}
+                        className="text-[10px] gap-1"
+                      >
+                        {user.accountTier === "premium" && <IconCrown size={11} />}
+                        {user.accountTier === "premium" ? "Tài khoản Premium" : "Tài khoản Free"}
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground">Học viên · Target {targetBand}</p>
+                </div>
               </div>
-              <div>
-                <p className="text-sm font-semibold text-foreground">{user.fullName}</p>
-                <p className="text-xs text-muted-foreground">Học viên · Target {targetBand}</p>
+
+              <div className="flex items-center gap-2">
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={handleAvatarUpload}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs"
+                  disabled={uploadingAvatar || updateMeMutation.isPending}
+                  onClick={() => avatarInputRef.current?.click()}
+                >
+                  <IconCamera size={14} />
+                  {uploadingAvatar ? "Đang tải..." : "Đổi ảnh đại diện"}
+                </Button>
+                {user.avatarMediaId && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 gap-1 text-xs text-muted-foreground hover:text-destructive"
+                    disabled={uploadingAvatar || updateMeMutation.isPending}
+                    onClick={handleRemoveAvatar}
+                  >
+                    <IconTrash size={14} />
+                    Xoá ảnh
+                  </Button>
+                )}
               </div>
             </div>
 
@@ -341,7 +442,7 @@ function ProfileView({
                   className="gap-2 font-semibold"
                   disabled={updateMeMutation.isPending}
                 >
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={15} />
+                  <IconCircleCheck size={15} />
                   {updateMeMutation.isPending ? "Đang lưu…" : "Lưu thay đổi"}
                 </Button>
               </div>
@@ -363,7 +464,7 @@ function ProfileView({
               className="gap-1.5"
               onClick={() => setJoinOpen(true)}
             >
-              <HugeiconsIcon icon={PlusSignIcon} size={14} /> Tham gia
+              <IconPlus size={14} /> Tham gia
             </Button>
           </CardHeader>
           <CardContent className="space-y-2 p-4">
@@ -394,7 +495,7 @@ function ProfileView({
               classes.map((c) => (
                 <div key={c.id} className="flex items-center gap-3 rounded-xl border border-border p-3">
                   <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <HugeiconsIcon icon={SchoolIcon} size={17} />
+                    <IconSchool size={17} />
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-foreground">{c.name}</p>
@@ -412,7 +513,7 @@ function ProfileView({
         <Card className="h-fit border-border shadow-xs lg:col-span-3">
           <CardHeader className="border-b border-border pb-3">
             <CardTitle className="flex items-center gap-2 font-heading text-base font-bold">
-              <HugeiconsIcon icon={LockIcon} size={16} className="text-primary" /> Đổi mật khẩu
+              <IconLock size={16} className="text-primary" /> Đổi mật khẩu
             </CardTitle>
             <CardDescription className="text-xs">Sử dụng mật khẩu mạnh tối thiểu 8 ký tự.</CardDescription>
           </CardHeader>
@@ -453,7 +554,7 @@ function ProfileView({
                 className="gap-2 font-semibold"
                 disabled={changePasswordMutation.isPending}
               >
-                <HugeiconsIcon icon={Key01Icon} size={15} />
+                <IconKey size={15} />
                 {changePasswordMutation.isPending ? "Đang đổi…" : "Đổi mật khẩu"}
               </Button>
             </form>

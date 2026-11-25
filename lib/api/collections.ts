@@ -24,6 +24,7 @@ export interface CreateCollectionPayload {
   description?: string
   bannerUrl?: string
   orderIndex?: number
+  isPremium?: boolean
 }
 
 export interface UpdateCollectionPayload {
@@ -32,6 +33,12 @@ export interface UpdateCollectionPayload {
   description?: string | null
   bannerUrl?: string | null
   orderIndex?: number
+  isPremium?: boolean
+}
+
+export interface MoveExamsBetweenCollectionsPayload {
+  targetCollectionId: string
+  examIds: string[]
 }
 
 export type AddExamsToCollectionPayload =
@@ -167,6 +174,20 @@ export async function updateExamInCollectionApi(
     `/api/collections/${id}/exams/${examId}`,
     {
       method: "PATCH",
+      body: JSON.stringify(payload),
+    }
+  )
+  return data
+}
+
+export async function moveExamsBetweenCollectionsApi(
+  sourceCollectionId: string,
+  payload: MoveExamsBetweenCollectionsPayload
+): Promise<{ count: number; message: string }> {
+  const { data } = await apiClient<{ count: number; message: string }>(
+    `/api/collections/${sourceCollectionId}/move-exams`,
+    {
+      method: "POST",
       body: JSON.stringify(payload),
     }
   )

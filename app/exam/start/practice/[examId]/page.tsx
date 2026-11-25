@@ -2,23 +2,23 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { useParams, useRouter } from "next/navigation"
+import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  VolumeHighIcon,
-  PlayIcon,
-  PauseIcon,
-  Timer01Icon,
-  Alert02Icon,
-  ArrowLeft01Icon,
-  HeadphonesIcon,
-  Book02Icon,
-  CheckmarkCircle02Icon,
-} from "@hugeicons/core-free-icons"
+  IconAlertTriangle,
+  IconBook,
+  IconChevronLeft,
+  IconCircleCheck,
+  IconClockHour4,
+  IconCrown,
+  IconHeadphones,
+  IconPlayerPause,
+  IconPlayerPlay,
+  IconVolume,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import { useQuery } from "@tanstack/react-query"
 import { BrandLogo } from "@/components/layout/brand-logo"
@@ -26,14 +26,39 @@ import { useStartAttemptMutation } from "@/hooks/use-attempts"
 import { SOUND_CHECK_AUDIO_URL } from "@/features/exam-engine/lib/sound-check"
 import { getExamDetailApi } from "@/lib/api/attempts"
 import { ApiError } from "@/lib/api/client"
+import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import type { CandidateExam } from "@/lib/api/types"
 
 export default function PracticeLobbyPage() {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="flex min-h-screen flex-col items-center justify-center p-6 bg-muted/20">
+          <div className="w-full max-w-2xl space-y-6">
+            <Skeleton className="h-8 w-64" />
+            <Skeleton className="h-80 w-full" />
+          </div>
+        </div>
+      }
+    >
+      <PracticeLobbyInner />
+    </React.Suspense>
+  )
+}
+
+function PracticeLobbyInner() {
   const params = useParams<{ examId: string }>()
+  const searchParams = useSearchParams()
+  const rawMode = searchParams.get("mode")
+  const practiceMode: "free" | "premium" | undefined =
+    ENABLE_PREMIUM_TIERS && (rawMode === "free" || rawMode === "premium")
+      ? rawMode
+      : undefined
   const examId = params.examId
   const router = useRouter()
 
   const startAttemptMutation = useStartAttemptMutation()
+  const [premiumBlockedMessage, setPremiumBlockedMessage] = React.useState<string | null>(null)
 
   const examQuery = useQuery({
     queryKey: ["exams", "detail", examId] as const,
@@ -53,18 +78,58 @@ export default function PracticeLobbyPage() {
 
   const handleStartPractice = async () => {
     if (!exam) return
+    setPremiumBlockedMessage(null)
     try {
       const result = await startAttemptMutation.mutateAsync({
         examId: exam.id,
+        practiceMode,
       })
       router.replace(`/exam/${result.attemptId}`)
     } catch (err) {
       if (err instanceof ApiError) {
+        if (err.code === "PREMIUM_REQUIRED") {
+          setPremiumBlockedMessage(err.message)
+          return
+        }
         toast.error("Không thể bắt đầu bài luyện tập", { description: err.message })
       } else {
         toast.error("Không thể bắt đầu bài luyện tập")
       }
     }
+  }
+
+  if (premiumBlockedMessage) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center p-6 bg-muted/20">
+        <Card className="w-full max-w-md border-amber-500/40 bg-card shadow-sm">
+          <CardContent className="p-6 text-center space-y-4">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+              <IconCrown size={24} />
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="font-heading font-bold text-base text-foreground">
+                Nội dung dành cho tài khoản Premium
+              </h2>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                {premiumBlockedMessage}
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1">
+              <Button variant="outline" size="sm" asChild className="w-full sm:w-auto">
+                <Link href="/student/practice">Về danh mục luyện tập</Link>
+              </Button>
+              {practiceMode === "premium" && !exam?.isPremium && (
+                <Button size="sm" asChild className="w-full sm:w-auto">
+                  <Link href={`/exam/start/practice/${examId}?mode=free`}>
+                    Chuyển sang Luyện đề FREE
+                  </Link>
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )
   }
 
   if (isLoading) {
@@ -83,7 +148,7 @@ export default function PracticeLobbyPage() {
       <div className="flex min-h-screen flex-col items-center justify-center p-6 bg-muted/20">
         <Card className="w-full max-w-md border-destructive/40">
           <CardContent className="p-6 text-center space-y-3">
-            <HugeiconsIcon icon={Alert02Icon} size={32} className="mx-auto text-destructive" />
+            <IconAlertTriangle size={32} className="mx-auto text-destructive" />
             <h2 className="font-heading font-semibold text-base">Không thể mở bài luyện tập</h2>
             <p className="text-xs text-muted-foreground">{loadError ?? "Không có dữ liệu bài thi."}</p>
             <Button variant="outline" size="sm" asChild className="mt-2">
@@ -98,6 +163,7 @@ export default function PracticeLobbyPage() {
   return (
     <PracticeLobbyUI
       exam={exam}
+      practiceMode={practiceMode}
       isPending={startAttemptMutation.isPending}
       onStart={handleStartPractice}
     />
@@ -106,10 +172,12 @@ export default function PracticeLobbyPage() {
 
 function PracticeLobbyUI({
   exam,
+  practiceMode,
   isPending,
   onStart,
 }: {
   exam: CandidateExam
+  practiceMode?: "free" | "premium"
   isPending: boolean
   onStart: () => void
 }) {
@@ -171,7 +239,7 @@ function PracticeLobbyUI({
           <BrandLogo size="sm" />
           <Button variant="ghost" size="sm" asChild className="gap-1.5 text-xs text-muted-foreground">
             <Link href="/student/practice">
-              <HugeiconsIcon icon={ArrowLeft01Icon} size={14} />
+              <IconChevronLeft size={14} />
               <span>Quay lại luyện tập</span>
             </Link>
           </Button>
@@ -189,6 +257,15 @@ function PracticeLobbyUI({
               >
                 Luyện tập tự do
               </Badge>
+              {ENABLE_PREMIUM_TIERS && practiceMode && (
+                <Badge
+                  variant={practiceMode === "premium" ? "default" : "neutral"}
+                  className="text-xs font-semibold gap-1"
+                >
+                  {practiceMode === "premium" && <IconCrown size={12} />}
+                  {practiceMode === "premium" ? "Chế độ Premium" : "Chế độ FREE"}
+                </Badge>
+              )}
               {exam.curriculum?.collectionName && (
                 <span className="text-xs text-muted-foreground">
                   {exam.curriculum.collectionName}
@@ -211,7 +288,7 @@ function PracticeLobbyUI({
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div className="p-3.5 rounded-lg border border-border bg-muted/30 flex items-center gap-2.5">
                 <div className="p-2 rounded-md bg-primary/10 text-primary">
-                  <HugeiconsIcon icon={Timer01Icon} size={16} />
+                  <IconClockHour4 size={16} />
                 </div>
                 <div>
                   <div className="text-[11px] text-muted-foreground">Thời gian</div>
@@ -221,10 +298,7 @@ function PracticeLobbyUI({
 
               <div className="p-3.5 rounded-lg border border-border bg-muted/30 flex items-center gap-2.5">
                 <div className="p-2 rounded-md bg-primary/10 text-primary">
-                  <HugeiconsIcon
-                    icon={hasListening ? HeadphonesIcon : Book02Icon}
-                    size={16}
-                  />
+                  {hasListening ? <IconHeadphones size={16} /> : <IconBook size={16} />}
                 </div>
                 <div>
                   <div className="text-[11px] text-muted-foreground">Kỹ năng</div>
@@ -236,7 +310,7 @@ function PracticeLobbyUI({
 
               <div className="p-3.5 rounded-lg border border-border bg-muted/30 col-span-2 sm:col-span-1 flex items-center gap-2.5">
                 <div className="p-2 rounded-md bg-primary/10 text-primary">
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} />
+                  <IconCircleCheck size={16} />
                 </div>
                 <div>
                   <div className="text-[11px] text-muted-foreground">{hasWriting ? "Số bài viết" : "Số câu hỏi"}</div>
@@ -252,7 +326,7 @@ function PracticeLobbyUI({
               <div className="p-4 rounded-xl border border-sky-500/30 bg-sky-500/5 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sky-700 dark:text-sky-300 font-medium text-xs">
-                    <HugeiconsIcon icon={VolumeHighIcon} size={16} />
+                    <IconVolume size={16} />
                     <span>Kiểm tra âm thanh tai nghe</span>
                   </div>
                   <Button
@@ -262,7 +336,7 @@ function PracticeLobbyUI({
                     onClick={toggleSoundCheck}
                     className="gap-1.5 text-xs h-8"
                   >
-                    <HugeiconsIcon icon={isPlayingAudio ? PauseIcon : PlayIcon} size={14} />
+                    {isPlayingAudio ? <IconPlayerPause size={14} /> : <IconPlayerPlay size={14} />}
                     <span>{isPlayingAudio ? "Dừng thử" : "Nghe thử"}</span>
                   </Button>
                 </div>
@@ -300,7 +374,7 @@ function PracticeLobbyUI({
                 disabled={isPending}
                 className="gap-2 font-semibold text-xs px-6"
               >
-                <HugeiconsIcon icon={PlayIcon} size={16} />
+                <IconPlayerPlay size={16} />
                 <span>{isPending ? "Đang chuẩn bị..." : "Bắt đầu luyện tập"}</span>
               </Button>
             </div>

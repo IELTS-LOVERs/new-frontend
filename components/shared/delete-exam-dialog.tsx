@@ -2,8 +2,7 @@
 
 import * as React from "react"
 import { toast } from "sonner"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { Copy01Icon, Delete02Icon } from "@hugeicons/core-free-icons"
+import { IconCopy, IconTrash } from "@tabler/icons-react"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -200,7 +199,7 @@ export function DeleteExamDialog({
                       void handleCloneAndClose()
                     }}
                   >
-                    <HugeiconsIcon icon={Copy01Icon} size={14} />
+                    <IconCopy size={14} />
                     {cloneMutation.isPending ? "Đang nhân bản…" : "Nhân bản để tạo bản mới"}
                   </Button>
                 </div>
@@ -260,7 +259,7 @@ export function DeleteExamDialog({
               disabled={deleteMutation.isPending || needsFlags || confirmMismatch}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90 text-xs font-semibold"
             >
-              <HugeiconsIcon icon={Delete02Icon} size={14} className="mr-1" />
+              <IconTrash size={14} className="mr-1" />
               {deleteMutation.isPending
                 ? "Đang xoá…"
                 : needsFlags

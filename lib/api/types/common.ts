@@ -1,5 +1,6 @@
 export type UserRole = "student" | "teacher" | "admin"
-export type UserStatus = "active" | "inactive" | "suspended"
+export type UserStatus = "pending" | "active" | "inactive" | "suspended" | "rejected"
+export type AccountTier = "free" | "premium"
 
 export interface User {
   id: string
@@ -9,9 +10,29 @@ export interface User {
   role: UserRole
   targetBand?: number | null
   status: UserStatus
+  accountTier?: AccountTier
+  approvedAt?: string | null
+  rejectedReason?: string | null
+  pendingClassCode?: string | null
   avatarMediaId?: string | null
+  avatarUrl?: string | null
+  warningCount?: number
   createdAt?: string
   updatedAt?: string
+}
+
+export interface StudentWarning {
+  id: string
+  studentId: string
+  issuedBy: string
+  issuedByName?: string | null
+  issuedByRole?: string | null
+  classId?: string | null
+  assignmentId?: string | null
+  reason: string
+  acknowledgedAt?: string | null
+  createdAt: string
+  updatedAt: string
 }
 
 export type SkillType = "listening" | "reading" | "writing"

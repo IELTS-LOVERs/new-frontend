@@ -2,8 +2,7 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { Loading03Icon } from "@hugeicons/core-free-icons"
+import { IconLoader2 } from "@tabler/icons-react"
 
 const buttonVariants = cva(
   "group/button inline-flex shrink-0 items-center justify-center rounded-xl border border-transparent bg-clip-padding text-sm font-medium transition-colors outline-hidden select-none active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:not-aria-busy:opacity-50 aria-busy:cursor-progress [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -84,11 +83,7 @@ function Button({
     >
       {isLoading ? (
         <>
-          <HugeiconsIcon
-            icon={Loading03Icon}
-            className="animate-spin text-current"
-            aria-hidden
-          />
+          <IconLoader2 className="animate-spin text-current" aria-hidden />
           {children}
         </>
       ) : (

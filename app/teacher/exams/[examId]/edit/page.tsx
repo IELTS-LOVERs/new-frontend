@@ -30,28 +30,29 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Add01Icon,
-  Alert02Icon,
-  ArrowLeft01Icon,
-  Book02Icon,
-  CheckmarkCircle02Icon,
-  Delete02Icon,
-  EyeIcon,
-  HeadphonesIcon,
-  Image01Icon,
-  MaximizeScreenIcon,
-  MinimizeScreenIcon,
-  MusicNote01Icon,
-  PenTool01Icon,
-  RefreshIcon,
-  SparklesIcon,
-  Tick02Icon,
-  Upload04Icon,
-} from "@hugeicons/core-free-icons"
+  IconAlertTriangle,
+  IconBallpen,
+  IconBook,
+  IconCheck,
+  IconChevronLeft,
+  IconCircleCheck,
+  IconEye,
+  IconHeadphones,
+  IconMaximize,
+  IconMinimize,
+  IconMusic,
+  IconPhoto,
+  IconPlus,
+  IconRefresh,
+  IconSparkles,
+  IconTrash,
+  IconUpload,
+  type TablerIcon,
+} from "@tabler/icons-react"
 import { ExamBuilderSidebar } from "@/features/exams/components/exam-builder-sidebar"
 import { cn, createClientId } from "@/lib/utils"
+import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import { toast } from "sonner"
 import { BandConversionDialog } from "@/features/exams/components/band-conversion-dialog"
 import type { BandThreshold } from "@/lib/api/types"
@@ -94,10 +95,10 @@ import { RICH_EDITOR_ENABLED } from "@/features/rich-text/feature-flag"
 import { MediaPicker } from "@/components/shared/media-picker"
 import { AssignDialog } from "@/components/shared/assign-dialog"
 
-const SKILL_ICON: Record<SkillType, React.ComponentProps<typeof HugeiconsIcon>["icon"]> = {
-  listening: HeadphonesIcon,
-  reading: Book02Icon,
-  writing: PenTool01Icon,
+const SKILL_ICON: Record<SkillType, TablerIcon> = {
+  listening: IconHeadphones,
+  reading: IconBook,
+  writing: IconBallpen,
 }
 
 const SKILL_ORDER: SkillType[] = ["listening", "reading", "writing"]
@@ -186,6 +187,8 @@ export function computeExamIssues(
     })
     if (
       section.skill === "listening" &&
+      !exam.listeningAudioMediaId &&
+      !exam.listeningAudio?.url &&
       !((section.media ?? []).length > 0 || (section.mediaIds?.length ?? 0) > 0)
     ) {
       list.push({
@@ -243,6 +246,7 @@ export default function ExamBuilderPage() {
 
   const [bankOpen, setBankOpen] = React.useState(false)
   const [mediaPickerOpen, setMediaPickerOpen] = React.useState(false)
+  const [sharedAudioPickerOpen, setSharedAudioPickerOpen] = React.useState(false)
   const [imagePickerOpen, setImagePickerOpen] = React.useState(false)
   const [bannerPickerOpen, setBannerPickerOpen] = React.useState(false)
   const [publishConfirmOpen, setPublishConfirmOpen] = React.useState(false)
@@ -991,7 +995,7 @@ export default function ExamBuilderPage() {
                 className="gap-1.5 text-xs font-medium"
                 onClick={() => examQuery.refetch()}
               >
-                <HugeiconsIcon icon={RefreshIcon} size={14} />
+                <IconRefresh size={14} />
                 <span>Thử lại</span>
               </Button>
               <Button variant="outline" size="sm" asChild>
@@ -1032,7 +1036,7 @@ export default function ExamBuilderPage() {
         <div className="flex min-w-0 items-center gap-3">
           <Button variant="ghost" size="icon-sm" asChild>
             <Link href={exam.kind === "practice" ? "/teacher/practices" : "/teacher/exams"}>
-              <HugeiconsIcon icon={ArrowLeft01Icon} size={18} />
+              <IconChevronLeft size={18} />
             </Link>
           </Button>
           <div className="min-w-0">
@@ -1051,7 +1055,7 @@ export default function ExamBuilderPage() {
               <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                 {saveStatus === "saving" ? (
                   <>
-                    <HugeiconsIcon icon={SparklesIcon} size={11} className="animate-pulse" /> Đang lưu…
+                    <IconSparkles size={11} className="animate-pulse" /> Đang lưu…
                   </>
                 ) : saveStatus === "pending" ? (
                   <button
@@ -1059,7 +1063,7 @@ export default function ExamBuilderPage() {
                     onClick={() => setSaveConfirmOpen(true)}
                     className="flex items-center gap-1 text-amber-600 hover:underline"
                   >
-                    <HugeiconsIcon icon={Alert02Icon} size={11} /> Có thay đổi chưa lưu
+                    <IconAlertTriangle size={11} /> Có thay đổi chưa lưu
                   </button>
                 ) : saveStatus === "error" ? (
                   <button
@@ -1067,11 +1071,11 @@ export default function ExamBuilderPage() {
                     onClick={() => void handleExplicitSave()}
                     className="flex items-center gap-1 text-amber-600 hover:underline"
                   >
-                    <HugeiconsIcon icon={Alert02Icon} size={11} /> Chưa lưu · Thử lại
+                    <IconAlertTriangle size={11} /> Chưa lưu · Thử lại
                   </button>
                 ) : (
                   <>
-                    <HugeiconsIcon icon={CheckmarkCircle02Icon} size={11} />
+                    <IconCircleCheck size={11} />
                     {lastSavedAt
                       ? ` Đã lưu ${String(lastSavedAt.getHours()).padStart(2, "0")}:${String(lastSavedAt.getMinutes()).padStart(2, "0")}`
                       : " Đã lưu"}
@@ -1096,10 +1100,7 @@ export default function ExamBuilderPage() {
             onClick={() => setFocusMode((value) => !value)}
             title={focusMode ? "Thoát chế độ toàn màn hình (Esc)" : "Bật chế độ toàn màn hình"}
           >
-            <HugeiconsIcon
-              icon={focusMode ? MinimizeScreenIcon : MaximizeScreenIcon}
-              size={15}
-            />
+            {focusMode ? <IconMinimize size={15} /> : <IconMaximize size={15} />}
             <span className="hidden sm:inline">
               {focusMode ? "Thoát toàn màn hình" : "Toàn màn hình"}
             </span>
@@ -1111,7 +1112,7 @@ export default function ExamBuilderPage() {
               className="gap-1.5"
               onClick={() => setCurriculumOpen(true)}
             >
-              <HugeiconsIcon icon={Book02Icon} size={15} />
+              <IconBook size={15} />
               <span>Lộ trình</span>
               {exam.curriculum?.collectionName && (
                 <Badge variant="secondary" className="ml-1 text-[10px] font-normal">
@@ -1126,7 +1127,7 @@ export default function ExamBuilderPage() {
             className="gap-1.5"
             onClick={() => setResourcesOpen(true)}
           >
-            <HugeiconsIcon icon={SparklesIcon} size={15} />
+            <IconSparkles size={15} />
             <span>Học liệu sau nộp</span>
             {((resources?.vocabularyItems?.length ?? 0) > 0 ||
               Boolean(resources?.solutionVideoUrl) ||
@@ -1137,7 +1138,7 @@ export default function ExamBuilderPage() {
           </Button>
           <Button variant="outline" size="sm" className="gap-1.5" asChild>
             <Link href={`/teacher/exams/${examId}/preview`}>
-              <HugeiconsIcon icon={EyeIcon} size={15} /> Xem trước
+              <IconEye size={15} /> Xem trước
             </Link>
           </Button>
           {status === "draft" ? (
@@ -1148,7 +1149,7 @@ export default function ExamBuilderPage() {
               onClick={handlePublish}
               disabled={publishMutation.isPending}
             >
-              <HugeiconsIcon icon={Upload04Icon} size={15} />
+              <IconUpload size={15} />
               {publishMutation.isPending ? "Đang xuất bản…" : "Xuất bản đề"}
             </Button>
           ) : (
@@ -1159,7 +1160,7 @@ export default function ExamBuilderPage() {
               onClick={() => void handleExplicitSave()}
               disabled={updateMutation.isPending}
             >
-              <HugeiconsIcon icon={CheckmarkCircle02Icon} size={15} />
+              <IconCircleCheck size={15} />
               {updateMutation.isPending ? "Đang lưu…" : "Lưu thay đổi"}
             </Button>
           )}
@@ -1169,7 +1170,7 @@ export default function ExamBuilderPage() {
       {status !== "draft" && (
         <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-3">
-            <HugeiconsIcon icon={Alert02Icon} size={18} className="mt-0.5 text-primary" />
+            <IconAlertTriangle size={18} className="mt-0.5 text-primary" />
             <div className="space-y-1">
               <p className="text-sm font-semibold text-foreground">
                 {status === "closed"
@@ -1183,7 +1184,7 @@ export default function ExamBuilderPage() {
               </p>
               {activeAttemptsCount > 0 && (
                 <p className="flex items-start gap-1.5 text-xs font-medium text-amber-600">
-                  <HugeiconsIcon icon={Alert02Icon} size={13} className="mt-0.5 shrink-0" />
+                  <IconAlertTriangle size={13} className="mt-0.5 shrink-0" />
                   {activeAttemptsCount} học sinh đang làm bài. Thay đổi nội dung sẽ hiển thị
                   ngay trên máy của họ; bấm “Lưu thay đổi” để xác nhận.
                 </p>
@@ -1197,7 +1198,7 @@ export default function ExamBuilderPage() {
               onClick={() => void handleExplicitSave()}
               disabled={updateMutation.isPending}
             >
-              <HugeiconsIcon icon={CheckmarkCircle02Icon} size={14} />
+              <IconCircleCheck size={14} />
               Lưu thay đổi
             </Button>
           )}
@@ -1246,7 +1247,7 @@ export default function ExamBuilderPage() {
           {!active ? (
             <Card className="border-dashed border-border shadow-none">
               <CardContent className="flex flex-col items-center gap-3 py-16 text-center">
-                <HugeiconsIcon icon={Book02Icon} size={32} className="text-muted-foreground" />
+                <IconBook size={32} className="text-muted-foreground" />
                 <p className="text-sm text-muted-foreground">
                   Chưa có phần nào. Thêm một phần từ cột bên trái để bắt đầu.
                 </p>
@@ -1257,7 +1258,7 @@ export default function ExamBuilderPage() {
               <Card className="border-border shadow-xs">
                 <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                   <div className="flex items-center gap-2">
-                    <HugeiconsIcon icon={SKILL_ICON[active.skill]} size={16} className="text-primary" />
+                    {React.createElement(SKILL_ICON[active.skill], { size: 16, className: "text-primary" })}
                     <CardTitle className="font-heading text-sm font-bold">
                       {SKILL_LABEL[active.skill]} · {active.title}
                     </CardTitle>
@@ -1270,19 +1271,86 @@ export default function ExamBuilderPage() {
                       className="text-muted-foreground hover:text-destructive"
                       onClick={() => requestRemoveSection(activeIndex)}
                     >
-                      <HugeiconsIcon icon={Delete02Icon} size={15} />
+                      <IconTrash size={15} />
                     </Button>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4 p-4">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs">Tiêu đề phần</Label>
-                    <Input
-                      value={active.title}
-                      disabled={examReadonly}
-                      onChange={(e) => updateSection(activeIndex, { title: e.target.value })}
-                      className="h-9 text-sm"
-                    />
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_11rem]">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Tiêu đề phần</Label>
+                      <Input
+                        value={active.title}
+                        disabled={examReadonly}
+                        onChange={(e) => updateSection(activeIndex, { title: e.target.value })}
+                        className="h-9 text-sm"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">
+                        {active.skill === "reading"
+                          ? "Số Passage"
+                          : active.skill === "listening"
+                            ? "Số Part"
+                            : "Số Task"}
+                      </Label>
+                      <select
+                        value={active.part}
+                        disabled={examReadonly}
+                        aria-label="Chọn phần thi"
+                        onChange={(e) => {
+                          const nextPart = Number(e.target.value)
+                          const nextTitle = isDefaultSectionTitle(active.skill, active.title)
+                            ? defaultSectionTitle(active.skill, nextPart)
+                            : active.title
+                          setExam((prev) => {
+                            if (!prev) return prev
+                            const nextSections = prev.sections.map((s, idx) =>
+                              idx === activeIndex ? { ...s, part: nextPart, title: nextTitle } : s
+                            )
+                            const shouldSyncCurriculum =
+                              prev.kind === "practice" &&
+                              nextSections.length === 1 &&
+                              active.skill !== "writing"
+                            return {
+                              ...prev,
+                              sections: nextSections,
+                              ...(shouldSyncCurriculum
+                                ? {
+                                    curriculum: {
+                                      ...(prev.curriculum ?? {}),
+                                      part: nextPart,
+                                    },
+                                  }
+                                : {}),
+                            }
+                          })
+                          markDirty()
+                        }}
+                        className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm"
+                      >
+                        {Array.from({ length: MAX_PARTS[active.skill] }, (_, idx) => idx + 1).map(
+                          (num) => {
+                            const usedByOther = exam.sections.some(
+                              (s, idx) =>
+                                idx !== activeIndex && s.skill === active.skill && s.part === num
+                            )
+                            const label =
+                              active.skill === "reading"
+                                ? `Passage ${num}`
+                                : active.skill === "listening"
+                                  ? `Part ${num}`
+                                  : `Task ${num}`
+                            return (
+                              <option key={num} value={num} disabled={usedByOther}>
+                                {label}
+                                {usedByOther ? " (đã có)" : ""}
+                              </option>
+                            )
+                          }
+                        )}
+                      </select>
+                    </div>
                   </div>
 
                   <div className="space-y-1.5">
@@ -1325,7 +1393,7 @@ export default function ExamBuilderPage() {
                             key={m.id}
                             className="flex items-center gap-3 rounded-xl border border-border bg-muted/20 px-3 py-2"
                           >
-                            <HugeiconsIcon icon={MusicNote01Icon} size={16} className="text-primary" />
+                            <IconMusic size={16} className="text-primary" />
                             <span className="flex-1 truncate text-xs font-medium">{m.originalName}</span>
                             <Button
                               variant="ghost"
@@ -1338,7 +1406,7 @@ export default function ExamBuilderPage() {
                                 })
                               }
                             >
-                              <HugeiconsIcon icon={Delete02Icon} size={14} />
+                              <IconTrash size={14} />
                             </Button>
                           </div>
                         ))}
@@ -1356,7 +1424,7 @@ export default function ExamBuilderPage() {
                           className="gap-1.5 text-xs"
                           onClick={() => setMediaPickerOpen(true)}
                         >
-                          <HugeiconsIcon icon={Add01Icon} size={13} /> Chọn audio từ thư viện
+                          <IconPlus size={13} /> Chọn audio từ thư viện
                         </Button>
                       </div>
                     </div>
@@ -1453,7 +1521,7 @@ export default function ExamBuilderPage() {
                               })
                             }
                           >
-                            <HugeiconsIcon icon={Delete02Icon} size={14} />
+                            <IconTrash size={14} />
                           </Button>
                         </div>
                       ))}
@@ -1471,7 +1539,7 @@ export default function ExamBuilderPage() {
                         className="gap-1.5 text-xs"
                         onClick={() => setImagePickerOpen(true)}
                       >
-                        <HugeiconsIcon icon={Add01Icon} size={13} /> Chọn ảnh minh hoạ
+                        <IconPlus size={13} /> Chọn ảnh minh hoạ
                       </Button>
                     </div>
                   </div>
@@ -1496,7 +1564,7 @@ export default function ExamBuilderPage() {
                       onClick={() => setBankOpen(true)}
                       className="gap-1.5 text-xs"
                     >
-                      <HugeiconsIcon icon={SparklesIcon} size={13} /> Từ ngân hàng
+                      <IconSparkles size={13} /> Từ ngân hàng
                     </Button>
                     <Button
                       size="sm"
@@ -1504,14 +1572,14 @@ export default function ExamBuilderPage() {
                       onClick={() => setGroupTypePickerOpen(true)}
                       className="gap-1.5 text-xs"
                     >
-                      <HugeiconsIcon icon={Add01Icon} size={13} /> Thêm nhóm câu hỏi
+                      <IconPlus size={13} /> Thêm nhóm câu hỏi
                     </Button>
                   </div>
                 </CardHeader>
                 <CardContent className="p-3">
                   {(active.questionGroups ?? []).length === 0 ? (
                     <div className="flex flex-col items-center gap-2 py-10 text-center">
-                      <HugeiconsIcon icon={Alert02Icon} size={26} className="text-amber-600" />
+                      <IconAlertTriangle size={26} className="text-amber-600" />
                       <p className="text-sm text-muted-foreground">
                         Phần này chưa có nhóm câu hỏi. Thêm từ ngân hàng hoặc tạo nhóm mới.
                       </p>
@@ -1543,7 +1611,7 @@ export default function ExamBuilderPage() {
                         onClick={() => setGroupTypePickerOpen(true)}
                         className="w-full gap-1.5 text-xs"
                       >
-                        <HugeiconsIcon icon={Add01Icon} size={13} /> Thêm nhóm câu hỏi mới
+                        <IconPlus size={13} /> Thêm nhóm câu hỏi mới
                       </Button>
                     </div>
                   )}
@@ -1595,6 +1663,80 @@ export default function ExamBuilderPage() {
                   </p>
                 </div>
               </div>
+              {ENABLE_PREMIUM_TIERS && (
+                <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/20 p-3">
+                  <Checkbox
+                    id="exam-is-premium"
+                    checked={exam.isPremium === true}
+                    onCheckedChange={(checked) =>
+                      updateExam({ isPremium: checked === true })
+                    }
+                    disabled={status === "closed"}
+                    className="mt-0.5"
+                  />
+                  <div className="space-y-0.5">
+                    <Label
+                      htmlFor="exam-is-premium"
+                      className="cursor-pointer text-xs"
+                    >
+                      Đề Premium (chỉ tài khoản Premium)
+                    </Label>
+                    <p className="text-[11px] leading-snug text-muted-foreground">
+                      Học viên Free sẽ thấy nhãn PRO và cần nâng cấp khi chọn đề
+                      này ở danh mục luyện tập (bài tập giao vẫn mở bình thường).
+                    </p>
+                  </div>
+                </div>
+              )}
+              {exam.sections.some((s) => s.skill === "listening") && (
+                <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
+                  <div className="space-y-0.5">
+                    <Label className="text-xs font-semibold">
+                      Audio chung cho toàn bộ bài Listening (phát liên tục 4 Part)
+                    </Label>
+                    <p className="text-[11px] leading-snug text-muted-foreground">
+                      Dùng 1 file audio duy nhất cho cả bài Nghe. Học sinh chuyển
+                      qua lại giữa Part 1–4 mà âm thanh không bị dừng hay phát lại.
+                    </p>
+                  </div>
+                  {exam.listeningAudioMediaId || exam.listeningAudio?.url ? (
+                    <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2">
+                      <IconMusic size={15} className="shrink-0 text-primary" />
+                      <span className="min-w-0 flex-1 truncate text-xs font-medium">
+                        {exam.listeningAudio?.originalName ||
+                          `Audio chung (${exam.listeningAudioMediaId})`}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={examReadonly}
+                        className="text-muted-foreground hover:text-destructive"
+                        onClick={() =>
+                          updateExam({
+                            listeningAudioMediaId: null,
+                            listeningAudio: null,
+                          })
+                        }
+                        title="Gỡ audio chung"
+                      >
+                        <IconTrash size={14} />
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={examReadonly}
+                      className="gap-1.5 text-xs"
+                      onClick={() => setSharedAudioPickerOpen(true)}
+                    >
+                      <IconPlus size={13} /> Chọn audio chung từ thư viện
+                    </Button>
+                  )}
+                </div>
+              )}
               {exam.kind === "practice" ? (
                 <p className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground">
                   Bài luyện tập luôn hiển thị số câu đúng / sai / bỏ trống và
@@ -1764,7 +1906,7 @@ export default function ExamBuilderPage() {
                           className="h-7 text-xs font-semibold gap-1 shadow-md"
                           onClick={() => setBannerPickerOpen(true)}
                         >
-                          <HugeiconsIcon icon={Image01Icon} size={13} /> Thay đổi
+                          <IconPhoto size={13} /> Thay đổi
                         </Button>
                       </div>
                     )}
@@ -1778,7 +1920,7 @@ export default function ExamBuilderPage() {
                     onClick={() => setBannerPickerOpen(true)}
                     className="w-full h-20 border-dashed border-border hover:border-primary/60 flex flex-col items-center justify-center gap-1.5 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
                   >
-                    <HugeiconsIcon icon={Image01Icon} size={18} className="text-muted-foreground" />
+                    <IconPhoto size={18} className="text-muted-foreground" />
                     <span>+ Tải lên hoặc chọn ảnh banner</span>
                   </Button>
                 )}
@@ -1802,7 +1944,7 @@ export default function ExamBuilderPage() {
             <CardContent className="space-y-2 p-4">
               {issues.length === 0 ? (
                 <div className="flex items-center gap-2 rounded-lg bg-primary/10 px-3 py-2.5 text-xs font-medium text-primary">
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={15} />
+                  <IconCircleCheck size={15} />
                   Đề đã sẵn sàng xuất bản!
                 </div>
               ) : (
@@ -1818,7 +1960,7 @@ export default function ExamBuilderPage() {
                         : "bg-amber-500/10 text-amber-700 dark:text-amber-500"
                     )}
                   >
-                    <HugeiconsIcon icon={Alert02Icon} size={13} className="mt-0.5 shrink-0" />
+                    <IconAlertTriangle size={13} className="mt-0.5 shrink-0" />
                     <span>{issue.message}</span>
                   </button>
                 ))
@@ -1891,6 +2033,23 @@ export default function ExamBuilderPage() {
       />
 
       <MediaPicker
+        open={sharedAudioPickerOpen}
+        onOpenChange={setSharedAudioPickerOpen}
+        type="audio"
+        onSelect={(asset) => {
+          updateExam({
+            listeningAudioMediaId: asset.id,
+            listeningAudio: {
+              id: asset.id,
+              url: asset.url,
+              type: "audio",
+              originalName: asset.originalName,
+            },
+          })
+        }}
+      />
+
+      <MediaPicker
         open={imagePickerOpen}
         onOpenChange={setImagePickerOpen}
         type="image"
@@ -1929,7 +2088,7 @@ export default function ExamBuilderPage() {
           <div className="space-y-2">
             {warnings.map((w, i) => (
               <div key={i} className="flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-500">
-                <HugeiconsIcon icon={Alert02Icon} size={13} className="mt-0.5" /> {w.message}
+                <IconAlertTriangle size={13} className="mt-0.5" /> {w.message}
               </div>
             ))}
           </div>
@@ -1960,7 +2119,7 @@ export default function ExamBuilderPage() {
                 }}
                 className="flex w-full items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-left text-xs text-destructive"
               >
-                <HugeiconsIcon icon={Alert02Icon} size={13} className="mt-0.5" /> {e.message}
+                <IconAlertTriangle size={13} className="mt-0.5" /> {e.message}
               </button>
             ))}
           </div>
@@ -1975,7 +2134,7 @@ export default function ExamBuilderPage() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <HugeiconsIcon icon={CheckmarkCircle02Icon} size={30} />
+              <IconCircleCheck size={30} />
             </div>
             <DialogTitle className="text-center font-heading text-lg font-bold">
               Xuất bản {exam.kind === "practice" ? "bài luyện tập" : "đề thi"} thành công!
@@ -2000,7 +2159,7 @@ export default function ExamBuilderPage() {
                     setAssignOpen(true)
                   }}
                 >
-                  <HugeiconsIcon icon={Tick02Icon} size={16} /> Giao bài ngay
+                  <IconCheck size={16} /> Giao bài ngay
                 </Button>
               </>
             )}
@@ -2054,7 +2213,34 @@ export default function ExamBuilderPage() {
         examId={examId}
         curriculum={exam.curriculum}
         onSuccess={(curriculum) => {
-          updateExam({ curriculum })
+          setExam((prev) => {
+            if (!prev) return prev
+            const nextPart = curriculum.part
+            const shouldSyncSection =
+              prev.kind === "practice" &&
+              prev.sections.length === 1 &&
+              prev.sections[0].skill !== "writing" &&
+              typeof nextPart === "number" &&
+              nextPart >= 1 &&
+              nextPart <= MAX_PARTS[prev.sections[0].skill]
+            return {
+              ...prev,
+              curriculum,
+              sections: shouldSyncSection
+                ? prev.sections.map((s, idx) =>
+                    idx === 0
+                      ? {
+                          ...s,
+                          part: nextPart,
+                          title: isDefaultSectionTitle(s.skill, s.title)
+                            ? defaultSectionTitle(s.skill, nextPart)
+                            : s.title,
+                        }
+                      : s
+                  )
+                : prev.sections,
+            }
+          })
           void examQuery.refetch()
         }}
       />

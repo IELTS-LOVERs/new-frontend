@@ -2,13 +2,12 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  ArrowLeft01Icon,
-  ArrowRight01Icon,
-  Book02Icon,
-  PencilEdit02Icon,
-} from "@hugeicons/core-free-icons"
+  IconBook,
+  IconChevronLeft,
+  IconChevronRight,
+  IconPencil,
+} from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { BandBadge } from "@/components/shared/band-badge"
 import { EmptyState } from "@/components/shared/empty-state"
@@ -101,7 +100,7 @@ export function StudentProgressView({
         <PracticeHeatmap data={heatmap} isLoading={isHeatmapLoading} />
         <div className="mt-8">
           <EmptyState
-            icon={Book02Icon}
+            icon={IconBook}
             title={
               isStudent
                 ? "Không tải được tiến độ học tập"
@@ -185,7 +184,7 @@ export function StudentProgressView({
         {analytics.points.length === 0 ? (
           <div className="border-t border-border pt-8">
             <EmptyState
-              icon={Book02Icon}
+              icon={IconBook}
               title={
                 isStudent
                   ? "Hoàn thành ít nhất 1 bài để xem biểu đồ biến thiên"
@@ -294,7 +293,7 @@ function ProgressHeader({
               className="h-9 gap-1.5 text-xs font-medium"
             >
               <Link href="/student/exams">
-                <HugeiconsIcon icon={PencilEdit02Icon} size={15} />
+                <IconPencil size={15} />
                 Luyện thi thử
               </Link>
             </Button>
@@ -308,7 +307,7 @@ function ProgressHeader({
               className="h-9 gap-1.5 text-xs font-medium"
             >
               <Link href={backHref}>
-                <HugeiconsIcon icon={ArrowLeft01Icon} size={15} />
+                <IconChevronLeft size={15} />
                 {backLabel ?? "Quay lại"}
               </Link>
             </Button>
@@ -528,7 +527,7 @@ function AttemptHistory({
             className="flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             Tất cả
-            <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
+            <IconChevronRight size={14} />
           </Link>
         )}
       </div>
@@ -547,9 +546,19 @@ function AttemptHistory({
               </div>
 
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-foreground">
-                  {attempt.examTitle}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="truncate text-sm font-medium text-foreground">
+                    {attempt.examTitle}
+                  </p>
+                  {(attempt.partLabels ?? []).map((label) => (
+                    <span
+                      key={label}
+                      className="rounded border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
+                    >
+                      {label}
+                    </span>
+                  ))}
+                </div>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
                   {attempt.listening != null && (
                     <ScoreChip
@@ -572,15 +581,40 @@ function AttemptHistory({
                       className="bg-amber-500/10 text-amber-700 dark:text-amber-300"
                     />
                   )}
+                  {(attempt.scoringMode === "raw" || attempt.examKind === "practice") &&
+                    (attempt.totalPoints ?? attempt.questionCount ?? 0) > 0 && (
+                      <span className="rounded bg-primary/10 px-1.5 py-0.5 font-semibold text-primary">
+                        {attempt.correctCount ?? attempt.rawScore ?? 0}/
+                        {attempt.totalPoints ?? attempt.questionCount} đúng
+                        {attempt.percentage !== undefined ? ` (${attempt.percentage}%)` : ""}
+                      </span>
+                    )}
                 </div>
               </div>
 
               <div className="col-span-2 flex items-center justify-between gap-4 sm:col-span-1 sm:justify-end">
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-muted-foreground">
-                    Overall
-                  </span>
-                  <BandBadge value={attempt.overall} size="sm" />
+                  {attempt.scoringMode === "raw" || attempt.examKind === "practice" ? (
+                    attempt.skills?.includes("writing") &&
+                    (attempt.totalPoints ?? 0) === 0 ? (
+                      <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                        {attempt.writing != null ? `Writing ${formatBand(attempt.writing)}` : "Chờ chấm"}
+                      </span>
+                    ) : (
+                      <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                        {attempt.percentage !== undefined
+                          ? `${attempt.percentage}%`
+                          : `${attempt.rawScore ?? 0}/${attempt.totalPoints ?? attempt.questionCount ?? 0}`}
+                      </span>
+                    )
+                  ) : (
+                    <>
+                      <span className="text-[11px] text-muted-foreground">
+                        Overall
+                      </span>
+                      <BandBadge value={attempt.overall} size="sm" />
+                    </>
+                  )}
                 </div>
                 <Button
                   variant="ghost"
@@ -596,7 +630,7 @@ function AttemptHistory({
                     }
                   >
                     {isStudent ? "Chi tiết" : "Xem bài nộp"}
-                    <HugeiconsIcon icon={ArrowRight01Icon} size={13} />
+                    <IconChevronRight size={13} />
                   </Link>
                 </Button>
               </div>

@@ -3,11 +3,7 @@
 import * as React from "react"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
-import { HugeiconsIcon } from "@hugeicons/react"
-import {
-  ArrowDown01Icon,
-  Flag01Icon,
-} from "@hugeicons/core-free-icons"
+import { IconChevronDown, IconFlag } from "@tabler/icons-react"
 import {
   parseMarkdownTable,
   splitFlowSteps,
@@ -22,13 +18,17 @@ import {
   RichText,
   renderRichTextNodes,
 } from "@/features/exam-engine/components/rich-text"
-import { RichDocView } from "@/features/rich-text/render"
+import { RichDocView, applyMarks } from "@/features/rich-text/render"
+import { SelectableRichDoc } from "@/features/rich-text/selectable"
+import { blockStyle } from "@/features/rich-text/style-utils"
 import { SelectableHighlightedText } from "@/features/exam-engine/components/highlight-layer"
 import { parseRichText } from "@/features/exam-engine/lib/rich-text"
 import { questionAnchorId } from "@/features/exam-engine/lib/question-nav"
 import type {
   CandidateQuestionGroup,
   CandidateQuestionItem,
+  RichDoc,
+  RichTextNodeJSON,
 } from "@/lib/api/types"
 
 export type BlankAnswers = Record<
@@ -47,6 +47,8 @@ export interface BlankRenderContext {
   /** #14: false → once a summary answer is selected it cannot be changed. */
   allowChangeAnswer?: boolean
   matched: Set<number>
+  highlightable?: boolean
+  highlightPrefix?: string
 }
 
 /**
@@ -89,7 +91,7 @@ export function InlineBlank({
             answerLocked ? "Đã chọn đáp án, không thể đổi" : undefined
           }
           className={cn(
-            "h-11 rounded-md border border-border bg-background font-mono text-base font-medium focus:border-primary focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-70 md:h-8",
+            "h-11 rounded-md border border-border bg-background font-mono text-base font-medium focus:border-primary focus:outline-2 focus:outline-transparent disabled:cursor-not-allowed disabled:opacity-70 md:h-8",
             compact ? "px-2" : "px-2.5"
           )}
         >
@@ -109,7 +111,7 @@ export function InlineBlank({
             ctx.maxWords ? `≤ ${ctx.maxWords} từ` : `[${q.questionNumber}]`
           }
           className={cn(
-            "h-11 rounded-md border border-border bg-background text-sm font-medium focus:border-primary focus:outline-hidden md:h-8",
+            "h-11 rounded-md border border-border bg-background text-sm font-medium focus:border-primary focus:outline-2 focus:outline-transparent md:h-8",
             compact ? "w-28 px-2" : "w-32 px-2.5 sm:w-44"
           )}
         />
@@ -130,7 +132,7 @@ export function InlineBlank({
         )}
         title="Đánh dấu câu"
       >
-        <HugeiconsIcon icon={Flag01Icon} size={13} />
+        <IconFlag size={13} />
       </button>
     </span>
   )
@@ -171,12 +173,19 @@ export function renderPlainTextBlanks(
         )
       }
     } else {
+      const targetId = ctx.highlightPrefix
+        ? `${ctx.highlightPrefix}-${keyPrefix}-txt-${i}`
+        : `${keyPrefix}-txt-${i}`
       nodes.push(
         <span
           key={`${keyPrefix}-txt-${i}`}
           className="leading-relaxed whitespace-pre-wrap"
         >
-          {part}
+          {ctx.highlightable ? (
+            <SelectableHighlightedText targetId={targetId} text={part} />
+          ) : (
+            part
+          )}
         </span>
       )
     }
@@ -197,18 +206,121 @@ export function renderInlineBlanks(
   )
 }
 
+function renderRichDocLeafWithBlanks(
+  text: string,
+  marks: RichTextNodeJSON["marks"],
+  ctx: BlankRenderContext,
+  keyPrefix: string
+): React.ReactNode[] {
+  const parts = text.split(INLINE_TOKEN_SPLIT)
+  const nodes: React.ReactNode[] = []
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i]
+    if (!part) continue
+    const num = parseInlineToken(part)
+    if (num !== null) {
+      const q = resolveInlineBlankQuestion(ctx.questions, num)
+      if (q) {
+        ctx.matched.add(q.questionNumber)
+        nodes.push(
+          <InlineBlank key={`${keyPrefix}-q-${q.id}-${i}`} q={q} ctx={ctx} />
+        )
+      } else {
+        nodes.push(
+          <span
+            key={`${keyPrefix}-miss-${i}`}
+            className="font-mono text-muted-foreground"
+          >
+            [{num}]
+          </span>
+        )
+      }
+    } else {
+      const targetId = ctx.highlightPrefix
+        ? `${ctx.highlightPrefix}-${keyPrefix}-txt-${i}`
+        : `${keyPrefix}-txt-${i}`
+      const leaf = ctx.highlightable ? (
+        <SelectableHighlightedText targetId={targetId} text={part} />
+      ) : (
+        part
+      )
+      nodes.push(
+        <React.Fragment key={`${keyPrefix}-txt-${i}`}>
+          {applyMarks(leaf, marks)}
+        </React.Fragment>
+      )
+    }
+  }
+  return nodes
+}
+
+function renderRichDocNodeWithBlanks(
+  node: RichTextNodeJSON,
+  ctx: BlankRenderContext,
+  key: string
+): React.ReactNode {
+  const children = (node.content ?? []).map((child, idx) =>
+    renderRichDocNodeWithBlanks(child, ctx, `${key}-${idx}`)
+  )
+  switch (node.type) {
+    case "text":
+      return (
+        <React.Fragment key={key}>
+          {renderRichDocLeafWithBlanks(node.text ?? "", node.marks, ctx, key)}
+        </React.Fragment>
+      )
+    case "hardBreak":
+      return <br key={key} />
+    case "horizontalRule":
+      return <hr key={key} />
+    case "paragraph":
+      return (
+        <p key={key} style={blockStyle(node.attrs)}>
+          {children.length > 0 ? children : <br />}
+        </p>
+      )
+    case "heading": {
+      const rawLevel = Number(node.attrs?.level ?? 1)
+      const level = Math.min(3, Math.max(1, Number.isFinite(rawLevel) ? rawLevel : 1))
+      return React.createElement(
+        `h${level}`,
+        { key, style: blockStyle(node.attrs) },
+        ...children
+      )
+    }
+    case "bulletList":
+      return <ul key={key}>{children}</ul>
+    case "orderedList": {
+      const start = Number(node.attrs?.start)
+      return (
+        <ol key={key} start={Number.isFinite(start) && start !== 1 ? start : undefined}>
+          {children}
+        </ol>
+      )
+    }
+    case "listItem":
+      return <li key={key}>{children}</li>
+    case "blockquote":
+      return <blockquote key={key}>{children}</blockquote>
+    default:
+      return <React.Fragment key={key}>{children}</React.Fragment>
+  }
+}
+
 export function UnplacedQuestionsList({
   questions,
   answers,
   flagged,
   onAnswer,
   onToggleFlag,
+  highlightable = false,
 }: {
   questions: CandidateQuestionItem[]
   answers: BlankAnswers
   flagged: Record<string, true>
   onAnswer: (questionId: string, value: string) => void
   onToggleFlag: (questionId: string) => void
+  highlightable?: boolean
 }) {
   if (questions.length === 0) return null
   return (
@@ -226,7 +338,19 @@ export function UnplacedQuestionsList({
             <span className="flex size-6 shrink-0 items-center justify-center rounded bg-primary/10 font-mono text-xs font-bold text-primary">
               {q.questionNumber}
             </span>
-            <span className="flex-1 text-xs text-foreground"><RichText text={q.prompt} /></span>
+            <span className="flex-1 text-xs text-foreground">
+              {q.promptDoc ? (
+                highlightable ? (
+                  <SelectableRichDoc targetId={`q-${q.id}`} doc={q.promptDoc} />
+                ) : (
+                  <RichDocView doc={q.promptDoc} />
+                )
+              ) : highlightable ? (
+                <SelectableHighlightedText targetId={`q-${q.id}`} text={q.prompt} />
+              ) : (
+                <RichText text={q.prompt} />
+              )}
+            </span>
             <Input
               value={answer}
               onChange={(e) => onAnswer(q.id, e.target.value)}
@@ -243,7 +367,7 @@ export function UnplacedQuestionsList({
                   : "text-muted-foreground/40 hover:text-muted-foreground"
               )}
             >
-              <HugeiconsIcon icon={Flag01Icon} size={13} />
+              <IconFlag size={13} />
             </button>
           </div>
         )
@@ -252,8 +376,9 @@ export function UnplacedQuestionsList({
   )
 }
 
-export function InlineTemplateRenderer({
-  template,
+export function RichDocTemplateRenderer({
+  groupId,
+  templateDoc,
   questions,
   answers,
   flagged,
@@ -262,16 +387,19 @@ export function InlineTemplateRenderer({
   optionsPool,
   maxWords,
   allowChangeAnswer,
+  highlightable = false,
 }: {
-  template: string
+  groupId?: string
+  templateDoc: RichDoc
   questions: CandidateQuestionItem[]
-  answers: Record<string, { value: string; updatedAt: number; dirty: boolean }>
+  answers: BlankAnswers
   flagged: Record<string, true>
   onAnswer: (questionId: string, value: string) => void
   onToggleFlag: (questionId: string) => void
   optionsPool?: Array<{ id: string; text: string }>
   maxWords?: number
   allowChangeAnswer?: boolean
+  highlightable?: boolean
 }) {
   const matched = new Set<number>()
   const ctx: BlankRenderContext = {
@@ -284,6 +412,70 @@ export function InlineTemplateRenderer({
     maxWords,
     allowChangeAnswer,
     matched,
+    highlightable,
+    highlightPrefix: groupId ? `grp-${groupId}-doc` : "tpl-doc",
+  }
+  const nodes = (templateDoc.content ?? []).map((node, index) =>
+    renderRichDocNodeWithBlanks(node, ctx, `doc-${index}`)
+  )
+  const unplacedQuestions = questions.filter((q) => !matched.has(q.questionNumber))
+
+  return (
+    <div className="space-y-4">
+      <div className="exam-prose rounded-xl border border-border/80 bg-muted/10 p-5 sm:p-6 font-serif text-[15px] sm:text-base md:text-[17px] leading-[2.2] text-foreground select-text">
+        {nodes}
+      </div>
+
+      <UnplacedQuestionsList
+        questions={unplacedQuestions}
+        answers={answers}
+        flagged={flagged}
+        onAnswer={onAnswer}
+        onToggleFlag={onToggleFlag}
+        highlightable={highlightable}
+      />
+    </div>
+  )
+}
+
+export function InlineTemplateRenderer({
+  groupId,
+  template,
+  questions,
+  answers,
+  flagged,
+  onAnswer,
+  onToggleFlag,
+  optionsPool,
+  maxWords,
+  allowChangeAnswer,
+  highlightable = false,
+}: {
+  groupId?: string
+  template: string
+  questions: CandidateQuestionItem[]
+  answers: Record<string, { value: string; updatedAt: number; dirty: boolean }>
+  flagged: Record<string, true>
+  onAnswer: (questionId: string, value: string) => void
+  onToggleFlag: (questionId: string) => void
+  optionsPool?: Array<{ id: string; text: string }>
+  maxWords?: number
+  allowChangeAnswer?: boolean
+  highlightable?: boolean
+}) {
+  const matched = new Set<number>()
+  const ctx: BlankRenderContext = {
+    questions,
+    answers,
+    flagged,
+    onAnswer,
+    onToggleFlag,
+    optionsPool,
+    maxWords,
+    allowChangeAnswer,
+    matched,
+    highlightable,
+    highlightPrefix: groupId ? `grp-${groupId}-inline` : "tpl-inline",
   }
   const renderedTokens = renderInlineBlanks(template, ctx, "inline")
   const unplacedQuestions = questions.filter(
@@ -302,6 +494,7 @@ export function InlineTemplateRenderer({
         flagged={flagged}
         onAnswer={onAnswer}
         onToggleFlag={onToggleFlag}
+        highlightable={highlightable}
       />
     </div>
   )
@@ -315,6 +508,7 @@ export function TableCompletionRenderer({
   onAnswer,
   onToggleFlag,
   maxWords,
+  highlightable = false,
 }: {
   group: CandidateQuestionGroup
   answers: BlankAnswers
@@ -322,6 +516,7 @@ export function TableCompletionRenderer({
   onAnswer: (questionId: string, value: string) => void
   onToggleFlag: (questionId: string) => void
   maxWords?: number
+  highlightable?: boolean
 }) {
   const template = (group.config?.template as string) ?? ""
   const parsed = React.useMemo(() => parseMarkdownTable(template), [template])
@@ -336,12 +531,14 @@ export function TableCompletionRenderer({
     onToggleFlag,
     maxWords,
     matched,
+    highlightable,
+    highlightPrefix: `grp-${group.id}-tbl`,
   }
 
   const headerCells = parsed.header.map((cell, i) => (
     <th
       key={i}
-      className="border border-border bg-muted/40 px-3 py-2.5 text-left text-xs font-bold text-foreground"
+      className="border border-border bg-muted/40 px-3 py-2.5 text-left text-[15px] font-bold text-foreground sm:text-base md:text-[17px]"
     >
       {renderInlineBlanks(cell, ctx, `th-${i}`, true)}
     </th>
@@ -367,9 +564,9 @@ export function TableCompletionRenderer({
   return (
     <div className="space-y-3">
       {parsed.preamble && (
-        <p className="text-sm leading-relaxed whitespace-pre-line text-foreground">
-          {parsed.preamble}
-        </p>
+        <div className="text-[15px] leading-relaxed whitespace-pre-line text-foreground sm:text-base md:text-[17px]">
+          {renderInlineBlanks(parsed.preamble, ctx, "pre", false)}
+        </div>
       )}
 
       <div className="overflow-x-auto rounded-lg border border-border">
@@ -382,9 +579,9 @@ export function TableCompletionRenderer({
       </div>
 
       {parsed.trailing && (
-        <p className="text-sm leading-relaxed whitespace-pre-line text-foreground">
-          {parsed.trailing}
-        </p>
+        <div className="text-[15px] leading-relaxed whitespace-pre-line text-foreground sm:text-base md:text-[17px]">
+          {renderInlineBlanks(parsed.trailing, ctx, "post", false)}
+        </div>
       )}
 
       <UnplacedQuestionsList
@@ -393,9 +590,24 @@ export function TableCompletionRenderer({
         flagged={flagged}
         onAnswer={onAnswer}
         onToggleFlag={onToggleFlag}
+        highlightable={highlightable}
       />
     </div>
   )
+}
+
+function extractFlowDocStepNodes(doc: RichDoc): RichTextNodeJSON[] {
+  const steps: RichTextNodeJSON[] = []
+  for (const node of doc.content ?? []) {
+    if (node.type === "bulletList" || node.type === "orderedList") {
+      for (const item of node.content ?? []) {
+        if (item.type === "listItem") steps.push(item)
+      }
+    } else if ((node.content?.length ?? 0) > 0) {
+      steps.push(node)
+    }
+  }
+  return steps
 }
 
 // ─── Flow Chart Completion — step cards joined by arrows ──────────────────────
@@ -406,6 +618,7 @@ export function FlowChartRenderer({
   onAnswer,
   onToggleFlag,
   maxWords,
+  highlightable = false,
 }: {
   group: CandidateQuestionGroup
   answers: BlankAnswers
@@ -413,9 +626,15 @@ export function FlowChartRenderer({
   onAnswer: (questionId: string, value: string) => void
   onToggleFlag: (questionId: string) => void
   maxWords?: number
+  highlightable?: boolean
 }) {
   const template = (group.config?.template as string) ?? ""
+  const templateDoc = group.config?.templateDoc as RichDoc | null | undefined
   const steps = React.useMemo(() => splitFlowSteps(template), [template])
+  const docSteps = React.useMemo(
+    () => (templateDoc ? extractFlowDocStepNodes(templateDoc) : []),
+    [templateDoc]
+  )
 
   const matched = new Set<number>()
   const ctx: BlankRenderContext = {
@@ -426,27 +645,50 @@ export function FlowChartRenderer({
     onToggleFlag,
     maxWords,
     matched,
+    highlightable,
+    highlightPrefix: `grp-${group.id}-flow`,
   }
 
-  const stepNodes = steps.map((step, i) => (
-    <React.Fragment key={i}>
-      {i > 0 && (
-        <div className="flex justify-center py-0.5 text-muted-foreground/70">
-          <HugeiconsIcon icon={ArrowDown01Icon} size={22} />
-        </div>
-      )}
-      <div className="rounded-xl border border-border bg-card p-3.5 shadow-xs">
-        <div className="flex items-start gap-2.5">
-          <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 font-mono text-[11px] font-bold text-primary">
-            {i + 1}
-          </span>
-          <div className="flex-1 text-[15px] leading-relaxed text-foreground sm:text-base md:text-[17px]">
-            {renderInlineBlanks(step, ctx, `step-${i}`)}
-          </div>
-        </div>
-      </div>
-    </React.Fragment>
-  ))
+  const stepNodes =
+    docSteps.length > 0
+      ? docSteps.map((stepNode, i) => (
+          <React.Fragment key={i}>
+            {i > 0 && (
+              <div className="flex justify-center py-0.5 text-muted-foreground/70">
+                <IconChevronDown size={22} />
+              </div>
+            )}
+            <div className="rounded-xl border border-border bg-card p-3.5 shadow-xs">
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 font-mono text-[11px] font-bold text-primary">
+                  {i + 1}
+                </span>
+                <div className="exam-prose flex-1 text-[15px] leading-relaxed text-foreground sm:text-base md:text-[17px]">
+                  {renderRichDocNodeWithBlanks(stepNode, ctx, `flow-doc-${i}`)}
+                </div>
+              </div>
+            </div>
+          </React.Fragment>
+        ))
+      : steps.map((step, i) => (
+          <React.Fragment key={i}>
+            {i > 0 && (
+              <div className="flex justify-center py-0.5 text-muted-foreground/70">
+                <IconChevronDown size={22} />
+              </div>
+            )}
+            <div className="rounded-xl border border-border bg-card p-3.5 shadow-xs">
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 font-mono text-[11px] font-bold text-primary">
+                  {i + 1}
+                </span>
+                <div className="flex-1 text-[15px] leading-relaxed text-foreground sm:text-base md:text-[17px]">
+                  {renderInlineBlanks(step, ctx, `step-${i}`)}
+                </div>
+              </div>
+            </div>
+          </React.Fragment>
+        ))
 
   const unplacedQuestions = group.questions.filter(
     (q) => !matched.has(q.questionNumber)
@@ -461,6 +703,7 @@ export function FlowChartRenderer({
         flagged={flagged}
         onAnswer={onAnswer}
         onToggleFlag={onToggleFlag}
+        highlightable={highlightable}
       />
     </div>
   )
@@ -473,12 +716,14 @@ export function MatchingFeaturesRenderer({
   flagged,
   onAnswer,
   onToggleFlag,
+  highlightable = false,
 }: {
   group: CandidateQuestionGroup
   answers: BlankAnswers
   flagged: Record<string, true>
   onAnswer: (questionId: string, value: string) => void
   onToggleFlag: (questionId: string) => void
+  highlightable?: boolean
 }) {
   const config = group.config || {}
   const features =
@@ -491,13 +736,28 @@ export function MatchingFeaturesRenderer({
         {formatQuestionRange(group.questions)}
       </p>
       {group.instructionsDoc ? (
-        <RichDocView
-          doc={group.instructionsDoc}
-          className="text-sm font-medium text-foreground"
-        />
+        highlightable ? (
+          <SelectableRichDoc
+            targetId={`grp-instr-${group.id}`}
+            doc={group.instructionsDoc}
+            className="text-sm font-medium text-foreground"
+          />
+        ) : (
+          <RichDocView
+            doc={group.instructionsDoc}
+            className="text-sm font-medium text-foreground"
+          />
+        )
       ) : (
         <p className="text-sm font-medium whitespace-pre-line text-foreground">
-          <RichText text={group.instructions} />
+          {highlightable ? (
+            <SelectableHighlightedText
+              targetId={`grp-instr-${group.id}`}
+              text={group.instructions}
+            />
+          ) : (
+            <RichText text={group.instructions} />
+          )}
         </p>
       )}
       {allowReuse && (
@@ -576,7 +836,7 @@ export function MatchingFeaturesRenderer({
                           )}
                           title="Đánh dấu câu này"
                         >
-                          <HugeiconsIcon icon={Flag01Icon} size={14} />
+                          <IconFlag size={14} />
                         </button>
                       </div>
                     </td>
@@ -635,7 +895,16 @@ export function MatchingFeaturesRenderer({
               <span className="w-5 shrink-0 font-mono font-bold text-primary">
                 {f.id}
               </span>
-              <span className="text-foreground"><RichText text={f.text} /></span>
+              <span className="text-foreground">
+                {highlightable ? (
+                  <SelectableHighlightedText
+                    targetId={`feat-${group.id}-${f.id}`}
+                    text={f.text}
+                  />
+                ) : (
+                  <RichText text={f.text} />
+                )}
+              </span>
             </div>
           ))}
         </div>
@@ -673,7 +942,7 @@ export function MatchingFeaturesRenderer({
                       : "text-muted-foreground/40 hover:text-muted-foreground"
                   )}
                 >
-                  <HugeiconsIcon icon={Flag01Icon} size={14} />
+                  <IconFlag size={14} />
                 </button>
               </div>
               <div className="flex flex-wrap items-center gap-1.5 pl-9">

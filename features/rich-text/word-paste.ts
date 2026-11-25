@@ -49,6 +49,25 @@ function isOrderedWordList(el: Element): boolean {
  * class) onto the `text-align` inline style the TipTap text-align extension
  * reads when parsing pasted HTML.
  */
+function parseWordLineHeight(style: string): string | null {
+  const match = /line-height\s*:\s*([^;]+)/i.exec(style)?.[1]?.trim()
+  if (!match) return null
+  if (/^\d+(?:\.\d+)?$/.test(match)) {
+    const val = Number.parseFloat(match)
+    if (Number.isFinite(val) && val >= 1.0 && val <= 3.0) {
+      return String(Math.round(val * 100) / 100)
+    }
+  }
+  const pct = /^(\d+(?:\.\d+)?)%$/.exec(match)
+  if (pct) {
+    const val = Number.parseFloat(pct[1]) / 100
+    if (Number.isFinite(val) && val >= 1.0 && val <= 3.0) {
+      return String(Math.round(val * 100) / 100)
+    }
+  }
+  return null
+}
+
 function applyWordAlignment(el: Element): void {
   if (el.tagName.toLowerCase() === "li") return
   const style = el.getAttribute("style") ?? ""
@@ -69,13 +88,20 @@ function applyWordAlignment(el: Element): void {
           : value.includes("left")
             ? "left"
             : null
-  if (!align) return
+  const lineHeight = parseWordLineHeight(style)
+  if (!align && !lineHeight) return
 
-  const nextStyle = style.replace(/text-align\s*:[^;]*;?/gi, "").trim().replace(/;$/, "")
-  el.setAttribute(
-    "style",
-    nextStyle.length > 0 ? `${nextStyle}; text-align: ${align}` : `text-align: ${align}`
-  )
+  const nextStyle = style
+    .replace(/text-align\s*:[^;]*;?/gi, "")
+    .replace(/line-height\s*:[^;]*;?/gi, "")
+    .trim()
+    .replace(/;$/, "")
+
+  const parts: string[] = []
+  if (nextStyle.length > 0) parts.push(nextStyle)
+  if (align) parts.push(`text-align: ${align}`)
+  if (lineHeight) parts.push(`line-height: ${lineHeight}`)
+  el.setAttribute("style", parts.join("; "))
 }
 
 function stripWordListMarker(el: Element): void {

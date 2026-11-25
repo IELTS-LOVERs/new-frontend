@@ -14,14 +14,13 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Separator } from "@/components/ui/separator"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Add01Icon,
-  Delete02Icon,
-  Video01Icon,
-  File01Icon,
-  Book02Icon,
-} from "@hugeicons/core-free-icons"
+  IconBook,
+  IconFile,
+  IconPlus,
+  IconTrash,
+  IconVideo,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import { ApiError } from "@/lib/api/client"
 import { useUpdateExamResourcesMutation } from "@/hooks/use-practice"
@@ -150,7 +149,7 @@ export function ExamResourcesDialog({
           <div className="space-y-3">
             <div className="space-y-1.5">
               <Label className="text-xs font-medium flex items-center gap-1.5">
-                <HugeiconsIcon icon={Video01Icon} size={14} className="text-primary" />
+                <IconVideo size={14} className="text-primary" />
                 <span>Link Video giải chi tiết (YouTube / Vimeo)</span>
               </Label>
               <Input
@@ -164,7 +163,7 @@ export function ExamResourcesDialog({
 
             <div className="space-y-1.5">
               <Label className="text-xs font-medium flex items-center gap-1.5">
-                <HugeiconsIcon icon={File01Icon} size={14} className="text-primary" />
+                <IconFile size={14} className="text-primary" />
                 <span>Link Tài liệu đáp án chi tiết (PDF / Google Drive)</span>
               </Label>
               <Input
@@ -194,7 +193,7 @@ export function ExamResourcesDialog({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <HugeiconsIcon icon={Book02Icon} size={16} className="text-primary" />
+                <IconBook size={16} className="text-primary" />
                 <h4 className="text-xs font-semibold text-foreground">
                   Danh sách từ vựng trọng tâm ({vocabList.length})
                 </h4>
@@ -206,7 +205,7 @@ export function ExamResourcesDialog({
                 onClick={handleAddVocab}
                 className="gap-1 text-xs h-7"
               >
-                <HugeiconsIcon icon={Add01Icon} size={13} />
+                <IconPlus size={13} />
                 <span>Thêm từ</span>
               </Button>
             </div>
@@ -261,7 +260,7 @@ export function ExamResourcesDialog({
                       onClick={() => handleRemoveVocab(idx)}
                       className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-destructive/10 hover:bg-destructive/20 text-destructive"
                     >
-                      <HugeiconsIcon icon={Delete02Icon} size={13} />
+                      <IconTrash size={13} />
                     </Button>
                   </div>
                 ))}

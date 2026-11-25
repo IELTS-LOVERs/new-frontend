@@ -9,14 +9,13 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  CheckmarkCircle02Icon,
-  Key01Icon,
-  LockIcon,
-  Moon02Icon,
-  Sun02Icon,
-} from "@hugeicons/core-free-icons"
+  IconCircleCheck,
+  IconKey,
+  IconLock,
+  IconMoon,
+  IconSun,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { initials } from "@/lib/format"
@@ -156,7 +155,7 @@ export default function TeacherSettingsPage() {
                   disabled={updateMe.isPending || !fullName.trim()}
                   title={!fullName.trim() ? "Họ tên không được để trống" : undefined}
                 >
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={15} />
+                  <IconCircleCheck size={15} />
                   {updateMe.isPending ? "Đang lưu..." : "Lưu thay đổi"}
                 </Button>
               </div>
@@ -171,8 +170,8 @@ export default function TeacherSettingsPage() {
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-3 p-5">
             {[
-              { value: "light", label: "Sáng", icon: Sun02Icon },
-              { value: "dark", label: "Tối", icon: Moon02Icon },
+              { value: "light", label: "Sáng", icon: IconSun },
+              { value: "dark", label: "Tối", icon: IconMoon },
             ].map((opt) => (
               <button
                 key={opt.value}
@@ -183,7 +182,7 @@ export default function TeacherSettingsPage() {
                   theme === opt.value ? "border-primary bg-primary/5 text-primary" : "border-border text-muted-foreground hover:bg-muted"
                 )}
               >
-                <HugeiconsIcon icon={opt.icon} size={22} />
+                <opt.icon size={22} />
                 <span className="text-xs font-medium">{opt.label}</span>
                 {theme === opt.value && <Badge variant="default" className="text-[10px]">Đang dùng</Badge>}
               </button>
@@ -194,7 +193,7 @@ export default function TeacherSettingsPage() {
         <Card className="h-fit border-border shadow-xs lg:col-span-3">
           <CardHeader className="border-b border-border pb-3">
             <CardTitle className="flex items-center gap-2 font-heading text-base font-bold">
-              <HugeiconsIcon icon={LockIcon} size={16} className="text-primary" /> Đổi mật khẩu
+              <IconLock size={16} className="text-primary" /> Đổi mật khẩu
             </CardTitle>
             <CardDescription className="text-xs">Nên đổi mật khẩu định kỳ để bảo mật tài khoản.</CardDescription>
           </CardHeader>
@@ -231,7 +230,7 @@ export default function TeacherSettingsPage() {
                   disabled={changePasswordMutation.isPending || !currentPassword || !newPassword}
                   title={!currentPassword || !newPassword ? "Nhập đầy đủ mật khẩu hiện tại và mật khẩu mới" : undefined}
                 >
-                  <HugeiconsIcon icon={Key01Icon} size={15} />
+                  <IconKey size={15} />
                   {changePasswordMutation.isPending ? "Đang đổi..." : "Đổi mật khẩu"}
                 </Button>
               </div>

@@ -8,7 +8,10 @@ import type {
   CandidateSection,
   SkillType,
 } from "@/lib/api/types"
-import { alignTemplatePlaceholders } from "@/features/questions/lib/completion-template"
+import {
+  alignTemplatePlaceholders,
+  alignRichDocPlaceholders,
+} from "@/features/questions/lib/completion-template"
 import type {
   CreateExamSectionPayload,
   QuestionItemPayload,
@@ -60,15 +63,23 @@ export function countSectionQuestions(section: CandidateSection | BuilderSection
 }
 
 /**
- * Ensure parts are numbered `1..n` within each skill (in array order). Sections
- * whose title is still the auto-generated default are renamed to match the new
- * part number; custom titles are preserved.
+ * Ensure parts are numbered `1..n` within each skill when multiple sections exist.
+ * For standalone single-section skills (e.g. a lone Reading Passage 2 practice),
+ * preserve the authored `part` and matching default title so it never snaps back
+ * to Passage 1.
  */
 export function renormalizeSections<T extends CandidateSection | BuilderSection>(sections: T[]): T[] {
+  const skillTotals: Record<SkillType, number> = { listening: 0, reading: 0, writing: 0 }
+  for (const section of sections) {
+    skillTotals[section.skill] += 1
+  }
   const counters: Record<SkillType, number> = { listening: 0, reading: 0, writing: 0 }
   return sections.map((section) => {
     counters[section.skill] += 1
-    const part = counters[section.skill]
+    const part =
+      skillTotals[section.skill] === 1
+        ? Math.min(MAX_PARTS[section.skill], Math.max(1, section.part || 1))
+        : counters[section.skill]
     const title = isDefaultSectionTitle(section.skill, section.title)
       ? defaultSectionTitle(section.skill, part)
       : section.title
@@ -99,14 +110,34 @@ export function renumberAllQuestions<T extends CandidateSection | BuilderSection
       })
       const config = group.config
       let nextConfig = config
-      if (typeof config?.template === "string") {
-        const template = alignTemplatePlaceholders(
-          config.template,
-          oldNumbers,
-          newNumbers
-        )
-        if (template !== config.template) {
-          nextConfig = { ...config, template }
+      if (config && (typeof config.template === "string" || config.templateDoc)) {
+        const updatedConfig = { ...config }
+        let configChanged = false
+        if (typeof config.template === "string") {
+          const template = alignTemplatePlaceholders(
+            config.template,
+            oldNumbers,
+            newNumbers
+          )
+          if (template !== config.template) {
+            updatedConfig.template = template
+            configChanged = true
+          }
+        }
+        if (config.templateDoc) {
+          const templateDoc = alignRichDocPlaceholders(
+            config.templateDoc,
+            oldNumbers,
+            newNumbers,
+            typeof config.template === "string" ? config.template : undefined
+          )
+          if (templateDoc !== config.templateDoc) {
+            updatedConfig.templateDoc = templateDoc
+            configChanged = true
+          }
+        }
+        if (configChanged) {
+          nextConfig = updatedConfig
           groupChanged = true
         }
       }
@@ -178,6 +209,9 @@ export function toLocalExam(detail: TeacherExamDetail): BuilderExam {
     scoringMode: detail.scoringMode,
     bandConversion: detail.bandConversion,
     disableTextSelection: detail.disableTextSelection ?? false,
+    listeningAudioMediaId: detail.listeningAudioMediaId ?? null,
+    listeningAudio: detail.listeningAudio ?? null,
+    isPremium: detail.isPremium ?? false,
     curriculum: detail.curriculum,
     sections: detail.sections
       // Defensive: ignore any legacy sections whose skill is no longer supported.
@@ -272,6 +306,8 @@ export function toUpdatePayload(exam: BuilderExam | CandidateExam, openAt: strin
     scoringMode: exam.scoringMode,
     bandConversion: exam.bandConversion,
     disableTextSelection: exam.disableTextSelection ?? false,
+    listeningAudioMediaId: exam.listeningAudioMediaId ?? null,
+    isPremium: exam.isPremium ?? false,
     curriculum: exam.curriculum,
     sections,
     openAt: toIsoOrUndefined(openAt),

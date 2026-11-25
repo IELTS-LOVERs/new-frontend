@@ -9,6 +9,7 @@ export interface CollectionItem {
   description?: string
   bannerUrl?: string
   orderIndex: number
+  isPremium?: boolean
   childCount?: number
   examCount: number
   readingCount: number
@@ -24,6 +25,7 @@ export interface CollectionTreeNode {
   description?: string
   bannerUrl?: string
   orderIndex: number
+  isPremium?: boolean
   examCount: number
   directExamCount: number
   readingCount: number
@@ -36,6 +38,7 @@ export interface CollectionTreeNode {
     description?: string
     bannerUrl?: string
     orderIndex: number
+    isPremium?: boolean
     examCount: number
     readingCount: number
     listeningCount: number
@@ -69,6 +72,7 @@ export interface CollectionDetailResponse {
     description?: string
     bannerUrl?: string
     orderIndex: number
+    isPremium?: boolean
     createdBy: string
     createdAt: string
     updatedAt: string

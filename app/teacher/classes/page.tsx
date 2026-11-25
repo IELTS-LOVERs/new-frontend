@@ -35,22 +35,21 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Add01Icon,
-  Analytics01Icon,
-  CheckmarkCircle02Icon,
-  Copy01Icon,
-  Delete02Icon,
-  Edit02Icon,
-  MoreHorizontalIcon,
-  Refresh01Icon,
-  SchoolIcon,
-  Search01Icon,
-  Task01Icon,
-  UserGroupIcon,
-  UserIcon,
-} from "@hugeicons/core-free-icons"
+  IconChartBar,
+  IconChecklist,
+  IconCircleCheck,
+  IconCopy,
+  IconDots,
+  IconEdit,
+  IconPlus,
+  IconRefresh,
+  IconSchool,
+  IconSearch,
+  IconTrash,
+  IconUser,
+  IconUsers,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import type { ClassSummary } from "@/lib/api/types"
 import { ApiError } from "@/lib/api/client"
@@ -69,7 +68,7 @@ export default function TeacherClassesPage() {
 
   // Data sources
   const classesQuery = useClassesQuery()
-  // G3: GET /assignments không có filter examId/stats đầy đủ — chỉ dùng để đếm số đợt giao
+  // G3: danh sách giao bài đã có `stats` thật + classId chuẩn hóa về string.
   const assignmentsQuery = useTeacherAssignmentsQuery({ limit: 100 })
 
   const createMutation = useCreateClassMutation()
@@ -209,7 +208,7 @@ export default function TeacherClassesPage() {
         description="Quản lý danh sách lớp, chia sẻ mã mời học sinh và theo dõi kết quả đào tạo"
         actions={
           <Button variant="default" size="sm" className="gap-2 font-semibold" onClick={() => setIsCreateOpen(true)}>
-            <HugeiconsIcon icon={Add01Icon} size={16} />
+            <IconPlus size={16} />
             <span>Tạo lớp học mới</span>
           </Button>
         }
@@ -229,20 +228,20 @@ export default function TeacherClassesPage() {
               label="Tổng số lớp học"
               value={classes.length}
               hint="Đang hoạt động trong kỳ"
-              icon={SchoolIcon}
+              icon={IconSchool}
               accent
             />
             <StatCard
               label="Tổng học sinh"
               value={totalStudents}
               hint={`Trung bình ${avgStudentsPerClass} học sinh / lớp`}
-              icon={UserGroupIcon}
+              icon={IconUsers}
             />
             <StatCard
               label="Đợt giao bài tập"
               value={totalAssignments}
               hint="Trên tất cả các lớp học"
-              icon={Task01Icon}
+              icon={IconChecklist}
             />
           </>
         )}
@@ -251,11 +250,7 @@ export default function TeacherClassesPage() {
       {/* Filter & Search Bar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 max-w-md">
-          <HugeiconsIcon
-            icon={Search01Icon}
-            size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-          />
+          <IconSearch size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -287,7 +282,7 @@ export default function TeacherClassesPage() {
         </Card>
       ) : isError ? (
         <EmptyState
-          icon={SchoolIcon}
+          icon={IconSchool}
           title="Không thể tải danh sách lớp học"
           description={
             classesQuery.error instanceof ApiError
@@ -301,14 +296,14 @@ export default function TeacherClassesPage() {
               className="gap-2"
               onClick={() => classesQuery.refetch()}
             >
-              <HugeiconsIcon icon={Refresh01Icon} size={15} />
+              <IconRefresh size={15} />
               Thử lại
             </Button>
           }
         />
       ) : filteredClasses.length === 0 ? (
         <EmptyState
-          icon={SchoolIcon}
+          icon={IconSchool}
           title={searchQuery ? "Không tìm thấy lớp học" : "Chưa có lớp học nào"}
           description={
             searchQuery
@@ -322,7 +317,7 @@ export default function TeacherClassesPage() {
               </Button>
             ) : (
               <Button variant="default" size="sm" onClick={() => setIsCreateOpen(true)} className="gap-2 font-semibold">
-                <HugeiconsIcon icon={Add01Icon} size={15} />
+                <IconPlus size={15} />
                 <span>Tạo lớp học mới</span>
               </Button>
             )
@@ -354,7 +349,7 @@ export default function TeacherClassesPage() {
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                            <HugeiconsIcon icon={SchoolIcon} size={18} />
+                            <IconSchool size={18} />
                           </span>
                           <div className="min-w-0 space-y-0.5">
                             <Link
@@ -379,11 +374,7 @@ export default function TeacherClassesPage() {
                           title="Bấm để sao chép mã mời"
                         >
                           <span>{c.code}</span>
-                          <HugeiconsIcon
-                            icon={isCopied ? CheckmarkCircle02Icon : Copy01Icon}
-                            size={13}
-                            className={isCopied ? "text-emerald-600" : "text-muted-foreground group-hover:text-foreground"}
-                          />
+                          {isCopied ? <IconCircleCheck size={13} className={isCopied ? "text-emerald-600" : "text-muted-foreground group-hover:text-foreground"} /> : <IconCopy size={13} className={isCopied ? "text-emerald-600" : "text-muted-foreground group-hover:text-foreground"} />}
                         </button>
                       </TableCell>
 
@@ -428,23 +419,23 @@ export default function TeacherClassesPage() {
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground">
-                                <HugeiconsIcon icon={MoreHorizontalIcon} size={15} />
+                                <IconDots size={15} />
                                 <span className="sr-only">Thao tác</span>
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-48">
                               <DropdownMenuItem onClick={() => copyCode(c.code)} className="gap-2 text-xs">
-                                <HugeiconsIcon icon={Copy01Icon} size={14} />
+                                <IconCopy size={14} />
                                 Sao chép mã lớp
                               </DropdownMenuItem>
                               <DropdownMenuItem asChild className="gap-2 text-xs">
                                 <Link href={`/teacher/classes/${c.id}?tab=analytics`}>
-                                  <HugeiconsIcon icon={Analytics01Icon} size={14} />
+                                  <IconChartBar size={14} />
                                   Xem bảng điểm & tiến độ
                                 </Link>
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => handleOpenEdit(c)} className="gap-2 text-xs">
-                                <HugeiconsIcon icon={Edit02Icon} size={14} />
+                                <IconEdit size={14} />
                                 Đổi tên / mô tả
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
@@ -452,7 +443,7 @@ export default function TeacherClassesPage() {
                                 onClick={() => setDeletingClass(c)}
                                 className="gap-2 text-xs text-destructive focus:text-destructive"
                               >
-                                <HugeiconsIcon icon={Delete02Icon} size={14} />
+                                <IconTrash size={14} />
                                 Xóa lớp học
                               </DropdownMenuItem>
                             </DropdownMenuContent>
@@ -477,7 +468,7 @@ export default function TeacherClassesPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                        <HugeiconsIcon icon={SchoolIcon} size={16} />
+                        <IconSchool size={16} />
                       </span>
                       <div className="min-w-0">
                         <Link
@@ -503,20 +494,16 @@ export default function TeacherClassesPage() {
                       className="inline-flex items-center gap-1.5 font-mono font-bold text-foreground bg-muted/50 px-2 py-0.5 rounded border border-border"
                     >
                       <span>MÃ: {c.code}</span>
-                      <HugeiconsIcon
-                        icon={isCopied ? CheckmarkCircle02Icon : Copy01Icon}
-                        size={12}
-                        className={isCopied ? "text-emerald-600" : "text-muted-foreground"}
-                      />
+                      {isCopied ? <IconCircleCheck size={12} className={isCopied ? "text-emerald-600" : "text-muted-foreground"} /> : <IconCopy size={12} className={isCopied ? "text-emerald-600" : "text-muted-foreground"} />}
                     </button>
                     <div className="flex items-center gap-3 text-muted-foreground">
                       <span className="flex items-center gap-1">
-                        <HugeiconsIcon icon={UserIcon} size={13} />
+                        <IconUser size={13} />
                         <strong className="font-mono text-foreground font-semibold">{c.studentsCount}</strong> hs
                       </span>
                       <span>·</span>
                       <span className="flex items-center gap-1">
-                        <HugeiconsIcon icon={Task01Icon} size={13} />
+                        <IconChecklist size={13} />
                         <strong className="font-mono text-foreground font-semibold">{assignmentCount}</strong> đợt
                       </span>
                     </div>
@@ -534,16 +521,16 @@ export default function TeacherClassesPage() {
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-muted-foreground">
-                          <HugeiconsIcon icon={MoreHorizontalIcon} size={15} />
+                          <IconDots size={15} />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-44">
                         <DropdownMenuItem onClick={() => handleOpenEdit(c)} className="text-xs gap-2">
-                          <HugeiconsIcon icon={Edit02Icon} size={13} />
+                          <IconEdit size={13} />
                           Chỉnh sửa lớp
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => setDeletingClass(c)} className="text-xs gap-2 text-destructive">
-                          <HugeiconsIcon icon={Delete02Icon} size={13} />
+                          <IconTrash size={13} />
                           Xóa lớp học
                         </DropdownMenuItem>
                       </DropdownMenuContent>

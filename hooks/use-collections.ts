@@ -13,9 +13,11 @@ import {
   reorderExamsInCollectionApi,
   updateCollectionApi,
   updateExamInCollectionApi,
+  moveExamsBetweenCollectionsApi,
   type AddExamsToCollectionPayload,
   type CreateCollectionPayload,
   type ListCollectionsParams,
+  type MoveExamsBetweenCollectionsPayload,
   type ReorderExamsInCollectionPayload,
   type UpdateCollectionPayload,
   type UpdateExamInCollectionPayload,
@@ -138,6 +140,24 @@ export function useUpdateExamInCollectionMutation() {
       examId: string
       payload: UpdateExamInCollectionPayload
     }) => updateExamInCollectionApi(id, examId, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.exams.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
+    },
+  })
+}
+
+export function useMoveExamsBetweenCollectionsMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      sourceCollectionId,
+      payload,
+    }: {
+      sourceCollectionId: string
+      payload: MoveExamsBetweenCollectionsPayload
+    }) => moveExamsBetweenCollectionsApi(sourceCollectionId, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.exams.all })

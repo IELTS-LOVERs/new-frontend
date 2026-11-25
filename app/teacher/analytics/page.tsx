@@ -31,15 +31,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Alert02Icon,
-  Analytics01Icon,
-  Award01Icon,
-  Book02Icon,
-  ChartHistogramIcon,
-  UserIcon,
-} from "@hugeicons/core-free-icons"
+  IconAlertTriangle,
+  IconAward,
+  IconBook,
+  IconChartBar,
+  IconChartHistogram,
+  IconUser,
+} from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 import { SKILL_LABEL, formatBand } from "@/lib/format"
 import type { ClassAnalytics, ClassRosterStudent, ExamAnalytics } from "@/lib/api/types"
@@ -177,7 +176,7 @@ export default function TeacherAnalyticsPage() {
           <QueryError error={classAnalyticsQuery.error} onRetry={() => classAnalyticsQuery.refetch()} />
         ) : !classAnalyticsQuery.data ? (
           <EmptyState
-            icon={Analytics01Icon}
+            icon={IconChartBar}
             title="Chưa có dữ liệu thống kê"
             description="Lớp chưa có bài nộp nào để thống kê."
           />
@@ -196,7 +195,7 @@ export default function TeacherAnalyticsPage() {
         <QueryError error={examAnalyticsQuery.error} onRetry={() => examAnalyticsQuery.refetch()} />
       ) : !examAnalyticsQuery.data ? (
         <EmptyState
-          icon={ChartHistogramIcon}
+          icon={IconChartHistogram}
           title="Chưa có dữ liệu thống kê"
           description="Đề thi chưa có lượt làm nào để thống kê."
         />
@@ -227,13 +226,13 @@ function ClassView({
   return (
     <>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <StatCard label="Overall TB" value={formatBand(analytics.average.overall)} icon={Award01Icon} accent />
+        <StatCard label="Overall TB" value={formatBand(analytics.average.overall)} icon={IconAward} accent />
         {SKILLS.map((s) => (
           <StatCard
             key={s}
             label={SKILL_LABEL[s]}
             value={formatBand(analytics.average[s])}
-            icon={Analytics01Icon}
+            icon={IconChartBar}
             hint="Band trung bình"
           />
         ))}
@@ -260,7 +259,7 @@ function ClassView({
         <Card className="border-border shadow-xs">
           <CardHeader className="border-b border-border pb-3">
             <CardTitle className="flex items-center gap-2 font-heading text-sm font-bold">
-              <HugeiconsIcon icon={Alert02Icon} size={15} className="text-amber-600" />
+              <IconAlertTriangle size={15} className="text-amber-600" />
               Học sinh cần hỗ trợ
             </CardTitle>
             <CardDescription className="text-xs">Band Overall thấp hơn mục tiêu lớp</CardDescription>
@@ -344,17 +343,17 @@ function ExamView({ data }: { data: ExamAnalytics }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <StatCard label="Tổng lượt làm" value={data.attemptCount} icon={UserIcon} hint="Học sinh đã nộp" />
-        <StatCard label="Band TB" value={formatBand(data.averageBand)} icon={Award01Icon} accent />
-        <StatCard label="Section khó nhất" value={data.hardestQuestions[0]?.accuracy + "%"} icon={Alert02Icon} hint={SKILL_LABEL[data.hardestQuestions[0]?.skill ?? "listening"]} />
-        <StatCard label="Kỹ năng" value={new Set(data.sectionAccuracy.map((s) => s.skill)).size} icon={Book02Icon} hint="Số kỹ năng có trong đề" />
+        <StatCard label="Tổng lượt làm" value={data.attemptCount} icon={IconUser} hint="Học sinh đã nộp" />
+        <StatCard label="Band TB" value={formatBand(data.averageBand)} icon={IconAward} accent />
+        <StatCard label="Section khó nhất" value={data.hardestQuestions[0]?.accuracy + "%"} icon={IconAlertTriangle} hint={SKILL_LABEL[data.hardestQuestions[0]?.skill ?? "listening"]} />
+        <StatCard label="Kỹ năng" value={new Set(data.sectionAccuracy.map((s) => s.skill)).size} icon={IconBook} hint="Số kỹ năng có trong đề" />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card className="border-border shadow-xs">
           <CardHeader className="border-b border-border pb-3">
             <CardTitle className="flex items-center gap-2 font-heading text-sm font-bold">
-              <HugeiconsIcon icon={ChartHistogramIcon} size={15} className="text-primary" />
+              <IconChartHistogram size={15} className="text-primary" />
               Phân bố band điểm
             </CardTitle>
             <CardDescription className="text-xs">Số lượt làm theo từng band</CardDescription>

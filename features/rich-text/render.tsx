@@ -4,7 +4,7 @@ import * as React from "react"
 
 import type { RichDoc, RichTextNodeJSON } from "@/lib/api/types"
 import { cn } from "@/lib/utils"
-import { clampFontSize, textAlignStyle } from "./style-utils"
+import { blockStyle, clampFontSize, clampLineHeight } from "./style-utils"
 
 const ALLOWED_LINK_PROTOCOLS = ["http:", "https:", "mailto:"]
 
@@ -25,6 +25,7 @@ function applyMarks(
 ): React.ReactNode {
   let wrapped: React.ReactNode = content
   let fontSize: string | null = null
+  let lineHeight: string | null = null
 
   for (const mark of marks ?? []) {
     switch (mark.type) {
@@ -59,14 +60,24 @@ function applyMarks(
       }
       case "textStyle":
         fontSize = clampFontSize(mark.attrs?.fontSize as string | undefined)
+        lineHeight = clampLineHeight(mark.attrs?.lineHeight as string | undefined)
         break
       default:
         break
     }
   }
 
-  if (fontSize) {
-    wrapped = <span style={{ fontSize }}>{wrapped}</span>
+  if (fontSize || lineHeight) {
+    wrapped = (
+      <span
+        style={{
+          ...(fontSize ? { fontSize } : {}),
+          ...(lineHeight ? { lineHeight } : {}),
+        }}
+      >
+        {wrapped}
+      </span>
+    )
   }
 
   return wrapped
@@ -108,7 +119,7 @@ function renderNode(
     case "paragraph": {
       const children = renderChildren(node, key)
       return (
-        <p key={key} style={textAlignStyle(node.attrs?.textAlign)}>
+        <p key={key} style={blockStyle(node.attrs)}>
           {children.length > 0 ? children : <br />}
         </p>
       )
@@ -118,7 +129,7 @@ function renderNode(
       const level = Math.min(3, Math.max(1, Number.isFinite(rawLevel) ? rawLevel : 1))
       return React.createElement(
         `h${level}`,
-        { key, style: textAlignStyle(node.attrs?.textAlign) },
+        { key, style: blockStyle(node.attrs) },
         ...renderChildren(node, key)
       )
     }

@@ -1,8 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
+import { IconChevronRight } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -118,7 +117,7 @@ export function StudentProgressSheet({
           <Button asChild className="w-full gap-1.5 font-semibold">
             <Link href={`/teacher/students/${student?.id}/progress`}>
               Mở trang tiến độ đầy đủ
-              <HugeiconsIcon icon={ArrowRight01Icon} size={15} />
+              <IconChevronRight size={15} />
             </Link>
           </Button>
         </div>

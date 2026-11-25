@@ -1,9 +1,17 @@
 import { apiClient } from "./client"
 import type { ExamAnalytics, ClassAnalytics, SkillType, StudentProgressAnalytics } from "./types"
 
-export async function getStudentProgressApi(studentId?: string): Promise<StudentProgressAnalytics> {
-  const qs = studentId ? `?studentId=${encodeURIComponent(studentId)}` : ""
-  const { data } = await apiClient<StudentProgressAnalytics>(`/api/analytics/student/progress${qs}`)
+export async function getStudentProgressApi(
+  studentId?: string,
+  limit = 100
+): Promise<StudentProgressAnalytics> {
+  const params = new URLSearchParams()
+  if (studentId) params.set("studentId", studentId)
+  params.set("limit", String(limit))
+  const qs = params.toString()
+  const { data } = await apiClient<StudentProgressAnalytics>(
+    `/api/analytics/student/progress${qs ? `?${qs}` : ""}`
+  )
   return data
 }
 

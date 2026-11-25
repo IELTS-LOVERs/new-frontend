@@ -8,10 +8,10 @@ import {
   getExamAnalyticsApi,
 } from "@/lib/api/analytics"
 
-export function useStudentProgressQuery(studentId?: string, enabled = true) {
+export function useStudentProgressQuery(studentId?: string, enabled = true, limit = 100) {
   return useQuery({
     queryKey: queryKeys.analytics.studentProgress(studentId),
-    queryFn: () => getStudentProgressApi(studentId),
+    queryFn: () => getStudentProgressApi(studentId, limit),
     enabled,
     staleTime: 60_000,
   })

@@ -19,13 +19,12 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  PlayIcon,
-  Add01Icon,
-  Calendar01Icon,
-  RefreshIcon,
-} from "@hugeicons/core-free-icons"
+  IconCalendar,
+  IconPlayerPlay,
+  IconPlus,
+  IconRefresh,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import { ApiError } from "@/lib/api/client"
 import { useMyAssignmentsQuery } from "@/hooks/use-assignments"
@@ -100,7 +99,7 @@ function AssignmentRow({ item }: { item: MyAssignment }) {
 
         {item.deadline && (
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <HugeiconsIcon icon={Calendar01Icon} size={13} className="shrink-0" />
+            <IconCalendar size={13} className="shrink-0" />
             <span className={cn(soon && "text-amber-600 dark:text-amber-400 font-medium")}>
               {deadlineLabel(item.deadline)}
             </span>
@@ -120,7 +119,7 @@ function AssignmentRow({ item }: { item: MyAssignment }) {
         {item.submissionStatus === "not_started" && (
           <Button asChild size="sm" className="gap-1.5 text-xs font-medium">
             <Link href={`/exam/start/${item.id}`}>
-              <HugeiconsIcon icon={PlayIcon} size={14} />
+              <IconPlayerPlay size={14} />
               <span>Bắt đầu làm</span>
             </Link>
           </Button>
@@ -134,7 +133,7 @@ function AssignmentRow({ item }: { item: MyAssignment }) {
             className="gap-1.5 text-xs font-medium bg-amber-600 hover:bg-amber-700 text-white"
           >
             <Link href={item.attemptId ? `/exam/${item.attemptId}` : `/exam/start/${item.id}`}>
-              <HugeiconsIcon icon={PlayIcon} size={14} />
+              <IconPlayerPlay size={14} />
               <span>Tiếp tục làm</span>
             </Link>
           </Button>
@@ -271,7 +270,7 @@ export default function StudentExamsPage() {
           >
             <DialogTrigger asChild>
               <Button variant="outline" size="sm" className="gap-1.5 text-xs font-medium">
-                <HugeiconsIcon icon={Add01Icon} size={14} />
+                <IconPlus size={14} />
                 <span>Tham gia lớp học</span>
               </Button>
             </DialogTrigger>
@@ -337,7 +336,7 @@ export default function StudentExamsPage() {
             className="gap-1.5 text-xs font-medium"
             onClick={() => assignmentsQuery.refetch()}
           >
-            <HugeiconsIcon icon={RefreshIcon} size={14} />
+            <IconRefresh size={14} />
             <span>Thử lại</span>
           </Button>
         </div>

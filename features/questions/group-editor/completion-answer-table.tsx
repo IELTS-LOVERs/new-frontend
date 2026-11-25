@@ -4,8 +4,7 @@ import * as React from "react"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { Delete02Icon } from "@hugeicons/core-free-icons"
+import { IconTrash } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 import { extractTemplatePlaceholders } from "../lib/completion-template"
 import { AcceptedAnswersField } from "../accepted-answers-field"
@@ -218,7 +217,7 @@ export function CompletionAnswerTable({
                           title="Xoá câu hỏi và ô trống tương ứng"
                           className="text-muted-foreground hover:text-destructive"
                         >
-                          <HugeiconsIcon icon={Delete02Icon} size={13} />
+                          <IconTrash size={13} />
                         </button>
                       )}
                     </td>

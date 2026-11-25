@@ -15,6 +15,14 @@ export interface RegisterPayload {
   fullName: string
   phone?: string
   targetBand?: number
+  classCode?: string
+}
+
+export interface RegisterResponse {
+  user: User
+  pendingApproval?: boolean
+  accessToken?: string
+  message?: string
 }
 
 export interface ChangePasswordPayload {
@@ -31,8 +39,8 @@ export async function loginApi(email: string, password: string): Promise<LoginRe
   return data
 }
 
-export async function registerApi(payload: RegisterPayload): Promise<LoginResponse> {
-  const { data } = await apiClient<LoginResponse>("/api/auth/register", {
+export async function registerApi(payload: RegisterPayload): Promise<RegisterResponse> {
+  const { data } = await apiClient<RegisterResponse>("/api/auth/register", {
     method: "POST",
     body: JSON.stringify(payload),
     skipAuth: true,

@@ -3,22 +3,22 @@
 import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  DashboardSquare01Icon,
-  Book02Icon,
-  Award01Icon,
-  Analytics01Icon,
-  UserIcon,
-  Logout01Icon,
-  SchoolIcon,
-  PanelLeftCloseIcon,
-  PanelLeftOpenIcon,
-  MoreHorizontalIcon,
-  Key01Icon,
-  PencilEdit02Icon,
-} from "@hugeicons/core-free-icons"
+  IconAward,
+  IconBook,
+  IconChartBar,
+  IconDots,
+  IconKey,
+  IconLayoutDashboard,
+  IconLayoutSidebarLeftCollapse,
+  IconLayoutSidebarLeftExpand,
+  IconLogout,
+  IconPencil,
+  IconSchool,
+  IconUser,
+} from "@tabler/icons-react"
 import { BrandLogo } from "@/components/layout/brand-logo"
+import { UserAvatar } from "@/components/shared/user-avatar"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -62,12 +62,12 @@ export function StudentSidebarContent({
     pendingCount > 0 ? String(pendingCount) : undefined
 
   const navItems = [
-    { label: "Tổng quan", href: "/student", icon: DashboardSquare01Icon },
-    { label: "Lớp học", href: "/student/classes", icon: SchoolIcon },
-    { label: "Luyện tập", href: "/student/practice", icon: Book02Icon },
-    { label: "Đề thi", href: "/student/exams", icon: PencilEdit02Icon, badge: assignmentsBadge },
-    { label: "Kết quả", href: "/student/results", icon: Award01Icon },
-    { label: "Tiến độ", href: "/student/progress", icon: Analytics01Icon },
+    { label: "Tổng quan", href: "/student", icon: IconLayoutDashboard },
+    { label: "Lớp học", href: "/student/classes", icon: IconSchool },
+    { label: "Luyện tập", href: "/student/practice", icon: IconBook },
+    { label: "Đề thi", href: "/student/exams", icon: IconPencil, badge: assignmentsBadge },
+    { label: "Kết quả", href: "/student/results", icon: IconAward },
+    { label: "Tiến độ", href: "/student/progress", icon: IconChartBar },
   ]
 
   // Trên mobile sheet luôn ở chế độ mở rộng
@@ -104,7 +104,7 @@ export function StudentSidebarContent({
                     className="size-8 text-muted-foreground hover:text-foreground shrink-0 rounded-lg hover:bg-muted"
                     aria-label="Thu gọn thanh điều hướng (Ctrl+B)"
                   >
-                    <HugeiconsIcon icon={PanelLeftCloseIcon} size={18} />
+                    <IconLayoutSidebarLeftCollapse size={18} />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">
@@ -123,7 +123,7 @@ export function StudentSidebarContent({
                 className="size-9 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted"
                 aria-label="Mở rộng thanh điều hướng (Ctrl+B)"
               >
-                <HugeiconsIcon icon={PanelLeftOpenIcon} size={18} />
+                <IconLayoutSidebarLeftExpand size={18} />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="right">
@@ -162,14 +162,10 @@ export function StudentSidebarContent({
                         : "text-muted-foreground hover:bg-accent hover:text-foreground"
                     )}
                   >
-                    <HugeiconsIcon
-                      icon={item.icon}
-                      size={18}
-                      className={cn(
+                    <item.icon size={18} className={cn(
                         "transition-colors shrink-0",
                         isActive ? "text-primary" : "text-muted-foreground"
-                      )}
-                    />
+                      )} />
                   </Link>
                 </TooltipTrigger>
                 <TooltipContent side="right" className="flex items-center gap-1.5">
@@ -197,14 +193,10 @@ export function StudentSidebarContent({
               )}
             >
               <div className="flex items-center gap-2.5">
-                <HugeiconsIcon
-                  icon={item.icon}
-                  size={16}
-                  className={cn(
+                <item.icon size={16} className={cn(
                     "transition-colors",
                     isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
-                  )}
-                />
+                  )} />
                 <span>{item.label}</span>
               </div>
               {item.badge && (
@@ -232,13 +224,15 @@ export function StudentSidebarContent({
                     className={cn(
                       "flex size-9 items-center justify-center rounded-xl transition-all mx-auto",
                       pathname.startsWith("/student/profile")
-                        ? "bg-secondary ring-2 ring-primary text-primary"
-                        : "bg-primary/10 text-primary hover:bg-primary/20"
+                        ? "ring-2 ring-primary"
+                        : "hover:opacity-90"
                     )}
                   >
-                    <span className="font-bold text-xs">
-                      {(user?.fullName ?? "").slice(0, 2).toUpperCase()}
-                    </span>
+                    <UserAvatar
+                      fullName={user?.fullName}
+                      avatarUrl={user?.avatarUrl}
+                      size="sm"
+                    />
                   </button>
                 </DropdownMenuTrigger>
               </TooltipTrigger>
@@ -253,9 +247,11 @@ export function StudentSidebarContent({
               className="w-56 p-1.5 shadow-xl border-border bg-popover"
             >
               <div className="flex items-center gap-2.5 p-2 border-b border-border mb-1">
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-xs">
-                  {(user?.fullName ?? "").slice(0, 2).toUpperCase()}
-                </div>
+                <UserAvatar
+                  fullName={user?.fullName}
+                  avatarUrl={user?.avatarUrl}
+                  size="sm"
+                />
                 <div className="min-w-0 flex-1 leading-tight">
                   <p className="text-xs font-semibold truncate text-foreground">{(user?.fullName ?? "")}</p>
                   <p className="text-[10px] text-muted-foreground truncate font-mono mt-0.5">{(user?.email ?? "")}</p>
@@ -263,13 +259,13 @@ export function StudentSidebarContent({
               </div>
               <DropdownMenuItem asChild className="gap-2 cursor-pointer text-xs" onClick={() => onNavigate?.()}>
                 <Link href="/student/profile">
-                  <HugeiconsIcon icon={UserIcon} size={15} />
+                  <IconUser size={15} />
                   <span>Hồ sơ của tôi</span>
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild className="gap-2 cursor-pointer text-xs" onClick={() => onNavigate?.()}>
                 <Link href="/student/profile#password">
-                  <HugeiconsIcon icon={Key01Icon} size={15} />
+                  <IconKey size={15} />
                   <span>Đổi mật khẩu</span>
                 </Link>
               </DropdownMenuItem>
@@ -282,7 +278,7 @@ export function StudentSidebarContent({
                 disabled={logoutMutation.isPending}
                 className="gap-2 cursor-pointer text-xs text-destructive focus:text-destructive focus:bg-destructive/10"
               >
-                <HugeiconsIcon icon={Logout01Icon} size={15} />
+                <IconLogout size={15} />
                 <span>Đăng xuất</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -300,23 +296,21 @@ export function StudentSidebarContent({
                 )}
               >
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-xs">
-                    {(user?.fullName ?? "").slice(0, 2).toUpperCase()}
-                  </div>
+                  <UserAvatar
+                    fullName={user?.fullName}
+                    avatarUrl={user?.avatarUrl}
+                    size="sm"
+                  />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-medium truncate leading-tight text-foreground group-hover:text-primary transition-colors">
                       {(user?.fullName ?? "")}
                     </p>
                     <p className="text-[11px] text-muted-foreground truncate leading-tight mt-0.5">
-                      Target Band {user?.targetBand || 6.5}
+                      Target Band {user?.targetBand ?? 6.5}
                     </p>
                   </div>
                 </div>
-                <HugeiconsIcon
-                  icon={MoreHorizontalIcon}
-                  size={16}
-                  className="text-muted-foreground group-hover:text-foreground shrink-0 transition-colors"
-                />
+                <IconDots size={16} className="text-muted-foreground group-hover:text-foreground shrink-0 transition-colors" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -326,9 +320,11 @@ export function StudentSidebarContent({
             >
               {/* Header profile info */}
               <div className="flex items-center gap-2.5 p-2 border-b border-border mb-1">
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-xs">
-                  {(user?.fullName ?? "").slice(0, 2).toUpperCase()}
-                </div>
+                <UserAvatar
+                  fullName={user?.fullName}
+                  avatarUrl={user?.avatarUrl}
+                  size="sm"
+                />
                 <div className="min-w-0 flex-1 leading-tight">
                   <p className="text-xs font-semibold truncate text-foreground">
                     {(user?.fullName ?? "")}
@@ -341,14 +337,14 @@ export function StudentSidebarContent({
 
               <DropdownMenuItem asChild className="gap-2 cursor-pointer text-xs" onClick={() => onNavigate?.()}>
                 <Link href="/student/profile">
-                  <HugeiconsIcon icon={UserIcon} size={15} />
+                  <IconUser size={15} />
                   <span>Hồ sơ của tôi</span>
                 </Link>
               </DropdownMenuItem>
 
               <DropdownMenuItem asChild className="gap-2 cursor-pointer text-xs" onClick={() => onNavigate?.()}>
                 <Link href="/student/profile#password">
-                  <HugeiconsIcon icon={Key01Icon} size={15} />
+                  <IconKey size={15} />
                   <span>Đổi mật khẩu</span>
                 </Link>
               </DropdownMenuItem>
@@ -363,7 +359,7 @@ export function StudentSidebarContent({
                 disabled={logoutMutation.isPending}
                 className="gap-2 cursor-pointer text-xs text-destructive focus:text-destructive focus:bg-destructive/10"
               >
-                <HugeiconsIcon icon={Logout01Icon} size={15} />
+                <IconLogout size={15} />
                 <span>Đăng xuất</span>
               </DropdownMenuItem>
             </DropdownMenuContent>

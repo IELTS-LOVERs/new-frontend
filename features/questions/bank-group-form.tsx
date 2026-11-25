@@ -4,8 +4,7 @@ import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { Add01Icon, RefreshIcon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { IconCheck, IconPlus, IconRefresh } from "@tabler/icons-react"
 import {
   Select,
   SelectContent,
@@ -210,7 +209,7 @@ export function BankGroupForm({
               className="h-7 gap-1 text-[11px] text-muted-foreground"
               onClick={() => setPickerOpen(true)}
             >
-              <HugeiconsIcon icon={RefreshIcon} size={12} /> Đổi dạng
+              <IconRefresh size={12} /> Đổi dạng
             </Button>
           )}
         </div>
@@ -225,7 +224,7 @@ export function BankGroupForm({
             className="w-full gap-1.5 border-dashed text-xs"
             onClick={() => setPickerOpen(true)}
           >
-            <HugeiconsIcon icon={Add01Icon} size={14} /> Chọn dạng câu hỏi
+            <IconPlus size={14} /> Chọn dạng câu hỏi
           </Button>
         )}
       </div>
@@ -331,7 +330,7 @@ export function BankGroupForm({
           disabled={!group || group.questions.length === 0}
           onClick={handleSubmit}
         >
-          <HugeiconsIcon icon={Tick02Icon} size={15} />
+          <IconCheck size={15} />
           {submitLabel}
         </Button>
       </div>

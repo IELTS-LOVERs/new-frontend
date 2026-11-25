@@ -1,4 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server"
+import {
+  decodeBase64Url,
+  getDefaultDashboardForRole,
+  sanitizeRedirectPath,
+} from "@/lib/redirect-utils"
 
 interface DecodedJwt {
   id?: string
@@ -15,15 +20,7 @@ function decodeJwt(token: string): DecodedJwt | null {
     if (!token || typeof token !== "string") return null
     const parts = token.split(".")
     if (parts.length !== 3) return null
-    const base64Url = parts[1]
-    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/")
-    const binaryStr = atob(base64)
-    const bytes = new Uint8Array(binaryStr.length)
-    for (let i = 0; i < binaryStr.length; i++) {
-      bytes[i] = binaryStr.charCodeAt(i)
-    }
-    const decodedText = new TextDecoder().decode(bytes)
-    return JSON.parse(decodedText) as DecodedJwt
+    return JSON.parse(decodeBase64Url(parts[1])) as DecodedJwt
   } catch {
     return null
   }
@@ -88,8 +85,8 @@ export function middleware(request: NextRequest) {
   if (isAuthRoute) {
     if (isAuthenticated && role) {
       const nextParam = request.nextUrl.searchParams.get("next")
-      const fallback = role === "teacher" ? "/teacher" : role === "admin" ? "/admin/users" : "/student"
-      const targetUrl = nextParam && nextParam.startsWith("/") && !nextParam.startsWith("/login") ? nextParam : fallback
+      const fallback = getDefaultDashboardForRole(role)
+      const targetUrl = sanitizeRedirectPath(nextParam) ?? fallback
       return NextResponse.redirect(new URL(targetUrl, request.url))
     }
     return NextResponse.next()

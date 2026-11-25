@@ -3,8 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { Button, type ButtonProps } from "@/components/ui/button"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { PencilEdit02Icon } from "@hugeicons/core-free-icons"
+import { IconPencil } from "@tabler/icons-react"
 
 interface EditExamButtonProps
   extends Omit<ButtonProps, "onClick" | "asChild" | "children"> {
@@ -39,7 +38,7 @@ export function EditExamButton({
       {...buttonProps}
       onClick={() => router.push(`/teacher/exams/${examId}/edit`)}
     >
-      <HugeiconsIcon icon={PencilEdit02Icon} size={13} className="mr-1" />
+      <IconPencil size={13} className="mr-1" />
       {label}
     </Button>
   )

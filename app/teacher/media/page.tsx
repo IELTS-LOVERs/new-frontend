@@ -26,21 +26,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Alert02Icon,
-  Copy01Icon,
-  Delete02Icon,
-  EyeIcon,
-  Folder02Icon,
-  Image01Icon,
-  MusicNote01Icon,
-  PauseIcon,
-  PlayIcon,
-  RefreshIcon,
-  Search01Icon,
-  Upload04Icon,
-} from "@hugeicons/core-free-icons"
+  IconAlertTriangle,
+  IconCopy,
+  IconEye,
+  IconFolder,
+  IconMusic,
+  IconPhoto,
+  IconPlayerPause,
+  IconPlayerPlay,
+  IconRefresh,
+  IconSearch,
+  IconTrash,
+  IconUpload,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { ApiError } from "@/lib/api/client"
@@ -253,7 +252,7 @@ export default function TeacherMediaPage() {
             className="gap-2 font-semibold"
             onClick={() => inputRef.current?.click()}
           >
-            <HugeiconsIcon icon={Upload04Icon} size={16} />
+            <IconUpload size={16} />
             <span>Tải lên tệp mới</span>
           </Button>
         }
@@ -281,7 +280,7 @@ export default function TeacherMediaPage() {
         className="group flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border bg-muted/20 px-6 py-7 text-center transition-all hover:border-primary/50 hover:bg-primary/5"
       >
         <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform group-hover:scale-105">
-          <HugeiconsIcon icon={Upload04Icon} size={22} />
+          <IconUpload size={22} />
         </span>
         <div className="space-y-0.5">
           <span className="text-sm font-semibold text-foreground">
@@ -298,22 +297,18 @@ export default function TeacherMediaPage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <TabsList className="bg-muted/50 p-1">
             <TabsTrigger value="audio" className="gap-1.5 text-xs">
-              <HugeiconsIcon icon={MusicNote01Icon} size={14} />
+              <IconMusic size={14} />
               <span>Audio</span>
             </TabsTrigger>
             <TabsTrigger value="image" className="gap-1.5 text-xs">
-              <HugeiconsIcon icon={Image01Icon} size={14} />
+              <IconPhoto size={14} />
               <span>Hình ảnh</span>
             </TabsTrigger>
           </TabsList>
 
           <div className="flex items-center gap-2">
             <div className="relative sm:w-64">
-              <HugeiconsIcon
-                icon={Search01Icon}
-                size={15}
-                className="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-              />
+              <IconSearch size={15} className="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -352,14 +347,14 @@ export default function TeacherMediaPage() {
                   className="gap-1.5 text-xs font-medium"
                   onClick={() => mediaQuery.refetch()}
                 >
-                  <HugeiconsIcon icon={RefreshIcon} size={14} />
+                  <IconRefresh size={14} />
                   <span>Thử lại</span>
                 </Button>
               </div>
             </Card>
           ) : filtered.length === 0 && uploadingForTab.length === 0 ? (
             <EmptyState
-              icon={Folder02Icon}
+              icon={IconFolder}
               title={`Chưa có ${tab === "audio" ? "audio" : "hình ảnh"} nào`}
               description={
                 query
@@ -373,7 +368,7 @@ export default function TeacherMediaPage() {
                   className="gap-2 font-semibold"
                   onClick={() => inputRef.current?.click()}
                 >
-                  <HugeiconsIcon icon={Upload04Icon} size={15} />
+                  <IconUpload size={15} />
                   <span>Tải lên tệp ngay</span>
                 </Button>
               }
@@ -403,7 +398,7 @@ export default function TeacherMediaPage() {
                             className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground mx-auto"
                             title="Đang tải lên…"
                           >
-                            <HugeiconsIcon icon={isAudio ? MusicNote01Icon : Image01Icon} size={15} />
+                            {isAudio ? <IconMusic size={15} /> : <IconPhoto size={15} />}
                           </span>
                         </TableCell>
                         <TableCell className="py-2.5">
@@ -416,7 +411,7 @@ export default function TeacherMediaPage() {
                                 variant="outline"
                                 className="gap-1 text-[10px] h-4 px-1.5 font-normal border-amber-500/30 text-amber-600 bg-amber-500/5"
                               >
-                                <HugeiconsIcon icon={Alert02Icon} size={10} />
+                                <IconAlertTriangle size={10} />
                                 {u.status === "error" ? "Lỗi" : "Chưa hoàn tất"}
                               </Badge>
                             </div>
@@ -447,7 +442,7 @@ export default function TeacherMediaPage() {
                                 onClick={() => retryUpload(u)}
                                 title="Thử lại"
                               >
-                                <HugeiconsIcon icon={RefreshIcon} size={13} />
+                                <IconRefresh size={13} />
                               </Button>
                             )}
                             <Button
@@ -457,7 +452,7 @@ export default function TeacherMediaPage() {
                               onClick={() => discardUpload(u)}
                               title="Huỷ tải lên"
                             >
-                              <HugeiconsIcon icon={Delete02Icon} size={13} />
+                              <IconTrash size={13} />
                             </Button>
                           </div>
                         </TableCell>
@@ -492,7 +487,7 @@ export default function TeacherMediaPage() {
                                     : "bg-muted text-muted-foreground cursor-not-allowed"
                               )}
                             >
-                              <HugeiconsIcon icon={isPlaying ? PauseIcon : PlayIcon} size={15} />
+                              {isPlaying ? <IconPlayerPause size={15} /> : <IconPlayerPlay size={15} />}
                             </button>
                           ) : (
                             <button
@@ -515,10 +510,7 @@ export default function TeacherMediaPage() {
                         <TableCell className="py-2.5">
                           <div className="flex items-center gap-2.5 min-w-0">
                             <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                              <HugeiconsIcon
-                                icon={isAudio ? MusicNote01Icon : Image01Icon}
-                                size={14}
-                              />
+                              {isAudio ? <IconMusic size={14} /> : <IconPhoto size={14} />}
                             </span>
                             <div className="min-w-0 space-y-0.5">
                               <p className="font-heading text-xs font-semibold text-foreground truncate max-w-sm">
@@ -533,7 +525,7 @@ export default function TeacherMediaPage() {
                                     variant="outline"
                                     className="gap-1 text-[10px] h-4 px-1.5 font-normal border-amber-500/30 text-amber-600 bg-amber-500/5"
                                   >
-                                    <HugeiconsIcon icon={Alert02Icon} size={10} />
+                                    <IconAlertTriangle size={10} />
                                     Chưa hoàn tất
                                   </Badge>
                                 )}
@@ -564,7 +556,7 @@ export default function TeacherMediaPage() {
                                 onClick={() => setPreview(asset)}
                                 title="Xem trước ảnh"
                               >
-                                <HugeiconsIcon icon={EyeIcon} size={13} />
+                                <IconEye size={13} />
                               </Button>
                             )}
 
@@ -576,7 +568,7 @@ export default function TeacherMediaPage() {
                               title="Sao chép đường dẫn URL"
                               disabled={!asset.url}
                             >
-                              <HugeiconsIcon icon={Copy01Icon} size={12} />
+                              <IconCopy size={12} />
                               <span>Copy URL</span>
                             </Button>
 
@@ -588,7 +580,7 @@ export default function TeacherMediaPage() {
                               disabled={deleteMutation.isPending}
                               title="Xoá tệp khỏi thư viện"
                             >
-                              <HugeiconsIcon icon={Delete02Icon} size={13} />
+                              <IconTrash size={13} />
                             </Button>
                           </div>
                         </TableCell>
@@ -657,7 +649,7 @@ export default function TeacherMediaPage() {
                   className="gap-2 font-semibold text-xs"
                   onClick={() => copyUrl(preview)}
                 >
-                  <HugeiconsIcon icon={Copy01Icon} size={14} />
+                  <IconCopy size={14} />
                   <span>Sao chép URL</span>
                 </Button>
               </div>

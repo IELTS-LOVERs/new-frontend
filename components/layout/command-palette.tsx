@@ -9,23 +9,23 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Add01Icon,
-  Analytics01Icon,
-  Award01Icon,
-  Book02Icon,
-  DashboardSquare01Icon,
-  FileEditIcon,
-  Folder02Icon,
-  PencilEdit02Icon,
-  Search01Icon,
-  Settings01Icon,
-  SparklesIcon,
-  Task01Icon,
-  UserIcon,
-  UserGroupIcon,
-} from "@hugeicons/core-free-icons"
+  IconAward,
+  IconBook,
+  IconChartBar,
+  IconChecklist,
+  IconFilePencil,
+  IconFolder,
+  IconLayoutDashboard,
+  IconPencil,
+  IconPlus,
+  IconSearch,
+  IconSettings,
+  IconSparkles,
+  IconUser,
+  IconUsers,
+  type TablerIcon,
+} from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 import { removeAccents } from "@/lib/format"
 import { useClassesQuery } from "@/hooks/use-classes"
@@ -36,43 +36,43 @@ interface CommandItem {
   label: string
   group: string
   href: string
-  icon: React.ComponentProps<typeof HugeiconsIcon>["icon"]
+  icon: TablerIcon
   keywords?: string
 }
 
 const STUDENT_PAGES: CommandItem[] = [
-  { id: "s-home", label: "Tổng quan", group: "Điều hướng", href: "/student", icon: DashboardSquare01Icon },
-  { id: "s-classes", label: "Lớp học", group: "Điều hướng", href: "/student/classes", icon: UserIcon },
-  { id: "s-practice", label: "Luyện tập", group: "Điều hướng", href: "/student/practice", icon: Book02Icon },
-  { id: "s-exams", label: "Đề thi", group: "Điều hướng", href: "/student/exams", icon: PencilEdit02Icon },
-  { id: "s-results", label: "Kết quả", group: "Điều hướng", href: "/student/results", icon: Award01Icon },
-  { id: "s-progress", label: "Tiến độ", group: "Điều hướng", href: "/student/progress", icon: Analytics01Icon },
-  { id: "s-profile", label: "Hồ sơ", group: "Điều hướng", href: "/student/profile", icon: UserIcon },
+  { id: "s-home", label: "Tổng quan", group: "Điều hướng", href: "/student", icon: IconLayoutDashboard },
+  { id: "s-classes", label: "Lớp học", group: "Điều hướng", href: "/student/classes", icon: IconUser },
+  { id: "s-practice", label: "Luyện tập", group: "Điều hướng", href: "/student/practice", icon: IconBook },
+  { id: "s-exams", label: "Đề thi", group: "Điều hướng", href: "/student/exams", icon: IconPencil },
+  { id: "s-results", label: "Kết quả", group: "Điều hướng", href: "/student/results", icon: IconAward },
+  { id: "s-progress", label: "Tiến độ", group: "Điều hướng", href: "/student/progress", icon: IconChartBar },
+  { id: "s-profile", label: "Hồ sơ", group: "Điều hướng", href: "/student/profile", icon: IconUser },
 ]
 
 const TEACHER_PAGES: CommandItem[] = [
-  { id: "t-home", label: "Tổng quan", group: "Điều hướng", href: "/teacher", icon: DashboardSquare01Icon },
-  { id: "t-classes", label: "Lớp học", group: "Điều hướng", href: "/teacher/classes", icon: UserIcon },
-  { id: "t-students", label: "Học viên", group: "Điều hướng", href: "/teacher/students", icon: UserGroupIcon },
-  { id: "t-assign", label: "Đợt giao bài", group: "Điều hướng", href: "/teacher/assignments", icon: Book02Icon },
-  { id: "t-submissions", label: "Bài nộp & Chấm điểm", group: "Điều hướng", href: "/teacher/submissions", icon: Award01Icon },
-  { id: "t-practice", label: "Bài luyện tập", group: "Điều hướng", href: "/teacher/practices", icon: Book02Icon },
-  { id: "t-exams", label: "Đề thi", group: "Điều hướng", href: "/teacher/exams", icon: PencilEdit02Icon },
-  { id: "t-questions", label: "Ngân hàng câu hỏi", group: "Điều hướng", href: "/teacher/questions", icon: Folder02Icon },
-  { id: "t-media", label: "Thư viện Media", group: "Điều hướng", href: "/teacher/media", icon: Folder02Icon },
-  { id: "t-analytics", label: "Thống kê", group: "Điều hướng", href: "/teacher/analytics", icon: Analytics01Icon },
-  { id: "t-settings", label: "Cài đặt", group: "Điều hướng", href: "/teacher/settings", icon: Settings01Icon },
+  { id: "t-home", label: "Tổng quan", group: "Điều hướng", href: "/teacher", icon: IconLayoutDashboard },
+  { id: "t-classes", label: "Lớp học", group: "Điều hướng", href: "/teacher/classes", icon: IconUser },
+  { id: "t-students", label: "Học viên", group: "Điều hướng", href: "/teacher/students", icon: IconUsers },
+  { id: "t-assign", label: "Đợt giao bài", group: "Điều hướng", href: "/teacher/assignments", icon: IconBook },
+  { id: "t-submissions", label: "Bài nộp & Chấm điểm", group: "Điều hướng", href: "/teacher/submissions", icon: IconAward },
+  { id: "t-practice", label: "Bài luyện tập", group: "Điều hướng", href: "/teacher/practices", icon: IconBook },
+  { id: "t-exams", label: "Đề thi", group: "Điều hướng", href: "/teacher/exams", icon: IconPencil },
+  { id: "t-questions", label: "Ngân hàng câu hỏi", group: "Điều hướng", href: "/teacher/questions", icon: IconFolder },
+  { id: "t-media", label: "Thư viện Media", group: "Điều hướng", href: "/teacher/media", icon: IconFolder },
+  { id: "t-analytics", label: "Thống kê", group: "Điều hướng", href: "/teacher/analytics", icon: IconChartBar },
+  { id: "t-settings", label: "Cài đặt", group: "Điều hướng", href: "/teacher/settings", icon: IconSettings },
 ]
 
 const ADMIN_PAGES: CommandItem[] = [
-  { id: "a-users", label: "Quản lý người dùng", group: "Quản trị", href: "/admin/users", icon: UserIcon },
+  { id: "a-users", label: "Quản lý người dùng", group: "Quản trị", href: "/admin/users", icon: IconUser },
 ]
 
 const QUICK_ACTIONS: CommandItem[] = [
-  { id: "a-exam", label: "Tạo đề thi mới", group: "Hành động nhanh", href: "/teacher/exams/new", icon: Add01Icon },
-  { id: "a-question", label: "Tạo câu hỏi mới", group: "Hành động nhanh", href: "/teacher/questions?open=new", icon: SparklesIcon },
-  { id: "a-assign", label: "Giao bài", group: "Hành động nhanh", href: "/teacher/assignments?action=assign", icon: Task01Icon },
-  { id: "a-grade", label: "Chấm bài tiếp theo", group: "Hành động nhanh", href: "/teacher/submissions", icon: FileEditIcon },
+  { id: "a-exam", label: "Tạo đề thi mới", group: "Hành động nhanh", href: "/teacher/exams/new", icon: IconPlus },
+  { id: "a-question", label: "Tạo câu hỏi mới", group: "Hành động nhanh", href: "/teacher/questions?open=new", icon: IconSparkles },
+  { id: "a-assign", label: "Giao bài", group: "Hành động nhanh", href: "/teacher/assignments?action=assign", icon: IconChecklist },
+  { id: "a-grade", label: "Chấm bài tiếp theo", group: "Hành động nhanh", href: "/teacher/submissions", icon: IconFilePencil },
 ]
 
 export function CommandPalette({
@@ -104,7 +104,7 @@ export function CommandPalette({
         label: c.name,
         group: "Lớp học",
         href: `/teacher/classes/${c.id}`,
-        icon: UserGroupIcon,
+        icon: IconUsers,
         keywords: c.code,
       })),
     [realClasses]
@@ -117,7 +117,7 @@ export function CommandPalette({
         label: e.title,
         group: "Đề thi",
         href: e.status === "draft" ? `/teacher/exams/${e.id}/edit` : `/teacher/exams/${e.id}`,
-        icon: PencilEdit02Icon,
+        icon: IconPencil,
         keywords: e.status,
       })),
     [realExams]
@@ -200,7 +200,7 @@ export function CommandPalette({
       >
         <DialogTitle className="sr-only">Bảng lệnh nhanh</DialogTitle>
         <div className="flex items-center gap-3 border-b border-border px-4">
-          <HugeiconsIcon icon={Search01Icon} size={17} className="text-muted-foreground" />
+          <IconSearch size={17} className="text-muted-foreground" />
           <Input
             autoFocus
             value={query}
@@ -238,11 +238,7 @@ export function CommandPalette({
                         isActive ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted"
                       )}
                     >
-                      <HugeiconsIcon
-                        icon={item.icon}
-                        size={17}
-                        className={isActive ? "text-primary" : "text-muted-foreground"}
-                      />
+                      <item.icon size={17} className={isActive ? "text-primary" : "text-muted-foreground"} />
                       <span className="flex-1 truncate">{item.label}</span>
                       {isActive && (
                         <Badge variant="outline" className="font-mono text-[10px]">↵</Badge>

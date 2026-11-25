@@ -69,6 +69,21 @@ export interface AssignmentSummary {
   stats: { assigned: number; submitted: number; inProgress: number }
 }
 
+export interface AssignmentDetail {
+  id: string
+  exam: {
+    id: string
+    title: string
+    durationMinutes: number
+    status: string
+  } | null
+  class: { id: string; name: string; code: string } | null
+  teacher: { id: string; fullName: string } | null
+  deadline: string | null
+  status: AssignmentStatus
+  assignedAt: string
+}
+
 export interface AssignmentStudentProgress {
   studentId: string
   studentName: string

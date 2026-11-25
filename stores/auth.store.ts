@@ -37,9 +37,14 @@ export function buildAuthCookieStrings(
 
   // FIX-04: access cookie lifetime mirrors the real access token TTL.
   const exp = decodeJwtExpSeconds(token)
-  const accessMaxAge = exp
-    ? Math.max(0, exp - options.nowSeconds)
-    : FALLBACK_ACCESS_MAX_AGE
+  const diff = exp !== null ? exp - options.nowSeconds : null
+  // Guard minor client clock skew ahead of server (<= 5 min) so cookie isn't purged on issue.
+  const accessMaxAge =
+    diff !== null
+      ? diff <= 0 && diff >= -300
+        ? FALLBACK_ACCESS_MAX_AGE
+        : Math.max(0, diff)
+      : FALLBACK_ACCESS_MAX_AGE
 
   const cookies = [
     `ielts_access_token=${encodeURIComponent(token)}; path=/; max-age=${accessMaxAge}; SameSite=Lax${secure}`,

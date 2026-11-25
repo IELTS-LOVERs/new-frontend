@@ -13,12 +13,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { HugeiconsIcon } from "@hugeicons/react"
-import {
-  RefreshIcon,
-  Search01Icon,
-  Tick02Icon,
-} from "@hugeicons/core-free-icons"
+import { IconCheck, IconRefresh, IconSearch } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 import { ApiError } from "@/lib/api/client"
 import { useQuestionsQuery } from "@/hooks/use-questions"
@@ -79,7 +74,7 @@ export function BankGroupSheet({
         </SheetHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-3 px-6 pb-6">
           <div className="relative">
-            <HugeiconsIcon icon={Search01Icon} size={15} className="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
+            <IconSearch size={15} className="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -108,7 +103,7 @@ export function BankGroupSheet({
                     className="gap-1.5 text-xs"
                     onClick={() => bankQuery.refetch()}
                   >
-                    <HugeiconsIcon icon={RefreshIcon} size={13} /> Thử lại
+                    <IconRefresh size={13} /> Thử lại
                   </Button>
                 </div>
               ) : candidates.length === 0 ? (
@@ -134,7 +129,7 @@ export function BankGroupSheet({
                           checked ? "border-primary bg-primary text-primary-foreground" : "border-border"
                         )}
                       >
-                        {checked && <HugeiconsIcon icon={Tick02Icon} size={11} />}
+                        {checked && <IconCheck size={11} />}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">

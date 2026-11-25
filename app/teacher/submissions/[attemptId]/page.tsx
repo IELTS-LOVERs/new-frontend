@@ -14,38 +14,40 @@ import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Alert02Icon,
-  ArrowLeft01Icon,
-  Award01Icon,
-  CheckmarkCircle02Icon,
-  Clock01Icon,
-  Copy01Icon,
-  Flag01Icon,
-  MaximizeScreenIcon,
-  RefreshIcon,
-  Shield01Icon,
-  WifiOff01Icon,
-} from "@hugeicons/core-free-icons"
+  IconAlertTriangle,
+  IconAward,
+  IconChevronLeft,
+  IconCircleCheck,
+  IconClock,
+  IconCopy,
+  IconFlag,
+  IconMaximize,
+  IconRefresh,
+  IconShield,
+  IconWifiOff,
+  type TablerIcon,
+} from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 import { formatBand, formatDate, formatDurationHuman, isSuspiciouslyFast } from "@/lib/format"
 import type { AntiCheatEvent, AttemptResult } from "@/lib/api/types"
-import { useAttemptResultQuery, useAttemptEventsQuery } from "@/hooks/use-attempts"
+import { useAttemptResultQuery, useAttemptEventsQuery, useAttemptReviewQuery } from "@/hooks/use-attempts"
+import { AttemptReviewView } from "@/features/exam-engine/components/attempt-review-view"
+import { IconEye } from "@tabler/icons-react"
 
 const EVENT_META: Record<
   AntiCheatEvent["type"],
-  { label: string; icon: React.ComponentProps<typeof HugeiconsIcon>["icon"]; tone: "warning" | "danger" | "neutral" }
+  { label: string; icon: TablerIcon; tone: "warning" | "danger" | "neutral" }
 > = {
-  TAB_SWITCH: { label: "Rời tab / chuyển cửa sổ", icon: Alert02Icon, tone: "warning" },
-  WINDOW_BLUR: { label: "Mất focus cửa sổ", icon: Alert02Icon, tone: "warning" },
-  FULLSCREEN_EXIT: { label: "Thoát toàn màn hình", icon: MaximizeScreenIcon, tone: "danger" },
-  RELOAD: { label: "Tải lại trang", icon: RefreshIcon, tone: "warning" },
-  COPY: { label: "Sao chép nội dung", icon: Copy01Icon, tone: "danger" },
-  PASTE: { label: "Dán văn bản", icon: Copy01Icon, tone: "danger" },
-  CUT: { label: "Cắt văn bản", icon: Copy01Icon, tone: "danger" },
-  CONTEXT_MENU: { label: "Mở menu chuột phải", icon: Flag01Icon, tone: "warning" },
-  INTERRUPTION: { label: "Gián đoạn kết nối", icon: WifiOff01Icon, tone: "neutral" },
+  TAB_SWITCH: { label: "Rời tab / chuyển cửa sổ", icon: IconAlertTriangle, tone: "warning" },
+  WINDOW_BLUR: { label: "Mất focus cửa sổ", icon: IconAlertTriangle, tone: "warning" },
+  FULLSCREEN_EXIT: { label: "Thoát toàn màn hình", icon: IconMaximize, tone: "danger" },
+  RELOAD: { label: "Tải lại trang", icon: IconRefresh, tone: "warning" },
+  COPY: { label: "Sao chép nội dung", icon: IconCopy, tone: "danger" },
+  PASTE: { label: "Dán văn bản", icon: IconCopy, tone: "danger" },
+  CUT: { label: "Cắt văn bản", icon: IconCopy, tone: "danger" },
+  CONTEXT_MENU: { label: "Mở menu chuột phải", icon: IconFlag, tone: "warning" },
+  INTERRUPTION: { label: "Gián đoạn kết nối", icon: IconWifiOff, tone: "neutral" },
 }
 
 const ANSWER_FILTERS = [
@@ -66,6 +68,7 @@ export default function TeacherSubmissionDetailPage() {
 
   const [tab, setTab] = useQueryState("tab", parseAsString.withDefault("answers"))
   const [answerFilter, setAnswerFilter] = useQueryState("filter", parseAsString.withDefault("all"))
+  const reviewQuery = useAttemptReviewQuery(attemptId, tab === "review")
 
   if (resultQuery.isLoading) return <DetailSkeleton />
   if (resultQuery.isError) {
@@ -94,10 +97,36 @@ export default function TeacherSubmissionDetailPage() {
       ? Math.max(0, Math.round((new Date(submittedAt).getTime() - new Date(startedAt).getTime()) / 1000))
       : null)
 
-  const answered = result.details.length
-  const correct = result.details.filter((d) => d.isCorrect).length
-  const wrong = result.details.filter((d) => !d.isCorrect && d.studentAnswer).length
-  const blank = result.details.filter((d) => !d.studentAnswer).length
+  const objectiveDetails = result.details.filter(
+    (d) => !(d.skill === "writing" || d.groupType?.startsWith("writing"))
+  )
+  const listeningDetails = result.details.filter((d) => d.skill === "listening")
+  const readingDetails = result.details.filter((d) => d.skill === "reading")
+  const writingDetails = result.details.filter(
+    (d) => d.skill === "writing" || d.groupType?.startsWith("writing")
+  )
+  const hasWriting = writingDetails.length > 0
+
+  const answered = objectiveDetails.length
+  const correct =
+    result.correctCount ?? objectiveDetails.filter((d) => d.isCorrect).length
+  const blank =
+    result.blankCount ??
+    objectiveDetails.filter((d) => !d.studentAnswer || !d.studentAnswer.trim()).length
+  const wrong =
+    result.wrongCount ??
+    objectiveDetails.filter(
+      (d) => !d.isCorrect && Boolean(d.studentAnswer && d.studentAnswer.trim())
+    ).length
+  const objectiveTotal = result.totalPoints ?? objectiveDetails.length
+  const rawScore =
+    result.rawScore ??
+    (result.scores.listeningRaw ?? 0) + (result.scores.readingRaw ?? 0)
+  const percentage =
+    result.percentage ??
+    (objectiveTotal > 0 ? Math.round((rawScore / objectiveTotal) * 100) : 0)
+  const isRawPractice =
+    result.scoreMode === "raw" || result.examKind === "practice"
 
   const isTooFast = isSuspiciouslyFast(durationSeconds, answered)
 
@@ -121,6 +150,18 @@ export default function TeacherSubmissionDetailPage() {
     : events.filter((e) => e.type === "FULLSCREEN_EXIT").length
   const totalEvents = eventsSummary ? eventsSummary.totalEvents : events.length
 
+  const timeHint = isTooFast ? (
+    <span className="flex items-center gap-1 font-semibold text-amber-600 dark:text-amber-400">
+      <IconAlertTriangle size={12} /> Bất thường (&lt; 5 phút)
+    </span>
+  ) : startedAt && submittedAt ? (
+    `Bắt đầu ${formatDate(startedAt).split(" ")[1] ?? ""} · Nộp ${formatDate(submittedAt).split(" ")[1] ?? ""}`
+  ) : result.examDurationMinutes ? (
+    `Thời lượng đề: ${result.examDurationMinutes} phút`
+  ) : (
+    "Thời gian hoàn thành"
+  )
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
@@ -139,7 +180,7 @@ export default function TeacherSubmissionDetailPage() {
               <>
                 <span>·</span>
                 <span className="flex items-center gap-1 font-semibold text-foreground">
-                  <HugeiconsIcon icon={Clock01Icon} size={13} className="text-muted-foreground" />
+                  <IconClock size={13} className="text-muted-foreground" />
                   Làm bài: {formatDurationHuman(durationSeconds)}
                 </span>
               </>
@@ -154,7 +195,7 @@ export default function TeacherSubmissionDetailPage() {
             )}
             {isTooFast && (
               <Badge variant="destructive" className="gap-1 text-[11px] font-semibold">
-                <HugeiconsIcon icon={Alert02Icon} size={12} /> Nộp quá nhanh
+                <IconAlertTriangle size={12} /> Nộp quá nhanh
               </Badge>
             )}
             {suspicious && <SuspiciousBadge label="Cần kiểm tra" />}
@@ -167,13 +208,13 @@ export default function TeacherSubmissionDetailPage() {
           <>
             <Button variant="outline" size="sm" className="gap-1.5" asChild>
               <Link href="/teacher/submissions">
-                <HugeiconsIcon icon={ArrowLeft01Icon} size={15} /> Danh sách
+                <IconChevronLeft size={15} /> Danh sách
               </Link>
             </Button>
-            {!writingGraded && (
+            {hasWriting && !writingGraded && (
               <Button variant="default" size="sm" className="gap-1.5 font-semibold" asChild>
                 <Link href={`/teacher/grading/${attemptId}`}>
-                  <HugeiconsIcon icon={Award01Icon} size={15} /> Chấm Writing
+                  <IconAward size={15} /> Chấm Writing
                 </Link>
               </Button>
             )}
@@ -182,40 +223,105 @@ export default function TeacherSubmissionDetailPage() {
       />
 
       {/* Thống kê kết quả & Thời gian làm bài */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-        <StatCard label="Listening" value={formatBand(result.scores.listeningBand)} icon={Award01Icon} hint={`${result.scores.listeningRaw ?? 0}/40 đúng`} />
-        <StatCard label="Reading" value={formatBand(result.scores.readingBand)} icon={Award01Icon} hint={`${result.scores.readingRaw ?? 0}/40 đúng`} />
-        <StatCard label="Writing" value={writingGraded ? formatBand(result.scores.writingBand) : "—"} icon={Award01Icon} hint={writingGraded ? "Đã chấm" : "Chờ chấm"} />
-        <StatCard label="Overall" value={writingGraded ? formatBand(result.scores.overallBand) : "—"} icon={Award01Icon} accent hint="Điểm tổng" />
-        <StatCard
-          label="Thời gian làm bài"
-          value={formatDurationHuman(durationSeconds)}
-          icon={Clock01Icon}
-          className={cn(isTooFast && "border-amber-500/50 bg-amber-500/5 text-amber-700 dark:text-amber-300")}
-          hint={
-            isTooFast ? (
-              <span className="flex items-center gap-1 font-semibold text-amber-600 dark:text-amber-400">
-                <HugeiconsIcon icon={Alert02Icon} size={12} /> Bất thường (&lt; 5 phút)
-              </span>
-            ) : startedAt && submittedAt ? (
-              `Bắt đầu ${formatDate(startedAt).split(" ")[1] ?? ""} · Nộp ${formatDate(submittedAt).split(" ")[1] ?? ""}`
-            ) : result.examDurationMinutes ? (
-              `Thời lượng đề: ${result.examDurationMinutes} phút`
-            ) : (
-              "Thời gian hoàn thành"
-            )
-          }
-        />
-      </div>
+      {isRawPractice && objectiveTotal === 0 && hasWriting ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <StatCard
+            label="Writing"
+            value={writingGraded ? formatBand(result.scores.writingBand) : "Chờ chấm"}
+            icon={IconAward}
+            accent
+            hint={writingGraded ? "Đã chấm điểm" : "Đang chờ giáo viên chấm"}
+          />
+          <StatCard
+            label="Số bài viết"
+            value={writingDetails.length}
+            icon={IconCircleCheck}
+            hint="Writing practice"
+          />
+          <StatCard
+            label="Thời gian làm bài"
+            value={formatDurationHuman(durationSeconds)}
+            icon={IconClock}
+            className={cn(isTooFast && "border-amber-500/50 bg-amber-500/5 text-amber-700 dark:text-amber-300")}
+            hint={timeHint}
+          />
+        </div>
+      ) : isRawPractice ? (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <StatCard
+            label="Điểm đạt được"
+            value={`${rawScore}/${objectiveTotal}`}
+            icon={IconAward}
+            accent
+            hint={`${correct} câu đúng`}
+          />
+          <StatCard
+            label="Tỷ lệ chính xác"
+            value={`${percentage}%`}
+            icon={IconCircleCheck}
+            hint={
+              listeningDetails.length > 0 && readingDetails.length === 0
+                ? "Listening practice"
+                : readingDetails.length > 0 && listeningDetails.length === 0
+                  ? "Reading practice"
+                  : "Bài luyện tập"
+            }
+          />
+          <StatCard
+            label="Sai / Bỏ trống"
+            value={`${wrong} / ${blank}`}
+            icon={IconAlertTriangle}
+            hint={`Tổng ${correct + wrong + blank} câu`}
+          />
+          <StatCard
+            label="Thời gian làm bài"
+            value={formatDurationHuman(durationSeconds)}
+            icon={IconClock}
+            className={cn(isTooFast && "border-amber-500/50 bg-amber-500/5 text-amber-700 dark:text-amber-300")}
+            hint={timeHint}
+          />
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          <StatCard
+            label="Listening"
+            value={formatBand(result.scores.listeningBand)}
+            icon={IconAward}
+            hint={`${result.scores.listeningRaw ?? 0}/${listeningDetails.length || 40} đúng`}
+          />
+          <StatCard
+            label="Reading"
+            value={formatBand(result.scores.readingBand)}
+            icon={IconAward}
+            hint={`${result.scores.readingRaw ?? 0}/${readingDetails.length || 40} đúng`}
+          />
+          <StatCard
+            label="Writing"
+            value={hasWriting ? (writingGraded ? formatBand(result.scores.writingBand) : "—") : "—"}
+            icon={IconAward}
+            hint={!hasWriting ? "Không gồm Writing" : writingGraded ? "Đã chấm" : "Chờ chấm"}
+          />
+          <StatCard
+            label="Overall"
+            value={result.scores.overallBand != null ? formatBand(result.scores.overallBand) : "—"}
+            icon={IconAward}
+            accent
+            hint="Điểm tổng"
+          />
+          <StatCard
+            label="Thời gian làm bài"
+            value={formatDurationHuman(durationSeconds)}
+            icon={IconClock}
+            className={cn(isTooFast && "border-amber-500/50 bg-amber-500/5 text-amber-700 dark:text-amber-300")}
+            hint={timeHint}
+          />
+        </div>
+      )}
 
       {/* Cảnh báo nộp bài quá nhanh */}
       {isTooFast && (
         <div className="flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-amber-900 dark:text-amber-200">
-          <HugeiconsIcon
-            icon={Alert02Icon}
-            size={20}
-            className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400"
-          />
+          <IconAlertTriangle size={20} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
           <div className="space-y-1 text-xs sm:text-sm">
             <p className="font-bold text-amber-950 dark:text-amber-100 flex items-center gap-2">
               <span>Cảnh báo: Thời gian làm bài bất thường</span>
@@ -234,16 +340,37 @@ export default function TeacherSubmissionDetailPage() {
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
         <TabsList className="bg-muted/50 p-1">
           <TabsTrigger value="answers" className="text-xs">
-            Bài làm ({answered})
+            Bài làm ({result.details.length})
+          </TabsTrigger>
+          <TabsTrigger value="review" className="gap-1.5 text-xs">
+            <IconEye size={13} />
+            Xem lại đề &amp; bài làm
           </TabsTrigger>
           <TabsTrigger value="log" className="gap-1.5 text-xs">
-            <HugeiconsIcon icon={Shield01Icon} size={13} />
+            <IconShield size={13} />
             Nhật ký hành vi
             {totalEvents > 0 && (
               <Badge variant="destructive" className="px-1.5 py-0 text-[10px]">{totalEvents}</Badge>
             )}
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="review" className="space-y-4">
+          {reviewQuery.isLoading ? (
+            <DetailSkeleton />
+          ) : reviewQuery.isError || !reviewQuery.data ? (
+            <QueryError
+              error={reviewQuery.error}
+              onRetry={() => reviewQuery.refetch()}
+            />
+          ) : (
+            <AttemptReviewView
+              review={reviewQuery.data}
+              result={result}
+              attemptId={attemptId}
+            />
+          )}
+        </TabsContent>
 
         <TabsContent value="answers" className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -282,10 +409,7 @@ export default function TeacherSubmissionDetailPage() {
                         d.isCorrect ? "bg-emerald-500/10 text-emerald-600" : "bg-destructive/10 text-destructive"
                       )}
                     >
-                      <HugeiconsIcon
-                        icon={d.isCorrect ? CheckmarkCircle02Icon : Alert02Icon}
-                        size={14}
-                      />
+                      {d.isCorrect ? <IconCircleCheck size={14} /> : <IconAlertTriangle size={14} />}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-foreground">
@@ -335,17 +459,17 @@ export default function TeacherSubmissionDetailPage() {
           ) : (
             <>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
-                <StatCard label="Tổng sự kiện" value={totalEvents} icon={Shield01Icon} accent />
+                <StatCard label="Tổng sự kiện" value={totalEvents} icon={IconShield} accent />
                 <StatCard
                   label="Thời gian hoàn thành"
                   value={formatDurationHuman(durationSeconds)}
-                  icon={Clock01Icon}
+                  icon={IconClock}
                   className={cn(isTooFast && "border-amber-500/50 bg-amber-500/5 text-amber-700 dark:text-amber-300")}
                   hint={isTooFast ? "⚠️ Bất thường (< 5 phút)" : "Thời gian làm bài"}
                 />
-                <StatCard label="Rời tab" value={tabSwitches} icon={Alert02Icon} hint="Lần chuyển cửa sổ" />
-                <StatCard label="Dán văn bản" value={pastes} icon={Copy01Icon} hint="Lần dán" />
-                <StatCard label="Thoát fullscreen" value={fullscreenExits} icon={MaximizeScreenIcon} hint="Lần thoát" />
+                <StatCard label="Rời tab" value={tabSwitches} icon={IconAlertTriangle} hint="Lần chuyển cửa sổ" />
+                <StatCard label="Dán văn bản" value={pastes} icon={IconCopy} hint="Lần dán" />
+                <StatCard label="Thoát fullscreen" value={fullscreenExits} icon={IconMaximize} hint="Lần thoát" />
               </div>
 
               <Card className="border-border shadow-xs">
@@ -376,7 +500,7 @@ export default function TeacherSubmissionDetailPage() {
                                     : "bg-muted text-muted-foreground"
                               )}
                             >
-                              <HugeiconsIcon icon={meta.icon} size={13} />
+                              <meta.icon size={13} />
                             </span>
                             <div className="flex flex-wrap items-center gap-2">
                               <p className="text-sm font-medium text-foreground">{meta.label}</p>

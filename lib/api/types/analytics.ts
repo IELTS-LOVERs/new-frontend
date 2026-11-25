@@ -54,5 +54,16 @@ export interface StudentProgressAnalytics {
     reading?: number | null
     writing?: number | null
     overall?: number | null
+    examKind?: "practice" | "mock"
+    scoringMode?: "band" | "raw"
+    skills?: string[]
+    partLabels?: string[]
+    correctCount?: number
+    wrongCount?: number
+    blankCount?: number
+    questionCount?: number
+    rawScore?: number
+    totalPoints?: number
+    percentage?: number
   }>
 }

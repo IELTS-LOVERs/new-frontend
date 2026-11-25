@@ -95,6 +95,8 @@ export interface AttemptResult {
   details: AttemptResultDetail[]
   examKind?: ExamKind
   scoreMode?: ExamScoringMode
+  practiceMode?: "free" | "premium"
+  resourcesLocked?: boolean
   questionCount?: number
   totalPoints?: number
   rawScore?: number
@@ -107,6 +109,66 @@ export interface AttemptResult {
   maxAttempts?: number | null
   attemptsUsed?: number
   canRetake?: boolean
+}
+
+export interface AttemptReviewResponse {
+  attemptId: string
+  status: "in_progress" | "submitted" | "expired"
+  showScore: boolean
+  practiceMode?: "free" | "premium"
+  resourcesLocked?: boolean
+  exam: CandidateExam
+  answers: Array<{ questionId: string; value: string }>
+}
+
+export interface TeacherSubmissionItem {
+  attemptId: string
+  studentId: string
+  studentName: string
+  studentEmail?: string | null
+  examId: string
+  examTitle: string
+  examKind: ExamKind
+  scoringMode: ExamScoringMode
+  practiceMode?: "free" | "premium"
+  skills: string[]
+  partLabels: string[]
+  startedAt: string
+  submittedAt: string | null
+  durationSeconds: number | null
+  overallBand: number | null
+  listeningBand: number | null
+  readingBand: number | null
+  writingBand: number | null
+  rawScore?: number
+  totalPoints?: number
+  correctCount?: number
+  wrongCount?: number
+  blankCount?: number
+  questionCount?: number
+  percentage?: number
+  suspicious: boolean
+  writingGraded: boolean
+}
+
+export interface ListSubmissionsParams {
+  page?: number
+  limit?: number
+  search?: string
+  classId?: string
+  examKind?: ExamKind
+  skill?: SkillType
+  suspicious?: "true" | "false"
+  studentId?: string
+  examId?: string
+}
+
+export interface ListSubmissionsResponse {
+  items: TeacherSubmissionItem[]
+  page: number
+  limit: number
+  total: number
+  totalPages: number
 }
 
 export interface StudentDashboardStats {
@@ -157,8 +219,16 @@ export interface TeacherDashboardStats {
     studentName: string
     examTitle: string
     submittedAt: string
-    overallBand: number
+    overallBand: number | null
     suspicious: boolean
+    examKind?: ExamKind
+    scoringMode?: ExamScoringMode
+    skills?: string[]
+    rawScore?: number
+    totalPoints?: number
+    correctCount?: number
+    questionCount?: number
+    percentage?: number
   }>
 }
 

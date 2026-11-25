@@ -7,15 +7,15 @@ import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  HeadphonesIcon,
-  Book02Icon,
-  PenTool01Icon,
-  SparklesIcon,
-  ArrowRight01Icon,
-  Clock01Icon,
-} from "@hugeicons/core-free-icons"
+  IconBallpen,
+  IconBook,
+  IconChevronRight,
+  IconClock,
+  IconHeadphones,
+  IconSparkles,
+  type TablerIcon,
+} from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 import { toast } from "sonner"
 import { ApiError } from "@/lib/api/client"
@@ -29,7 +29,7 @@ interface ExamTemplate {
   description: string
   duration: number
   sections: string
-  icon: React.ComponentProps<typeof HugeiconsIcon>["icon"]
+  icon: TablerIcon
   buildSections: () => CreateExamSectionPayload[]
 }
 
@@ -71,7 +71,7 @@ const MOCK_TEMPLATES: ExamTemplate[] = [
     description: "Listening Part 1–4, Reading Passage 1–3, Writing Task 1–2.",
     duration: 165,
     sections: "9 phần · 3 kỹ năng",
-    icon: SparklesIcon,
+    icon: IconSparkles,
     buildSections: () => [
       ...[1, 2, 3, 4].map(listeningSection),
       ...[1, 2, 3].map(readingSection),
@@ -84,7 +84,7 @@ const MOCK_TEMPLATES: ExamTemplate[] = [
     description: "Listening Part 1–4 với 40 câu hỏi.",
     duration: 30,
     sections: "4 phần",
-    icon: HeadphonesIcon,
+    icon: IconHeadphones,
     buildSections: () => [1, 2, 3, 4].map(listeningSection),
   },
   {
@@ -93,7 +93,7 @@ const MOCK_TEMPLATES: ExamTemplate[] = [
     description: "Reading Passage 1–3 với 40 câu hỏi.",
     duration: 60,
     sections: "3 phần",
-    icon: Book02Icon,
+    icon: IconBook,
     buildSections: () => [1, 2, 3].map(readingSection),
   },
   {
@@ -102,7 +102,7 @@ const MOCK_TEMPLATES: ExamTemplate[] = [
     description: "Writing Task 1 và Task 2.",
     duration: 60,
     sections: "2 phần",
-    icon: PenTool01Icon,
+    icon: IconBallpen,
     buildSections: () => [1, 2].map(writingSection),
   },
   {
@@ -111,7 +111,7 @@ const MOCK_TEMPLATES: ExamTemplate[] = [
     description: "Bắt đầu với đề trống, tự thêm phần theo nhu cầu.",
     duration: 60,
     sections: "Trống",
-    icon: PenTool01Icon,
+    icon: IconBallpen,
     buildSections: () => [],
   },
 ]
@@ -123,7 +123,7 @@ const PRACTICE_TEMPLATES: ExamTemplate[] = [
     description: "Bộ đề luyện tập đầy đủ 3 bài đọc (Passage 1–3) với 40 câu hỏi, thời gian 60 phút.",
     duration: 60,
     sections: "3 phần Reading",
-    icon: Book02Icon,
+    icon: IconBook,
     buildSections: () => [1, 2, 3].map(readingSection),
   },
   {
@@ -132,7 +132,7 @@ const PRACTICE_TEMPLATES: ExamTemplate[] = [
     description: "Luyện 1 bài đọc (Passage) với 13-14 câu hỏi kèm thời gian 20 phút.",
     duration: 20,
     sections: "1 phần Reading",
-    icon: Book02Icon,
+    icon: IconBook,
     buildSections: () => [readingSection(1)],
   },
   {
@@ -141,7 +141,7 @@ const PRACTICE_TEMPLATES: ExamTemplate[] = [
     description: "Bộ đề luyện tập đầy đủ 4 phần nghe (Part 1–4) với 40 câu hỏi, thời gian 30 phút.",
     duration: 30,
     sections: "4 phần Listening",
-    icon: HeadphonesIcon,
+    icon: IconHeadphones,
     buildSections: () => [1, 2, 3, 4].map(listeningSection),
   },
   {
@@ -150,7 +150,7 @@ const PRACTICE_TEMPLATES: ExamTemplate[] = [
     description: "Luyện 1 phần nghe (Part) với 10 câu hỏi kèm audio độc lập.",
     duration: 10,
     sections: "1 phần Listening",
-    icon: HeadphonesIcon,
+    icon: IconHeadphones,
     buildSections: () => [listeningSection(1)],
   },
   {
@@ -160,7 +160,7 @@ const PRACTICE_TEMPLATES: ExamTemplate[] = [
       "Luyện cả 2 bài viết như thi thật: Task 1 (≥150 từ) và Task 2 (≥250 từ), thời gian 60 phút. Giáo viên chấm và nhận xét.",
     duration: 60,
     sections: "2 phần Writing",
-    icon: PenTool01Icon,
+    icon: IconBallpen,
     buildSections: () => [1, 2].map(writingSection),
   },
   {
@@ -170,7 +170,7 @@ const PRACTICE_TEMPLATES: ExamTemplate[] = [
       "Luyện mô tả biểu đồ/bảng/quy trình (≥150 từ), thời gian 20 phút. Giáo viên chấm và nhận xét.",
     duration: 20,
     sections: "1 phần Writing",
-    icon: PenTool01Icon,
+    icon: IconBallpen,
     buildSections: () => [writingSection(1)],
   },
   {
@@ -180,7 +180,7 @@ const PRACTICE_TEMPLATES: ExamTemplate[] = [
       "Luyện viết luận nghị luận (≥250 từ), thời gian 40 phút. Giáo viên chấm và nhận xét.",
     duration: 40,
     sections: "1 phần Writing",
-    icon: PenTool01Icon,
+    icon: IconBallpen,
     buildSections: () => [writingSection(2)],
   },
   {
@@ -189,7 +189,7 @@ const PRACTICE_TEMPLATES: ExamTemplate[] = [
     description: "Tạo bài luyện tập trống, cho phép tự do thêm nhiều Part/Passage tuỳ ý.",
     duration: 30,
     sections: "Đa phần tuỳ chọn",
-    icon: SparklesIcon,
+    icon: IconSparkles,
     buildSections: () => [readingSection(1)],
   },
 ]
@@ -201,32 +201,56 @@ export default function NewExamPage() {
 
   const templates = isPractice ? PRACTICE_TEMPLATES : MOCK_TEMPLATES
   const [selected, setSelected] = React.useState(isPractice ? "practice_reading" : "full")
+  const [standalonePart, setStandalonePart] = React.useState(1)
   const effectiveSelected = templates.some((t) => t.id === selected)
     ? selected
     : templates[0].id
 
   const createMutation = useCreateExamMutation()
 
+  const showPartPicker =
+    effectiveSelected === "practice_reading" ||
+    effectiveSelected === "practice_listening"
+  const maxStandaloneParts = effectiveSelected === "practice_listening" ? 4 : 3
+  const effectivePart = showPartPicker
+    ? Math.min(maxStandaloneParts, Math.max(1, standalonePart))
+    : 1
+
   const handleCreate = async () => {
     const tpl = templates.find((t) => t.id === effectiveSelected) ?? templates[0]
+    const sections =
+      effectiveSelected === "practice_reading"
+        ? [readingSection(effectivePart)]
+        : effectiveSelected === "practice_listening"
+          ? [listeningSection(effectivePart)]
+          : tpl.buildSections()
+    const defaultTitle =
+      effectiveSelected === "practice_reading"
+        ? `Bài luyện tập Reading Passage ${effectivePart}`
+        : effectiveSelected === "practice_listening"
+          ? `Bài luyện tập Listening Part ${effectivePart}`
+          : isPractice
+            ? `Bài luyện tập ${tpl.name}`
+            : tpl.id === "custom"
+              ? "Đề thi mới"
+              : `Đề thi ${tpl.name}`
 
     try {
       const created = await createMutation.mutateAsync({
-        title: isPractice
-          ? `Bài luyện tập ${tpl.name}`
-          : tpl.id === "custom"
-            ? "Đề thi mới"
-            : `Đề thi ${tpl.name}`,
+        title: defaultTitle,
         description: tpl.description,
         durationMinutes: tpl.duration,
         kind: isPractice ? "practice" : "mock",
         scoringMode: isPractice ? "raw" : "band",
         curriculum: isPractice
           ? {
-              part: 1,
+              part:
+                effectiveSelected === "practice_writing_task2"
+                  ? 2
+                  : effectivePart,
             }
           : undefined,
-        sections: tpl.buildSections(),
+        sections,
       })
       toast.success(isPractice ? "Đã tạo bản nháp bài luyện tập" : "Đã tạo bản nháp đề thi", {
         description: `Mẫu: ${tpl.name}`,
@@ -287,7 +311,7 @@ export default function NewExamPage() {
                     active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
                   )}
                 >
-                  <HugeiconsIcon icon={tpl.icon} size={22} />
+                  <tpl.icon size={22} />
                 </span>
                 {active && <Badge variant="default">Đã chọn</Badge>}
               </div>
@@ -295,7 +319,7 @@ export default function NewExamPage() {
               <p className="mt-1 text-xs text-muted-foreground">{tpl.description}</p>
               <div className="mt-3 flex items-center gap-3 text-[11px] text-muted-foreground">
                 <span className="flex items-center gap-1 font-mono">
-                  <HugeiconsIcon icon={Clock01Icon} size={12} /> {tpl.duration} phút
+                  <IconClock size={12} /> {tpl.duration} phút
                 </span>
                 <span>·</span>
                 <span>{tpl.sections}</span>
@@ -304,6 +328,39 @@ export default function NewExamPage() {
           )
         })}
       </div>
+
+      {showPartPicker && (
+        <Card className="border-primary/25 bg-primary/5 shadow-xs">
+          <CardHeader className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle className="font-heading text-sm font-bold">
+                {effectiveSelected === "practice_reading"
+                  ? "Chọn Passage muốn tạo"
+                  : "Chọn Part muốn tạo"}
+              </CardTitle>
+              <CardDescription className="text-xs">
+                {effectiveSelected === "practice_reading"
+                  ? "Tạo bài đọc lẻ đúng số Passage (Passage 1, Passage 2 hoặc Passage 3)."
+                  : "Tạo bài nghe lẻ đúng số Part (Part 1–4)."}
+              </CardDescription>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {Array.from({ length: maxStandaloneParts }, (_, idx) => idx + 1).map((num) => (
+                <Button
+                  key={num}
+                  type="button"
+                  size="sm"
+                  variant={effectivePart === num ? "default" : "outline"}
+                  onClick={() => setStandalonePart(num)}
+                  className="h-8 text-xs font-semibold"
+                >
+                  {effectiveSelected === "practice_reading" ? `Passage ${num}` : `Part ${num}`}
+                </Button>
+              ))}
+            </div>
+          </CardHeader>
+        </Card>
+      )}
 
       <Card className="border-border shadow-xs">
         <CardHeader className="flex flex-row items-center justify-between">
@@ -327,7 +384,7 @@ export default function NewExamPage() {
               : isPractice
                 ? "Tạo bài luyện tập"
                 : "Tạo đề thi"}
-            <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
+            <IconChevronRight size={16} />
           </Button>
         </CardHeader>
       </Card>

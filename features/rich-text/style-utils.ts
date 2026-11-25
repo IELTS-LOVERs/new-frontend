@@ -6,6 +6,12 @@ export const FONT_SIZE_OPTIONS = [14, 16, 18, 20, 24, 28] as const
 export const MIN_FONT_SIZE = 12
 export const MAX_FONT_SIZE = 28
 
+/** Line-height multipliers offered by the toolbar. */
+export const LINE_HEIGHT_OPTIONS = ["1.2", "1.4", "1.6", "1.8", "2.0", "2.5"] as const
+
+export const MIN_LINE_HEIGHT = 1.0
+export const MAX_LINE_HEIGHT = 3.0
+
 /** Clamp an authored `fontSize` value into the supported range. */
 export function clampFontSize(
   value: string | number | null | undefined
@@ -16,6 +22,22 @@ export function clampFontSize(
   if (!Number.isFinite(parsed)) return null
   const clamped = Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, parsed))
   return `${Math.round(clamped)}px`
+}
+
+/** Clamp an authored unitless `lineHeight` multiplier into 1.0–3.0. */
+export function clampLineHeight(
+  value: string | number | null | undefined
+): string | null {
+  if (value === null || value === undefined || value === "") return null
+  if (typeof value === "string") {
+    const trimmed = value.trim()
+    if (!/^\d+(?:\.\d+)?$/.test(trimmed)) return null
+  }
+  const parsed = typeof value === "number" ? value : Number.parseFloat(String(value))
+  if (!Number.isFinite(parsed)) return null
+  const clamped = Math.min(MAX_LINE_HEIGHT, Math.max(MIN_LINE_HEIGHT, parsed))
+  const rounded = Math.round(clamped * 100) / 100
+  return String(rounded)
 }
 
 /** Paragraph/heading alignment choices offered by the toolbar. */
@@ -44,4 +66,22 @@ export function textAlignStyle(
 ): CSSProperties | undefined {
   const align = clampTextAlign(value)
   return align ? { textAlign: align } : undefined
+}
+
+/** Combined block-level style (`textAlign` + `lineHeight`), or `undefined`. */
+export function blockStyle(
+  attrs?: Record<string, unknown> | null
+): CSSProperties | undefined {
+  if (!attrs) return undefined
+  const textAlign = clampTextAlign(attrs.textAlign)
+  const lineHeight = clampLineHeight(
+    typeof attrs.lineHeight === "string" || typeof attrs.lineHeight === "number"
+      ? attrs.lineHeight
+      : null
+  )
+  if (!textAlign && !lineHeight) return undefined
+  return {
+    ...(textAlign ? { textAlign } : {}),
+    ...(lineHeight ? { lineHeight } : {}),
+  }
 }

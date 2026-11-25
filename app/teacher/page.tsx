@@ -17,18 +17,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  UserIcon,
-  Book02Icon,
-  PencilEdit02Icon,
-  Award01Icon,
-  Alert02Icon,
-  ArrowRight01Icon,
-  Add01Icon,
-  CheckmarkCircle02Icon,
-  SchoolIcon,
-} from "@hugeicons/core-free-icons"
+  IconAlertTriangle,
+  IconAward,
+  IconBook,
+  IconChevronRight,
+  IconCircleCheck,
+  IconPencil,
+  IconPlus,
+  IconSchool,
+  IconUser,
+  type TablerIcon,
+} from "@tabler/icons-react"
 import { useTeacherDashboardQuery } from "@/hooks/use-dashboard"
 import { usePendingGradingQuery } from "@/hooks/use-grading"
 import { useSuspiciousAttemptsQuery } from "@/hooks/use-admin"
@@ -93,7 +93,7 @@ export default function TeacherDashboardPage() {
 
   const todos: Array<{
     key: string
-    icon: typeof Award01Icon
+    icon: TablerIcon
     label: string
     href: string
     actionLabel: string
@@ -101,7 +101,7 @@ export default function TeacherDashboardPage() {
   if (pendingCount > 0) {
     todos.push({
       key: "grading",
-      icon: Award01Icon,
+      icon: IconAward,
       label: `${pendingCount} bài Writing chờ chấm`,
       href: firstPending ? `/teacher/grading/${firstPending.attemptId}` : "/teacher/submissions",
       actionLabel: "Bắt đầu chấm",
@@ -110,28 +110,21 @@ export default function TeacherDashboardPage() {
   if (suspicious.length > 0) {
     todos.push({
       key: "suspicious",
-      icon: Alert02Icon,
+      icon: IconAlertTriangle,
       label: `${suspicious.length} bài cần kiểm tra hành vi bất thường`,
       href: "/teacher/submissions?tab=suspicious",
       actionLabel: "Xem",
     })
   }
   if (upcomingDeadline?.deadline) {
-    const title =
-      upcomingDeadline.examTitle ||
-      (typeof upcomingDeadline.examId === "object" && (upcomingDeadline.examId as any)?.title) ||
-      "Bài tập"
+    const title = upcomingDeadline.examTitle || "Bài tập"
     const stats = upcomingDeadline.stats
-    const hasStats = Boolean(stats && typeof stats.assigned === "number" && stats.assigned > 0)
-    const statsText = hasStats
-      ? ` · ${stats!.submitted ?? 0}/${stats!.assigned} đã nộp`
-      : stats && typeof stats.assigned === "number"
-      ? ` · ${stats.submitted ?? 0}/${stats.assigned} đã nộp`
-      : ""
+    const statsText =
+      stats.assigned > 0 ? ` · ${stats.submitted}/${stats.assigned} đã nộp` : ""
 
     todos.push({
       key: "deadline",
-      icon: Book02Icon,
+      icon: IconBook,
       label: `"${title}" ${deadlineLabel(upcomingDeadline.deadline)}${statsText}`,
       href: `/teacher/assignments/${upcomingDeadline.id}`,
       actionLabel: "Xem tiến độ",
@@ -140,7 +133,7 @@ export default function TeacherDashboardPage() {
   if (draftExams.length > 0) {
     todos.push({
       key: "drafts",
-      icon: PencilEdit02Icon,
+      icon: IconPencil,
       label: `${draftExams.length} đề nháp chưa xuất bản`,
       href: "/teacher/exams?tab=draft",
       actionLabel: "Tiếp tục soạn",
@@ -156,14 +149,14 @@ export default function TeacherDashboardPage() {
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" asChild className="h-8 text-xs font-medium gap-1.5">
               <Link href="/teacher/exams/new">
-                <HugeiconsIcon icon={Add01Icon} size={14} />
+                <IconPlus size={14} />
                 <span>Tạo đề thi mới</span>
               </Link>
             </Button>
             {pendingCount > 0 && firstPending ? (
               <Button variant="default" size="sm" asChild className="h-8 text-xs font-semibold gap-1.5">
                 <Link href={`/teacher/grading/${firstPending.attemptId}`}>
-                  <HugeiconsIcon icon={Award01Icon} size={14} />
+                  <IconAward size={14} />
                   <span>Chấm bài ({pendingCount})</span>
                 </Link>
               </Button>
@@ -175,7 +168,7 @@ export default function TeacherDashboardPage() {
                 disabled
                 title="Không còn bài chờ chấm"
               >
-                <HugeiconsIcon icon={Award01Icon} size={14} />
+                <IconAward size={14} />
                 <span>Chấm bài (0)</span>
               </Button>
             )}
@@ -197,11 +190,7 @@ export default function TeacherDashboardPage() {
           <ul className="space-y-2">
             <li className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 text-xs text-foreground">
-                <HugeiconsIcon
-                  icon={hasClasses ? CheckmarkCircle02Icon : SchoolIcon}
-                  size={15}
-                  className={hasClasses ? "text-emerald-600" : "text-muted-foreground"}
-                />
+                {hasClasses ? <IconCircleCheck size={15} className={hasClasses ? "text-emerald-600" : "text-muted-foreground"} /> : <IconSchool size={15} className={hasClasses ? "text-emerald-600" : "text-muted-foreground"} />}
                 Tạo lớp học đầu tiên
               </span>
               {!hasClasses && (
@@ -212,11 +201,7 @@ export default function TeacherDashboardPage() {
             </li>
             <li className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 text-xs text-foreground">
-                <HugeiconsIcon
-                  icon={hasPublishedExam ? CheckmarkCircle02Icon : Book02Icon}
-                  size={15}
-                  className={hasPublishedExam ? "text-emerald-600" : "text-muted-foreground"}
-                />
+                {hasPublishedExam ? <IconCircleCheck size={15} className={hasPublishedExam ? "text-emerald-600" : "text-muted-foreground"} /> : <IconBook size={15} className={hasPublishedExam ? "text-emerald-600" : "text-muted-foreground"} />}
                 Xuất bản đề thi đầu tiên
               </span>
               {!hasPublishedExam && (
@@ -227,11 +212,7 @@ export default function TeacherDashboardPage() {
             </li>
             <li className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 text-xs text-foreground">
-                <HugeiconsIcon
-                  icon={hasAssignment ? CheckmarkCircle02Icon : PencilEdit02Icon}
-                  size={15}
-                  className={hasAssignment ? "text-emerald-600" : "text-muted-foreground"}
-                />
+                {hasAssignment ? <IconCircleCheck size={15} className={hasAssignment ? "text-emerald-600" : "text-muted-foreground"} /> : <IconPencil size={15} className={hasAssignment ? "text-emerald-600" : "text-muted-foreground"} />}
                 Giao bài cho học sinh
               </span>
               {!hasAssignment && (
@@ -251,7 +232,7 @@ export default function TeacherDashboardPage() {
         </h3>
         {todos.length === 0 ? (
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <HugeiconsIcon icon={CheckmarkCircle02Icon} size={15} className="text-emerald-600" />
+            <IconCircleCheck size={15} className="text-emerald-600" />
             Mọi thứ đã xong ✓
           </p>
         ) : (
@@ -259,7 +240,7 @@ export default function TeacherDashboardPage() {
             {todos.map((todo) => (
               <li key={todo.key} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
                 <span className="flex items-center gap-2 text-xs sm:text-sm text-foreground">
-                  <HugeiconsIcon icon={todo.icon} size={15} className="text-amber-600 shrink-0" />
+                  <todo.icon size={15} className="text-amber-600 shrink-0" />
                   {todo.label}
                 </span>
                 <Button variant="outline" size="sm" asChild className="h-7 text-xs px-2.5 shrink-0">
@@ -277,25 +258,25 @@ export default function TeacherDashboardPage() {
           label="Học sinh"
           value={stats?.totalStudents ?? 0}
           hint={stats?.totalClasses ? `Đang hoạt động trên ${stats.totalClasses} lớp` : undefined}
-          icon={UserIcon}
+          icon={IconUser}
         />
         <StatCard
           label="Lớp học"
           value={stats?.totalClasses ?? 0}
           hint={classes.slice(0, 3).map((c) => c.name).join(", ") || undefined}
-          icon={Book02Icon}
+          icon={IconBook}
         />
         <StatCard
           label="Đề thi hoạt động"
           value={publishedExamsCount}
           hint="Đề đã xuất bản"
-          icon={PencilEdit02Icon}
+          icon={IconPencil}
         />
         <StatCard
           label="Chờ chấm Writing"
           value={pendingCount}
           hint="Bài học sinh đã nộp"
-          icon={Award01Icon}
+          icon={IconAward}
           accent
         />
       </div>
@@ -379,7 +360,7 @@ export default function TeacherDashboardPage() {
           <Button variant="ghost" size="sm" asChild className="text-xs font-medium h-8">
             <Link href="/teacher/submissions" className="flex items-center gap-1">
               <span>Xem tất cả bài nộp</span>
-              <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
+              <IconChevronRight size={14} />
             </Link>
           </Button>
         </div>
@@ -434,7 +415,11 @@ export default function TeacherDashboardPage() {
                         )}
                       </TableCell>
                       <TableCell className="text-center font-mono text-xs font-semibold text-primary">
-                        {formatBand(sub.overallBand)}
+                        {sub.scoringMode !== "raw" && sub.overallBand != null
+                          ? formatBand(sub.overallBand)
+                          : (sub.totalPoints ?? sub.questionCount ?? 0) > 0
+                            ? `${sub.correctCount ?? sub.rawScore ?? 0}/${sub.totalPoints ?? sub.questionCount}`
+                            : "—"}
                       </TableCell>
                       <TableCell className="text-right">
                         {needsGrading ? (

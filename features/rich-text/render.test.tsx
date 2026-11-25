@@ -85,13 +85,18 @@ describe("RichDocView", () => {
               attrs: { textAlign: "sideways" },
               content: [{ type: "text", text: "Bogus" }],
             },
+            {
+              type: "paragraph",
+              attrs: { lineHeight: "2.0" },
+              content: [{ type: "text", text: "Spaced" }],
+            },
           ],
         }}
       />
     )
 
     const heading = container.querySelector("h1") as HTMLElement
-    const [right, left, bogus] = Array.from(
+    const [right, left, bogus, spaced] = Array.from(
       container.querySelectorAll("p")
     ) as HTMLElement[]
 
@@ -99,6 +104,7 @@ describe("RichDocView", () => {
     expect(right.style.textAlign).toBe("right")
     expect(left.style.textAlign).toBe("left")
     expect(bogus.style.textAlign).toBe("")
+    expect(spaced.style.lineHeight).toBe("2")
   })
 })
 

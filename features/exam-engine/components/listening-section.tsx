@@ -3,13 +3,12 @@
 import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  PauseIcon,
-  PlayIcon,
-  VolumeHighIcon,
-  VolumeOffIcon,
-} from "@hugeicons/core-free-icons"
+  IconPlayerPause,
+  IconPlayerPlay,
+  IconVolume,
+  IconVolumeOff,
+} from "@tabler/icons-react"
 import {
   PLAYBACK_RATES,
   useExamAudioPlayer,
@@ -17,6 +16,7 @@ import {
 } from "@/features/exam-engine/hooks/use-audio-player"
 import { formatDuration } from "@/lib/format"
 import { RichText } from "@/features/exam-engine/components/rich-text"
+import { RichDocView } from "@/features/rich-text/render"
 import { MediaImages } from "@/features/exam-engine/components/exam-media"
 import { GroupRenderer } from "@/features/exam-engine/components/group-renderer"
 import type { CandidateSection } from "@/lib/api/types"
@@ -30,6 +30,8 @@ export interface SectionProps {
   onToggleFlag: (questionId: string) => void
   uiTheme?: "white" | "cream"
   selectionDisabled?: boolean
+  /** When true, exam-level SharedListeningAudioBar handles continuous audio playback. */
+  hasSharedAudio?: boolean
   /** `practice` cho phép phát/dừng/tua; `exam` chỉ nghe 1 lần như thi thật. */
   audioMode?: ExamAudioMode
   /** Phạm vi nhớ vị trí audio (attemptId) — tránh lẫn giữa các lượt thi. */
@@ -42,13 +44,14 @@ export function ListeningSection({
   flagged,
   onAnswer,
   onToggleFlag,
-  uiTheme,
+  uiTheme: _uiTheme,
+  hasSharedAudio = false,
   audioMode = "exam",
   audioScope,
 }: SectionProps) {
   const audioMedia = section.media?.find((m) => m.type === "audio")
   const isPractice = audioMode === "practice"
-  const audio = useExamAudioPlayer(audioMedia?.url ?? null, {
+  const audio = useExamAudioPlayer(hasSharedAudio ? null : (audioMedia?.url ?? null), {
     mode: audioMode,
     // Thi máy: audio tự chạy. Luyện tập: học sinh tự bấm phát.
     autoplay: !isPractice,
@@ -61,14 +64,11 @@ export function ListeningSection({
 
   return (
     <div className="flex h-full flex-col overflow-y-auto">
-      {/* Sticky audio player */}
-      {audioMedia?.url && (
+      {/* Sticky audio player (hidden when shared exam-wide Listening audio is active) */}
+      {!hasSharedAudio && audioMedia?.url && (
         <div
           className={cn(
-            "sticky top-0 z-20 flex flex-col gap-2 border-b px-4 py-2.5 sm:flex-row sm:items-center sm:gap-4 sm:px-8 sm:py-3",
-            uiTheme === "cream"
-              ? "border-[#E8E4DD] bg-[#FAF8F5]/95"
-              : "border-border bg-card/95"
+            "sticky top-0 z-20 flex flex-col gap-2 border-b border-border bg-card/95 px-4 py-2.5 sm:flex-row sm:items-center sm:gap-4 sm:px-8 sm:py-3"
           )}
         >
           {/* Điều khiển (chỉ có ở chế độ luyện tập) + tiến trình */}
@@ -83,10 +83,7 @@ export function ListeningSection({
                   title={audio.isPlaying ? "Tạm dừng" : "Phát"}
                   className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
                 >
-                  <HugeiconsIcon
-                    icon={audio.isPlaying ? PauseIcon : PlayIcon}
-                    size={18}
-                  />
+                  {audio.isPlaying ? <IconPlayerPause size={18} /> : <IconPlayerPlay size={18} />}
                 </button>
 
                 {/* Tốc độ phát: chỉ luyện tập (thi thật luôn 1×). */}
@@ -181,15 +178,7 @@ export function ListeningSection({
                 title={audio.isMuted ? "Bật âm thanh" : "Tắt tiếng"}
                 className="flex size-8 items-center justify-center rounded-full transition-colors hover:bg-muted hover:text-foreground"
               >
-                <HugeiconsIcon
-                  icon={
-                    audio.isMuted || !audio.volumeControlSupported
-                      ? VolumeOffIcon
-                      : VolumeHighIcon
-                  }
-                  size={16}
-                  className={audio.isMuted ? "text-destructive" : ""}
-                />
+                {audio.isMuted || !audio.volumeControlSupported ? <IconVolumeOff size={16} className={audio.isMuted ? "text-destructive" : ""} /> : <IconVolume size={16} className={audio.isMuted ? "text-destructive" : ""} />}
               </button>
 
               {audio.volumeControlSupported ? (
@@ -228,9 +217,16 @@ export function ListeningSection({
           <h3 className="font-heading text-base sm:text-lg font-bold text-foreground">
             {section.title}
           </h3>
-          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            <RichText text={section.instructions} />
-          </p>
+          {section.instructionsDoc ? (
+            <RichDocView
+              doc={section.instructionsDoc}
+              className="text-xs sm:text-sm text-muted-foreground"
+            />
+          ) : (
+            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+              <RichText text={section.instructions} />
+            </p>
+          )}
         </div>
 
         <MediaImages media={section.media} />

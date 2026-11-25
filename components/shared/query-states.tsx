@@ -1,8 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { RefreshIcon } from "@hugeicons/core-free-icons"
+import { IconRefresh } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -29,7 +28,7 @@ export function QueryError({
         className="gap-1.5 text-xs font-medium"
         onClick={onRetry}
       >
-        <HugeiconsIcon icon={RefreshIcon} size={14} />
+        <IconRefresh size={14} />
         <span>Thử lại</span>
       </Button>
     </div>

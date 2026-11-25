@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { legacyTextToDoc } from "./legacy"
+import { legacyTextToDoc } from "./legacy/convert"
 
 describe("legacyTextToDoc", () => {
   it("converts marker formatting into ProseMirror marks", () => {

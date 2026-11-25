@@ -5,8 +5,7 @@ import { cn } from "@/lib/utils"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { Cancel01Icon } from "@hugeicons/core-free-icons"
+import { IconX } from "@tabler/icons-react"
 
 function Dialog({
   ...props
@@ -75,7 +74,7 @@ function DialogContent({
               className="absolute top-4 right-4 size-8 min-h-8 p-0 rounded-lg text-muted-foreground hover:text-foreground"
               aria-label="Đóng"
             >
-              <HugeiconsIcon icon={Cancel01Icon} size={16} />
+              <IconX size={16} />
             </Button>
           </DialogPrimitive.Close>
         )}

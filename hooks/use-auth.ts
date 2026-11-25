@@ -47,7 +47,9 @@ export function useRegisterMutation() {
   return useMutation({
     mutationFn: (payload: RegisterPayload) => registerApi(payload),
     onSuccess: (data) => {
-      setAuth(data.user, data.accessToken)
+      if (!data.pendingApproval && data.accessToken) {
+        setAuth(data.user, data.accessToken)
+      }
     },
   })
 }

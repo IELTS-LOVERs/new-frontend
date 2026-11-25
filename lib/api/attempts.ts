@@ -3,8 +3,11 @@ import type {
   AntiCheatEvent,
   AttemptExamResponse,
   AttemptResult,
+  AttemptReviewResponse,
   AttemptRevisionResponse,
   CandidateExam,
+  ListSubmissionsParams,
+  ListSubmissionsResponse,
   StartAttemptResponse,
   AttemptRecoveryResponse,
   AttemptScores,
@@ -14,6 +17,7 @@ import type {
 export interface CreateAttemptPayload {
   examId: string
   assignmentId?: string
+  practiceMode?: "free" | "premium"
 }
 
 export async function startAttemptApi(payload: CreateAttemptPayload): Promise<StartAttemptResponse> {
@@ -138,6 +142,31 @@ export async function submitAttemptApi(attemptId: string): Promise<SubmitAttempt
 
 export async function getAttemptResultApi(attemptId: string): Promise<AttemptResult> {
   const { data } = await apiClient<AttemptResult>(`/api/attempts/${attemptId}/result`)
+  return data
+}
+
+export async function getAttemptReviewApi(attemptId: string): Promise<AttemptReviewResponse> {
+  const { data } = await apiClient<AttemptReviewResponse>(`/api/attempts/${attemptId}/review`)
+  return data
+}
+
+export async function listSubmissionsApi(
+  params: ListSubmissionsParams = {}
+): Promise<ListSubmissionsResponse> {
+  const search = new URLSearchParams()
+  if (params.page) search.set("page", String(params.page))
+  if (params.limit) search.set("limit", String(params.limit))
+  if (params.search) search.set("search", params.search)
+  if (params.classId) search.set("classId", params.classId)
+  if (params.examKind) search.set("examKind", params.examKind)
+  if (params.skill) search.set("skill", params.skill)
+  if (params.suspicious) search.set("suspicious", params.suspicious)
+  if (params.studentId) search.set("studentId", params.studentId)
+  if (params.examId) search.set("examId", params.examId)
+  const qs = search.toString()
+  const { data } = await apiClient<ListSubmissionsResponse>(
+    `/api/attempts/submissions${qs ? `?${qs}` : ""}`
+  )
   return data
 }
 

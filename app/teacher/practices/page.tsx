@@ -61,22 +61,21 @@ import {
   type PracticeSortMode,
 } from "@/features/practice/lib/practice-grouping"
 
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Add01Icon,
-  Book02Icon,
-  CheckmarkCircle02Icon,
-  Copy01Icon,
-  Delete02Icon,
-  HeadphonesIcon,
-  LayoutGridIcon,
-  LockIcon,
-  MoreHorizontalIcon,
-  PencilEdit02Icon,
-  RefreshIcon,
-  Search01Icon,
-  Settings02Icon,
-} from "@hugeicons/core-free-icons"
+  IconAdjustmentsHorizontal,
+  IconBook,
+  IconCircleCheck,
+  IconCopy,
+  IconDots,
+  IconHeadphones,
+  IconLayoutGrid,
+  IconLock,
+  IconPencil,
+  IconPlus,
+  IconRefresh,
+  IconSearch,
+  IconTrash,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { ApiError } from "@/lib/api/client"
@@ -98,10 +97,10 @@ const STATUS_TABS = [
 ] as const
 
 const SKILL_TABS = [
-  { value: "reading", label: "Reading", icon: Book02Icon },
-  { value: "listening", label: "Listening", icon: HeadphonesIcon },
-  { value: "writing", label: "Writing", icon: PencilEdit02Icon },
-  { value: "all", label: "Tất cả", icon: LayoutGridIcon },
+  { value: "reading", label: "Reading", icon: IconBook },
+  { value: "listening", label: "Listening", icon: IconHeadphones },
+  { value: "writing", label: "Writing", icon: IconPencil },
+  { value: "all", label: "Tất cả", icon: IconLayoutGrid },
 ] as const
 
 const SORT_OPTIONS = [
@@ -380,7 +379,7 @@ export default function TeacherPracticesPage() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" className="h-8 w-8">
-                <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
+                <IconDots size={16} />
                 <span className="sr-only">Mở menu</span>
               </Button>
             </DropdownMenuTrigger>
@@ -394,13 +393,13 @@ export default function TeacherPracticesPage() {
                   }
                   className="gap-2"
                 >
-                  <HugeiconsIcon icon={PencilEdit02Icon} size={14} />
+                  <IconPencil size={14} />
                   <span>{item.status === "draft" ? "Sửa / Soạn tiếp" : "Xem chi tiết"}</span>
                 </Link>
               </DropdownMenuItem>
 
               <DropdownMenuItem onClick={() => handleClone(item)} className="gap-2">
-                <HugeiconsIcon icon={Copy01Icon} size={14} />
+                <IconCopy size={14} />
                 <span>Nhân bản bài này</span>
               </DropdownMenuItem>
 
@@ -408,7 +407,7 @@ export default function TeacherPracticesPage() {
                 onClick={() => setCurriculumTarget(item)}
                 className="gap-2"
               >
-                <HugeiconsIcon icon={Settings02Icon} size={14} />
+                <IconAdjustmentsHorizontal size={14} />
                 <span>Cài đặt Bộ đề</span>
               </DropdownMenuItem>
 
@@ -419,7 +418,7 @@ export default function TeacherPracticesPage() {
                   onClick={() => handlePublish(item)}
                   className="gap-2 text-emerald-600 dark:text-emerald-400"
                 >
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={14} />
+                  <IconCircleCheck size={14} />
                   <span>Xuất bản ngay</span>
                 </DropdownMenuItem>
               )}
@@ -429,7 +428,7 @@ export default function TeacherPracticesPage() {
                   onClick={() => setCloseTarget(item)}
                   className="gap-2 text-destructive"
                 >
-                  <HugeiconsIcon icon={LockIcon} size={14} />
+                  <IconLock size={14} />
                   <span>Đóng bài luyện tập</span>
                 </DropdownMenuItem>
               )}
@@ -439,7 +438,7 @@ export default function TeacherPracticesPage() {
                   onClick={() => handleReopen(item)}
                   className="gap-2 text-emerald-600 dark:text-emerald-400"
                 >
-                  <HugeiconsIcon icon={RefreshIcon} size={14} />
+                  <IconRefresh size={14} />
                   <span>Mở lại</span>
                 </DropdownMenuItem>
               )}
@@ -451,7 +450,7 @@ export default function TeacherPracticesPage() {
                     onClick={() => setDeleteTarget(item)}
                     className="gap-2 text-destructive"
                   >
-                    <HugeiconsIcon icon={Delete02Icon} size={14} />
+                    <IconTrash size={14} />
                     <span>Xóa vĩnh viễn</span>
                   </DropdownMenuItem>
                 </>
@@ -475,7 +474,7 @@ export default function TeacherPracticesPage() {
         actions={
           <Button asChild size="sm" className="gap-1.5 text-xs font-semibold">
             <Link href="/teacher/exams/new?kind=practice">
-              <HugeiconsIcon icon={Add01Icon} size={15} />
+              <IconPlus size={15} />
               <span>Tạo bài luyện tập mới</span>
             </Link>
           </Button>
@@ -496,11 +495,7 @@ export default function TeacherPracticesPage() {
                 active ? "text-primary" : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <HugeiconsIcon
-                icon={tab.icon}
-                size={17}
-                className={active ? "text-primary" : ""}
-              />
+              <tab.icon size={17} className={active ? "text-primary" : ""} />
               <span>{tab.label}</span>
               {active && (
                 <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
@@ -533,11 +528,7 @@ export default function TeacherPracticesPage() {
         <CardContent className="flex flex-col gap-3 p-3 sm:p-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <form onSubmit={handleSearchSubmit} className="relative flex-1">
-              <HugeiconsIcon
-                icon={Search01Icon}
-                size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-              />
+              <IconSearch size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
@@ -588,7 +579,7 @@ export default function TeacherPracticesPage() {
                     : "border-border text-muted-foreground hover:text-foreground"
                 )}
               >
-                <HugeiconsIcon icon={LayoutGridIcon} size={13} />
+                <IconLayoutGrid size={13} />
                 Hiển thị theo nhóm bộ đề
               </button>
 
@@ -630,20 +621,20 @@ export default function TeacherPracticesPage() {
               onClick={() => examsQuery.refetch()}
               className="gap-1.5 text-xs font-medium"
             >
-              <HugeiconsIcon icon={RefreshIcon} size={14} />
+              <IconRefresh size={14} />
               <span>Thử lại</span>
             </Button>
           </CardContent>
         </Card>
       ) : items.length === 0 ? (
         <EmptyState
-          icon={Book02Icon}
+          icon={IconBook}
           title="Chưa có bài luyện tập nào"
           description="Bắt đầu tạo bài luyện tập Listening, Reading hoặc Writing theo lộ trình để học sinh tự do ôn luyện."
           action={
             <Button size="sm" asChild>
               <Link href="/teacher/exams/new?kind=practice">
-                <HugeiconsIcon icon={Add01Icon} size={15} />
+                <IconPlus size={15} />
                 <span>Tạo bài luyện tập ngay</span>
               </Link>
             </Button>
@@ -671,11 +662,7 @@ export default function TeacherPracticesPage() {
                       <TableRow className="border-border/60 bg-muted/40 hover:bg-muted/40">
                         <TableCell colSpan={8} className="py-2">
                           <div className="flex items-center gap-2">
-                            <HugeiconsIcon
-                              icon={Book02Icon}
-                              size={14}
-                              className="text-primary"
-                            />
+                            <IconBook size={14} className="text-primary" />
                             <span className="text-xs font-bold text-foreground">
                               {section.group.label}
                             </span>

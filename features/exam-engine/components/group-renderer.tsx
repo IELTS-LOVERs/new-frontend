@@ -4,8 +4,7 @@ import * as React from "react"
 import { toast } from "sonner"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { Flag01Icon } from "@hugeicons/core-free-icons"
+import { IconFlag } from "@tabler/icons-react"
 import { parseMarkdownTable } from "@/features/exam-engine/lib/template-layout"
 import {
   formatQuestionRange,
@@ -13,15 +12,18 @@ import {
 } from "@/features/exam-engine/lib/exam-flow"
 import { SelectableHighlightedText } from "@/features/exam-engine/components/highlight-layer"
 import { RichText } from "@/features/exam-engine/components/rich-text"
+import { RichDocInline, RichDocView } from "@/features/rich-text/render"
+import { SelectableRichDoc } from "@/features/rich-text/selectable"
 import { questionAnchorId } from "@/features/exam-engine/lib/question-nav"
 import { MediaImages } from "@/features/exam-engine/components/exam-media"
 import {
   FlowChartRenderer,
   InlineTemplateRenderer,
   MatchingFeaturesRenderer,
+  RichDocTemplateRenderer,
   TableCompletionRenderer,
 } from "@/features/exam-engine/components/renderers/template-renderers"
-import type { CandidateQuestionGroup } from "@/lib/api/types"
+import type { CandidateQuestionGroup, RichDoc } from "@/lib/api/types"
 
 export interface GroupRendererProps {
   group: CandidateQuestionGroup
@@ -29,6 +31,90 @@ export interface GroupRendererProps {
   flagged: Record<string, true>
   onAnswer: (questionId: string, value: string) => void
   onToggleFlag: (questionId: string) => void
+  highlightable?: boolean
+}
+
+function GroupInstructions({
+  group,
+  highlightable,
+  className,
+}: {
+  group: CandidateQuestionGroup
+  highlightable?: boolean
+  className?: string
+}) {
+  if (group.instructionsDoc) {
+    return highlightable ? (
+      <SelectableRichDoc
+        targetId={`grp-instr-${group.id}`}
+        doc={group.instructionsDoc}
+        className={cn("text-sm font-medium text-foreground", className)}
+      />
+    ) : (
+      <RichDocView
+        doc={group.instructionsDoc}
+        className={cn("text-sm font-medium text-foreground", className)}
+      />
+    )
+  }
+  return (
+    <p className={cn("text-sm font-medium whitespace-pre-line text-foreground", className)}>
+      {highlightable ? (
+        <SelectableHighlightedText
+          targetId={`grp-instr-${group.id}`}
+          text={group.instructions}
+        />
+      ) : (
+        <RichText text={group.instructions} />
+      )}
+    </p>
+  )
+}
+
+function QuestionPromptText({
+  targetId,
+  text,
+  doc,
+  highlightable,
+}: {
+  targetId: string
+  text: string
+  doc?: RichDoc | null
+  highlightable?: boolean
+}) {
+  if (doc) {
+    return highlightable ? (
+      <SelectableRichDoc targetId={targetId} doc={doc} className="inline" />
+    ) : (
+      <RichDocInline doc={doc} />
+    )
+  }
+  return highlightable ? (
+    <SelectableHighlightedText targetId={targetId} text={text} />
+  ) : (
+    <RichText text={text} />
+  )
+}
+
+function OptionContent({
+  targetId,
+  text,
+  highlightable,
+}: {
+  targetId: string
+  text: string
+  highlightable?: boolean
+}) {
+  return highlightable ? (
+    <SelectableHighlightedText targetId={targetId} text={text} />
+  ) : (
+    <RichText text={text} />
+  )
+}
+
+function hasTextSelection(): boolean {
+  if (typeof window === "undefined") return false
+  return Boolean(window.getSelection()?.toString().trim())
 }
 
 /**
@@ -50,6 +136,7 @@ export function GroupRendererBody({
   flagged,
   onAnswer,
   onToggleFlag,
+  highlightable = false,
 }: GroupRendererProps) {
   const config = group.config || {}
   const {
@@ -66,6 +153,8 @@ export function GroupRendererBody({
   } = getGroupViewMeta(group)
   // #14: summary answers can be locked after the first selection.
   const allowChangeAnswer = config.allowChangeAnswer !== false
+  const templateDoc = (config.templateDoc as RichDoc | null | undefined) ?? null
+  const hasTemplateDoc = Boolean(templateDoc?.content && templateDoc.content.length > 0)
 
   // ─── Multiple Choice Multiple ──────────────────────────────────────────────
   if (group.groupType === "multiple_choice_multiple") {
@@ -111,15 +200,15 @@ export function GroupRendererBody({
       }
     }
 
+    const firstQ = group.questions[0]
+
     return (
       <div className="space-y-4 rounded-xl border border-border bg-card p-5">
         <div className="space-y-1">
           <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             {formatQuestionRange(group.questions)}
           </p>
-          <p className="text-sm font-medium whitespace-pre-line text-foreground">
-            <RichText text={group.instructions} />
-          </p>
+          <GroupInstructions group={group} highlightable={highlightable} />
         </div>
 
         <div className="space-y-3 pt-1">
@@ -130,9 +219,14 @@ export function GroupRendererBody({
             </span>
           </div>
 
-          {group.questions[0]?.prompt && (
+          {(firstQ?.prompt || firstQ?.promptDoc) && (
             <p className="text-sm sm:text-base font-semibold text-foreground leading-relaxed">
-              <RichText text={group.questions[0].prompt} />
+              <QuestionPromptText
+                targetId={`q-${firstQ.id}`}
+                text={firstQ.prompt}
+                doc={firstQ.promptDoc}
+                highlightable={highlightable}
+              />
             </p>
           )}
 
@@ -140,12 +234,23 @@ export function GroupRendererBody({
             {options.map((opt) => {
               const isSelected = selectedOptionIds.includes(opt.id)
               return (
-                <button
+                <div
                   key={opt.id}
-                  type="button"
-                  onClick={() => handleToggleOption(opt.id)}
+                  role="checkbox"
+                  aria-checked={isSelected}
+                  tabIndex={0}
+                  onClick={() => {
+                    if (hasTextSelection()) return
+                    handleToggleOption(opt.id)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault()
+                      handleToggleOption(opt.id)
+                    }
+                  }}
                   className={cn(
-                    "flex w-full items-center gap-3 rounded-lg border px-3.5 py-2.5 text-left text-xs sm:text-sm transition-colors",
+                    "flex w-full cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-2.5 text-left text-xs sm:text-sm transition-colors",
                     isSelected
                       ? "border-primary bg-primary/5 font-semibold text-primary shadow-2xs"
                       : "border-border text-foreground hover:bg-muted"
@@ -153,7 +258,7 @@ export function GroupRendererBody({
                 >
                   <div
                     className={cn(
-                      "flex size-5.5 sm:size-6 shrink-0 items-center justify-center rounded border font-mono text-[11px] sm:text-xs font-bold transition-colors",
+                      "flex size-5.5 sm:size-6 shrink-0 items-center justify-center rounded border font-mono text-[11px] sm:text-xs font-bold transition-colors select-none",
                       isSelected
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-muted-foreground/40 bg-card"
@@ -161,8 +266,14 @@ export function GroupRendererBody({
                   >
                     {opt.id}
                   </div>
-                  <span className="flex-1"><RichText text={opt.text || opt.id} /></span>
-                </button>
+                  <span className="flex-1 select-text">
+                    <OptionContent
+                      targetId={`opt-${group.id}-${opt.id}`}
+                      text={opt.text || opt.id}
+                      highlightable={highlightable}
+                    />
+                  </span>
+                </div>
               )
             })}
           </div>
@@ -195,7 +306,7 @@ export function GroupRendererBody({
                     )}
                     title="Đánh dấu câu này"
                   >
-                    <HugeiconsIcon icon={Flag01Icon} size={12} />
+                    <IconFlag size={12} />
                   </button>
                 </div>
               )
@@ -221,9 +332,7 @@ export function GroupRendererBody({
           <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             {formatQuestionRange(group.questions)}
           </p>
-          <p className="text-sm font-medium whitespace-pre-line text-foreground">
-            <RichText text={group.instructions} />
-          </p>
+          <GroupInstructions group={group} highlightable={highlightable} />
           {allowReuse && (
             <p className="text-xs font-semibold text-primary">
               NB: You may use any letter more than once.
@@ -269,9 +378,11 @@ export function GroupRendererBody({
                           {q.questionNumber}
                         </span>
                         <span className="flex-1 text-xs sm:text-sm leading-snug text-foreground select-text break-words">
-                          <SelectableHighlightedText
+                          <QuestionPromptText
                             targetId={`q-${q.id}`}
                             text={q.prompt}
+                            doc={q.promptDoc}
+                            highlightable
                           />
                         </span>
                         <button
@@ -285,7 +396,7 @@ export function GroupRendererBody({
                           )}
                           title="Đánh dấu câu này"
                         >
-                          <HugeiconsIcon icon={Flag01Icon} size={14} />
+                          <IconFlag size={14} />
                         </button>
                       </div>
                     </td>
@@ -342,6 +453,7 @@ export function GroupRendererBody({
         flagged={flagged}
         onAnswer={onAnswer}
         onToggleFlag={onToggleFlag}
+        highlightable={highlightable}
       />
     )
   }
@@ -358,9 +470,7 @@ export function GroupRendererBody({
           <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             {formatQuestionRange(group.questions)}
           </p>
-          <p className="text-sm font-medium whitespace-pre-line text-foreground">
-            <RichText text={group.instructions} />
-          </p>
+          <GroupInstructions group={group} highlightable={highlightable} />
           {wordLimitText && (
             <p className="text-xs font-semibold text-primary">
               {wordLimitText}
@@ -374,6 +484,7 @@ export function GroupRendererBody({
           onAnswer={onAnswer}
           onToggleFlag={onToggleFlag}
           maxWords={maxWords}
+          highlightable={highlightable}
         />
       </div>
     )
@@ -382,8 +493,8 @@ export function GroupRendererBody({
   // ─── Flow Chart Completion — step cards joined by arrows ────────────────────
   if (
     group.groupType === "flow_chart_completion" &&
-    typeof config.template === "string" &&
-    config.template.trim().length > 0
+    (hasTemplateDoc ||
+      (typeof config.template === "string" && config.template.trim().length > 0))
   ) {
     return (
       <div className="space-y-4 rounded-xl border border-border bg-muted/10 p-4 sm:p-5">
@@ -391,9 +502,7 @@ export function GroupRendererBody({
           <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             {formatQuestionRange(group.questions)}
           </p>
-          <p className="text-sm font-medium whitespace-pre-line text-foreground">
-            <RichText text={group.instructions} />
-          </p>
+          <GroupInstructions group={group} highlightable={highlightable} />
           {wordLimitText && (
             <p className="text-xs font-semibold text-primary">
               {wordLimitText}
@@ -407,16 +516,18 @@ export function GroupRendererBody({
           onAnswer={onAnswer}
           onToggleFlag={onToggleFlag}
           maxWords={maxWords}
+          highlightable={highlightable}
         />
       </div>
     )
   }
 
-  // ─── Inline Template Renderer for Completion Types ─────────────────────────
+  // ─── Inline / RichDoc Template Renderer for Completion Types ───────────────
   if (
-    config.template &&
-    typeof config.template === "string" &&
-    config.template.trim().length > 0
+    hasTemplateDoc ||
+    (config.template &&
+      typeof config.template === "string" &&
+      config.template.trim().length > 0)
   ) {
     return (
       <div className="space-y-4 rounded-xl border border-border bg-card p-5">
@@ -424,9 +535,7 @@ export function GroupRendererBody({
           <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             {formatQuestionRange(group.questions)}
           </p>
-          <p className="text-sm font-medium whitespace-pre-line text-foreground">
-            <RichText text={group.instructions} />
-          </p>
+          <GroupInstructions group={group} highlightable={highlightable} />
           {wordLimitText && (
             <p className="text-xs font-semibold text-primary">
               {wordLimitText}
@@ -446,28 +555,56 @@ export function GroupRendererBody({
                   className="flex items-center gap-2 rounded-md border border-border bg-background px-2.5 py-1 text-sm sm:text-base"
                 >
                   <span className="text-xs font-bold text-primary sm:text-sm">{item.id}</span>
-                  <span className="text-foreground"><RichText text={item.text} /></span>
+                  <span className="text-foreground">
+                    <OptionContent
+                      targetId={`wbank-${group.id}-${item.id}`}
+                      text={item.text}
+                      highlightable={highlightable}
+                    />
+                  </span>
                 </div>
               ))}
             </div>
           </div>
         )}
 
-        <InlineTemplateRenderer
-          template={config.template}
-          questions={group.questions}
-          answers={answers}
-          flagged={flagged}
-          onAnswer={onAnswer}
-          onToggleFlag={onToggleFlag}
-          optionsPool={optionsPool}
-          maxWords={maxWords}
-          allowChangeAnswer={
-            typeof config.allowChangeAnswer === "boolean"
-              ? config.allowChangeAnswer
-              : undefined
-          }
-        />
+        {hasTemplateDoc && templateDoc ? (
+          <RichDocTemplateRenderer
+            groupId={group.id}
+            templateDoc={templateDoc}
+            questions={group.questions}
+            answers={answers}
+            flagged={flagged}
+            onAnswer={onAnswer}
+            onToggleFlag={onToggleFlag}
+            optionsPool={optionsPool}
+            maxWords={maxWords}
+            allowChangeAnswer={
+              typeof config.allowChangeAnswer === "boolean"
+                ? config.allowChangeAnswer
+                : undefined
+            }
+            highlightable={highlightable}
+          />
+        ) : (
+          <InlineTemplateRenderer
+            groupId={group.id}
+            template={(config.template as string) ?? ""}
+            questions={group.questions}
+            answers={answers}
+            flagged={flagged}
+            onAnswer={onAnswer}
+            onToggleFlag={onToggleFlag}
+            optionsPool={optionsPool}
+            maxWords={maxWords}
+            allowChangeAnswer={
+              typeof config.allowChangeAnswer === "boolean"
+                ? config.allowChangeAnswer
+                : undefined
+            }
+            highlightable={highlightable}
+          />
+        )}
       </div>
     )
   }
@@ -479,9 +616,11 @@ export function GroupRendererBody({
         <p className="text-xs sm:text-sm font-semibold tracking-wide text-muted-foreground uppercase">
           {formatQuestionRange(group.questions)}
         </p>
-        <p className="text-sm sm:text-base font-semibold whitespace-pre-line text-foreground leading-relaxed">
-          <RichText text={group.instructions} />
-        </p>
+        <GroupInstructions
+          group={group}
+          highlightable={highlightable}
+          className="text-sm sm:text-base font-semibold leading-relaxed"
+        />
         {wordLimitText && (
           <p className="text-xs sm:text-sm font-bold text-primary">{wordLimitText}</p>
         )}
@@ -492,7 +631,13 @@ export function GroupRendererBody({
           {matchPool.map((item) => (
             <div key={item.id} className="flex gap-2 text-xs sm:text-sm">
               <span className="w-6 font-bold text-primary">{item.id}</span>
-              <span className="text-foreground"><RichText text={item.text} /></span>
+              <span className="text-foreground">
+                <OptionContent
+                  targetId={`pool-${group.id}-${item.id}`}
+                  text={item.text}
+                  highlightable={highlightable}
+                />
+              </span>
             </div>
           ))}
         </div>
@@ -510,7 +655,13 @@ export function GroupRendererBody({
                 className="flex items-center gap-2 rounded-md border border-border bg-background px-3 py-1.5 text-sm sm:text-base"
               >
                 <span className="text-xs font-bold text-primary sm:text-sm">{item.id}</span>
-                <span className="text-foreground"><RichText text={item.text} /></span>
+                <span className="text-foreground">
+                  <OptionContent
+                    targetId={`wbank-${group.id}-${item.id}`}
+                    text={item.text}
+                    highlightable={highlightable}
+                  />
+                </span>
               </div>
             ))}
           </div>
@@ -529,7 +680,13 @@ export function GroupRendererBody({
                 className="flex items-center gap-1.5 rounded border border-border bg-card px-3 py-1.5 text-xs sm:text-sm"
               >
                 <span className="font-bold text-primary">{l.id}</span>
-                <span className="text-foreground">{l.label || l.id}</span>
+                <span className="text-foreground">
+                  <OptionContent
+                    targetId={`label-${group.id}-${l.id}`}
+                    text={l.label || l.id}
+                    highlightable={highlightable}
+                  />
+                </span>
               </div>
             ))}
           </div>
@@ -552,11 +709,13 @@ export function GroupRendererBody({
                 {q.questionNumber}
               </span>
               <div className="flex-1 space-y-2">
-                {q.prompt && (
+                {(q.prompt || q.promptDoc) && (
                   <p className="text-sm sm:text-base font-medium leading-relaxed text-foreground">
-                    <SelectableHighlightedText
+                    <QuestionPromptText
                       targetId={`q-${q.id}`}
                       text={q.prompt}
+                      doc={q.promptDoc}
+                      highlightable
                     />
                   </p>
                 )}
@@ -580,31 +739,51 @@ export function GroupRendererBody({
                   </div>
                 ) : group.groupType === "multiple_choice_single" ? (
                   <div className="space-y-1.5">
-                    {options.map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => onAnswer(q.id, opt.id)}
-                        className={cn(
-                          "flex w-full items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-left text-xs sm:text-sm transition-colors",
-                          answer === opt.id
-                            ? "border-primary bg-primary/5 font-semibold text-primary"
-                            : "border-border hover:bg-muted"
-                        )}
-                      >
+                    {options.map((opt) => {
+                      const isSelected = answer === opt.id
+                      return (
                         <div
+                          key={opt.id}
+                          role="radio"
+                          aria-checked={isSelected}
+                          tabIndex={0}
+                          onClick={() => {
+                            if (hasTextSelection()) return
+                            onAnswer(q.id, opt.id)
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault()
+                              onAnswer(q.id, opt.id)
+                            }
+                          }}
                           className={cn(
-                            "flex size-5 sm:size-5.5 shrink-0 items-center justify-center rounded-full border font-mono text-[11px] sm:text-xs font-bold transition-colors",
-                            answer === opt.id
-                              ? "border-primary bg-primary text-primary-foreground"
-                              : "border-muted-foreground/40 bg-card"
+                            "flex w-full cursor-pointer items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-left text-xs sm:text-sm transition-colors",
+                            isSelected
+                              ? "border-primary bg-primary/5 font-semibold text-primary"
+                              : "border-border hover:bg-muted"
                           )}
                         >
-                          {opt.id}
+                          <div
+                            className={cn(
+                              "flex size-5 sm:size-5.5 shrink-0 items-center justify-center rounded-full border font-mono text-[11px] sm:text-xs font-bold transition-colors select-none",
+                              isSelected
+                                ? "border-primary bg-primary text-primary-foreground"
+                                : "border-muted-foreground/40 bg-card"
+                            )}
+                          >
+                            {opt.id}
+                          </div>
+                          <span className="flex-1 select-text">
+                            <OptionContent
+                              targetId={`opt-${q.id}-${opt.id}`}
+                              text={opt.text}
+                              highlightable={highlightable}
+                            />
+                          </span>
                         </div>
-                        <span className="flex-1"><RichText text={opt.text} /></span>
-                      </button>
-                    ))}
+                      )
+                    })}
                   </div>
                 ) : matchPool.length > 0 ? (
                   <div className="space-y-1">
@@ -708,7 +887,7 @@ export function GroupRendererBody({
                 )}
                 title="Đánh dấu câu hỏi"
               >
-                <HugeiconsIcon icon={Flag01Icon} size={16} />
+                <IconFlag size={16} />
               </button>
             </div>
           )

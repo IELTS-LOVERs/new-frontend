@@ -72,3 +72,13 @@ export function useRevokeUserSessionsMutation() {
     },
   })
 }
+
+export {
+  useApproveUserMutation,
+  useRejectUserMutation,
+  useUpdateUserTierMutation,
+  useDeleteUserMutation,
+  useStudentWarningsQuery,
+  useIssueStudentWarningMutation,
+  useDeleteStudentWarningMutation,
+} from "./use-students"

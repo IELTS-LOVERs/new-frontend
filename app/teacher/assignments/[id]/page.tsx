@@ -37,17 +37,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Alert02Icon,
-  Calendar01Icon,
-  CheckmarkCircle02Icon,
-  Clock01Icon,
-  Download01Icon,
-  Refresh01Icon,
-  Timer01Icon,
-  UserIcon,
-} from "@hugeicons/core-free-icons"
+  IconAlertTriangle,
+  IconCalendar,
+  IconCircleCheck,
+  IconClock,
+  IconClockHour4,
+  IconDownload,
+  IconRefresh,
+  IconUser,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { formatBand, formatDate, formatDuration } from "@/lib/format"
@@ -193,7 +192,7 @@ export default function AssignmentProgressPage() {
           title="Tiến độ đợt giao bài"
         />
         <EmptyState
-          icon={Alert02Icon}
+          icon={IconAlertTriangle}
           title="Không thể tải tiến độ đợt giao"
           description={
             progressQuery.error instanceof ApiError
@@ -207,7 +206,7 @@ export default function AssignmentProgressPage() {
               className="gap-2"
               onClick={() => progressQuery.refetch()}
             >
-              <HugeiconsIcon icon={Refresh01Icon} size={15} />
+              <IconRefresh size={15} />
               Thử lại
             </Button>
           }
@@ -252,7 +251,7 @@ export default function AssignmentProgressPage() {
         actions={
           <>
             <Button variant="outline" size="sm" className="gap-1.5" onClick={exportCsv} disabled={exporting}>
-              <HugeiconsIcon icon={Download01Icon} size={15} />
+              <IconDownload size={15} />
               {exporting ? "Đang xuất..." : "Xuất CSV"}
             </Button>
             <Button variant="outline" size="sm" onClick={openExtend}>
@@ -279,13 +278,13 @@ export default function AssignmentProgressPage() {
         <StatCard
           label="Đã nộp"
           value={`${submitted}/${total}`}
-          icon={CheckmarkCircle02Icon}
+          icon={IconCircleCheck}
           accent
           hint={`${pct}% hoàn thành`}
         />
-        <StatCard label="Đang làm" value={inProgress} icon={Timer01Icon} hint="Học sinh đang thi" />
-        <StatCard label="Chưa làm" value={notStarted} icon={UserIcon} hint="Chưa bắt đầu" />
-        <StatCard label="Band TB" value={formatBand(progress.averageBand)} icon={CheckmarkCircle02Icon} hint="Điểm Overall trung bình" />
+        <StatCard label="Đang làm" value={inProgress} icon={IconClockHour4} hint="Học sinh đang thi" />
+        <StatCard label="Chưa làm" value={notStarted} icon={IconUser} hint="Chưa bắt đầu" />
+        <StatCard label="Band TB" value={formatBand(progress.averageBand)} icon={IconCircleCheck} hint="Điểm Overall trung bình" />
       </div>
 
       <Card className="border-border shadow-xs">
@@ -303,7 +302,7 @@ export default function AssignmentProgressPage() {
                 overdue ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"
               )}
             >
-              <HugeiconsIcon icon={overdue ? Alert02Icon : Clock01Icon} size={16} />
+              {overdue ? <IconAlertTriangle size={16} /> : <IconClock size={16} />}
               {overdue
                 ? "Đã quá hạn"
                 : remaining !== null
@@ -316,7 +315,7 @@ export default function AssignmentProgressPage() {
           <Progress value={pct} className="h-2.5" />
           <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              <HugeiconsIcon icon={Calendar01Icon} size={13} /> Hạn nộp:{" "}
+              <IconCalendar size={13} /> Hạn nộp:{" "}
               {progress.deadline ? formatDate(progress.deadline) : "Không giới hạn"}
             </span>
           </div>

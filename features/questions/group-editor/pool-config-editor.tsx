@@ -4,8 +4,7 @@ import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { Add01Icon, Delete02Icon } from "@hugeicons/core-free-icons"
+import { IconPlus, IconTrash } from "@tabler/icons-react"
 
 export interface MCOption {
   id: string
@@ -111,7 +110,7 @@ export function MCOptionsConfig({
                 onClick={() => onRemoveOption(opt.id)}
                 className="text-muted-foreground hover:text-destructive"
               >
-                <HugeiconsIcon icon={Delete02Icon} size={12} />
+                <IconTrash size={12} />
               </Button>
             )}
           </div>
@@ -125,7 +124,7 @@ export function MCOptionsConfig({
           onClick={onAddOption}
           className="h-7 gap-1 text-xs"
         >
-          <HugeiconsIcon icon={Add01Icon} size={12} /> Thêm lựa chọn{" "}
+          <IconPlus size={12} /> Thêm lựa chọn{" "}
           {String.fromCharCode(65 + options.length)}
         </Button>
       )}
@@ -166,7 +165,7 @@ export function HeadingsPoolConfig({
             onClick={onAddHeading}
             className="h-7 gap-1 text-xs"
           >
-            <HugeiconsIcon icon={Add01Icon} size={12} /> Thêm Heading
+            <IconPlus size={12} /> Thêm Heading
           </Button>
         )}
       </div>
@@ -191,7 +190,7 @@ export function HeadingsPoolConfig({
                 onClick={() => onRemoveHeading(hIdx)}
                 className="text-muted-foreground hover:text-destructive"
               >
-                <HugeiconsIcon icon={Delete02Icon} size={12} />
+                <IconTrash size={12} />
               </Button>
             )}
           </div>
@@ -318,7 +317,7 @@ export function FeaturesPoolConfig({
               onClick={onAddFeature}
               className="h-7 gap-1 text-xs"
             >
-              <HugeiconsIcon icon={Add01Icon} size={12} /> Thêm đối tượng
+              <IconPlus size={12} /> Thêm đối tượng
             </Button>
           )}
         </div>
@@ -344,7 +343,7 @@ export function FeaturesPoolConfig({
                 onClick={() => onRemoveFeature(fIdx)}
                 className="text-muted-foreground hover:text-destructive"
               >
-                <HugeiconsIcon icon={Delete02Icon} size={12} />
+                <IconTrash size={12} />
               </Button>
             )}
           </div>
@@ -388,7 +387,7 @@ export function EndingsPoolConfig({
             onClick={onAddEnding}
             className="h-7 gap-1 text-xs"
           >
-            <HugeiconsIcon icon={Add01Icon} size={12} /> Thêm kết câu
+            <IconPlus size={12} /> Thêm kết câu
           </Button>
         )}
       </div>
@@ -413,7 +412,7 @@ export function EndingsPoolConfig({
                 onClick={() => onRemoveEnding(eIdx)}
                 className="text-muted-foreground hover:text-destructive"
               >
-                <HugeiconsIcon icon={Delete02Icon} size={12} />
+                <IconTrash size={12} />
               </Button>
             )}
           </div>
@@ -455,7 +454,7 @@ export function OptionsPoolConfig({
             onClick={onAddOptionsPoolItem}
             className="h-6 gap-1 text-xs"
           >
-            <HugeiconsIcon icon={Add01Icon} size={11} /> Thêm từ
+            <IconPlus size={11} /> Thêm từ
           </Button>
         )}
       </div>
@@ -529,7 +528,7 @@ export function LabellingLabelsConfig({
             onClick={onAddLabel}
             className="h-6 gap-1 text-xs"
           >
-            <HugeiconsIcon icon={Add01Icon} size={11} /> Thêm nhãn
+            <IconPlus size={11} /> Thêm nhãn
           </Button>
         )}
       </div>

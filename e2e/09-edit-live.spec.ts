@@ -58,7 +58,7 @@ async function editFirstQuestionPrompt(
   examId: string,
   newPrompt: string
 ): Promise<void> {
-  const detail = (await apiGet(request, `/api/exams/${examId}`, teacher.token)) as ExamSections
+  const detail = await apiGet<ExamSections>(request, `/api/exams/${examId}`, teacher.token)
   const sections = detail.sections.map((section) => ({
     _id: section.id,
     skill: section.skill,
@@ -92,7 +92,11 @@ async function getExamStatus(
   teacher: ApiSession,
   examId: string
 ): Promise<{ status: string; contentRevision: number }> {
-  const detail = await apiGet(request, `/api/exams/${examId}`, teacher.token)
+  const detail = await apiGet<{ status: string; contentRevision: number }>(
+    request,
+    `/api/exams/${examId}`,
+    teacher.token
+  )
   return { status: detail.status, contentRevision: detail.contentRevision }
 }
 

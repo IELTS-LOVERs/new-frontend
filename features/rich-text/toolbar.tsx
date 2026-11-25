@@ -3,15 +3,17 @@
 import * as React from "react"
 import type { Editor } from "@tiptap/react"
 
-import { HugeiconsIcon } from "@hugeicons/react"
-import {
-  LeftToRightListBulletIcon,
-  LeftToRightListNumberIcon,
-} from "@hugeicons/core-free-icons"
+import { IconList, IconListNumbers } from "@tabler/icons-react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { FONT_SIZE_OPTIONS, clampFontSize, type TextAlignValue } from "./schema"
+import {
+  FONT_SIZE_OPTIONS,
+  LINE_HEIGHT_OPTIONS,
+  clampFontSize,
+  clampLineHeight,
+  type TextAlignValue,
+} from "./schema"
 
 function ToolbarButton({
   active,
@@ -84,11 +86,13 @@ export function RichTextToolbar({
   editor,
   disabled,
   compact = false,
+  extra,
   className,
 }: {
   editor: Editor | null
   disabled?: boolean
   compact?: boolean
+  extra?: React.ReactNode
   className?: string
 }) {
   const [, forceRender] = React.useReducer((value) => value + 1, 0)
@@ -114,6 +118,13 @@ export function RichTextToolbar({
   const currentFontSize = clampFontSize(
     editor.getAttributes("textStyle").fontSize
   )
+  const currentLineHeight = clampLineHeight(
+    editor.getAttributes("paragraph").lineHeight ??
+      editor.getAttributes("heading").lineHeight
+  )
+  const lineHeightIsCustom =
+    !!currentLineHeight &&
+    !LINE_HEIGHT_OPTIONS.some((lh) => lh === currentLineHeight)
   const headingLevel = ([1, 2, 3] as const).find((level) =>
     editor.isActive("heading", { level })
   )
@@ -202,6 +213,32 @@ export function RichTextToolbar({
         ))}
       </select>
 
+      <select
+        aria-label="Giãn dòng"
+        title="Khoảng cách dòng"
+        disabled={disabled}
+        value={currentLineHeight ?? ""}
+        onChange={(event) => {
+          const value = event.target.value
+          if (!value) {
+            chain().unsetBlockLineHeight().run()
+            return
+          }
+          chain().setBlockLineHeight(value).run()
+        }}
+        className="h-8 rounded-md border border-border bg-background px-1.5 text-xs text-foreground"
+      >
+        <option value="">Giãn dòng</option>
+        {lineHeightIsCustom && (
+          <option value={currentLineHeight ?? ""}>{currentLineHeight}×</option>
+        )}
+        {LINE_HEIGHT_OPTIONS.map((lh) => (
+          <option key={lh} value={lh}>
+            {lh}×
+          </option>
+        ))}
+      </select>
+
       {!compact && (
         <>
           <Divider />
@@ -285,7 +322,7 @@ export function RichTextToolbar({
         onClick={() => chain().toggleBulletList().run()}
         className="px-1.5"
       >
-        <HugeiconsIcon icon={LeftToRightListBulletIcon} size={15} strokeWidth={1.8} />
+        <IconList size={15} stroke={1.8} />
       </ToolbarButton>
       <ToolbarButton
         title="Danh sách đánh số"
@@ -294,7 +331,7 @@ export function RichTextToolbar({
         onClick={() => chain().toggleOrderedList().run()}
         className="px-1.5"
       >
-        <HugeiconsIcon icon={LeftToRightListNumberIcon} size={15} strokeWidth={1.8} />
+        <IconListNumbers size={15} stroke={1.8} />
       </ToolbarButton>
 
       {!compact && (
@@ -329,6 +366,13 @@ export function RichTextToolbar({
           >
             Xoá ĐD
           </ToolbarButton>
+        </>
+      )}
+
+      {extra && (
+        <>
+          <Divider />
+          {extra}
         </>
       )}
     </div>

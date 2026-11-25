@@ -12,15 +12,14 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Cancel01Icon,
-  Delete02Icon,
-  EyeIcon,
-  HighlighterIcon,
-  Note01Icon,
-  PencilEdit02Icon,
-} from "@hugeicons/core-free-icons"
+  IconEye,
+  IconHighlight,
+  IconNote,
+  IconPencil,
+  IconTrash,
+  IconX,
+} from "@tabler/icons-react"
 import {
   HL_ITEM_ATTR,
   HL_TARGET_ATTR,
@@ -404,7 +403,7 @@ export function HighlightLayer({
             onClick={handleAddNote}
             className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
           >
-            <HugeiconsIcon icon={Note01Icon} size={14} className="text-foreground" />
+            <IconNote size={14} className="text-foreground" />
             <span>Note</span>
           </button>
           <span className="h-4 w-px bg-border" />
@@ -414,7 +413,7 @@ export function HighlightLayer({
             onClick={handleHighlight}
             className="flex items-center gap-1.5 rounded-lg bg-amber-400/90 px-2.5 py-1.5 text-xs font-semibold text-stone-900 transition-colors hover:bg-amber-400"
           >
-            <HugeiconsIcon icon={HighlighterIcon} size={14} className="text-stone-900" />
+            <IconHighlight size={14} className="text-stone-900" />
             <span>Highlight</span>
           </button>
         </div>
@@ -445,7 +444,7 @@ export function HighlightLayer({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="flex size-8 items-center justify-center rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
-                  <HugeiconsIcon icon={Note01Icon} size={18} />
+                  <IconNote size={18} />
                 </div>
                 <SheetTitle className="text-base font-bold">Ghi chú của bạn</SheetTitle>
               </div>
@@ -462,7 +461,7 @@ export function HighlightLayer({
             {sectionNotes.length === 0 ? (
               <div className="flex h-64 flex-col items-center justify-center text-center p-4">
                 <div className="flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground mb-3">
-                  <HugeiconsIcon icon={Note01Icon} size={24} />
+                  <IconNote size={24} />
                 </div>
                 <p className="text-sm font-semibold text-foreground">Chưa có ghi chú nào</p>
                 <p className="text-xs text-muted-foreground mt-1 max-w-xs leading-relaxed">
@@ -528,7 +527,7 @@ function NoteDrawerCard({
             className="h-6 gap-1 px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
             title="Cuộn tới vị trí trên bài"
           >
-            <HugeiconsIcon icon={EyeIcon} size={13} />
+            <IconEye size={13} />
             <span>Xem</span>
           </Button>
           <Button
@@ -539,7 +538,7 @@ function NoteDrawerCard({
             className="h-6 gap-1 px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
             title="Chỉnh sửa ghi chú"
           >
-            <HugeiconsIcon icon={PencilEdit02Icon} size={13} />
+            <IconPencil size={13} />
             <span>Sửa</span>
           </Button>
           <Button
@@ -550,7 +549,7 @@ function NoteDrawerCard({
             className="h-6 px-1.5 text-[11px] text-destructive hover:text-destructive"
             title="Xóa highlight và ghi chú"
           >
-            <HugeiconsIcon icon={Delete02Icon} size={13} />
+            <IconTrash size={13} />
           </Button>
         </div>
       </div>
@@ -625,7 +624,7 @@ function NoteEditor({
     >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
-          <HugeiconsIcon icon={Note01Icon} size={14} className="text-amber-600 dark:text-amber-400" />
+          <IconNote size={14} className="text-amber-600 dark:text-amber-400" />
           <span>Ghi chú</span>
         </div>
         <button
@@ -634,7 +633,7 @@ function NoteEditor({
           className="flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           aria-label="Đóng"
         >
-          <HugeiconsIcon icon={Cancel01Icon} size={14} />
+          <IconX size={14} />
         </button>
       </div>
       <p className="rounded-md border-l-2 border-amber-400 bg-amber-50/80 p-2 text-[11px] leading-snug text-stone-800 dark:bg-amber-400/20 dark:text-amber-100">
@@ -655,7 +654,7 @@ function NoteEditor({
           onClick={onDelete}
           className="h-7 gap-1 px-2 text-xs text-destructive hover:text-destructive"
         >
-          <HugeiconsIcon icon={Delete02Icon} size={13} />
+          <IconTrash size={13} />
           <span>Xóa highlight</span>
         </Button>
         <div className="flex items-center gap-1.5">
@@ -734,7 +733,7 @@ export function SelectableHighlightedText({
               className="ml-1 inline-flex items-center gap-0.5 rounded bg-amber-400/40 px-1 py-0.2 text-[10px] font-bold text-amber-950 align-baseline select-none dark:bg-amber-300/30 dark:text-amber-100"
               title={`Ghi chú: ${item.note}`}
             >
-              <HugeiconsIcon icon={Note01Icon} size={10} className="inline" />
+              <IconNote size={10} className="inline" />
               <span>Note</span>
             </span>
           )}
@@ -834,11 +833,7 @@ export function HighlightControls({ className }: { className?: string }) {
             : "text-foreground"
         )}
       >
-        <HugeiconsIcon
-          icon={Note01Icon}
-          size={14}
-          className={totalNotes > 0 ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground"}
-        />
+        <IconNote size={14} className={totalNotes > 0 ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground"} />
         <span>Ghi chú</span>
         {totalNotes > 0 && (
           <span className="rounded-full bg-amber-200 px-1.5 py-0.2 font-mono text-[10px] font-bold text-amber-900 dark:bg-amber-400/30 dark:text-amber-100">
@@ -854,7 +849,7 @@ export function HighlightControls({ className }: { className?: string }) {
           onClick={api.clearSection}
           className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-destructive"
         >
-          <HugeiconsIcon icon={Delete02Icon} size={13} />
+          <IconTrash size={13} />
           <span>Xóa highlight ({totalHighlights})</span>
         </Button>
       )}

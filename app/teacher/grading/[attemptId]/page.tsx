@@ -20,15 +20,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  ArrowLeft01Icon,
-  ArrowRight01Icon,
-  CheckmarkCircle02Icon,
-  Alert02Icon,
-  Copy01Icon,
-  MaximizeScreenIcon,
-} from "@hugeicons/core-free-icons"
+  IconAlertTriangle,
+  IconChevronLeft,
+  IconChevronRight,
+  IconCircleCheck,
+  IconCopy,
+  IconMaximize,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import { ApiError } from "@/lib/api/client"
 import {
@@ -247,7 +246,7 @@ export default function TeacherWritingGradingPage() {
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="sm" asChild className="gap-2 text-xs">
             <Link href="/teacher/submissions">
-              <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
+              <IconChevronLeft size={16} />
               <span>Danh sách bài nộp</span>
             </Link>
           </Button>
@@ -275,10 +274,10 @@ export default function TeacherWritingGradingPage() {
               >
                 {prevAttempt ? (
                   <Link href={`/teacher/grading/${prevAttempt.attemptId}`}>
-                    <HugeiconsIcon icon={ArrowLeft01Icon} size={14} />
+                    <IconChevronLeft size={14} />
                   </Link>
                 ) : (
-                  <HugeiconsIcon icon={ArrowLeft01Icon} size={14} />
+                  <IconChevronLeft size={14} />
                 )}
               </Button>
               <Badge variant="outline" className="font-mono text-xs">
@@ -293,10 +292,10 @@ export default function TeacherWritingGradingPage() {
               >
                 {nextAttempt ? (
                   <Link href={`/teacher/grading/${nextAttempt.attemptId}`}>
-                    <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
+                    <IconChevronRight size={14} />
                   </Link>
                 ) : (
-                  <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
+                  <IconChevronRight size={14} />
                 )}
               </Button>
             </div>
@@ -313,7 +312,7 @@ export default function TeacherWritingGradingPage() {
             title={!hasAnyScore ? "Chọn band điểm cho ít nhất 1 task" : "Lưu & chấm bài tiếp (Ctrl+Enter)"}
             className="gap-1.5 font-semibold"
           >
-            <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} />
+            <IconCircleCheck size={16} />
             <span>{gradeMutation.isPending ? "Đang lưu..." : "Lưu & Chấm bài tiếp"}</span>
           </Button>
         </div>
@@ -322,13 +321,13 @@ export default function TeacherWritingGradingPage() {
       {/* Cảnh báo nghi vấn */}
       {(pastes > 0 || tabSwitches > 0 || fullscreenExits > 0) && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3">
-          <HugeiconsIcon icon={Alert02Icon} size={15} className="text-amber-600 shrink-0" />
+          <IconAlertTriangle size={15} className="text-amber-600 shrink-0" />
           <span className="text-xs font-medium text-foreground">
             Bài làm có dấu hiệu cần kiểm tra:
           </span>
           {pastes > 0 && (
             <Badge variant="destructive" className="gap-1 text-[10px] font-normal">
-              <HugeiconsIcon icon={Copy01Icon} size={10} />
+              <IconCopy size={10} />
               {pastes} lần dán văn bản
             </Badge>
           )}
@@ -339,7 +338,7 @@ export default function TeacherWritingGradingPage() {
           )}
           {fullscreenExits > 0 && (
             <Badge variant="outline" className="gap-1 text-[10px] font-normal">
-              <HugeiconsIcon icon={MaximizeScreenIcon} size={10} />
+              <IconMaximize size={10} />
               {fullscreenExits} lần thoát fullscreen
             </Badge>
           )}
@@ -612,7 +611,7 @@ export default function TeacherWritingGradingPage() {
               disabled={gradeMutation.isPending || !hasAnyScore}
               title={!hasAnyScore ? "Chọn band điểm cho ít nhất 1 task" : undefined}
             >
-              <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} />
+              <IconCircleCheck size={16} />
               <span>{gradeMutation.isPending ? "Đang lưu..." : "Hoàn tất & Lưu đánh giá"}</span>
             </Button>
           </div>

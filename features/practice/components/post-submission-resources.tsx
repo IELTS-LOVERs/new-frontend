@@ -1,14 +1,13 @@
 "use client"
 
 import * as React from "react"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Video01Icon,
-  File01Icon,
-  Book02Icon,
-  NoteIcon,
-  ExternalLinkIcon,
-} from "@hugeicons/core-free-icons"
+  IconBook,
+  IconExternalLink,
+  IconFile,
+  IconNotes,
+  IconVideo,
+} from "@tabler/icons-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -80,7 +79,7 @@ export function PostSubmissionResources({
         <Card className="border-border bg-card overflow-hidden">
           <CardHeader className="pb-3 border-b border-border/50">
             <CardTitle className="font-heading text-base font-semibold flex items-center gap-2">
-              <HugeiconsIcon icon={Video01Icon} size={18} className="text-primary" />
+              <IconVideo size={18} className="text-primary" />
               <span>Video bài giảng & giải chi tiết</span>
             </CardTitle>
           </CardHeader>
@@ -110,7 +109,7 @@ export function PostSubmissionResources({
                     rel="noopener noreferrer"
                   >
                     <span>Mở video</span>
-                    <HugeiconsIcon icon={ExternalLinkIcon} size={13} />
+                    <IconExternalLink size={13} />
                   </a>
                 </Button>
               </div>
@@ -124,7 +123,7 @@ export function PostSubmissionResources({
         <Card className="border-border bg-card">
           <CardHeader className="pb-3 border-b border-border/50">
             <CardTitle className="font-heading text-base font-semibold flex items-center gap-2">
-              <HugeiconsIcon icon={NoteIcon} size={18} className="text-primary" />
+              <IconNotes size={18} className="text-primary" />
               <span>Ghi chú & Tài liệu giải thích</span>
             </CardTitle>
           </CardHeader>
@@ -133,7 +132,7 @@ export function PostSubmissionResources({
               <div className="flex items-center justify-between p-3.5 rounded-lg border border-border bg-muted/30">
                 <div className="flex items-center gap-2.5">
                   <div className="p-2 rounded-md bg-primary/10 text-primary">
-                    <HugeiconsIcon icon={File01Icon} size={18} />
+                    <IconFile size={18} />
                   </div>
                   <div>
                     <p className="text-sm font-medium text-foreground">Tài liệu đáp án chi tiết</p>
@@ -149,7 +148,7 @@ export function PostSubmissionResources({
                     rel="noopener noreferrer"
                   >
                     <span>Xem tài liệu</span>
-                    <HugeiconsIcon icon={ExternalLinkIcon} size={13} />
+                    <IconExternalLink size={13} />
                   </a>
                 </Button>
               </div>
@@ -170,7 +169,7 @@ export function PostSubmissionResources({
           <CardHeader className="pb-3 border-b border-border/50">
             <div className="flex items-center justify-between">
               <CardTitle className="font-heading text-base font-semibold flex items-center gap-2">
-                <HugeiconsIcon icon={Book02Icon} size={18} className="text-primary" />
+                <IconBook size={18} className="text-primary" />
                 <span>Từ vựng trọng tâm trong bài</span>
               </CardTitle>
               <Badge variant="secondary" className="text-xs font-semibold">

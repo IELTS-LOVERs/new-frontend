@@ -1,4 +1,5 @@
 import { apiClient } from "./client"
+import { compressImageFile } from "@/features/media/lib/compress-image"
 import type { PaginatedMeta } from "./assignments"
 import type { MediaItem } from "./types"
 
@@ -66,4 +67,60 @@ export async function confirmMediaApi(id: string): Promise<{ id: string; status:
 export async function deleteMediaApi(id: string): Promise<string> {
   const { data } = await apiClient<{ message: string }>(`/api/media/${id}`, { method: "DELETE" })
   return data.message
+}
+
+const ALLOWED_AVATAR_MIMES = new Set(["image/jpeg", "image/png", "image/webp"])
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024
+
+export interface PresignAvatarPayload {
+  filename: string
+  mimeType: "image/jpeg" | "image/png" | "image/webp"
+  size: number
+}
+
+export async function presignAvatarApi(
+  payload: PresignAvatarPayload
+): Promise<PresignMediaResponse> {
+  const { data } = await apiClient<PresignMediaResponse>("/api/media/avatar/presign", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  })
+  return data
+}
+
+export async function uploadAvatarFile(file: File): Promise<{
+  mediaId: string
+  publicUrl: string
+}> {
+  if (!ALLOWED_AVATAR_MIMES.has(file.type)) {
+    throw new Error("Chỉ hỗ trợ ảnh định dạng JPG, PNG hoặc WebP.")
+  }
+
+  const processed = await compressImageFile(file, { maxEdge: 512, quality: 0.85 })
+  if (processed.size > MAX_AVATAR_BYTES) {
+    throw new Error("Ảnh đại diện vượt quá giới hạn tối đa 2MB.")
+  }
+
+  const mimeType = ALLOWED_AVATAR_MIMES.has(processed.type)
+    ? (processed.type as PresignAvatarPayload["mimeType"])
+    : (file.type as PresignAvatarPayload["mimeType"])
+
+  const presign = await presignAvatarApi({
+    filename: processed.name || "avatar.jpg",
+    mimeType,
+    size: processed.size,
+  })
+
+  const uploadRes = await fetch(presign.uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Type": mimeType },
+    body: processed,
+  })
+
+  if (!uploadRes.ok) {
+    throw new Error("Không thể tải ảnh đại diện lên máy chủ lưu trữ.")
+  }
+
+  await confirmMediaApi(presign.mediaId)
+  return { mediaId: presign.mediaId, publicUrl: presign.publicUrl }
 }

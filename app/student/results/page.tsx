@@ -16,13 +16,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Award01Icon,
-  ArrowLeft01Icon,
-  ArrowRight01Icon,
-  Book02Icon,
-} from "@hugeicons/core-free-icons"
+  IconAward,
+  IconBook,
+  IconChevronLeft,
+  IconChevronRight,
+} from "@tabler/icons-react"
 import { ApiError } from "@/lib/api/client"
 import { formatBand, formatDate } from "@/lib/format"
 import { useMyAttemptsQuery } from "@/hooks/use-attempts"
@@ -127,7 +126,7 @@ function ResultsListView({
           description="Xem lại chi tiết từng bài thi và nhận xét đánh giá của giáo viên"
         />
         <EmptyState
-          icon={Award01Icon}
+          icon={IconAward}
           title="Không tải được kết quả"
           description={message}
           action={
@@ -148,7 +147,7 @@ function ResultsListView({
           description="Xem lại chi tiết từng bài thi và nhận xét đánh giá của giáo viên"
         />
         <EmptyState
-          icon={Book02Icon}
+          icon={IconBook}
           title="Chưa có bài thi nào đã nộp"
           description="Hoàn thành bài thi đầu tiên để xem điểm số và nhận xét chi tiết tại đây."
           action={
@@ -286,7 +285,7 @@ function ResultsListView({
               disabled={page <= 1}
               onClick={() => setPage(page - 1)}
             >
-              <HugeiconsIcon icon={ArrowLeft01Icon} size={14} />
+              <IconChevronLeft size={14} />
               Trước
             </Button>
             <Button
@@ -297,7 +296,7 @@ function ResultsListView({
               onClick={() => setPage(page + 1)}
             >
               Sau
-              <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
+              <IconChevronRight size={14} />
             </Button>
           </div>
         </div>

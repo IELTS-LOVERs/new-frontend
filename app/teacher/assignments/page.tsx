@@ -44,15 +44,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Add01Icon,
-  Calendar01Icon,
-  Download01Icon,
-  MoreHorizontalIcon,
-  Refresh01Icon,
-  Task01Icon,
-} from "@hugeicons/core-free-icons"
+  IconCalendar,
+  IconChecklist,
+  IconDots,
+  IconDownload,
+  IconPlus,
+  IconRefresh,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { deadlineLabel, formatDateShort, isDeadlineSoon } from "@/lib/format"
@@ -195,7 +194,7 @@ export default function TeacherAssignmentsPage() {
               setAssignOpen(true)
             }}
           >
-            <HugeiconsIcon icon={Add01Icon} size={16} />
+            <IconPlus size={16} />
             <span>Giao bài mới</span>
           </Button>
         }
@@ -252,7 +251,7 @@ export default function TeacherAssignmentsPage() {
         </Card>
       ) : isError ? (
         <EmptyState
-          icon={Task01Icon}
+          icon={IconChecklist}
           title="Không thể tải danh sách đợt giao bài"
           description={
             assignmentsQuery.error instanceof ApiError
@@ -266,19 +265,19 @@ export default function TeacherAssignmentsPage() {
               className="gap-2"
               onClick={() => assignmentsQuery.refetch()}
             >
-              <HugeiconsIcon icon={Refresh01Icon} size={15} />
+              <IconRefresh size={15} />
               Thử lại
             </Button>
           }
         />
       ) : filtered.length === 0 ? (
         <EmptyState
-          icon={Task01Icon}
+          icon={IconChecklist}
           title="Không có đợt giao bài nào"
           description="Giao đề thi cho lớp để bắt đầu theo dõi tiến độ học sinh."
           action={
             <Button className="gap-2" onClick={() => setAssignOpen(true)}>
-              <HugeiconsIcon icon={Add01Icon} size={16} /> Giao bài
+              <IconPlus size={16} /> Giao bài
             </Button>
           }
         />
@@ -317,7 +316,7 @@ export default function TeacherAssignmentsPage() {
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1.5">
-                          <HugeiconsIcon icon={Calendar01Icon} size={13} className="text-muted-foreground" />
+                          <IconCalendar size={13} className="text-muted-foreground" />
                           <span
                             className={cn(
                               "text-xs",
@@ -351,7 +350,7 @@ export default function TeacherAssignmentsPage() {
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon-sm">
-                              <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
+                              <IconDots size={16} />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
@@ -365,7 +364,7 @@ export default function TeacherAssignmentsPage() {
                               disabled={exportingId === a.id}
                               onClick={() => exportCsv(a)}
                             >
-                              <HugeiconsIcon icon={Download01Icon} size={15} />
+                              <IconDownload size={15} />
                               {exportingId === a.id ? "Đang xuất..." : "Xuất CSV"}
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />

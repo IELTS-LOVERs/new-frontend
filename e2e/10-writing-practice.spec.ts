@@ -28,7 +28,7 @@ async function setupWritingPractice(request: Parameters<typeof apiGet>[0]) {
   const suffix = uniqueSuffix()
   const teacher = await loginViaApi(request, TEACHER.email, TEACHER.password)
 
-  const exam = await apiPost(request, "/api/exams", teacher.token, {
+  const exam = await apiPost<{ id: string; title: string }>(request, "/api/exams", teacher.token, {
     title: `E2E Writing Practice ${suffix}`,
     description: "Bài luyện Writing E2E (giáo viên chấm).",
     kind: "practice",
@@ -125,8 +125,12 @@ test.describe("Flow 10 — Luyện tập Writing (giáo viên chấm)", () => {
 
     // ── 4. Bài nộp nằm trong "Chờ chấm Writing" ───────────────────────────
     // Hàng đợi chấm là teacher-scoped → phải gọi bằng session giáo viên.
-    const queue = await apiGet(request, "/api/grading/pending", scenario.teacher.token)
-    const queued = (queue as unknown as Array<{ attemptId: string }>) ?? []
+    const queue = await apiGet<Array<{ attemptId: string }>>(
+      request,
+      "/api/grading/pending",
+      scenario.teacher.token
+    )
+    const queued = queue ?? []
     expect(queued.map((item) => item.attemptId)).toContain(attemptId)
 
     // Giáo viên chấm qua Writing Review Studio (bài luyện chỉ có Task 2).
@@ -158,12 +162,14 @@ test.describe("Flow 10 — Luyện tập Writing (giáo viên chấm)", () => {
   test("catalog Writing chỉ trả bài Writing và chứa bài vừa xuất bản", async ({ request }) => {
     const scenario = await setupWritingPractice(request)
 
-    const catalog = await apiGet(
+    const catalog = await apiGet<{
+      items: Array<{ title: string; skills: string[] }>
+    }>(
       request,
       "/api/practice/catalog?skill=writing",
       scenario.student.token
     )
-    const items = catalog.items as Array<{ title: string; skills: string[] }>
+    const items = catalog.items
 
     expect(items.length).toBeGreaterThan(0)
     // Mọi bài trả về cho tab Writing phải thực sự có skill writing.
