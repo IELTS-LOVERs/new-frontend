@@ -1,0 +1,140 @@
+/* Override Tailwind v4's outline-style:none on outline-hidden / outline-none
+   so forced-colors & focus-ring audits always see an explicit outline width. */
+@utility outline-hidden {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+}
+
+@utility outline-none {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+}
+
+/* ===== NỀN RÊ NÚT VIỀN THEO BỀ MẶT ===== */
+.bg-surface *,
+.bg-surface-overlay * {
+    --button-hover: var(--button-hover-surface);
+}
+.bg-surface .bg-background *,
+[class~="hover:bg-item-hover"]:hover * {
+    --button-hover: var(--button-hover-page);
+}
+
+/* ===== THANH CUỘN TỰ ẨN ÁP TOÀN APP (I18) ===== */
+* {
+    --scrollbar-thumb: transparent;
+}
+*:hover {
+    --scrollbar-thumb: color-mix(in srgb, var(--foreground) 16%, transparent);
+}
+.is-scrolling {
+    --scrollbar-thumb: color-mix(in srgb, var(--foreground) 28%, transparent);
+}
+::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--foreground) 40%, transparent);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: transparent transparent;
+    }
+    *:hover {
+        scrollbar-color: color-mix(in srgb, var(--foreground) 18%, transparent) transparent;
+    }
+    .is-scrolling {
+        scrollbar-color: color-mix(in srgb, var(--foreground) 28%, transparent) transparent;
+    }
+}
+
+.scrollbar-clean {
+    scrollbar-width: none;
+}
+.scrollbar-clean::-webkit-scrollbar {
+    display: none;
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+    body {
+        @apply bg-background text-foreground;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]) {
+        cursor: pointer;
+    }
+    html {
+        @apply font-sans;
+    }
+    :focus-visible {
+        outline: 2px solid var(--action);
+        outline-offset: 2px;
+        border-radius: 2px;
+    }
+}
+
+/* Chặn iOS Safari tự zoom in font dưới 16px trong input (W6) */
+@media (max-width: 768px) {
+    input,
+    textarea,
+    select {
+        font-size: 16px !important;
+    }
+}
+
+/* Sửa lỗi react-resizable-panels chặn vuốt cuộn dọc trên điện thoại/màn hình cảm ứng */
+[data-slot="resizable-panel-group"],
+[data-slot="resizable-panel"],
+[data-panel-group],
+[data-panel] {
+    touch-action: pan-y !important;
+    -webkit-overflow-scrolling: touch;
+}
+
+[data-panel] > div {
+    touch-action: pan-y !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+
+[data-slot="resizable-handle"],
+[data-panel-resize-handle] {
+    touch-action: none !important;
+}
+
+/* Exam option: block selecting / highlighting content on desktop and mobile. */
+.exam-no-select,
+.exam-no-select * {
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    -webkit-touch-callout: none !important;
+}
+
+.exam-no-select [data-hl-target],
+.exam-no-select [data-hl-target] * {
+    -webkit-user-select: text !important;
+    user-select: text !important;
+    -webkit-touch-callout: default !important;
+}
+.exam-no-select input,
+.exam-no-select textarea,
+.exam-no-select [contenteditable="true"] {
+    -webkit-user-select: text !important;
+    user-select: text !important;
+    -webkit-touch-callout: default !important;
+}

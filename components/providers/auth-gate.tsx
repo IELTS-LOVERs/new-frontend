@@ -45,6 +45,19 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
     [allowedRolesKey]
   )
 
+  const hasRedirectedRef = React.useRef(false)
+  const isMountedRef = React.useRef(true)
+  const meAttemptTokenRef = React.useRef<string | null>(null)
+  const bootstrapAttemptIdRef = React.useRef(0)
+  const inFlightMeRef = React.useRef<{ token: string; promise: Promise<User> } | null>(null)
+
+  React.useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
+
   const [status, setStatus] = React.useState<"checking" | "ready" | "redirecting">(() => {
     if (typeof window === "undefined") return "checking"
     const currentStore = useAuthStore.getState()
@@ -86,6 +99,8 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
           !result.token &&
           (result.errorCode === "SESSION_REPLACED" || result.errorCode === "TOKEN_REVOKED")
         ) {
+          hasRedirectedRef.current = true
+          setStatus("redirecting")
           forceLogout(
             result.errorCode === "TOKEN_REVOKED" ? "token_revoked" : "session_replaced"
           )
@@ -101,6 +116,14 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
 
   React.useEffect(() => {
     if (typeof window === "undefined") return
+    if (hasRedirectedRef.current) return
+    if (
+      meAttemptTokenRef.current !== null &&
+      !useAuthStore.getState().accessToken &&
+      !useAuthStore.getState().user
+    ) {
+      return
+    }
 
     if (!isHydrated) {
       initAuthFromStorage()
@@ -108,9 +131,11 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
     }
 
     let cancelled = false
+    const attemptId = ++bootstrapAttemptIdRef.current
 
     function redirectToLogin() {
-      if (cancelled) return
+      if (!isMountedRef.current || hasRedirectedRef.current) return
+      hasRedirectedRef.current = true
       setStatus("redirecting")
       const fullPath =
         pathname && pathname !== "/"
@@ -121,7 +146,8 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
     }
 
     function redirectToRoleHome(role: UserRole) {
-      if (cancelled) return
+      if (!isMountedRef.current || hasRedirectedRef.current) return
+      hasRedirectedRef.current = true
       setStatus("redirecting")
       const dest = getDefaultDashboardForRole(role)
       router.replace(dest)
@@ -132,6 +158,7 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
       // không hủy ngang getMeApi() đang chờ phản hồi.
       const storeState = useAuthStore.getState()
       const currentUser = storeState.user
+      const initialUser = currentUser
       const currentToken = storeState.accessToken
 
       // Đã có user + token VÀ token chưa hết hạn → kiểm tra role
@@ -163,13 +190,24 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
 
       if (!validToken) {
         const refreshResult = await refreshAccessTokenApi()
-        if (cancelled) return
+        if (cancelled || attemptId !== bootstrapAttemptIdRef.current) return
+        const postRefreshStore = useAuthStore.getState()
+        if (
+          postRefreshStore.isAuthenticated &&
+          postRefreshStore.user !== null &&
+          postRefreshStore.accessToken !== null &&
+          postRefreshStore.user !== initialUser
+        ) {
+          return
+        }
 
         if (!refreshResult.token) {
           if (
             refreshResult.errorCode === "SESSION_REPLACED" ||
             refreshResult.errorCode === "TOKEN_REVOKED"
           ) {
+            hasRedirectedRef.current = true
+            setStatus("redirecting")
             forceLogout(
               refreshResult.errorCode === "TOKEN_REVOKED" ? "token_revoked" : "session_replaced"
             )
@@ -183,10 +221,37 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
         validToken = refreshResult.token
       }
 
+      let mePromise: Promise<User>
+      const existingInFlight = inFlightMeRef.current
+      if (existingInFlight && existingInFlight.token === validToken) {
+        mePromise = existingInFlight.promise
+      } else {
+        const createdPromise = getMeApi().finally(() => {
+          if (inFlightMeRef.current?.promise === createdPromise) {
+            inFlightMeRef.current = null
+          }
+        })
+        inFlightMeRef.current = { token: validToken, promise: createdPromise }
+        mePromise = createdPromise
+      }
+
       try {
-        const me = await getMeApi()
-        if (cancelled) return
-        const resolvedToken = useAuthStore.getState().accessToken ?? validToken
+        meAttemptTokenRef.current = validToken
+        const me = await mePromise
+        if (meAttemptTokenRef.current === validToken) {
+          meAttemptTokenRef.current = null
+        }
+        if (cancelled || attemptId !== bootstrapAttemptIdRef.current) return
+        const latestStore = useAuthStore.getState()
+        if (
+          latestStore.isAuthenticated &&
+          latestStore.user !== null &&
+          latestStore.accessToken !== null &&
+          latestStore.user !== initialUser
+        ) {
+          return
+        }
+        const resolvedToken = latestStore.accessToken ?? validToken
         setAuth(me, resolvedToken)
         if (!stableAllowedRoles.includes(me.role)) {
           redirectToRoleHome(me.role)
@@ -194,12 +259,30 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
         }
         if (!cancelled) setStatus("ready")
       } catch (err) {
-        if (cancelled) return
+        if (meAttemptTokenRef.current === validToken) {
+          meAttemptTokenRef.current = null
+        }
+        const latestStore = useAuthStore.getState()
+        const hasNewSession =
+          latestStore.isAuthenticated &&
+          latestStore.user !== null &&
+          latestStore.accessToken !== null &&
+          latestStore.user !== initialUser
+        if (
+          !isMountedRef.current ||
+          hasRedirectedRef.current ||
+          attemptId !== bootstrapAttemptIdRef.current ||
+          hasNewSession
+        ) {
+          return
+        }
         if (
           err instanceof ApiError &&
           (err.code === "SESSION_REPLACED" || err.code === "TOKEN_REVOKED")
         ) {
           // forceLogout đã được gọi từ api client.
+          hasRedirectedRef.current = true
+          setStatus("redirecting")
           return
         }
         if (err instanceof ApiError && err.status === 401) {

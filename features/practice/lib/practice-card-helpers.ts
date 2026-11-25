@@ -1,0 +1,114 @@
+import { QUESTION_GROUP_TYPE_LABEL } from "@/lib/format"
+import type { PracticeCatalogItem, QuestionGroupType } from "@/lib/api/types"
+import type { PracticeSkill } from "./practice-skill"
+
+export interface ExamPartInfo {
+  parts: number[]
+  isMultiPart: boolean
+  isFull: boolean
+  badgeLabel: string
+}
+
+export function getExamPartInfo(
+  item: PracticeCatalogItem,
+  skill: PracticeSkill
+): ExamPartInfo {
+  if (skill === "writing") {
+    const tasks = Array.from(
+      new Set(
+        (item.sections ?? []).filter((s) => s.skill === "writing").map((s) => s.part)
+      )
+    ).sort((a, b) => a - b)
+    const isFull = tasks.length > 1
+    return {
+      parts: tasks,
+      isMultiPart: isFull,
+      isFull,
+      badgeLabel:
+        tasks.length === 0
+          ? "Writing Practice"
+          : isFull
+            ? "Full Writing (Task 1 + 2)"
+            : `Task ${tasks[0]}`,
+    }
+  }
+
+  const skillSections = (item.sections ?? []).filter((s) => s.skill === skill)
+  const partsFromSections = skillSections.map((s) => s.part)
+  const allParts = Array.from(
+    new Set([
+      ...(item.curriculum?.part ? [item.curriculum.part] : []),
+      ...(item.parts ?? []),
+      ...partsFromSections,
+    ])
+  ).sort((a, b) => a - b)
+
+  // Title fallback if part not specified in metadata
+  if (allParts.length === 0) {
+    const t = item.title.toLowerCase()
+    if (skill === "reading") {
+      if (t.includes("passage 1") || t.includes("part 1")) allParts.push(1)
+      else if (t.includes("passage 2") || t.includes("part 2")) allParts.push(2)
+      else if (t.includes("passage 3") || t.includes("part 3")) allParts.push(3)
+    } else if (skill === "listening") {
+      if (t.includes("part 1") || t.includes("section 1")) allParts.push(1)
+      else if (t.includes("part 2") || t.includes("section 2")) allParts.push(2)
+      else if (t.includes("part 3") || t.includes("section 3")) allParts.push(3)
+      else if (t.includes("part 4") || t.includes("section 4")) allParts.push(4)
+    }
+  }
+
+  const isMultiPart = allParts.length > 1
+  const isFull =
+    (skill === "reading" && allParts.length >= 3) ||
+    (skill === "listening" && allParts.length >= 4)
+
+  let badgeLabel = ""
+  if (isFull) {
+    badgeLabel = skill === "reading" ? "Full Test (3 Passages)" : "Full Test (4 Parts)"
+  } else if (isMultiPart) {
+    const prefix = skill === "reading" ? "Passage" : "Part"
+    badgeLabel = `${prefix} ${allParts.join(", ")}`
+  } else if (allParts.length === 1) {
+    const prefix = skill === "reading" ? "Passage" : "Part"
+    badgeLabel = `${prefix} ${allParts[0]}`
+  } else {
+    badgeLabel = skill === "reading" ? "Reading Practice" : "Listening Practice"
+  }
+
+  return {
+    parts: allParts,
+    isMultiPart,
+    isFull,
+    badgeLabel,
+  }
+}
+
+export function formatPracticeQuestionTypeLabel(type: string): string {
+  const known = QUESTION_GROUP_TYPE_LABEL[type as QuestionGroupType]
+  if (known) return known
+  return type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+}
+
+export function getPracticeQuestionTypeTags(
+  questionTypes?: readonly string[],
+  limit = 3
+): string[] {
+  if (!questionTypes || questionTypes.length === 0 || limit <= 0) {
+    return []
+  }
+
+  const seen = new Set<string>()
+  const tags: string[] = []
+
+  for (const rawType of questionTypes) {
+    const label = formatPracticeQuestionTypeLabel(rawType)
+    if (!seen.has(label)) {
+      seen.add(label)
+      tags.push(label)
+      if (tags.length >= limit) break
+    }
+  }
+
+  return tags
+}

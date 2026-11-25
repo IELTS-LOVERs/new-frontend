@@ -1,0 +1,131 @@
+"use client"
+
+import {
+  IconDots,
+  IconFolder,
+  IconGripVertical,
+  IconPencil,
+  IconTrash,
+} from "@tabler/icons-react"
+import { useSortable } from "@dnd-kit/sortable"
+import { CSS } from "@dnd-kit/utilities"
+import { SkillBadges } from "@/components/shared/skill-badges"
+import { ExamStatusBadge } from "@/components/shared/status-badge"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import type { CollectionDetailExam, SkillType } from "@/lib/api/types"
+
+export interface SortableExamRowProps {
+  exam: CollectionDetailExam
+  selected: boolean
+  onToggleSelect: (examId: string) => void
+  onEditPosition: (exam: CollectionDetailExam) => void
+  onMove: (exam: CollectionDetailExam) => void
+  onRemove: (exam: CollectionDetailExam) => void
+}
+
+export function SortableExamRow({
+  exam,
+  selected,
+  onToggleSelect,
+  onEditPosition,
+  onMove,
+  onRemove,
+}: SortableExamRowProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+    useSortable({ id: exam._id })
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.4 : 1,
+  }
+
+  const skills = Array.from(
+    new Set(exam.sections.map((s) => s.skill))
+  ) as SkillType[]
+  const partNum = exam.curriculum?.part
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className="flex items-center justify-between gap-3 p-3.5 hover:bg-muted/20 transition-colors bg-card"
+    >
+      <div className="flex items-center gap-2.5 flex-1 min-w-0">
+        <Checkbox
+          checked={selected}
+          onCheckedChange={() => onToggleSelect(exam._id)}
+          aria-label={`Chọn ${exam.title}`}
+        />
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          className="cursor-grab active:cursor-grabbing p-1 text-muted-foreground hover:text-foreground rounded"
+          title="Kéo để đổi thứ tự"
+        >
+          <IconGripVertical className="size-4" />
+        </button>
+
+        <div className="space-y-1 flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <SkillBadges skills={skills} />
+            {partNum !== undefined && (
+              <Badge variant="outline" className="text-xs bg-background">
+                {skills.includes("reading") ? `Passage ${partNum}` : `Part ${partNum}`}
+              </Badge>
+            )}
+            <ExamStatusBadge status={exam.status} />
+            <span className="text-xs text-muted-foreground">
+              {exam.durationMinutes}p
+            </span>
+          </div>
+          <div className="font-medium text-foreground text-sm truncate">
+            {exam.title}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8 text-muted-foreground hover:text-foreground"
+            >
+              <IconDots className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => onEditPosition(exam)}>
+              <IconPencil className="mr-2 size-4" />
+              Đổi vị trí (Test / Part / Thứ tự)
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onMove(exam)}>
+              <IconFolder className="mr-2 size-4" />
+              Chuyển sang bộ đề / quyển con khác
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => onRemove(exam)}
+              className="text-destructive focus:text-destructive"
+            >
+              <IconTrash className="mr-2 size-4" />
+              Gỡ khỏi bộ đề
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </div>
+  )
+}

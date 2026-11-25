@@ -1,6 +1,7 @@
 "use client"
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import { useRouter } from "next/navigation"
 import { queryKeys } from "@/lib/api/query-keys"
 import { useAuthStore } from "@/stores/auth.store"
 import {
@@ -61,11 +62,13 @@ export function useRegisterMutation() {
 export function useLogoutMutation() {
   const { logout } = useAuthStore()
   const queryClient = useQueryClient()
+  const router = useRouter()
   return useMutation({
     mutationFn: logoutApi,
     onSettled: () => {
       logout()
       queryClient.clear()
+      router.replace("/login")
     },
   })
 }

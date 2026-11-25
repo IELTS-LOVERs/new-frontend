@@ -15,6 +15,7 @@ import {
 import { BrandLogo } from "@/components/layout/brand-logo"
 import { formatBand, formatDate } from "@/lib/format"
 import { useAttemptResultQuery } from "@/hooks/use-attempts"
+import { exitFullscreenSafe } from "@/features/exam-engine/lib/fullscreen"
 import type { AttemptResultDetail } from "@/lib/api/types"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -23,9 +24,7 @@ export default function ExamSubmittedPage() {
   const attemptId = params.attemptId
 
   React.useEffect(() => {
-    if (typeof document !== "undefined" && document.fullscreenElement) {
-      document.exitFullscreen?.().catch(() => {})
-    }
+    void exitFullscreenSafe("exam-submitted")
   }, [])
 
   return <RealSubmitted attemptId={attemptId} />

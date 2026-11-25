@@ -3,6 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { PageHeader } from "@/components/shared/page-header"
+import { JoinClassDialog } from "@/components/shared/join-class-dialog"
 import { StatCard } from "@/components/shared/stat-card"
 import { EmptyState } from "@/components/shared/empty-state"
 import { Button } from "@/components/ui/button"
@@ -19,14 +20,6 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
   IconBook,
   IconChevronRight,
   IconCircleCheck,
@@ -38,7 +31,7 @@ import {
 } from "@tabler/icons-react"
 import { toast } from "sonner"
 import { parseAsString, useQueryState } from "nuqs"
-import { useClassesQuery, useJoinClassMutation } from "@/hooks/use-classes"
+import { useClassesQuery } from "@/hooks/use-classes"
 import { ApiError } from "@/lib/api/client"
 import type { ClassSummary } from "@/lib/api/types"
 
@@ -102,11 +95,7 @@ function ClassesListView({
 }) {
   const [searchQuery, setSearchQuery] = useQueryState("q", parseAsString.withDefault(""))
   const [isJoinOpen, setIsJoinOpen] = React.useState(false)
-  const [joinCode, setJoinCode] = React.useState("")
-  const [joinError, setJoinError] = React.useState<string | null>(null)
   const [copiedCode, setCopiedCode] = React.useState<string | null>(null)
-
-  const joinMutation = useJoinClassMutation()
 
   const copyCode = (code: string) => {
     navigator.clipboard?.writeText(code)
@@ -115,36 +104,6 @@ function ClassesListView({
     setTimeout(() => {
       setCopiedCode((prev) => (prev === code ? null : prev))
     }, 2000)
-  }
-
-  const handleJoinClass = async (e: React.FormEvent) => {
-    e.preventDefault()
-    const cleanCode = joinCode.trim().toUpperCase()
-    if (!cleanCode) return
-    setJoinError(null)
-
-    try {
-      const res = await joinMutation.mutateAsync(cleanCode)
-      toast.success("Tham gia lớp học thành công!", {
-        description: `Đã vào lớp "${res.name}" (Mã: ${cleanCode})`,
-      })
-      setIsJoinOpen(false)
-      setJoinCode("")
-      setJoinError(null)
-    } catch (err) {
-      if (err instanceof ApiError) {
-        if (err.code === "CLASS_CODE_INVALID") {
-          setJoinError(err.message || "Mã lớp không đúng. Kiểm tra lại với giáo viên.")
-        } else if (err.code === "STUDENT_ALREADY_IN_CLASS") {
-          setJoinError(err.message || "Bạn đã tham gia lớp học này rồi!")
-        } else {
-          setJoinError(err.message || "Không thể tham gia lớp. Thử lại sau.")
-        }
-      } else {
-        setJoinError("Không thể tham gia lớp. Thử lại sau.")
-      }
-      // KHÔNG đóng dialog — giữ cho user sửa mã
-    }
   }
 
   const filteredClasses = items.filter((c) => {
@@ -485,76 +444,7 @@ function ClassesListView({
         </>
       )}
 
-      {/* Join Class Dialog */}
-      <Dialog open={isJoinOpen} onOpenChange={(open) => {
-        setIsJoinOpen(open)
-        if (!open) {
-          setJoinCode("")
-          setJoinError(null)
-        }
-      }}>
-        <DialogContent className="max-w-sm">
-          <form onSubmit={handleJoinClass} className="space-y-4">
-            <DialogHeader>
-              <DialogTitle className="font-heading text-base font-semibold">
-                Tham gia lớp học mới
-              </DialogTitle>
-              <DialogDescription className="text-xs">
-                Nhập mã mời 6 ký tự do giáo viên cung cấp để tham gia lớp (ví dụ: FOUND1, INTER2).
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="space-y-2 py-2">
-              <label htmlFor="join-code" className="text-xs font-medium text-foreground">
-                Mã lớp học (Class Code)
-              </label>
-              <Input
-                id="join-code"
-                value={joinCode}
-                onChange={(e) => {
-                  setJoinCode(e.target.value.toUpperCase())
-                  if (joinError) setJoinError(null)
-                }}
-                placeholder="VD: INTER2"
-                maxLength={6}
-                className="font-mono text-center text-lg uppercase tracking-widest font-bold h-11"
-                autoFocus
-                required
-                disabled={joinMutation.isPending}
-              />
-              {joinError ? (
-                <p className="text-[11px] text-destructive text-center font-medium">{joinError}</p>
-              ) : (
-                <p className="text-[11px] text-muted-foreground text-center">
-                  Mã gồm 6 chữ cái và chữ số không dấu.
-                </p>
-              )}
-            </div>
-
-            <DialogFooter className="gap-2 sm:gap-0">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setIsJoinOpen(false)}
-                disabled={joinMutation.isPending}
-              >
-                Hủy
-              </Button>
-              <Button
-                type="submit"
-                variant="default"
-                size="sm"
-                className="gap-2 font-semibold"
-                disabled={!joinCode.trim() || joinMutation.isPending}
-              >
-                <span>{joinMutation.isPending ? "Đang tham gia…" : "Tham gia ngay"}</span>
-                <IconChevronRight size={15} />
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <JoinClassDialog open={isJoinOpen} onOpenChange={setIsJoinOpen} />
     </div>
   )
 }

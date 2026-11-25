@@ -17,6 +17,7 @@ import type {
   QuestionItemPayload,
   TeacherExamDetail,
 } from "@/lib/api/exams"
+export type { Issue } from "./exam-issues"
 
 /** IELTS structural limits per skill (matches the backend `part` 1..4 Zod cap). */
 export const MAX_PARTS: Record<SkillType, number> = {
@@ -50,8 +51,8 @@ export function deepCloneValue<T>(value: T): T {
   if (typeof structuredClone === "function") {
     try {
       return structuredClone(value)
-    } catch {
-      /* fall back to JSON round-trip below */
+    } catch (err) {
+      console.debug("structuredClone failed, falling back to JSON round-trip", err)
     }
   }
   return JSON.parse(JSON.stringify(value)) as T
@@ -188,12 +189,6 @@ export function firstDraftValidationIssue(exam: CandidateExam | BuilderExam): st
     return "Thời lượng phải trong khoảng 10–180 phút."
   }
   return null
-}
-
-export interface Issue {
-  level: "error" | "warning"
-  message: string
-  sectionIndex?: number
 }
 
 // Convert API TeacherExamDetail -> local BuilderExam (builder source of truth)

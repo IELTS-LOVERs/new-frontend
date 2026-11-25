@@ -36,12 +36,12 @@ import {
   useMyWarningsQuery,
 } from "@/hooks/use-students"
 import { formatBand, formatDateShort, deadlineLabel, greeting } from "@/lib/format"
+import { formatStudentAttemptScore } from "@/lib/score-format"
 import { useAuthStore } from "@/stores/auth.store"
 import type { MyAssignment, ClassSummary } from "@/lib/api/types"
 
 function teacherNameOf(cls: ClassSummary): string | null {
-  const t = (cls as ClassSummary & { teacher?: { fullName?: string } }).teacher
-  return t?.fullName ?? null
+  return cls.teacher?.fullName ?? null
 }
 
 
@@ -406,7 +406,7 @@ export default function StudentDashboardPage() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {classes.map((cls) => {
-              const teacherName = teacherNameOf(cls as ClassSummary)
+              const teacherName = teacherNameOf(cls)
               return (
                 <div
                   key={cls.id}
@@ -489,14 +489,7 @@ export default function StudentDashboardPage() {
                 </TableRow>
               ) : (
                 recentAttempts.map((item) => {
-                  const isPracticeAttempt =
-                    item.examKind === "practice" || item.exam?.kind === "practice"
-                  const isRawAttempt =
-                    isPracticeAttempt || item.scoringMode === "raw"
-                  const countTotal =
-                    (item.correctCount ?? 0) +
-                    (item.wrongCount ?? 0) +
-                    (item.blankCount ?? 0)
+                  const { overallText } = formatStudentAttemptScore(item)
                   return (
                   <TableRow key={item.id} className="hover:bg-muted/30">
                     <TableCell className="font-medium text-xs sm:text-sm text-foreground">
@@ -512,19 +505,7 @@ export default function StudentDashboardPage() {
                       {formatBand(item.scores?.writingBand)}
                     </TableCell>
                     <TableCell className="text-center font-mono text-xs font-semibold text-primary">
-                      {isRawAttempt
-                        ? item.correctCount !== undefined
-                          ? `${item.correctCount}/${countTotal || item.totalPoints || 0}${
-                              countTotal > 0
-                                ? ` (${Math.round((item.correctCount / countTotal) * 100)}%)`
-                                : ""
-                            }`
-                          : item.rawScore !== undefined
-                            ? `${item.rawScore}/${item.totalPoints ?? 0}${
-                                item.percentage !== undefined ? ` (${item.percentage}%)` : ""
-                              }`
-                            : "—"
-                        : formatBand(item.scores?.overallBand)}
+                      {overallText}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground hidden sm:table-cell">
                       {formatDateShort(item.submittedAt)}

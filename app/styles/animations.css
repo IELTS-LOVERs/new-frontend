@@ -1,0 +1,32 @@
+/* Subtle hero entrance animation (only when motion allowed; always settles within 650ms) */
+@keyframes ds-enter-up {
+    from {
+        transform: translateY(10px);
+    }
+    to {
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html.m-enter .hero[data-enter]:not([data-enter="off"]) h1,
+    html.m-enter .hero[data-enter]:not([data-enter="off"]) .hero__lead,
+    html.m-enter .hero[data-enter]:not([data-enter="off"]) .btn-row {
+        animation: ds-enter-up 520ms var(--m-ease-enter) both;
+    }
+    html.m-enter .hero[data-enter]:not([data-enter="off"]) .hero__lead {
+        animation-delay: 60ms;
+    }
+    html.m-enter .hero[data-enter]:not([data-enter="off"]) .btn-row {
+        animation-delay: 110ms;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn,
+    .btn:hover,
+    .btn:active {
+        transform: none !important;
+        transition-property: color, background-color, border-color;
+    }
+}

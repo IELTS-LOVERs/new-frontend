@@ -7,17 +7,8 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { StatusBadge } from "@/components/shared/status-badge"
-import { Input } from "@/components/ui/input"
+import { JoinClassDialog } from "@/components/shared/join-class-dialog"
 import { PageHeader } from "@/components/shared/page-header"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-  DialogTrigger,
-} from "@/components/ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   IconCalendar,
@@ -25,10 +16,8 @@ import {
   IconPlus,
   IconRefresh,
 } from "@tabler/icons-react"
-import { toast } from "sonner"
 import { ApiError } from "@/lib/api/client"
 import { useMyAssignmentsQuery } from "@/hooks/use-assignments"
-import { useJoinClassMutation } from "@/hooks/use-classes"
 import { formatDateShort, deadlineLabel, isDeadlineSoon } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { MyAssignment, SubmissionStatus } from "@/lib/api/types"
@@ -176,41 +165,12 @@ function AssignmentsSkeleton() {
 }
 
 export default function StudentExamsPage() {
-  const [classCode, setClassCode] = React.useState("")
-  const [isJoinOpen, setIsJoinOpen] = React.useState(false)
-  const [joinError, setJoinError] = React.useState<string | null>(null)
-
   const [tab, setTab] = useQueryState(
     "tab",
     parseAsString.withDefault("todo").withOptions({ shallow: true })
   )
 
   const assignmentsQuery = useMyAssignmentsQuery({ kind: "mock" })
-  const joinClassMutation = useJoinClassMutation()
-
-  const handleJoinClass = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!classCode.trim()) return
-    setJoinError(null)
-    try {
-      await joinClassMutation.mutateAsync(classCode.trim())
-      toast.success("Tham gia lớp học thành công!")
-      setIsJoinOpen(false)
-      setClassCode("")
-    } catch (err) {
-      if (err instanceof ApiError) {
-        if (err.code === "CLASS_CODE_INVALID") {
-          setJoinError(err.message || "Mã lớp không hợp lệ. Vui lòng kiểm tra lại.")
-        } else if (err.code === "STUDENT_ALREADY_IN_CLASS") {
-          setJoinError(err.message || "Bạn đã tham gia lớp học này rồi.")
-        } else {
-          setJoinError(err.message)
-        }
-      } else {
-        setJoinError("Không thể tham gia lớp học. Vui lòng thử lại.")
-      }
-    }
-  }
 
   const assignments = (assignmentsQuery.data ?? []).filter(
     (item) => !item.examKind || item.examKind === "mock"
@@ -258,65 +218,16 @@ export default function StudentExamsPage() {
         title="Danh sách đề thi được giao"
         description="Theo dõi tiến độ làm đề thi chính thức (Mock test) từ giáo viên"
         actions={
-          <Dialog
-            open={isJoinOpen}
-            onOpenChange={(open) => {
-              setIsJoinOpen(open)
-              if (!open) {
-                setJoinError(null)
-                setClassCode("")
-              }
-            }}
-          >
-            <DialogTrigger asChild>
+          <JoinClassDialog
+            trigger={
               <Button variant="outline" size="sm" className="gap-1.5 text-xs font-medium">
                 <IconPlus size={14} />
                 <span>Tham gia lớp học</span>
               </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-sm">
-              <form onSubmit={handleJoinClass} className="space-y-4">
-                <DialogHeader>
-                  <DialogTitle className="font-heading text-base font-semibold">
-                    Nhập mã lớp học
-                  </DialogTitle>
-                  <DialogDescription className="text-xs">
-                    Mã 6 ký tự do giáo viên cung cấp (ví dụ: FOUND1).
-                  </DialogDescription>
-                </DialogHeader>
-
-                <div className="py-2 space-y-2">
-                  <Input
-                    value={classCode}
-                    onChange={(e) => {
-                      setClassCode(e.target.value.toUpperCase())
-                      if (joinError) setJoinError(null)
-                    }}
-                    placeholder="FOUND1"
-                    maxLength={6}
-                    className="font-mono text-center text-lg uppercase tracking-wider font-semibold h-11"
-                    required
-                  />
-                  {joinError && (
-                    <p className="text-xs text-destructive font-medium text-center">
-                      {joinError}
-                    </p>
-                  )}
-                </div>
-
-                <DialogFooter>
-                  <Button
-                    type="submit"
-                    size="default"
-                    className="w-full font-medium"
-                    disabled={joinClassMutation.isPending}
-                  >
-                    {joinClassMutation.isPending ? "Đang tham gia..." : "Tham gia lớp"}
-                  </Button>
-                </DialogFooter>
-              </form>
-            </DialogContent>
-          </Dialog>
+            }
+            title="Nhập mã lớp học"
+            description="Mã 6 ký tự do giáo viên cung cấp (ví dụ: FOUND1)."
+          />
         }
       />
 

@@ -287,7 +287,7 @@ export function FeaturesPoolConfig({
   onRemoveFeature,
   onUpdateFeatureText,
   onToggleAllowReuse,
-}: FeaturesFeaturesProps = {} as never) {
+}: FeaturesPoolConfigProps) {
   return (
     <div className="space-y-2.5 rounded-lg border border-border bg-muted/15 p-3">
       <div className="flex items-center justify-between">
@@ -352,7 +352,6 @@ export function FeaturesPoolConfig({
     </div>
   )
 }
-type FeaturesFeaturesProps = FeaturesPoolConfigProps
 
 interface EndingsPoolConfigProps {
   endingsPool: PoolItem[]

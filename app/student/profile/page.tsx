@@ -2,20 +2,13 @@
 
 import * as React from "react"
 import { PageHeader } from "@/components/shared/page-header"
+import { JoinClassDialog } from "@/components/shared/join-class-dialog"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import {
   Select,
   SelectContent,
@@ -39,7 +32,7 @@ import { uploadAvatarFile } from "@/lib/api/media"
 import { useAuthStore } from "@/stores/auth.store"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import { useMeQuery, useUpdateMeMutation, useChangePasswordMutation } from "@/hooks/use-auth"
-import { useClassesQuery, useJoinClassMutation } from "@/hooks/use-classes"
+import { useClassesQuery } from "@/hooks/use-classes"
 import { ApiError } from "@/lib/api/client"
 import type { ClassSummary, User } from "@/lib/api/types"
 
@@ -154,7 +147,6 @@ function ProfileView({
 }) {
   const updateMeMutation = useUpdateMeMutation()
   const changePasswordMutation = useChangePasswordMutation()
-  const joinMutation = useJoinClassMutation()
 
   const [fullName, setFullName] = React.useState(user.fullName)
   const [phone, setPhone] = React.useState(user.phone ?? "")
@@ -196,10 +188,6 @@ function ProfileView({
     }
   }
 
-  const [joinOpen, setJoinOpen] = React.useState(false)
-  const [code, setCode] = React.useState("")
-  const [joinError, setJoinError] = React.useState<string | null>(null)
-
   const [currentPassword, setCurrentPassword] = React.useState("")
   const [newPassword, setNewPassword] = React.useState("")
   const [oldPasswordError, setOldPasswordError] = React.useState<string | null>(null)
@@ -237,37 +225,6 @@ function ProfileView({
       } else {
         toast.error("Không thể cập nhật hồ sơ")
       }
-    }
-  }
-
-  const joinClass = async () => {
-    const cleanCode = code.trim().toUpperCase()
-    setJoinError(null)
-
-    if (cleanCode.length < 5) {
-      setJoinError("Mã lớp có 6 ký tự, do giáo viên cung cấp.")
-      return
-    }
-
-    try {
-      const res = await joinMutation.mutateAsync(cleanCode)
-      toast.success(`Đã tham gia lớp ${res.name}`)
-      setJoinOpen(false)
-      setCode("")
-      setJoinError(null)
-    } catch (err) {
-      if (err instanceof ApiError) {
-        if (err.code === "CLASS_CODE_INVALID") {
-          setJoinError(err.message || "Mã lớp không đúng. Kiểm tra lại với giáo viên.")
-        } else if (err.code === "STUDENT_ALREADY_IN_CLASS") {
-          setJoinError(err.message || "Bạn đã ở trong lớp này.")
-        } else {
-          setJoinError(err.message || "Không thể tham gia lớp. Thử lại sau.")
-        }
-      } else {
-        setJoinError("Không thể tham gia lớp. Thử lại sau.")
-      }
-      // KHÔNG đóng dialog
     }
   }
 
@@ -458,14 +415,15 @@ function ProfileView({
                 {classes.length} lớp đang tham gia
               </CardDescription>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              onClick={() => setJoinOpen(true)}
-            >
-              <IconPlus size={14} /> Tham gia
-            </Button>
+            <JoinClassDialog
+              trigger={
+                <Button variant="outline" size="sm" className="gap-1.5">
+                  <IconPlus size={14} /> Tham gia
+                </Button>
+              }
+              title="Tham gia lớp học"
+              description="Nhập mã lớp 6 ký tự do giáo viên cung cấp."
+            />
           </CardHeader>
           <CardContent className="space-y-2 p-4">
             {isLoadingClasses ? (
@@ -561,62 +519,6 @@ function ProfileView({
           </CardContent>
         </Card>
       </div>
-
-      <Dialog
-        open={joinOpen}
-        onOpenChange={(open) => {
-          setJoinOpen(open)
-          if (!open) {
-            setCode("")
-            setJoinError(null)
-          }
-        }}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-heading text-lg font-bold">Tham gia lớp học</DialogTitle>
-            <DialogDescription className="text-xs">
-              Nhập mã lớp 6 ký tự do giáo viên cung cấp.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
-            <Input
-              value={code}
-              onChange={(e) => {
-                setCode(e.target.value.toUpperCase().replace(/\s/g, ""))
-                if (joinError) setJoinError(null)
-              }}
-              placeholder="VD: INTER2"
-              maxLength={6}
-              className="h-12 text-center font-mono text-lg font-bold tracking-[0.3em]"
-              disabled={joinMutation.isPending}
-            />
-            {joinError ? (
-              <p className="text-[11px] text-destructive font-medium">{joinError}</p>
-            ) : (
-              <p className="text-[11px] text-muted-foreground">
-                Mã lớp có thể được dán trực tiếp từ lời mời của giáo viên.
-              </p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setJoinOpen(false)}
-              disabled={joinMutation.isPending}
-            >
-              Hủy
-            </Button>
-            <Button
-              onClick={joinClass}
-              className="font-semibold"
-              disabled={joinMutation.isPending || !code.trim()}
-            >
-              {joinMutation.isPending ? "Đang tham gia…" : "Tham gia lớp"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

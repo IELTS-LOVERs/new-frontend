@@ -1,0 +1,384 @@
+:root,
+.force-light {
+    color-scheme: light;
+
+    /* ===== BẢN SẮC THẬT IELTSLOVERs (OXFORD SLATE-NAVY + COBALT ACTION + ACADEMIC BRASS) ===== */
+    --primary: #1644b8;
+    --primary-hover: #123796;
+    --primary-foreground: #ffffff;
+    --primary-light: rgba(22, 68, 184, 0.08);
+
+    --brand-navy: #2e3947;
+    --brand-navy-deep: #222c38;
+    --brand-brass: #7d521b;
+    --brand-brass-gold: #d8b07e;
+    --brand-brass-light: #fdf8ef;
+
+    /* ===== NỀN & BỀ MẶT SÁNG (93%+ TRUNG TÍNH SẠCH) ===== */
+    --background: #ffffff;
+    --surface: #ffffff;
+    --card: #ffffff;
+    --card-foreground: #11161d;
+    --popover: #ffffff;
+    --popover-foreground: #11161d;
+    --surface-overlay: #ffffff;
+    --foreground: #11161d;
+
+    --muted: #f6f7f9;
+    --muted-foreground: #525d6c;
+
+    --secondary: #eef1f5;
+    --secondary-hover: #e3e7ee;
+    --secondary-foreground: #11161d;
+
+    --accent: #eef1f5;
+    --accent-foreground: #11161d;
+
+    /* ===== VIỀN HAIRLINE & FOCUS (>= 3:1 CONTROL CONTRAST) ===== */
+    --border: #d9dee7;
+    --border-strong: #8893a2;
+    --input: #8893a2;
+    --ring: #1644b8;
+    --ring-focus: rgba(22, 68, 184, 0.16);
+    --border-focus: #1644b8;
+
+    /* ===== LỚP PHỦ & RÊ BỀ MẶT ===== */
+    --item-hover: #f3f5f8;
+    --surface-hover: #f6f7f9;
+    --background-hover: #f3f5f8;
+    --button-hover-surface: #eef1f5;
+    --button-hover-page: #e5e9f0;
+    --button-hover: var(--button-hover-page);
+
+    /* ===== BÓNG LỚP NỔI (PHẲNG KHI NGHỈ, CHỈ NỔI POPOVER/MODAL) ===== */
+    --elevation-popover: 0 8px 20px -4px rgb(17 22 29 / 0.08), 0 2px 6px -2px rgb(17 22 29 / 0.05);
+    --elevation-modal: 0 20px 32px -8px rgb(17 22 29 / 0.12), 0 4px 12px -4px rgb(17 22 29 / 0.06);
+
+    /* ===== MÀU MANG NGHĨA (WCAG AA+) ===== */
+    --danger: #b91c1c;
+    --danger-bg: rgb(185 28 28 / 0.08);
+    --danger-bg-hover: rgb(185 28 28 / 0.14);
+
+    --error: #b91c1c;
+    --error-ring: rgb(185 28 28 / 0.14);
+    --error-text: #b91c1c;
+    --error-bg: #fef2f2;
+    --error-border: #fca5a5;
+    --error-strong: #991b1b;
+
+    --destructive: var(--danger);
+    --destructive-foreground: #ffffff;
+
+    --success: #157347;
+    --success-bg: #edf7f1;
+
+    --warning: #b45309;
+    --warning-bg: #fef7ec;
+
+    --neutral: #525d6c;
+    --neutral-bg: #f3f5f8;
+
+    /* ===== BIỂU ĐỒ & TIẾN ĐỘ (ZERO VIOLET) ===== */
+    --chart-fill: var(--primary);
+    --chart-1: #1644b8;
+    --chart-2: #157347;
+    --chart-3: #9a651f;
+    --chart-4: #2e3947;
+    --chart-5: #b45309;
+
+    /* ===== SIDEBAR ===== */
+    --sidebar: #ffffff;
+    --sidebar-foreground: #11161d;
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: #f3f5f8;
+    --sidebar-accent-foreground: #11161d;
+    --sidebar-border: #d9dee7;
+    --sidebar-ring: var(--ring-focus);
+
+    /* ===== MÀU SẮC LUYỆN TẬP & PHÒNG THI (TƯƠNG THÍCH NGƯỢC) ===== */
+    --brand-green: #157347;
+    --brand-green-hover: #115c38;
+    --brand-green-light: #edf7f1;
+    --brand-green-border: #a3d9bc;
+    --brand-orange: #b45309;
+    --brand-orange-hover: #92400e;
+    --brand-orange-light: #fef7ec;
+    --brand-purple: #2e3947;
+    --brand-purple-light: #eef1f5;
+
+    /* ===== HỆ THỐNG DESIGN TOKENS TASTE SKILL (CẦU NỐI CHO PUBLIC & DESIGN SYSTEM) ===== */
+    --bg: var(--background);
+    --ink: var(--foreground);
+    --action: var(--primary);
+    --action-ink: var(--primary-foreground);
+    --line: var(--border);
+    --line-strong: var(--border-strong);
+
+    --font-display: var(--font-lora), Georgia, serif;
+    --display-weight: 500;
+    --display-tracking: -0.025em;
+
+    --t-h1: clamp(2.25rem, 3.8vw, 3.25rem);
+    --t-h2: clamp(1.75rem, 2.2vw, 2.125rem);
+    --t-h3: 1.1875rem;
+    --t-body: clamp(1rem, 0.98rem + 0.1vw, 1.0625rem);
+    --t-small: 0.9375rem;
+    --t-label: 0.8125rem;
+
+    --gutter: 24px;
+    --gut: 80px;
+    --nav-h: 72px;
+
+    --m-in: 150ms;
+    --m-out: 120ms;
+    --m-press: 90ms;
+    --m-panel: 200ms;
+    --m-slide: 240ms;
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --m-ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* ===== BO GÓC MẶC ĐỊNH (12px) ===== */
+    --radius: 0.75rem;
+}
+
+.dark,
+.force-dark {
+    color-scheme: dark;
+
+    /* ===== MÀU NHẤN & BẢN SẮC NỀN TỐI ===== */
+    --primary: #6096ff;
+    --primary-hover: #82adff;
+    --primary-foreground: #0b0e14;
+    --primary-light: rgba(96, 150, 255, 0.14);
+
+    --brand-navy: #d7e0ec;
+    --brand-navy-deep: #f3f5f8;
+    --brand-brass: #e2be8f;
+    --brand-brass-gold: #d8b07e;
+    --brand-brass-light: rgba(226, 190, 143, 0.14);
+
+    /* ===== NỀN & BỀ MẶT NỀN TỐI ===== */
+    --background: #0b0e14;
+    --surface: #121721;
+    --card: #121721;
+    --card-foreground: #f3f5f8;
+    --popover: #171e2b;
+    --popover-foreground: #f3f5f8;
+    --surface-overlay: #171e2b;
+    --foreground: #f3f5f8;
+
+    --muted: #171e2b;
+    --muted-foreground: #9aa5b5;
+
+    --secondary: rgba(255, 255, 255, 0.08);
+    --secondary-hover: rgba(255, 255, 255, 0.14);
+    --secondary-foreground: #f3f5f8;
+
+    --accent: rgba(255, 255, 255, 0.08);
+    --accent-foreground: #f3f5f8;
+
+    /* ===== VIỀN & FOCUS NỀN TỐI (>= 3:1 CONTROL) ===== */
+    --border: #232b38;
+    --border-strong: #5e6a7d;
+    --input: #5e6a7d;
+    --ring: #6096ff;
+    --ring-focus: rgba(96, 150, 255, 0.2);
+    --border-focus: #6096ff;
+
+    /* ===== LỚP PHỦ & RÊ NỀN TỐI ===== */
+    --item-hover: rgba(255, 255, 255, 0.06);
+    --surface-hover: #171e2b;
+    --background-hover: #121721;
+    --button-hover-surface: rgba(255, 255, 255, 0.09);
+    --button-hover-page: rgba(255, 255, 255, 0.09);
+    --button-hover: var(--button-hover-page);
+
+    /* ===== BÓNG LỚP NỔI NỀN TỐI ===== */
+    --elevation-popover: 0 10px 20px -4px rgb(0 0 0 / 0.55), 0 4px 8px -4px rgb(0 0 0 / 0.45);
+    --elevation-modal: 0 20px 32px -6px rgb(0 0 0 / 0.65), 0 8px 12px -6px rgb(0 0 0 / 0.55);
+
+    /* ===== MÀU MANG NGHĨA NỀN TỐI ===== */
+    --danger: #f87171;
+    --danger-bg: rgb(248 113 113 / 0.12);
+    --danger-bg-hover: rgb(248 113 113 / 0.18);
+
+    --error: #f87171;
+    --error-ring: rgb(248 113 113 / 0.18);
+    --error-text: #fca5a5;
+    --error-bg: rgb(248 113 113 / 0.12);
+    --error-border: rgb(248 113 113 / 0.35);
+    --error-strong: #fca5a5;
+
+    --destructive: var(--danger);
+    --destructive-foreground: #0b0e14;
+
+    --success: #34d399;
+    --success-bg: rgb(52 211 153 / 0.14);
+
+    --warning: #fbbf24;
+    --warning-bg: rgb(251 191 36 / 0.14);
+
+    --neutral: #9aa5b5;
+    --neutral-bg: rgb(154 165 181 / 0.14);
+
+    /* ===== BIỂU ĐỒ NỀN TỐI ===== */
+    --chart-fill: color-mix(in srgb, var(--primary) 75%, transparent);
+    --chart-1: #6096ff;
+    --chart-2: #34d399;
+    --chart-3: #e2be8f;
+    --chart-4: #94a3b8;
+    --chart-5: #fbbf24;
+
+    /* ===== MÀU SẮC LUYỆN TẬP NỀN TỐI ===== */
+    --brand-green: #34d399;
+    --brand-green-hover: #10b981;
+    --brand-green-light: rgba(52, 211, 153, 0.14);
+    --brand-green-border: rgba(52, 211, 153, 0.32);
+    --brand-orange: #fbbf24;
+    --brand-orange-hover: #f59e0b;
+    --brand-orange-light: rgba(251, 191, 36, 0.14);
+    --brand-purple: #d7e0ec;
+    --brand-purple-light: rgba(215, 224, 236, 0.12);
+
+    /* ===== SIDEBAR NỀN TỐI ===== */
+    --sidebar: #121721;
+    --sidebar-foreground: #f3f5f8;
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: rgba(255, 255, 255, 0.06);
+    --sidebar-accent-foreground: #f3f5f8;
+    --sidebar-border: #232b38;
+    --sidebar-ring: var(--ring-focus);
+
+    --bg: var(--background);
+    --ink: var(--foreground);
+    --action: var(--primary);
+    --action-ink: var(--primary-foreground);
+    --line: var(--border);
+    --line-strong: var(--border-strong);
+}
+
+.exam-theme-cream,
+.dark .exam-theme-cream {
+    color-scheme: light;
+    --background: #f5ebd1;
+    --surface: #faf2dc;
+    --card: #faf2dc;
+    --card-foreground: #2b2113;
+    --popover: #fcf6e6;
+    --popover-foreground: #2b2113;
+    --surface-overlay: #fcf6e6;
+    --foreground: #2b2113;
+    --secondary: #eadcb8;
+    --secondary-hover: #dfcea3;
+    --secondary-foreground: #2b2113;
+    --muted: #ede1c1;
+    --muted-foreground: #66563c;
+    --accent: #e5d4aa;
+    --accent-foreground: #2b2113;
+    --border: #d8c89e;
+    --border-strong: #bfa873;
+    --input: #d2c092;
+    --item-hover: #ede1c1;
+    --surface-hover: #ede1c1;
+    --background-hover: #eadcb8;
+    --bg: var(--background);
+    --ink: var(--foreground);
+    --line: var(--border);
+    --line-strong: var(--border-strong);
+}
+
+@media (max-width: 1023px) and (min-width: 640px) {
+    :root,
+    .force-light,
+    .dark,
+    .force-dark {
+        --gut: 48px;
+    }
+}
+
+@media (max-width: 639px) {
+    :root,
+    .force-light,
+    .dark,
+    .force-dark {
+        --gut: 24px;
+        --nav-h: 56px;
+    }
+}
+
+@theme inline {
+    --font-sans: var(--font-sans);
+    --font-heading: var(--font-heading);
+    --font-serif: var(--font-lora), Georgia, serif;
+    --font-mono: var(--font-mono);
+
+    --color-primary: var(--primary);
+    --color-primary-hover: var(--primary-hover);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary-light: var(--primary-light);
+
+    --color-brand-navy: var(--brand-navy);
+    --color-brand-brass: var(--brand-brass);
+    --color-brand-brass-gold: var(--brand-brass-gold);
+    --color-brand-brass-light: var(--brand-brass-light);
+
+    --color-background: var(--background);
+    --color-background-hover: var(--background-hover);
+    --color-surface: var(--surface);
+    --color-surface-hover: var(--surface-hover);
+    --color-surface-overlay: var(--surface-overlay);
+    --color-item-hover: var(--item-hover);
+    --color-foreground: var(--foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-border: var(--border);
+    --color-border-strong: var(--border-strong);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-secondary: var(--secondary);
+    --color-secondary-hover: var(--secondary-hover);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-button-hover: var(--button-hover);
+
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+
+    --color-chart-fill: var(--chart-fill);
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --border-color-focus: var(--border-focus);
+    --ring-color-focus: var(--ring-focus);
+
+    --shadow-popover: var(--elevation-popover);
+    --shadow-modal: var(--elevation-modal);
+
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.33);
+    --radius-2xl: calc(var(--radius) * 1.66);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}

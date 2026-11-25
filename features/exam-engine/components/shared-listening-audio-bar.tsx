@@ -23,6 +23,10 @@ export interface SharedListeningAudioBarProps {
   audioMode?: ExamAudioMode
   /** Scope for playback memory (e.g. attemptId or `${attemptId}:review`). */
   audioScope?: string
+  /** Optional fallback title when `audioMedia.originalName` is missing. */
+  fallbackTitle?: string
+  /** Optional suffix appended to `audioScope` for playback memory key (defaults to `":shared-listening"`). */
+  scopeSuffix?: string
   /** Optional class override (e.g. inside review pane). */
   className?: string
 }
@@ -36,13 +40,20 @@ export function SharedListeningAudioBar({
   audioMedia,
   audioMode = "exam",
   audioScope,
+  fallbackTitle = "Audio chung toàn bài Listening",
+  scopeSuffix = ":shared-listening",
   className,
 }: SharedListeningAudioBarProps) {
   const isPractice = audioMode === "practice"
+  const resolvedScope = audioScope
+    ? scopeSuffix
+      ? `${audioScope}${scopeSuffix}`
+      : audioScope
+    : undefined
   const audio = useExamAudioPlayer(audioMedia?.url ?? null, {
     mode: audioMode,
     autoplay: !isPractice,
-    scope: audioScope ? `${audioScope}:shared-listening` : undefined,
+    scope: resolvedScope,
     mediaId: audioMedia?.id,
   })
 
@@ -110,7 +121,7 @@ export function SharedListeningAudioBar({
                 )}
               />
               <span className="truncate text-xs font-medium text-foreground">
-                {audioMedia.originalName || "Audio chung toàn bài Listening"}
+                {audioMedia.originalName || fallbackTitle}
               </span>
             </span>
             <span className="shrink-0">

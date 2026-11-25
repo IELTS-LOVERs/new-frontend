@@ -148,4 +148,48 @@ describe("StudentResultsListPage", () => {
     expect(screen.getByText("Bài thi")).toBeTruthy()
     expect(screen.getByText("Hết giờ")).toBeTruthy()
   })
+
+  it("renders band for practice attempts configured with scoringMode='band' and rawScore fallback without correctCount", () => {
+    mockUseMyAttemptsQuery.mockReturnValue({
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+      data: {
+        items: [
+          {
+            id: "att-practice-band",
+            status: "submitted",
+            submittedAt: "2026-11-12T10:00:00Z",
+            examKind: "practice",
+            scoringMode: "band",
+            correctCount: 30,
+            wrongCount: 10,
+            blankCount: 0,
+            exam: { id: "ex-pb", title: "Practice Band Reading", kind: "practice", skills: ["reading"] },
+            scores: { readingBand: 7.0, overallBand: 7.0 },
+          },
+          {
+            id: "att-raw-fallback",
+            status: "submitted",
+            submittedAt: "2026-11-11T10:00:00Z",
+            examKind: "practice",
+            scoringMode: "raw",
+            rawScore: 15,
+            totalPoints: 20,
+            percentage: 75,
+            exam: { id: "ex-rf", title: "Listening Raw Fallback", kind: "practice", skills: ["listening"] },
+            scores: {},
+          },
+        ],
+        pagination: { total: 2, page: 1, limit: 10, totalPages: 1 },
+      },
+    })
+
+    const { container } = render(<StudentResultsListPage />)
+
+    expect(screen.getByText("Practice Band Reading")).toBeTruthy()
+    expect(screen.getAllByText("7.0").length).toBeGreaterThanOrEqual(2)
+    expect(container.textContent).not.toContain("30/40")
+    expect(screen.getByText("15/20 (75%)")).toBeTruthy()
+  })
 })

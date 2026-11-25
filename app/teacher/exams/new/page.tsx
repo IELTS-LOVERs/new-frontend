@@ -64,7 +64,7 @@ function writingSection(part: number): CreateExamSectionPayload {
   }
 }
 
-const MOCK_TEMPLATES: ExamTemplate[] = [
+const EXAM_STRUCT_TEMPLATES: ExamTemplate[] = [
   {
     id: "full",
     name: "Full IELTS (L + R + W)",
@@ -199,7 +199,7 @@ export default function NewExamPage() {
   const [kindParam] = useQueryState("kind", parseAsString.withDefault("mock"))
   const isPractice = kindParam === "practice"
 
-  const templates = isPractice ? PRACTICE_TEMPLATES : MOCK_TEMPLATES
+  const templates = isPractice ? PRACTICE_TEMPLATES : EXAM_STRUCT_TEMPLATES
   const [selected, setSelected] = React.useState(isPractice ? "practice_reading" : "full")
   const [standalonePart, setStandalonePart] = React.useState(1)
   const effectiveSelected = templates.some((t) => t.id === selected)

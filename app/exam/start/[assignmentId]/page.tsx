@@ -21,6 +21,7 @@ import { useQuery } from "@tanstack/react-query"
 import { BrandLogo } from "@/components/layout/brand-logo"
 import { useMyAssignmentsQuery } from "@/hooks/use-assignments"
 import { useStartAttemptMutation } from "@/hooks/use-attempts"
+import { requestFullscreenSafe } from "@/features/exam-engine/lib/fullscreen"
 import { SOUND_CHECK_AUDIO_URL } from "@/features/exam-engine/lib/sound-check"
 import { getExamDetailApi } from "@/lib/api/attempts"
 import { ApiError } from "@/lib/api/client"
@@ -69,8 +70,8 @@ function RealLobby({ assignmentId }: { assignmentId: string }) {
   const handleStartExam = async () => {
     if (!assignment || !exam) return
     try {
-      if (exam.kind === "mock" && document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen().catch(() => {})
+      if (exam.kind === "mock") {
+        void requestFullscreenSafe("exam-start")
       }
       const result = await startAttemptMutation.mutateAsync({
         examId: assignment.examId,

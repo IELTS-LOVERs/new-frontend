@@ -1,76 +1,24 @@
 "use client"
 
-import { StudentProgressSheet } from "@/features/analytics/components/student-progress-sheet"
-
 import * as React from "react"
-import Link from "next/link"
 import { useParams } from "next/navigation"
 import { parseAsString, useQueryState } from "nuqs"
-import { PageHeader } from "@/components/shared/page-header"
-import { EmptyState } from "@/components/shared/empty-state"
-import { StatCard } from "@/components/shared/stat-card"
-import { AssignDialog } from "@/components/shared/assign-dialog"
-import {
-  BarChart,
-  RadarChart,
-  DonutChart,
-} from "@/components/shared/charts"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Skeleton } from "@/components/ui/skeleton"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Progress } from "@/components/ui/progress"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import {
-  IconAlertTriangle,
-  IconChartBar,
-  IconChecklist,
-  IconCircleCheck,
-  IconCopy,
-  IconDots,
-  IconFileDownload,
-  IconLink,
-  IconRefresh,
-  IconSchool,
-  IconUser,
-  IconUserMinus,
-  IconUserPlus,
-} from "@tabler/icons-react"
+import { IconChartBar, IconRefresh, IconSchool, IconUser } from "@tabler/icons-react"
 import { toast } from "sonner"
-import { SKILL_LABEL, formatBand, formatDateShort } from "@/lib/format"
-import { ApiError } from "@/lib/api/client"
-import {
-  useClassDetailQuery,
-  useAddStudentMutation,
-  useRemoveStudentMutation,
-} from "@/hooks/use-classes"
-import { useTeacherAssignmentsQuery } from "@/hooks/use-assignments"
+import { AssignDialog } from "@/components/shared/assign-dialog"
+import { EmptyState } from "@/components/shared/empty-state"
+import { PageHeader } from "@/components/shared/page-header"
+import { StatCard } from "@/components/shared/stat-card"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { StudentProgressSheet } from "@/features/analytics/components/student-progress-sheet"
 import { useClassAnalyticsQuery } from "@/hooks/use-analytics"
+import { useTeacherAssignmentsQuery } from "@/hooks/use-assignments"
+import { useClassDetailQuery, useRemoveStudentMutation } from "@/hooks/use-classes"
+import { ApiError } from "@/lib/api/client"
 import type { ClassRosterStudent } from "@/lib/api/types"
+import { formatBand } from "@/lib/format"
 import {
   buildClassCsvContent,
   buildClassInviteText,
@@ -78,6 +26,12 @@ import {
   computeTargetAchievement,
   sortRosterByOverall,
 } from "./class-detail-helpers"
+import { AddStudentsDialog } from "./_components/add-students-dialog"
+import { ClassAnalyticsTab } from "./_components/class-analytics-tab"
+import { ClassAssignmentsTab } from "./_components/class-assignments-tab"
+import { ClassDetailHeader } from "./_components/class-detail-header"
+import { ClassRosterTable } from "./_components/class-roster-table"
+import { RemoveStudentDialog } from "./_components/remove-student-dialog"
 
 const SKILL_BANDS: Array<{ key: "listening" | "reading" | "writing"; label: string }> = [
   { key: "listening", label: "Listening" },
@@ -142,8 +96,20 @@ export default function ClassDetailPage() {
   const removeMutation = useRemoveStudentMutation(classId)
 
   const copy = (text: string, message: string) => {
-    navigator.clipboard?.writeText(text)
-    toast.success(message)
+    const writeText = navigator.clipboard?.writeText
+    if (!writeText) {
+      toast.error("Trình duyệt không hỗ trợ sao chép tự động.")
+      return
+    }
+    void Promise.resolve(writeText.call(navigator.clipboard, text)).then(
+      () => {
+        toast.success(message)
+      },
+      (err: unknown) => {
+        console.warn("Failed to copy text to clipboard:", err)
+        toast.error("Không thể sao chép. Vui lòng thử lại.")
+      }
+    )
   }
 
   // CSV Export logic (client-side từ data đã có)
@@ -154,7 +120,10 @@ export default function ClassDetailPage() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
     link.setAttribute("href", url)
-    link.setAttribute("download", `bang-diem-${klass.name.toLowerCase().replace(/\s+/g, "-")}.csv`)
+    link.setAttribute(
+      "download",
+      `bang-diem-${klass.name.toLowerCase().replace(/\s+/g, "-")}.csv`
+    )
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
@@ -252,67 +221,22 @@ export default function ClassDetailPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <PageHeader
-        breadcrumbs={[
-          { label: "Lớp học", href: "/teacher/classes" },
-          { label: klass.name },
-        ]}
-        title={
-          <span className="flex flex-wrap items-center gap-3">
-            {klass.name}
-            <button
-              type="button"
-              onClick={() => copy(klass.code, `Đã sao chép mã lớp ${klass.code}`)}
-              className="flex items-center gap-1.5 rounded-xl border border-border bg-muted/40 px-2.5 py-1 font-mono text-xs font-semibold text-foreground transition-colors hover:bg-muted"
-              title="Bấm để sao chép mã lớp"
-            >
-              {klass.code}
-              <IconCopy size={13} className="text-muted-foreground" />
-            </button>
-          </span>
-        }
-        description={klass.description}
-        actions={
-          <>
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1.5 text-xs font-medium"
-              onClick={handleExportCSV}
-              title="Tải bảng điểm của lớp học định dạng CSV"
-            >
-              <IconFileDownload size={14} /> Xuất bảng điểm CSV
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1.5 text-xs font-medium"
-              onClick={() => {
-                const origin = typeof window !== "undefined" ? window.location.origin : ""
-                copy(
-                  buildClassInviteText(klass.name, klass.code, origin),
-                  "Đã sao chép lời mời tham gia lớp"
-                )
-              }}
-            >
-              <IconLink size={14} /> Copy lời mời
-            </Button>
-            <Button variant="outline" size="sm" className="gap-1.5 text-xs font-medium" onClick={() => setAddOpen(true)}>
-              <IconUserPlus size={14} /> Thêm học sinh
-            </Button>
-            <Button
-              variant="default"
-              size="sm"
-              className="gap-1.5 font-semibold text-xs"
-              onClick={() => {
-                setAssignTarget(undefined)
-                setAssignOpen(true)
-              }}
-            >
-              <IconChecklist size={14} /> Giao bài cho lớp
-            </Button>
-          </>
-        }
+      <ClassDetailHeader
+        klass={klass}
+        onCopyCode={() => copy(klass.code, `Đã sao chép mã lớp ${klass.code}`)}
+        onExportCsv={handleExportCSV}
+        onCopyInvite={() => {
+          const origin = typeof window !== "undefined" ? window.location.origin : ""
+          copy(
+            buildClassInviteText(klass.name, klass.code, origin),
+            "Đã sao chép lời mời tham gia lớp"
+          )
+        }}
+        onOpenAddStudents={() => setAddOpen(true)}
+        onOpenAssignClass={() => {
+          setAssignTarget(undefined)
+          setAssignOpen(true)
+        }}
       />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
@@ -349,286 +273,40 @@ export default function ClassDetailPage() {
         </TabsList>
 
         <TabsContent value="students">
-          {roster.length === 0 ? (
-            <EmptyState
-              icon={IconUserPlus}
-              title="Lớp chưa có học sinh"
-              description="Mời học sinh bằng mã lớp hoặc thêm trực tiếp qua danh sách email."
-              action={
-                <Button className="gap-2" onClick={() => setAddOpen(true)}>
-                  <IconUserPlus size={16} /> Thêm học sinh
-                </Button>
-              }
-            />
-          ) : (
-            <div className="rounded-xl border border-border bg-card overflow-hidden">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-xs">Học sinh</TableHead>
-                    <TableHead className="text-xs">Email</TableHead>
-                    <TableHead className="text-center font-mono text-xs w-20">Target</TableHead>
-                    <TableHead className="text-center font-mono text-xs w-16">L</TableHead>
-                    <TableHead className="text-center font-mono text-xs w-16">R</TableHead>
-                    <TableHead className="text-center font-mono text-xs w-16">W</TableHead>
-                    <TableHead className="text-center font-mono text-xs w-20">Overall</TableHead>
-                    <TableHead className="w-10" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {roster.map((student) => (
-                    <TableRow
-                      key={student.id}
-                      className="cursor-pointer hover:bg-muted/30 transition-colors"
-                      onClick={() => setProgressStudent(student)}
-                    >
-                      <TableCell>
-                        <span className="font-medium text-xs sm:text-sm text-foreground">
-                          {student.fullName}
-                        </span>
-                      </TableCell>
-                      <TableCell className="font-mono text-xs text-muted-foreground">
-                        {student.email}
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Badge variant="outline" className="font-mono text-xs">
-                          {formatBand(student.targetBand)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-center font-mono text-xs font-medium">
-                        {formatBand(student.listening)}
-                      </TableCell>
-                      <TableCell className="text-center font-mono text-xs font-medium">
-                        {formatBand(student.reading)}
-                      </TableCell>
-                      <TableCell className="text-center font-mono text-xs font-medium">
-                        {formatBand(student.writing)}
-                      </TableCell>
-                      <TableCell className="text-center font-mono text-xs font-semibold text-primary">
-                        {formatBand(student.overall)}
-                      </TableCell>
-                      <TableCell onClick={(e) => e.stopPropagation()}>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="size-8">
-                              <IconDots size={15} />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => setProgressStudent(student)}>
-                              <IconChartBar size={14} /> Xem nhanh
-                            </DropdownMenuItem>
-                            <DropdownMenuItem asChild>
-                              <Link href={`/teacher/students/${student.id}/progress`}>
-                                <IconChartBar size={14} /> Xem tiến độ
-                              </Link>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => {
-                                setAssignTarget(student.id)
-                                setAssignOpen(true)
-                              }}
-                            >
-                              <IconChecklist size={14} /> Giao bài riêng
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              className="text-destructive focus:text-destructive"
-                              onClick={() => setRemoveTarget(student)}
-                            >
-                              <IconUserMinus size={14} /> Xoá khỏi lớp
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
+          <ClassRosterTable
+            roster={roster}
+            onOpenAddStudents={() => setAddOpen(true)}
+            onSelectStudent={setProgressStudent}
+            onAssignStudent={(studentId) => {
+              setAssignTarget(studentId)
+              setAssignOpen(true)
+            }}
+            onRequestRemove={setRemoveTarget}
+          />
         </TabsContent>
 
         <TabsContent value="assignments" className="space-y-3">
-          {assignmentsQuery.isLoading ? (
-            <>
-              <Skeleton className="h-20 w-full" />
-              <Skeleton className="h-20 w-full" />
-              <Skeleton className="h-20 w-full" />
-            </>
-          ) : assignments.length === 0 ? (
-            <EmptyState
-              icon={IconChecklist}
-              title="Chưa có bài tập nào"
-              description="Giao bài thi đầu tiên cho lớp học này."
-              action={
-                <Button className="gap-2" onClick={() => setAssignOpen(true)}>
-                  <IconChecklist size={16} /> Giao bài ngay
-                </Button>
-              }
-            />
-          ) : (
-            assignments.map((a) => {
-              // G3: GET /assignments không có stats → ẩn cột tiến độ khi không có dữ liệu
-              const hasStats = a.stats && a.stats.assigned > 0
-              const pct = hasStats ? Math.round((a.stats.submitted / a.stats.assigned) * 100) : 0
-              return (
-                <div
-                  key={a.id}
-                  className="rounded-xl border border-border bg-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-muted/20 transition-colors"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <p className="font-medium text-sm text-foreground">{a.examTitle}</p>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                      <span>{a.skills?.map((s) => SKILL_LABEL[s]).join(" · ")}</span>
-                      <span>·</span>
-                      <span>{a.deadline ? `Hạn ${formatDateShort(a.deadline)}` : "Không giới hạn"}</span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-5">
-                    <div className="w-36 space-y-1">
-                      <div className="flex justify-between text-[11px] text-muted-foreground">
-                        <span>Đã nộp</span>
-                        <span className="font-mono">
-                          {hasStats ? `${a.stats.submitted}/${a.stats.assigned}` : "—"}
-                        </span>
-                      </div>
-                      {hasStats ? (
-                        <Progress value={pct} className="h-1.5" />
-                      ) : (
-                        <div className="h-1.5 rounded-full bg-muted" title="Chưa có thống kê tiến độ" />
-                      )}
-                    </div>
-                    <Button variant="outline" size="sm" className="h-8 text-xs font-medium" asChild>
-                      <Link href={`/teacher/assignments/${a.id}`}>Xem tiến độ</Link>
-                    </Button>
-                  </div>
-                </div>
-              )
-            })
-          )}
+          <ClassAssignmentsTab
+            assignments={assignments}
+            isLoading={assignmentsQuery.isLoading}
+            onOpenAssign={() => setAssignOpen(true)}
+          />
         </TabsContent>
 
         {/* Tab Analytics: Contextual Class Analytics */}
         <TabsContent value="analytics" className="space-y-6">
-          {analyticsQuery.isLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Skeleton className="h-72 w-full" />
-              <Skeleton className="h-72 w-full" />
-              <Skeleton className="h-72 w-full" />
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* 1. Radar Chart: Đánh giá 4 kỹ năng */}
-              <div className="rounded-xl border border-border bg-card p-5 space-y-3">
-                <div>
-                  <h4 className="font-heading font-semibold text-sm text-foreground">
-                    Đánh giá 4 kỹ năng
-                  </h4>
-                  <p className="text-xs text-muted-foreground">
-                    Điểm trung bình từng kỹ năng của lớp
-                  </p>
-                </div>
-                <div className="py-2 flex justify-center">
-                  <RadarChart data={radarData} size={220} />
-                </div>
-              </div>
-
-              {/* 2. Bar Chart: Phân bố điểm Overall */}
-              <div className="rounded-xl border border-border bg-card p-5 space-y-3">
-                <div>
-                  <h4 className="font-heading font-semibold text-sm text-foreground">
-                    Phân bố điểm Overall
-                  </h4>
-                  <p className="text-xs text-muted-foreground">
-                    Số lượng học sinh theo từng dải điểm
-                  </p>
-                </div>
-                <div className="pt-4">
-                  <BarChart
-                    data={bandDistributionData}
-                    formatter={(v) => `${v} HS`}
-                    height={150}
-                  />
-                </div>
-              </div>
-
-              {/* 3. Donut Chart: Tỷ lệ đạt mục tiêu */}
-              <div className="rounded-xl border border-border bg-card p-5 space-y-3">
-                <div>
-                  <h4 className="font-heading font-semibold text-sm text-foreground">
-                    Tỷ lệ đạt mục tiêu (Target)
-                  </h4>
-                  <p className="text-xs text-muted-foreground">
-                    So với Target Band từng học sinh (đã có điểm Overall)
-                  </p>
-                </div>
-                <div className="py-2">
-                  <DonutChart
-                    data={targetDonutData}
-                    centerValue={`${targetAchievement.achieved}/${targetAchievement.total}`}
-                    centerLabel="Đạt Target"
-                    size={160}
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Ranking & Leaderboard Table */}
-          <div className="space-y-3">
-            <div>
-              <h4 className="font-heading text-sm sm:text-base font-semibold text-foreground">
-                Bảng xếp hạng năng lực học sinh
-              </h4>
-              <p className="text-xs text-muted-foreground">
-                Sắp xếp theo thứ tự điểm Overall từ cao xuống thấp
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-border bg-card overflow-hidden">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-12 text-xs">#</TableHead>
-                    <TableHead className="text-xs">Học sinh</TableHead>
-                    <TableHead className="text-center font-mono text-xs w-24">Listening</TableHead>
-                    <TableHead className="text-center font-mono text-xs w-24">Reading</TableHead>
-                    <TableHead className="text-center font-mono text-xs w-24">Writing</TableHead>
-                    <TableHead className="text-center font-mono text-xs w-24">Overall</TableHead>
-                    <TableHead className="text-center font-mono text-xs w-24">Mục tiêu</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {ranking.map((s, i) => (
-                    <TableRow key={s.id} className="hover:bg-muted/20">
-                      <TableCell className="font-mono text-xs text-muted-foreground">{i + 1}</TableCell>
-                      <TableCell className="font-medium text-xs sm:text-sm text-foreground">{s.fullName}</TableCell>
-                      <TableCell className="text-center font-mono text-xs font-medium">{formatBand(s.listening)}</TableCell>
-                      <TableCell className="text-center font-mono text-xs font-medium">{formatBand(s.reading)}</TableCell>
-                      <TableCell className="text-center font-mono text-xs font-medium">{formatBand(s.writing)}</TableCell>
-                      <TableCell className="text-center font-mono text-xs font-semibold text-primary">
-                        {formatBand(s.overall)}
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Badge variant="outline" className="font-mono text-[11px]">
-                          Target {formatBand(s.targetBand)}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
+          <ClassAnalyticsTab
+            isLoading={analyticsQuery.isLoading}
+            radarData={radarData}
+            bandDistributionData={bandDistributionData}
+            targetDonutData={targetDonutData}
+            targetAchievement={targetAchievement}
+            ranking={ranking}
+          />
         </TabsContent>
       </Tabs>
 
-      <AddStudentsDialog
-        open={addOpen}
-        onOpenChange={setAddOpen}
-        classId={classId}
-      />
+      <AddStudentsDialog open={addOpen} onOpenChange={setAddOpen} classId={classId} />
 
       <AssignDialog
         open={assignOpen}
@@ -643,155 +321,12 @@ export default function ClassDetailPage() {
         onClose={() => setProgressStudent(null)}
       />
 
-      <Dialog open={!!removeTarget} onOpenChange={(v) => !v && setRemoveTarget(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-heading text-lg font-bold">Xoá học sinh khỏi lớp?</DialogTitle>
-            <DialogDescription className="text-xs">
-              {removeTarget?.fullName} sẽ không còn thấy bài tập của lớp. Lịch sử làm bài vẫn được giữ.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRemoveTarget(null)}>
-              Hủy
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleConfirmRemove}
-              disabled={removeMutation.isPending}
-            >
-              {removeMutation.isPending ? "Đang xoá..." : "Xoá khỏi lớp"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <RemoveStudentDialog
+        target={removeTarget}
+        isPending={removeMutation.isPending}
+        onClose={() => setRemoveTarget(null)}
+        onConfirm={handleConfirmRemove}
+      />
     </div>
-  )
-}
-
-
-// ─── Dialog thêm học sinh (G12: gửi tuần tự từng email + hiển thị tiến trình) ─
-function AddStudentsDialog({
-  open,
-  onOpenChange,
-  classId,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  classId: string
-}) {
-  const [raw, setRaw] = React.useState("")
-  const [results, setResults] = React.useState<
-    Array<{ email: string; status: "added" | "exists" | "invalid" }>
-  >([])
-  const [isSubmitting, setIsSubmitting] = React.useState(false)
-  const addStudentMutation = useAddStudentMutation(classId)
-
-  const handleSubmit = async () => {
-    const emails = raw
-      .split(/[\s,;]+/)
-      .map((e) => e.trim())
-      .filter(Boolean)
-    if (emails.length === 0) {
-      toast.error("Vui lòng nhập ít nhất một email")
-      return
-    }
-    const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-    // G12 fallback: gửi tuần tự từng email, cập nhật kết quả theo tiến trình
-    setIsSubmitting(true)
-    setResults([])
-    for (const email of emails) {
-      if (!valid.test(email)) {
-        setResults((prev) => [...prev, { email, status: "invalid" }])
-        continue
-      }
-      try {
-        await addStudentMutation.mutateAsync(email)
-        setResults((prev) => [...prev, { email, status: "added" }])
-      } catch (err) {
-        if (err instanceof ApiError && err.code === "STUDENT_ALREADY_IN_CLASS") {
-          setResults((prev) => [...prev, { email, status: "exists" }])
-        } else if (err instanceof ApiError && err.code === "NOT_FOUND") {
-          setResults((prev) => [...prev, { email, status: "invalid" }])
-        } else {
-          setResults((prev) => [...prev, { email, status: "invalid" }])
-        }
-      }
-    }
-    setIsSubmitting(false)
-    toast.success("Đã xử lý xong danh sách email")
-  }
-
-  const reset = () => {
-    setRaw("")
-    setResults([])
-    setIsSubmitting(false)
-  }
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(v) => {
-        if (isSubmitting) return
-        onOpenChange(v)
-        if (!v) reset()
-      }}
-    >
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="font-heading text-lg font-bold">Thêm học sinh bằng email</DialogTitle>
-          <DialogDescription className="text-xs">
-            Nhập nhiều email, cách nhau bởi dấu phẩy hoặc xuống dòng. Hệ thống sẽ thêm từng tài khoản.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3">
-          <div className="space-y-1.5">
-            <Label className="text-xs">Danh sách email</Label>
-            <Textarea
-              value={raw}
-              onChange={(e) => setRaw(e.target.value)}
-              placeholder={"an.nguyen@gmail.com\nminhanh.tran@gmail.com"}
-              rows={4}
-              className="resize-none text-sm"
-              disabled={isSubmitting}
-            />
-          </div>
-          {results.length > 0 && (
-            <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-xl border border-border p-2">
-              {results.map((r, i) => (
-                <div key={i} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs">
-                  <span className="truncate font-mono text-muted-foreground">{r.email}</span>
-                  {r.status === "added" && (
-                    <Badge variant="secondary" className="gap-1 text-emerald-600">
-                      <IconCircleCheck size={11} /> Đã thêm
-                    </Badge>
-                  )}
-                  {r.status === "exists" && (
-                    <Badge variant="outline" className="gap-1">
-                      <IconAlertTriangle size={11} /> Đã ở trong lớp
-                    </Badge>
-                  )}
-                  {r.status === "invalid" && (
-                    <Badge variant="destructive" className="gap-1">
-                      <IconAlertTriangle size={11} /> Chưa có tài khoản
-                    </Badge>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-            Đóng
-          </Button>
-          <Button onClick={handleSubmit} className="gap-2 font-semibold" disabled={isSubmitting}>
-            <IconUserPlus size={15} />
-            {isSubmitting ? `Đang thêm (${results.length})...` : "Thêm học sinh"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   )
 }

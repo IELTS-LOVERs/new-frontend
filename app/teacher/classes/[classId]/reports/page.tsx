@@ -98,7 +98,8 @@ export default function TeacherClassWeeklyReportPage() {
         filename: `bao-cao-tuan-${classCode || classId}-${weekStart}.csv`,
       })
       toast.success("Đã tải xuống file CSV báo cáo tuần")
-    } catch {
+    } catch (err) {
+      console.warn("Failed to download weekly report CSV:", err)
       toast.error("Không thể tải file CSV báo cáo tuần.")
     } finally {
       setIsExporting(false)

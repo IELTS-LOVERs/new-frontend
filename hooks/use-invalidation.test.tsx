@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { queryKeys } from "@/lib/api/query-keys"
 import { useAuthStore } from "@/stores/auth.store"
-import { useLoginMutation, useRegisterMutation } from "./use-auth"
+import { useLoginMutation, useLogoutMutation, useRegisterMutation } from "./use-auth"
 import { useGradeWritingMutation } from "./use-grading"
 import { useSubmitAttemptMutation } from "./use-attempts"
 import {
@@ -23,6 +23,12 @@ import * as examsApi from "@/lib/api/exams"
 import * as attemptsApi from "@/lib/api/attempts"
 import * as gradingApi from "@/lib/api/grading"
 import * as practiceApi from "@/lib/api/practice"
+
+const mockReplace = vi.fn()
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: mockReplace }),
+}))
 
 vi.mock("@/lib/api/auth", () => ({
   loginApi: vi.fn(),
@@ -263,5 +269,35 @@ describe("Query Keys & Hook Invalidations (F1-09 & F2-02)", () => {
     })
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.analytics.all })
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.attempts.all })
+  })
+
+  it("useLogoutMutation gọi logoutApi, xóa store + queryClient và điều hướng về /login", async () => {
+    const { queryClient, wrapper } = createClientAndWrapper()
+    useAuthStore.getState().setAuth(
+      {
+        id: "u1",
+        email: "u1@test.com",
+        fullName: "U1",
+        role: "student",
+        status: "active",
+      },
+      "tok-logout"
+    )
+    queryClient.setQueryData(["stale-session-data"], { ok: true })
+    const clearSpy = vi.spyOn(queryClient, "clear")
+    vi.mocked(authApi.logoutApi).mockResolvedValueOnce(undefined)
+
+    const logoutHook = renderHook(() => useLogoutMutation(), { wrapper })
+    await act(async () => {
+      await logoutHook.result.current.mutateAsync()
+    })
+
+    expect(authApi.logoutApi).toHaveBeenCalledTimes(1)
+    expect(useAuthStore.getState().isAuthenticated).toBe(false)
+    expect(useAuthStore.getState().user).toBeNull()
+    expect(useAuthStore.getState().accessToken).toBeNull()
+    expect(clearSpy).toHaveBeenCalledTimes(1)
+    expect(queryClient.getQueryData(["stale-session-data"])).toBeUndefined()
+    expect(mockReplace).toHaveBeenCalledWith("/login")
   })
 })

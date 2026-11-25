@@ -1,7 +1,8 @@
 import * as React from "react"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import ExamBuilderPage, { computeExamIssues } from "./page"
+import ExamBuilderPage from "./page"
+import { computeExamIssues } from "@/features/exams/lib/exam-issues"
 import {
   useTeacherExamDetailQuery,
   useUpdateExamMutation,

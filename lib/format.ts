@@ -2,6 +2,8 @@ import { format, formatDistanceToNow, isValid, parseISO } from "date-fns"
 import { vi } from "date-fns/locale"
 import type { QuestionGroupType, SkillType } from "@/lib/api/types"
 
+export * from "./score-format"
+
 export function formatBand(value?: number | null): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "—"
   return value.toFixed(1)

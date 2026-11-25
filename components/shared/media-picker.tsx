@@ -33,7 +33,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query"
 import type { MediaAsset } from "@/lib/api/types"
 import { compressImageFile } from "@/features/media/lib/compress-image"
-import { formatSize, uploadWithProgress, UploadError } from "@/lib/media-file"
+import { detectMediaFile, formatSize, uploadWithProgress, UploadError } from "@/lib/media-file"
 
 const MAX_SIZE = 100 * 1024 * 1024 // 100MB
 
@@ -151,32 +151,22 @@ function MediaPickerBody({ open, onOpenChange, type = "all", onSelect }: MediaPi
       return
     }
 
-    // Determine type and normalized mime
-    let mime = file.type
-    if (!mime) {
-      if (file.name.endsWith(".mp3")) mime = "audio/mpeg"
-      else if (file.name.endsWith(".wav")) mime = "audio/wav"
-      else if (file.name.endsWith(".png")) mime = "image/png"
-      else if (file.name.endsWith(".jpg") || file.name.endsWith(".jpeg")) mime = "image/jpeg"
-    }
-
-    const isAudio = mime === "audio/mpeg" || mime === "audio/wav" || Boolean(file.name.match(/\.(mp3|wav)$/i))
-    const isImage = mime === "image/png" || mime === "image/jpeg" || Boolean(file.name.match(/\.(png|jpg|jpeg)$/i))
-
-    if (targetType === "audio" && !isAudio) {
+    const detected = detectMediaFile(file)
+    if (targetType === "audio" && detected?.type !== "audio") {
       toast.error("Vui lòng chọn tệp âm thanh (MP3 hoặc WAV)")
       return
     }
-    if (targetType === "image" && !isImage) {
+    if (targetType === "image" && detected?.type !== "image") {
       toast.error("Vui lòng chọn tệp hình ảnh (PNG hoặc JPG/JPEG)")
       return
     }
-    if (!isAudio && !isImage) {
+    if (!detected) {
       toast.error("Định dạng tệp không được hỗ trợ. Chỉ chấp nhận MP3, WAV, PNG, JPG")
       return
     }
 
-    const fileKind: "audio" | "image" = isAudio ? "audio" : "image"
+    const fileKind: "audio" | "image" = detected.type
+    const isImage = fileKind === "image"
 
     setUploadingState({
       name: file.name,
@@ -189,13 +179,7 @@ function MediaPickerBody({ open, onOpenChange, type = "all", onSelect }: MediaPi
       // #11: resize/compress photos before presigning so uploads are faster.
       // The helper falls back to the original file on any failure.
       const uploadFile = isImage ? await compressImageFile(file) : file
-      const validMime = isAudio
-        ? /\.wav$/i.test(uploadFile.name)
-          ? ("audio/wav" as const)
-          : ("audio/mpeg" as const)
-        : uploadFile.type === "image/png"
-          ? ("image/png" as const)
-          : ("image/jpeg" as const)
+      const validMime = detectMediaFile(uploadFile)?.mimeType ?? detected.mimeType
 
       setUploadingState((prev) =>
         prev

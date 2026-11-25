@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { MediaPicker } from "./media-picker"
 import { useMediaQuery } from "@/hooks/use-media"
+import { toast } from "sonner"
 
 const mockPresignMutateAsync = vi.fn()
 const mockConfirmMutateAsync = vi.fn()
@@ -30,13 +31,17 @@ vi.mock("@/features/media/lib/compress-image", () => ({
   compressImageFile: async (file: File) => file,
 }))
 
-vi.mock("@/lib/media-file", () => ({
-  formatSize: (bytes: number) => `${bytes} B`,
-  uploadWithProgress: (...args: unknown[]) => mockUploadWithProgress(...args),
-  UploadError: class UploadError extends Error {
-    retryable = false
-  },
-}))
+vi.mock("@/lib/media-file", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/media-file")>()
+  return {
+    ...actual,
+    formatSize: (bytes: number) => `${bytes} B`,
+    uploadWithProgress: (...args: unknown[]) => mockUploadWithProgress(...args),
+    UploadError: class UploadError extends Error {
+      retryable = false
+    },
+  }
+})
 
 vi.mock("@/components/ui/dialog", () => ({
   Dialog: ({ open, children }: { open: boolean; children: React.ReactNode }) =>
@@ -165,5 +170,77 @@ describe("MediaPicker", () => {
 
     expect(screen.getByText("Không tải được ảnh")).toBeTruthy()
     expect(screen.queryByAltText("broken.png")).toBeNull()
+  })
+
+  it("chuẩn hóa audio/x-wav và đuôi .WAV về mimeType audio/wav khi presign", async () => {
+    mockPresignMutateAsync.mockResolvedValueOnce({
+      mediaId: "m-wav",
+      uploadUrl: "https://s3/put-wav",
+      publicUrl: "https://s3/pub.wav",
+      previewUrl: "https://s3/get-wav",
+      expiresInSeconds: 300,
+    })
+    mockConfirmMutateAsync.mockResolvedValueOnce({
+      id: "m-wav",
+      status: "confirmed",
+      previewUrl: "https://s3/get-wav",
+    })
+
+    const { container } = renderPicker({ type: "audio" })
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement
+    const wavFile = new File(["riff"], "TRACK.WAV", { type: "audio/x-wav" })
+    fireEvent.change(fileInput, { target: { files: [wavFile] } })
+
+    await waitFor(() => {
+      expect(mockPresignMutateAsync).toHaveBeenCalledWith({
+        filename: "TRACK.WAV",
+        mimeType: "audio/wav",
+        type: "audio",
+        size: wavFile.size,
+      })
+    })
+  })
+
+  it("nhận diện .png khi file.type rỗng và gửi mimeType image/png", async () => {
+    mockPresignMutateAsync.mockResolvedValueOnce({
+      mediaId: "m-empty-mime",
+      uploadUrl: "https://s3/put-png",
+      publicUrl: "https://s3/pub.png",
+      previewUrl: "https://s3/get-png",
+      expiresInSeconds: 300,
+    })
+    mockConfirmMutateAsync.mockResolvedValueOnce({
+      id: "m-empty-mime",
+      status: "confirmed",
+      previewUrl: "https://s3/get-png",
+    })
+
+    const { container } = renderPicker({ type: "image" })
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement
+    const pngFile = new File(["pngbytes"], "Chart.PNG", { type: "" })
+    fireEvent.change(fileInput, { target: { files: [pngFile] } })
+
+    await waitFor(() => {
+      expect(mockPresignMutateAsync).toHaveBeenCalledWith({
+        filename: "Chart.PNG",
+        mimeType: "image/png",
+        type: "image",
+        size: pngFile.size,
+      })
+    })
+  })
+
+  it("từ chối tệp không được hỗ trợ và hiển thị toast lỗi", async () => {
+    const { container } = renderPicker({ type: "all" })
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement
+    const badFile = new File(["pdf"], "notes.pdf", { type: "application/pdf" })
+    fireEvent.change(fileInput, { target: { files: [badFile] } })
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        "Vui lòng chọn tệp hình ảnh (PNG hoặc JPG/JPEG)"
+      )
+    })
+    expect(mockPresignMutateAsync).not.toHaveBeenCalled()
   })
 })

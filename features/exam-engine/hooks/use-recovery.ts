@@ -5,6 +5,7 @@ import { useExamSessionStore } from "@/stores/exam-session.store"
 import { loadAttemptSnapshot, clearAttemptSnapshot } from "../lib/idb"
 import { getAttemptRecoveryApi } from "@/lib/api/attempts"
 import { recordAntiCheatEventApi } from "@/lib/api/anti-cheat"
+import { requestFullscreenSafe } from "../lib/fullscreen"
 
 /**
  * Recovery khi F5 / mở lại attempt:
@@ -81,9 +82,13 @@ export function useExamRecovery(attemptId: string | null) {
           const navType = navEntries?.[0]?.type
           const sessionMarker = sessionStorage.getItem(`exam-session:${attemptId}`)
           if (navType === "reload") {
-            void recordAntiCheatEventApi({ attemptId: attemptId!, type: "RELOAD" }).catch(() => {})
+            void recordAntiCheatEventApi({ attemptId: attemptId!, type: "RELOAD" }).catch((err) => {
+              console.warn("[exam-recovery] recordAntiCheatEvent (RELOAD) failed:", err)
+            })
           } else if (!sessionMarker) {
-            void recordAntiCheatEventApi({ attemptId: attemptId!, type: "INTERRUPTION" }).catch(() => {})
+            void recordAntiCheatEventApi({ attemptId: attemptId!, type: "INTERRUPTION" }).catch((err) => {
+              console.warn("[exam-recovery] recordAntiCheatEvent (INTERRUPTION) failed:", err)
+            })
           }
         }
         sessionStorage.setItem(`exam-session:${attemptId}`, "1")
@@ -112,8 +117,8 @@ export function useExamRecovery(attemptId: string | null) {
 
   const confirmResume = React.useCallback(() => {
     const isPractice = useExamSessionStore.getState().exam?.kind === "practice"
-    if (!isPractice && document.documentElement.requestFullscreen) {
-      document.documentElement.requestFullscreen().catch(() => {})
+    if (!isPractice) {
+      void requestFullscreenSafe("exam-resume")
     }
     setNeedsGesture(false)
     setPhase("active")

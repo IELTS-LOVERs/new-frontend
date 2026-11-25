@@ -26,7 +26,7 @@ import { OfflineBanner } from "@/components/layout/offline-banner"
 import { ResumeBanner } from "@/components/layout/resume-banner"
 import { useAuthStore } from "@/stores/auth.store"
 import { useSidebarStore } from "@/stores/sidebar.store"
-import { useLogout } from "@/hooks/use-logout"
+import { useLogoutMutation } from "@/hooks/use-auth"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { TeacherSidebarContent } from "@/components/layout/teacher-sidebar"
 import { StudentSidebarContent } from "@/components/layout/student-sidebar"
@@ -43,7 +43,7 @@ export function AppHeader({ title, subtitle, children }: AppHeaderProps) {
   const { theme, setTheme } = useTheme()
   const pathname = usePathname()
   const { user } = useAuthStore()
-  const logoutMutation = useLogout()
+  const logoutMutation = useLogoutMutation()
   const [paletteOpen, setPaletteOpen] = React.useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false)
 

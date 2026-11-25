@@ -24,6 +24,7 @@ import {
   type TablerIcon,
 } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
+import { isRichDocEmpty } from "@/features/rich-text/plain-text"
 import type { BuilderExam, BuilderSection, SkillType } from "@/lib/api/types"
 
 export interface ExamBuilderSidebarProps {
@@ -74,6 +75,10 @@ export function ExamBuilderSidebar({
   maxParts,
   skillOrder,
 }: ExamBuilderSidebarProps) {
+  const hasExamListeningAudio = Boolean(
+    exam.listeningAudioMediaId || exam.listeningAudio?.url
+  )
+
   return (
     <Card className="h-fit border-border shadow-xs">
       <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border pb-3">
@@ -105,10 +110,17 @@ export function ExamBuilderSidebar({
             {group.sections.map(({ section, index }) => {
               const groups = section.questionGroups ?? []
               const count = groups.reduce((acc, g) => acc + g.questions.length, 0)
+              const hasSectionAudio =
+                (section.media ?? []).length > 0
+                  ? (section.media ?? []).some((m) => m.type === "audio")
+                  : (section.mediaIds?.length ?? 0) > 0
               const missing =
                 (section.skill === "listening" &&
-                  !((section.media ?? []).length > 0 || (section.mediaIds?.length ?? 0) > 0)) ||
-                (section.skill === "reading" && !section.passageText?.trim())
+                  !hasExamListeningAudio &&
+                  !hasSectionAudio) ||
+                (section.skill === "reading" &&
+                  !section.passageText?.trim() &&
+                  isRichDocEmpty(section.passageDoc))
               const atMaxParts =
                 exam.sections.filter((s) => s.skill === section.skill).length >=
                 maxParts[section.skill]

@@ -24,6 +24,7 @@ import {
 } from "@tabler/icons-react"
 import { ApiError } from "@/lib/api/client"
 import { formatBand, formatDate } from "@/lib/format"
+import { formatStudentAttemptScore } from "@/lib/score-format"
 import { useMyAttemptsQuery } from "@/hooks/use-attempts"
 import type { MyAttemptItem } from "@/lib/api/attempts"
 
@@ -172,34 +173,7 @@ function ResultsListView({
           </TableHeader>
           <TableBody>
             {items.map((att) => {
-              const isPracticeAttempt =
-                att.examKind === "practice" || att.exam?.kind === "practice"
-              const isRawAttempt =
-                att.scoringMode === "raw" ||
-                (att.scoringMode !== "band" && isPracticeAttempt)
-
-              // G11 fallback: không biết đề có Writing hay không nếu chưa có exam.skills.
-              // Chỉ áp dụng heuristic thiếu band cho bài thi chấm band (không áp dụng cho raw practice).
-              const hasWritingSkill =
-                att.exam?.skills?.includes("writing") ??
-                (!isRawAttempt &&
-                  att.scores.writingBand == null &&
-                  att.scores.overallBand == null)
-              const isWritingPending =
-                hasWritingSkill &&
-                att.scores.writingBand == null &&
-                att.scores.writingTask1Band == null &&
-                att.scores.writingTask2Band == null
-
-              const countTotal =
-                (att.correctCount ?? 0) +
-                (att.wrongCount ?? 0) +
-                (att.blankCount ?? 0)
-              const isWritingOnlyRaw =
-                isRawAttempt &&
-                hasWritingSkill &&
-                countTotal === 0 &&
-                (att.totalPoints ?? 0) === 0
+              const summary = formatStudentAttemptScore(att)
 
               return (
                 <TableRow key={att.id} className="hover:bg-muted/30">
@@ -211,7 +185,7 @@ function ResultsListView({
                       >
                         {att.exam?.title ?? "Bài thi"}
                       </Link>
-                      {isPracticeAttempt && (
+                      {summary.isPracticeAttempt && (
                         <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
                           Luyện tập
                         </span>
@@ -228,33 +202,16 @@ function ResultsListView({
                     {formatBand(att.scores.writingBand)}
                   </TableCell>
                   <TableCell className="text-center font-mono text-xs font-semibold text-primary">
-                    {isWritingOnlyRaw
-                      ? formatBand(att.scores.writingBand)
-                      : isRawAttempt
-                        ? att.correctCount !== undefined
-                          ? `${att.correctCount}/${countTotal || att.totalPoints || 0}${
-                              countTotal > 0
-                                ? ` (${Math.round((att.correctCount / countTotal) * 100)}%)`
-                                : ""
-                            }`
-                          : att.rawScore !== undefined
-                            ? `${att.rawScore}/${att.totalPoints ?? 0}${
-                                att.percentage !== undefined ? ` (${att.percentage}%)` : ""
-                              }`
-                            : "—"
-                        : formatBand(att.scores.overallBand)}
+                    {summary.overallText}
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground hidden sm:table-cell">
                     {formatDate(att.submittedAt)}
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
-                    {isWritingPending ? (
-                      <StatusBadge status="warning" label="Chờ chấm Writing" />
-                    ) : att.status === "expired" ? (
-                      <StatusBadge status="danger" label="Hết giờ" />
-                    ) : (
-                      <StatusBadge status="completed" label="Đã chấm xong" />
-                    )}
+                    <StatusBadge
+                      status={summary.statusBadge.status}
+                      label={summary.statusBadge.label}
+                    />
                   </TableCell>
                   <TableCell className="text-right">
                     <Button variant="outline" size="sm" className="h-7 text-xs font-medium px-2.5" asChild>

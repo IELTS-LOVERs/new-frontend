@@ -302,4 +302,66 @@ describe("ExamEnginePage (/exam/[attemptId])", () => {
 
     consoleErrorSpy.mockRestore()
   })
+
+  it("F2-05: exitFullscreen() bị từ chối khi nộp bài / EXAM_EXPIRED sẽ log console.warn và vẫn chuyển hướng sạch sẽ", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {})
+    const originalFullscreenEl = document.fullscreenElement
+    const originalExitFullscreen = document.exitFullscreen
+    const fsErr = new Error("fullscreen exit blocked")
+
+    Object.defineProperty(document, "fullscreenElement", {
+      configurable: true,
+      writable: true,
+      value: document.documentElement,
+    })
+    Object.defineProperty(document, "exitFullscreen", {
+      configurable: true,
+      writable: true,
+      value: vi.fn().mockRejectedValue(fsErr),
+    })
+
+    try {
+      vi.mocked(getAttemptRecoveryApi).mockResolvedValue({
+        attemptId: "attempt-1",
+        status: "in_progress",
+        remainingSeconds: 600,
+        answers: [],
+        exam: sampleExam,
+        revision: 1,
+      })
+      mockSubmitMutateAsync.mockRejectedValue(
+        new ApiError(400, "EXAM_EXPIRED", "Hết giờ")
+      )
+
+      render(<ExamEnginePage />)
+
+      await waitFor(() =>
+        expect(screen.getByTestId("reading-section")).toBeTruthy()
+      )
+
+      fireEvent.click(screen.getByRole("button", { name: "Nộp bài" }))
+      fireEvent.click(screen.getByRole("button", { name: "Xác nhận nộp" }))
+
+      await waitFor(() =>
+        expect(mockReplace).toHaveBeenCalledWith("/exam/attempt-1/submitted")
+      )
+      expect(warnSpy).toHaveBeenCalledWith(
+        "[exam-terminal] exitFullscreen failed:",
+        fsErr
+      )
+      expect(useExamSessionStore.getState().phase).toBe("finished")
+    } finally {
+      Object.defineProperty(document, "fullscreenElement", {
+        configurable: true,
+        writable: true,
+        value: originalFullscreenEl,
+      })
+      Object.defineProperty(document, "exitFullscreen", {
+        configurable: true,
+        writable: true,
+        value: originalExitFullscreen,
+      })
+      warnSpy.mockRestore()
+    }
+  })
 })

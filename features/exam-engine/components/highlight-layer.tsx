@@ -3,24 +3,6 @@
 import * as React from "react"
 import { createPortal } from "react-dom"
 import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
-import { Badge } from "@/components/ui/badge"
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet"
-import {
-  IconEye,
-  IconHighlight,
-  IconNote,
-  IconPencil,
-  IconTrash,
-  IconX,
-} from "@tabler/icons-react"
 import {
   HL_ITEM_ATTR,
   HL_TARGET_ATTR,
@@ -30,102 +12,29 @@ import {
   getSelectionOffsets,
   isOverlapping,
   type ExamHighlightItem,
-  type RectLike,
 } from "@/features/exam-engine/lib/highlight"
 import {
-  parseRichText,
-  type RichTextMark,
-  type RichTextNode,
-} from "@/features/exam-engine/lib/rich-text"
+  HighlightContext,
+  POPOVER_ATTR,
+  POPOVER_WIDTH,
+  anchoredStyle,
+  flashHighlightElement,
+  useHighlights,
+  type EditorState,
+  type HighlightApi,
+  type TooltipState,
+} from "./highlight/highlight-context"
+import { HighlightTooltip } from "./highlight/highlight-tooltip"
+import { NoteEditorPopover } from "./highlight/note-editor-popover"
+import { NotesDrawer } from "./highlight/notes-drawer"
+import { SelectableHighlightedText } from "./highlight/selectable-highlighted-text"
+import { HighlightControls } from "./highlight/highlight-controls"
 
-/** Marks a floating popover so outside-clicks / re-selection can ignore it. */
-const POPOVER_ATTR = "data-hl-popover"
-
-export interface HighlightApi {
-  sectionIndex: number
-  /** True when the exam disables text selection / highlighting. */
-  disabled: boolean
-  /** Highlights belonging to the current section (all targets). */
-  sectionItems: ExamHighlightItem[]
-  /** Highlights that carry a non-empty note in the current section. */
-  sectionNotes: ExamHighlightItem[]
-  itemsFor: (targetId: string) => ExamHighlightItem[]
-  addHighlight: (input: {
-    targetId: string
-    start: number
-    end: number
-    text: string
-    note?: string
-  }) => ExamHighlightItem
-  updateNote: (id: string, note: string) => void
-  removeItem: (id: string) => void
-  clearSection: () => void
-  isNotesOpen: boolean
-  setIsNotesOpen: (open: boolean) => void
-  openNotes: () => void
-  closeNotes: () => void
-  focusHighlight: (id: string) => void
-}
-
-const HighlightContext = React.createContext<HighlightApi | null>(null)
-
-/**
- * Access the highlight engine. Returns `null` when rendered outside a
- * `<HighlightLayer>` so shared renderers (e.g. Listening) degrade to plain
- * text without any highlighting behaviour.
- */
-export function useHighlights(): HighlightApi | null {
-  return React.useContext(HighlightContext)
-}
-
-type SelectionRect = RectLike
-
-interface TooltipState {
-  targetId: string
-  start: number
-  end: number
-  text: string
-  rect: SelectionRect
-}
-
-interface EditorState {
-  item: ExamHighlightItem
-  style: React.CSSProperties
-}
-
-const POPOVER_WIDTH = 320
-const EMPTY_ITEMS: ExamHighlightItem[] = []
-
-/** Position a popover above a rect, flipping below when close to the top edge. */
-function anchoredStyle(
-  rect: SelectionRect,
-  prefer: "above" | "below" = "above"
-): React.CSSProperties {
-  const viewportWidth =
-    typeof window === "undefined" ? 1440 : window.innerWidth
-  const center = rect.left + rect.width / 2
-  const left = Math.min(
-    Math.max(center, POPOVER_WIDTH / 2 + 8),
-    viewportWidth - POPOVER_WIDTH / 2 - 8
-  )
-  const below = prefer === "below" || rect.top < 72
-  return below
-    ? { left, top: rect.bottom + 10, transform: "translateX(-50%)" }
-    : { left, top: rect.top - 10, transform: "translate(-50%, -100%)" }
-}
-
-function flashHighlightElement(el: HTMLElement, durationMs = 1800) {
-  if (typeof window === "undefined") return
-  el.style.outline = "2px solid #f59e0b"
-  el.style.outlineOffset = "2px"
-  el.style.boxShadow = "0 0 0 4px rgba(245, 158, 11, 0.3)"
-  el.style.transition = "all 200ms ease"
-  window.setTimeout(() => {
-    el.style.outline = ""
-    el.style.outlineOffset = ""
-    el.style.boxShadow = ""
-    el.style.transition = ""
-  }, durationMs)
+export {
+  useHighlights,
+  SelectableHighlightedText,
+  HighlightControls,
+  type HighlightApi,
 }
 
 /**
@@ -193,7 +102,8 @@ export function HighlightLayer({
   const setItems = React.useCallback(
     (updater: React.SetStateAction<ExamHighlightItem[]>) => {
       if (isControlled) {
-        const next = typeof updater === "function" ? updater(itemsRef.current) : updater
+        const next =
+          typeof updater === "function" ? updater(itemsRef.current) : updater
         onItemsChangeRef.current?.(next)
       } else {
         setInternalItems(updater)
@@ -234,7 +144,9 @@ export function HighlightLayer({
   const updateNote = React.useCallback(
     (id: string, note: string) => {
       setItems((prev) =>
-        prev.map((i) => (i.id === id ? { ...i, note: note.trim() || undefined } : i))
+        prev.map((i) =>
+          i.id === id ? { ...i, note: note.trim() || undefined } : i
+        )
       )
     },
     [setItems]
@@ -253,24 +165,22 @@ export function HighlightLayer({
 
   const focusHighlight = React.useCallback((id: string) => {
     const mark = document.querySelector<HTMLElement>(`[${HL_ITEM_ATTR}="${id}"]`)
-    if (mark) {
-      mark.scrollIntoView({ behavior: "smooth", block: "center" })
-      flashHighlightElement(mark)
-      const item = itemsRef.current.find((i) => i.id === id)
-      if (item) {
-        const rect = mark.getBoundingClientRect()
-        setEditor({
-          item,
-          style: {
-            left: Math.max(
-              8,
-              Math.min(rect.left, (window.innerWidth || 1440) - POPOVER_WIDTH - 16)
-            ),
-            top: rect.bottom + 8,
-          },
-        })
-      }
-    }
+    if (!mark) return
+    mark.scrollIntoView({ behavior: "smooth", block: "center" })
+    flashHighlightElement(mark)
+    const item = itemsRef.current.find((i) => i.id === id)
+    if (!item) return
+    const rect = mark.getBoundingClientRect()
+    setEditor({
+      item,
+      style: {
+        left: Math.max(
+          8,
+          Math.min(rect.left, (window.innerWidth || 1440) - POPOVER_WIDTH - 16)
+        ),
+        top: rect.bottom + 8,
+      },
+    })
   }, [])
 
   // ─── Selection → floating tooltip ─────────────────────────────────────────
@@ -403,43 +313,21 @@ export function HighlightLayer({
         {children}
       </div>
 
-      {/* ─── Floating Tooltip (Note / Highlight with real icons) ───── */}
       {tooltip &&
         portalTarget &&
         createPortal(
-          <div
-            {...{ [POPOVER_ATTR]: "" }}
-            style={anchoredStyle(tooltip.rect)}
-            className="fixed z-50 flex items-center gap-1 rounded-xl border border-border bg-popover p-1 shadow-xl animate-in fade-in-0 zoom-in-95"
-          >
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={handleAddNote}
-              className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
-            >
-              <IconNote size={14} className="text-foreground" />
-              <span>Note</span>
-            </button>
-            <span className="h-4 w-px bg-border" />
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={handleHighlight}
-              className="flex items-center gap-1.5 rounded-lg bg-amber-400/90 px-2.5 py-1.5 text-xs font-semibold text-stone-900 transition-colors hover:bg-amber-400"
-            >
-              <IconHighlight size={14} className="text-stone-900" />
-              <span>Highlight</span>
-            </button>
-          </div>,
+          <HighlightTooltip
+            tooltip={tooltip}
+            onAddNote={handleAddNote}
+            onHighlight={handleHighlight}
+          />,
           portalTarget
         )}
 
-      {/* ─── Popover Note Editor on Mark ────────────────────────────── */}
       {editor &&
         portalTarget &&
         createPortal(
-          <NoteEditor
+          <NoteEditorPopover
             key={editor.item.id}
             item={editor.item}
             style={editor.style}
@@ -456,413 +344,14 @@ export function HighlightLayer({
           portalTarget
         )}
 
-      {/* ─── Notes Drawer / Panel ──────────────────────────────────── */}
-      <Sheet open={isNotesOpen} onOpenChange={setIsNotesOpen}>
-        <SheetContent side="right" className="w-full sm:max-w-md p-0 flex flex-col">
-          <SheetHeader className="p-6 pb-4 border-b border-border space-y-1">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="flex size-8 items-center justify-center rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
-                  <IconNote size={18} />
-                </div>
-                <SheetTitle className="text-base font-bold">Ghi chú của bạn</SheetTitle>
-              </div>
-              <Badge variant="outline" className="font-mono text-xs">
-                {sectionNotes.length} ghi chú
-              </Badge>
-            </div>
-            <SheetDescription className="text-xs text-muted-foreground">
-              Xem lại và quản lý các ghi chú đã đánh dấu trong phần thi này.
-            </SheetDescription>
-          </SheetHeader>
-
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3">
-            {sectionNotes.length === 0 ? (
-              <div className="flex h-64 flex-col items-center justify-center text-center p-4">
-                <div className="flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground mb-3">
-                  <IconNote size={24} />
-                </div>
-                <p className="text-sm font-semibold text-foreground">Chưa có ghi chú nào</p>
-                <p className="text-xs text-muted-foreground mt-1 max-w-xs leading-relaxed">
-                  Bôi đen bất kỳ đoạn văn bản nào trên bài đọc hoặc câu hỏi, sau đó chọn <strong>Note</strong> để thêm ghi chú.
-                </p>
-              </div>
-            ) : (
-              sectionNotes.map((item) => (
-                <NoteDrawerCard
-                  key={item.id}
-                  item={item}
-                  onFocus={() => {
-                    focusHighlight(item.id)
-                    setIsNotesOpen(false)
-                  }}
-                  onUpdate={(newNote) => updateNote(item.id, newNote)}
-                  onDelete={() => removeItem(item.id)}
-                />
-              ))
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
-    </HighlightContext.Provider>
-  )
-}
-
-function NoteDrawerCard({
-  item,
-  onFocus,
-  onUpdate,
-  onDelete,
-}: {
-  item: ExamHighlightItem
-  onFocus: () => void
-  onUpdate: (note: string) => void
-  onDelete: () => void
-}) {
-  const [isEditing, setIsEditing] = React.useState(false)
-  const [draft, setDraft] = React.useState(item.note ?? "")
-
-  const locationLabel =
-    item.targetId === "passage"
-      ? "Bài đọc"
-      : item.targetId.startsWith("q-")
-        ? "Câu hỏi"
-        : item.targetId.startsWith("opt-")
-          ? "Lựa chọn đáp án"
-          : "Nội dung"
-
-  return (
-    <div className="rounded-xl border border-border bg-card p-3.5 space-y-2.5 shadow-2xs transition-all hover:border-amber-400/40">
-      <div className="flex items-center justify-between">
-        <span className="rounded bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
-          {locationLabel}
-        </span>
-        <div className="flex items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onFocus}
-            className="h-6 gap-1 px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
-            title="Cuộn tới vị trí trên bài"
-          >
-            <IconEye size={13} />
-            <span>Xem</span>
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setIsEditing((v) => !v)}
-            className="h-6 gap-1 px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
-            title="Chỉnh sửa ghi chú"
-          >
-            <IconPencil size={13} />
-            <span>Sửa</span>
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onDelete}
-            className="h-6 px-1.5 text-[11px] text-destructive hover:text-destructive"
-            title="Xóa highlight và ghi chú"
-          >
-            <IconTrash size={13} />
-          </Button>
-        </div>
-      </div>
-
-      <p className="rounded-md border-l-2 border-amber-400 bg-amber-50/60 p-2 text-xs italic leading-snug text-stone-800 dark:bg-amber-400/10 dark:text-amber-100">
-        “{item.text.length > 140 ? `${item.text.slice(0, 140)}…` : item.text}”
-      </p>
-
-      {isEditing ? (
-        <div className="space-y-2 pt-1">
-          <Textarea
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            className="min-h-16 resize-none text-xs"
-            autoFocus
-          />
-          <div className="flex items-center justify-end gap-1.5">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setDraft(item.note ?? "")
-                setIsEditing(false)
-              }}
-              className="h-6 px-2 text-xs"
-            >
-              Hủy
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => {
-                onUpdate(draft)
-                setIsEditing(false)
-              }}
-              className="h-6 px-2 text-xs font-semibold"
-            >
-              Lưu
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <p className="text-xs font-medium text-foreground whitespace-pre-wrap leading-relaxed">
-          {item.note}
-        </p>
-      )}
-    </div>
-  )
-}
-
-function NoteEditor({
-  item,
-  style,
-  onSave,
-  onDelete,
-  onClose,
-}: {
-  item: ExamHighlightItem
-  style: React.CSSProperties
-  onSave: (note: string) => void
-  onDelete: () => void
-  onClose: () => void
-}) {
-  const [draft, setDraft] = React.useState(item.note ?? "")
-
-  return (
-    <div
-      {...{ [POPOVER_ATTR]: "" }}
-      style={{ ...style, width: POPOVER_WIDTH }}
-      className="fixed z-50 space-y-2.5 rounded-xl border border-border bg-popover p-3.5 shadow-2xl animate-in fade-in-0 zoom-in-95"
-    >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
-          <IconNote size={14} className="text-amber-600 dark:text-amber-400" />
-          <span>Ghi chú</span>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          aria-label="Đóng"
-        >
-          <IconX size={14} />
-        </button>
-      </div>
-      <p className="rounded-md border-l-2 border-amber-400 bg-amber-50/80 p-2 text-[11px] leading-snug text-stone-800 dark:bg-amber-400/20 dark:text-amber-100">
-        “{item.text.length > 120 ? `${item.text.slice(0, 120)}…` : item.text}”
-      </p>
-      <Textarea
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        autoFocus
-        placeholder="Nhập ghi chú của bạn..."
-        className="min-h-20 resize-none text-xs"
+      <NotesDrawer
+        open={isNotesOpen}
+        onOpenChange={setIsNotesOpen}
+        notes={sectionNotes}
+        onFocus={focusHighlight}
+        onUpdate={updateNote}
+        onDelete={removeItem}
       />
-      <div className="flex items-center justify-between gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onDelete}
-          className="h-7 gap-1 px-2 text-xs text-destructive hover:text-destructive"
-        >
-          <IconTrash size={13} />
-          <span>Xóa highlight</span>
-        </Button>
-        <div className="flex items-center gap-1.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onClose}
-            className="h-7 px-2.5 text-xs"
-          >
-            Hủy
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => onSave(draft)}
-            className="h-7 px-3 text-xs font-semibold"
-          >
-            Lưu
-          </Button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/**
- * Renders `text` with the highlights registered for `targetId` wrapped in
- * `<mark>`. The root element carries `data-hl-target` so DOM selections can be
- * converted back to character offsets.
- */
-export function SelectableHighlightedText({
-  targetId,
-  text,
-  className,
-}: {
-  targetId: string
-  text: string
-  className?: string
-}) {
-  const api = useHighlights()
-  const items = api ? api.itemsFor(targetId) : EMPTY_ITEMS
-
-  const renderHighlightedLeaf = (value: string, start: number): React.ReactNode => {
-    const leafEnd = start + value.length
-    const relevant = items
-      .filter((item) => item.start < leafEnd && item.end > start)
-      .slice()
-      .sort((a, b) => a.start - b.start || a.end - b.end)
-
-    if (relevant.length === 0) return value
-
-    const nodes: React.ReactNode[] = []
-    let cursor = 0
-
-    for (const item of relevant) {
-      const from = Math.max(0, item.start - start)
-      const to = Math.min(value.length, item.end - start)
-      if (to <= cursor) continue
-      if (from > cursor) nodes.push(value.slice(cursor, from))
-      nodes.push(
-        <mark
-          key={`${item.id}-${start}-${from}`}
-          {...{ [HL_ITEM_ATTR]: item.id }}
-          title={item.note ? `Ghi chú: ${item.note}` : "Bấm để thêm ghi chú"}
-          className={cn(
-            "cursor-pointer rounded bg-amber-200 px-0.5 font-medium text-stone-900 transition-colors",
-            "hover:bg-amber-300 dark:bg-amber-400/70 dark:text-stone-950 dark:hover:bg-amber-400/90",
-            item.note &&
-              "exam-highlight-note underline decoration-amber-600 decoration-dotted underline-offset-2"
-          )}
-        >
-          {value.slice(Math.max(cursor, from), to)}
-        </mark>
-      )
-      cursor = to
-    }
-
-    if (cursor < value.length) nodes.push(value.slice(cursor))
-    return <React.Fragment key={`leaf-${start}`}>{nodes}</React.Fragment>
-  }
-
-  const markClass: Record<RichTextMark, string> = {
-    strong: "font-semibold",
-    em: "italic",
-    mark: "rounded bg-amber-200/80 px-0.5 text-inherit dark:bg-amber-400/30",
-    del: "line-through",
-  }
-
-  // Walk the formatted tree while keeping a running offset over the *visible*
-  // text (formatting markers are not part of the DOM). The offset is threaded
-  // through the reduce accumulator so rendering stays side-effect free.
-  const renderNodes = (
-    nodes: RichTextNode[],
-    keyPrefix: string,
-    startOffset: number
-  ): { nodes: React.ReactNode[]; offset: number } =>
-    nodes.reduce(
-      (acc, node, index) => {
-        const key = `${keyPrefix}-${index}`
-        if (node.type === "text") {
-          const start = acc.offset
-          return {
-            offset: acc.offset + node.value.length,
-            nodes: [
-              ...acc.nodes,
-              <React.Fragment key={key}>
-                {renderHighlightedLeaf(node.value, start)}
-              </React.Fragment>,
-            ],
-          }
-        }
-
-        const child = renderNodes(node.children, key, acc.offset)
-        const rendered =
-          node.type === "strong" ? (
-            <strong key={key} className={markClass.strong}>
-              {child.nodes}
-            </strong>
-          ) : node.type === "em" ? (
-            <em key={key} className={markClass.em}>
-              {child.nodes}
-            </em>
-          ) : node.type === "mark" ? (
-            <mark key={key} className={markClass.mark}>
-              {child.nodes}
-            </mark>
-          ) : (
-            <del key={key} className={markClass.del}>
-              {child.nodes}
-            </del>
-          )
-
-        return {
-          offset: child.offset,
-          nodes: [...acc.nodes, rendered],
-        }
-      },
-      { nodes: [] as React.ReactNode[], offset: startOffset }
-    )
-
-  return (
-    <span {...{ [HL_TARGET_ATTR]: targetId }} className={className}>
-      {renderNodes(parseRichText(text), targetId, 0).nodes}
-    </span>
-  )
-}
-
-/** Header controls: "Ghi chú (n)" tab button + "Xóa highlight (n)" button. */
-export function HighlightControls({ className }: { className?: string }) {
-  const api = useHighlights()
-  if (!api || api.disabled) return null
-
-  const totalHighlights = api.sectionItems.length
-  const totalNotes = api.sectionNotes.length
-
-  return (
-    <div className={cn("flex items-center gap-1.5", className)}>
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={api.openNotes}
-        className={cn(
-          "h-7 gap-1.5 px-2.5 text-xs transition-colors",
-          totalNotes > 0
-            ? "border-amber-400/80 bg-amber-50 text-amber-900 font-semibold hover:bg-amber-100 dark:border-amber-500/50 dark:bg-amber-950/40 dark:text-amber-200"
-            : "text-foreground"
-        )}
-      >
-        <IconNote size={14} className={totalNotes > 0 ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground"} />
-        <span>Ghi chú</span>
-        {totalNotes > 0 && (
-          <span className="rounded-full bg-amber-200 px-1.5 py-0.2 font-mono text-[10px] font-bold text-amber-900 dark:bg-amber-400/30 dark:text-amber-100">
-            {totalNotes}
-          </span>
-        )}
-      </Button>
-
-      {totalHighlights > 0 && (
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={api.clearSection}
-          className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-destructive"
-        >
-          <IconTrash size={13} />
-          <span>Xóa highlight ({totalHighlights})</span>
-        </Button>
-      )}
-    </div>
+    </HighlightContext.Provider>
   )
 }

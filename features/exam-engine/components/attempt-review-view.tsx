@@ -28,12 +28,9 @@ import { GroupRenderer } from "@/features/exam-engine/components/group-renderer"
 import { MediaImages } from "@/features/exam-engine/components/exam-media"
 import { RichText } from "@/features/exam-engine/components/rich-text"
 import { RichDocView } from "@/features/rich-text/render"
+import { countWords } from "@/features/exam-engine/lib/exam-flow"
 
 const NOOP = () => {}
-
-function countWords(text: string): number {
-  return text.trim() ? text.trim().split(/\s+/).length : 0
-}
 
 function detectWritingTask(sec: CandidateSection): 1 | 2 | "both" {
   const groups = sec.questionGroups ?? []

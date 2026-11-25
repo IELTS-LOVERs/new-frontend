@@ -1,0 +1,303 @@
+/* ─── Dual-Surface Public & Design System Layout Rhythm (tasteskill 2.5.1) ─── */
+.wrap {
+    width: min(100% - 2 * var(--gut), 1280px);
+    margin-inline: auto;
+    min-width: 0;
+}
+
+.skip-link {
+    position: absolute;
+    left: max(var(--gut), (100% - 1280px) / 2);
+    top: 50%;
+    z-index: 60;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.skip-link:focus {
+    width: auto;
+    height: 44px;
+    padding: 0 20px;
+    clip-path: none;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    background: var(--background);
+    color: var(--foreground);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    font: 500 1rem/1 var(--font-sans);
+    text-decoration: none;
+}
+
+.ds-h1 {
+    font-family: var(--font-display);
+    font-size: var(--t-h1);
+    font-weight: 500;
+    line-height: 1.06;
+    letter-spacing: -0.025em;
+}
+
+.ds-h2 {
+    font-family: var(--font-display);
+    font-size: var(--t-h2);
+    font-weight: 500;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+}
+
+.ds-h3 {
+    font-family: var(--font-heading, var(--font-sans));
+    font-size: var(--t-h3);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+}
+
+.ds-body {
+    font-size: var(--t-body);
+    line-height: 1.6;
+    text-wrap: pretty;
+}
+
+.ds-section-head {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ds-card-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ds-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+.ds-stack-lg {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+}
+
+@media (max-width: 1023px) {
+    .ds-stack {
+        gap: 40px;
+    }
+}
+
+.ds-label {
+    font-size: var(--t-label);
+    line-height: 1.4;
+}
+
+.ds-nav {
+    position: fixed;
+    top: 0;
+    inset-inline: 0;
+    z-index: 40;
+    height: var(--nav-h);
+    background: color-mix(in oklab, var(--background) 94%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+}
+
+.ds-nav .wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.ds-hero {
+    min-height: 100svh;
+    height: 100svh;
+    padding-top: calc(var(--nav-h) + 52px);
+    padding-bottom: 56px;
+    display: flex;
+    align-items: flex-start;
+    background: var(--background);
+}
+
+@media (max-width: 1023px) {
+    .ds-hero {
+        padding-top: calc(var(--nav-h) + 20px);
+        padding-bottom: 24px;
+    }
+}
+
+@media (max-width: 374px) {
+    :root,
+    .force-light,
+    .dark,
+    .force-dark {
+        --gut: 16px;
+    }
+    .ds-hero {
+        height: auto;
+        min-height: 100svh;
+    }
+    .ds-nav .wrap {
+        gap: 8px;
+    }
+    .nav__actions .btn {
+        padding-inline: 12px;
+        font-size: 0.9375rem;
+    }
+}
+
+.ds-section {
+    height: calc(var(--h, 1) * 100svh);
+    padding-top: calc(var(--nav-h) + 40px);
+    padding-bottom: 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    background: var(--background);
+}
+
+@media (min-width: 640px) and (max-width: 1279px) {
+    .ds-section {
+        height: auto;
+        min-height: calc(var(--h, 1) * 100svh);
+        padding-top: calc(var(--nav-h) + 32px);
+        padding-bottom: 48px;
+    }
+}
+
+@media (max-width: 639px) {
+    .ds-section {
+        height: auto;
+        min-height: 100svh;
+        padding-top: calc(var(--nav-h) + 28px);
+        padding-bottom: 40px;
+    }
+    .ds-nav .nav__logo {
+        min-height: 44px;
+        min-width: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-start;
+    }
+    .ds-closing-links a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+}
+
+.ds-closing {
+    min-height: 100svh;
+    height: 100svh;
+    padding-top: calc(var(--nav-h) + 40px);
+    padding-bottom: 72px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    background: var(--muted);
+}
+
+.ds-closing > .wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 40px;
+}
+
+@media (max-width: 1279px) {
+    .ds-closing {
+        height: auto;
+        min-height: 100svh;
+        padding-top: calc(var(--nav-h) + 32px);
+        padding-bottom: 56px;
+    }
+}
+
+.ds-grid-12 {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 24px;
+}
+
+@media (max-width: 1023px) {
+    .ds-grid-12 {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 40px;
+    }
+}
+
+/* Word-highlight scroll moment uses Academic Brass for <strong> */
+[data-moment="word-highlight"] {
+    --accent: var(--brand-brass);
+    --ink: var(--foreground);
+    --bg: var(--background);
+}
+
+/* Page-level Primary & Secondary actions matching Taste Skill button contract */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    height: 44px;
+    padding-inline: 20px;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    border: 1px solid transparent;
+    transition: background-color var(--m-out) var(--ease),
+                color var(--m-out) var(--ease),
+                border-color var(--m-out) var(--ease),
+                transform var(--m-press) var(--ease);
+}
+
+.btn--primary {
+    background: var(--action);
+    color: var(--action-ink);
+    border-color: var(--action);
+}
+
+.btn--primary:hover {
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
+    transition-duration: var(--m-in);
+}
+
+.btn--secondary {
+    background: transparent;
+    color: var(--foreground);
+    border-color: var(--border-strong);
+}
+
+.btn--secondary:hover {
+    background: color-mix(in oklab, var(--foreground) 6%, transparent);
+    border-color: var(--foreground);
+    transition-duration: var(--m-in);
+}
+
+.btn:active {
+    transform: translateY(1px) scale(0.985);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .btn:hover {
+        transform: translateY(-1px);
+    }
+    .btn:active {
+        transform: translateY(1px) scale(0.985);
+    }
+}

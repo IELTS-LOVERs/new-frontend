@@ -1,18 +1,14 @@
 "use client"
 
-import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   IconAward,
   IconBook,
-  IconDots,
   IconFolder,
-  IconKey,
   IconLayoutDashboard,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
-  IconLogout,
   IconPencil,
   IconPlus,
   IconShield,
@@ -20,7 +16,8 @@ import {
   IconUsers,
 } from "@tabler/icons-react"
 import { BrandLogo } from "@/components/layout/brand-logo"
-import { UserAvatar } from "@/components/shared/user-avatar"
+import { SidebarUserFooter } from "@/components/layout/sidebar-user-footer"
+import { useSidebarCollapse } from "@/components/layout/use-sidebar-collapse"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
@@ -33,12 +30,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { useAuthStore } from "@/stores/auth.store"
 import { useSidebarStore } from "@/stores/sidebar.store"
-import { useLogout } from "@/hooks/use-logout"
 
 const navGroups = [
   {
@@ -75,24 +69,10 @@ interface TeacherSidebarContentProps {
 
 export function TeacherSidebarContent({ onNavigate, isMobile = false }: TeacherSidebarContentProps) {
   const pathname = usePathname()
-  const { user } = useAuthStore()
-  const { isCollapsed, toggleSidebar, setCollapsed } = useSidebarStore()
-  const logoutMutation = useLogout()
+  const { collapsed, toggleSidebar } = useSidebarCollapse(isMobile)
   const isAdminUsersActive =
     pathname.startsWith("/admin/users") ||
     pathname.startsWith("/admin/students")
-
-  // On mobile sheet, always render in expanded mode
-  const collapsed = !isMobile && isCollapsed
-
-  React.useEffect(() => {
-    try {
-      const saved = localStorage.getItem("ieltslovers-sidebar-collapsed")
-      if (saved !== null) {
-        setCollapsed(JSON.parse(saved))
-      }
-    } catch {}
-  }, [setCollapsed])
 
   return (
     <div className="flex h-full w-full flex-col bg-sidebar text-sidebar-foreground">
@@ -310,156 +290,16 @@ export function TeacherSidebarContent({ onNavigate, isMobile = false }: TeacherS
       </div>
 
       {/* User profile footer */}
-      <div className={cn("border-t border-border", collapsed ? "p-2" : "p-3")}>
-        {collapsed ? (
-          <DropdownMenu>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    className={cn(
-                      "flex size-9 items-center justify-center rounded-xl transition-all mx-auto",
-                      pathname.startsWith("/teacher/settings")
-                        ? "ring-2 ring-primary"
-                        : "hover:opacity-90"
-                    )}
-                  >
-                    <UserAvatar
-                      fullName={user?.fullName}
-                      avatarUrl={user?.avatarUrl}
-                      size="sm"
-                    />
-                  </button>
-                </DropdownMenuTrigger>
-              </TooltipTrigger>
-              <TooltipContent side="right">
-                <p className="font-medium text-xs">{(user?.fullName ?? "")}</p>
-                <p className="text-[10px] text-muted-foreground">Bấm để mở menu tài khoản</p>
-              </TooltipContent>
-            </Tooltip>
-            <DropdownMenuContent
-              side="right"
-              align="end"
-              className="w-56 p-1.5 shadow-xl border-border bg-popover"
-            >
-              <div className="flex items-center gap-2.5 p-2 border-b border-border mb-1">
-                <UserAvatar
-                  fullName={user?.fullName}
-                  avatarUrl={user?.avatarUrl}
-                  size="sm"
-                />
-                <div className="min-w-0 flex-1 leading-tight">
-                  <p className="text-xs font-semibold truncate text-foreground">{(user?.fullName ?? "")}</p>
-                  <p className="text-[10px] text-muted-foreground truncate font-mono mt-0.5">{(user?.email ?? "")}</p>
-                </div>
-              </div>
-              <DropdownMenuItem asChild className="gap-2 cursor-pointer text-xs" onClick={() => onNavigate?.()}>
-                <Link href="/teacher/settings">
-                  <IconUser size={15} />
-                  <span>Cài đặt & Hồ sơ</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild className="gap-2 cursor-pointer text-xs" onClick={() => onNavigate?.()}>
-                <Link href="/teacher/settings#password">
-                  <IconKey size={15} />
-                  <span>Đổi mật khẩu</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => {
-                  onNavigate?.()
-                  logoutMutation.mutate()
-                }}
-                className="gap-2 cursor-pointer text-xs text-destructive focus:text-destructive focus:bg-destructive/10"
-              >
-                <IconLogout size={15} />
-                <span>Đăng xuất</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className={cn(
-                  "group flex w-full items-center justify-between gap-2.5 rounded-xl p-2 text-left transition-all hover:bg-muted/70",
-                  pathname.startsWith("/teacher/settings")
-                    ? "bg-secondary text-foreground ring-1 ring-border"
-                    : "bg-muted/40 text-foreground"
-                )}
-              >
-                <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  <UserAvatar
-                    fullName={user?.fullName}
-                    avatarUrl={user?.avatarUrl}
-                    size="sm"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium truncate leading-tight text-foreground group-hover:text-primary transition-colors">
-                      {(user?.fullName ?? "")}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground truncate leading-tight mt-0.5">
-                      Giáo viên phụ trách
-                    </p>
-                  </div>
-                </div>
-                <IconDots size={16} className="text-muted-foreground group-hover:text-foreground shrink-0 transition-colors" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              side="top"
-              align="start"
-              className="w-60 p-1.5 shadow-xl border-border bg-popover"
-            >
-              <div className="flex items-center gap-2.5 p-2 border-b border-border mb-1">
-                <UserAvatar
-                  fullName={user?.fullName}
-                  avatarUrl={user?.avatarUrl}
-                  size="sm"
-                />
-                <div className="min-w-0 flex-1 leading-tight">
-                  <p className="text-xs font-semibold truncate text-foreground">
-                    {(user?.fullName ?? "")}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground truncate font-mono mt-0.5">
-                    {(user?.email ?? "")}
-                  </p>
-                </div>
-              </div>
-
-              <DropdownMenuItem asChild className="gap-2 cursor-pointer text-xs" onClick={() => onNavigate?.()}>
-                <Link href="/teacher/settings">
-                  <IconUser size={15} />
-                  <span>Cài đặt & Hồ sơ</span>
-                </Link>
-              </DropdownMenuItem>
-
-              <DropdownMenuItem asChild className="gap-2 cursor-pointer text-xs" onClick={() => onNavigate?.()}>
-                <Link href="/teacher/settings#password">
-                  <IconKey size={15} />
-                  <span>Đổi mật khẩu</span>
-                </Link>
-              </DropdownMenuItem>
-
-              <DropdownMenuSeparator />
-
-              <DropdownMenuItem
-                onClick={() => {
-                  onNavigate?.()
-                  logoutMutation.mutate()
-                }}
-                className="gap-2 cursor-pointer text-xs text-destructive focus:text-destructive focus:bg-destructive/10"
-              >
-                <IconLogout size={15} />
-                <span>Đăng xuất</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-      </div>
+      <SidebarUserFooter
+        collapsed={collapsed}
+        isProfileActive={pathname.startsWith("/teacher/settings")}
+        profileHref="/teacher/settings"
+        profileLabel="Cài đặt & Hồ sơ"
+        passwordHref="/teacher/settings#password"
+        subtitle="Giáo viên phụ trách"
+        collapsedHint="Bấm để mở menu tài khoản"
+        onNavigate={onNavigate}
+      />
     </div>
   )
 }

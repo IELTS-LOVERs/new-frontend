@@ -213,4 +213,90 @@ describe("StudentDashboardPage", () => {
     fireEvent.click(retryButtons[0])
     expect(dashboardRefetch).toHaveBeenCalledTimes(1)
   })
+
+  it("formats recentAttempts uniformly across practice scoringMode='band', raw L/R, writing-only raw, and rawScore fallback", () => {
+    mockUseStudentDashboardQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+      data: {
+        upcomingAssignments: [],
+        recentAttempts: [
+          {
+            id: "att-p-band",
+            status: "submitted",
+            submittedAt: "2026-11-12T10:00:00Z",
+            examTitle: "Practice Band Mode",
+            examKind: "practice",
+            scoringMode: "band",
+            correctCount: 30,
+            wrongCount: 10,
+            blankCount: 0,
+            scores: { readingBand: 7.0, overallBand: 7.0 },
+          },
+          {
+            id: "att-p-raw",
+            status: "submitted",
+            submittedAt: "2026-11-11T10:00:00Z",
+            examTitle: "Practice Raw L/R",
+            examKind: "practice",
+            scoringMode: "raw",
+            correctCount: 8,
+            wrongCount: 2,
+            blankCount: 0,
+            totalPoints: 10,
+            scores: {},
+          },
+          {
+            id: "att-p-writing",
+            status: "submitted",
+            submittedAt: "2026-11-10T10:00:00Z",
+            examTitle: "Writing Only Raw",
+            examKind: "practice",
+            scoringMode: "raw",
+            exam: { id: "ex-w", title: "Writing Only Raw", kind: "practice", skills: ["writing"] },
+            correctCount: 0,
+            wrongCount: 0,
+            blankCount: 0,
+            totalPoints: 0,
+            scores: {},
+          },
+          {
+            id: "att-p-fallback",
+            status: "submitted",
+            submittedAt: "2026-11-09T10:00:00Z",
+            examTitle: "Raw Fallback Attempt",
+            examKind: "practice",
+            scoringMode: "raw",
+            rawScore: 14,
+            totalPoints: 20,
+            percentage: 70,
+            scores: {},
+          },
+        ],
+      },
+    })
+    mockUseStudentProgressQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: sampleProgress,
+      refetch: vi.fn(),
+    })
+    mockUseClassesQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      data: sampleClasses,
+      refetch: vi.fn(),
+    })
+
+    const { container } = render(<StudentDashboardPage />)
+
+    expect(screen.getByText("Practice Band Mode")).toBeTruthy()
+    expect(screen.getAllByText("7.0").length).toBeGreaterThanOrEqual(2)
+    expect(container.textContent).not.toContain("30/40")
+    expect(screen.getByText("8/10 (80%)")).toBeTruthy()
+    expect(screen.getByText("14/20 (70%)")).toBeTruthy()
+    expect(container.textContent).not.toContain("0/0")
+  })
 })

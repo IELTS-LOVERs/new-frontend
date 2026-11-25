@@ -1,27 +1,14 @@
 "use client"
 
 import * as React from "react"
-import Link from "next/link"
-import { parseAsString, parseAsInteger, useQueryState } from "nuqs"
-import { PageHeader } from "@/components/shared/page-header"
-import { EmptyState } from "@/components/shared/empty-state"
-import { AssignmentStatusBadge } from "@/components/shared/status-badge"
+import { parseAsInteger, parseAsString, useQueryState } from "nuqs"
+import { IconChecklist, IconPlus, IconRefresh } from "@tabler/icons-react"
+import { toast } from "sonner"
 import { AssignDialog } from "@/components/shared/assign-dialog"
+import { EmptyState } from "@/components/shared/empty-state"
+import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import { Progress } from "@/components/ui/progress"
-import { Skeleton } from "@/components/ui/skeleton"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import {
   Select,
   SelectContent,
@@ -29,41 +16,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import {
-  IconCalendar,
-  IconChecklist,
-  IconDots,
-  IconDownload,
-  IconPlus,
-  IconRefresh,
-} from "@tabler/icons-react"
-import { toast } from "sonner"
+import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
-import { deadlineLabel, formatDateShort, isDeadlineSoon } from "@/lib/format"
 import { ApiError } from "@/lib/api/client"
-import { useClassesQuery } from "@/hooks/use-classes"
-import {
-  useTeacherAssignmentsQuery,
-  useUpdateAssignmentMutation,
-  useDeleteAssignmentMutation,
-} from "@/hooks/use-assignments"
 import { exportAssignmentCsvApi } from "@/lib/api/assignments"
 import type { AssignmentStatus, AssignmentSummary } from "@/lib/api/types"
+import { useClassesQuery } from "@/hooks/use-classes"
+import {
+  useDeleteAssignmentMutation,
+  useTeacherAssignmentsQuery,
+  useUpdateAssignmentMutation,
+} from "@/hooks/use-assignments"
+import {
+  formatDefaultExtendDeadline,
+  parseExtendDeadlineIso,
+} from "./assignment-helpers"
+import { AssignmentListTable } from "./_components/assignment-list-table"
+import {
+  DeleteAssignmentBlockedDialog,
+  DeleteAssignmentDialog,
+} from "./_components/delete-assignment-dialogs"
+import { ExtendDeadlineDialog } from "./_components/extend-deadline-dialog"
 
 const PAGE_SIZE = 20
 
@@ -72,7 +45,6 @@ export default function TeacherAssignmentsPage() {
   const [status, setStatus] = useQueryState("status", parseAsString.withDefault("all"))
   const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1))
   const [assignOpen, setAssignOpen] = React.useState(false)
-  const [assignExam, setAssignExam] = React.useState<string | undefined>(undefined)
   // "Bây giờ" để tính quá hạn — hydrate ngay sau mount + cập nhật mỗi phút
   const [now, setNow] = React.useState(0)
   React.useEffect(() => {
@@ -103,8 +75,10 @@ export default function TeacherAssignmentsPage() {
   // ── Mutations & dialogs ───────────────────────────────────────────────────
   const updateMutation = useUpdateAssignmentMutation()
   const deleteMutation = useDeleteAssignmentMutation()
-  const [extendTarget, setExtendTarget] = React.useState<AssignmentSummary | null>(null)
-  const [extendDeadline, setExtendDeadline] = React.useState("")
+  const [extendState, setExtendState] = React.useState<{
+    target: AssignmentSummary
+    defaultDeadline: string
+  } | null>(null)
   const [deleteTarget, setDeleteTarget] = React.useState<AssignmentSummary | null>(null)
   const [deleteBlocked, setDeleteBlocked] = React.useState<AssignmentSummary | null>(null)
   const [exportingId, setExportingId] = React.useState<string | null>(null)
@@ -134,22 +108,26 @@ export default function TeacherAssignmentsPage() {
   }
 
   const openExtend = (a: AssignmentSummary) => {
-    setExtendTarget(a)
-    const base = a.deadline ? new Date(a.deadline) : new Date()
-    base.setDate(base.getDate() + 7)
-    const pad = (n: number) => String(n).padStart(2, "0")
-    setExtendDeadline(
-      `${base.getFullYear()}-${pad(base.getMonth() + 1)}-${pad(base.getDate())}T${pad(base.getHours())}:${pad(base.getMinutes())}`
-    )
+    setExtendState({
+      target: a,
+      defaultDeadline: formatDefaultExtendDeadline(a.deadline),
+    })
   }
 
-  const handleExtend = async () => {
-    if (!extendTarget || !extendDeadline) return
-    const iso = new Date(extendDeadline).toISOString()
+  const handleExtend = async (deadlineInput: string) => {
+    if (!extendState) return
+    const iso = parseExtendDeadlineIso(deadlineInput)
+    if (!iso) {
+      toast.error("Vui lòng chọn thời hạn hợp lệ.")
+      return
+    }
     try {
-      await updateMutation.mutateAsync({ id: extendTarget.id, payload: { deadline: iso } })
+      await updateMutation.mutateAsync({
+        id: extendState.target.id,
+        payload: { deadline: iso },
+      })
       toast.success("Đã gia hạn deadline")
-      setExtendTarget(null)
+      setExtendState(null)
     } catch (err) {
       if (err instanceof ApiError) toast.error(err.message)
       else toast.error("Không thể gia hạn. Vui lòng thử lại.")
@@ -188,10 +166,7 @@ export default function TeacherAssignmentsPage() {
             variant="default"
             size="sm"
             className="gap-2 font-semibold"
-            onClick={() => {
-              setAssignExam(undefined)
-              setAssignOpen(true)
-            }}
+            onClick={() => setAssignOpen(true)}
           >
             <IconPlus size={16} />
             <span>Giao bài mới</span>
@@ -235,7 +210,9 @@ export default function TeacherAssignmentsPage() {
                 }}
                 className={cn(
                   "rounded-full px-3.5 py-1 text-xs font-medium transition-colors",
-                  status === s.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                  status === s.value
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 {s.label}
@@ -284,111 +261,15 @@ export default function TeacherAssignmentsPage() {
           }
         />
       ) : (
-        <Card className="border-border shadow-xs">
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Đề thi</TableHead>
-                  <TableHead>Giao cho</TableHead>
-                  <TableHead>Ngày giao</TableHead>
-                  <TableHead>Deadline</TableHead>
-                  <TableHead className="w-44">Tiến độ</TableHead>
-                  <TableHead>Trạng thái</TableHead>
-                  <TableHead className="w-10" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((a) => {
-                  // G3: server không trả stats tiến độ → hiện "—"
-                  const hasStats = a.stats && a.stats.assigned > 0
-                  const pct = hasStats ? Math.round((a.stats.submitted / a.stats.assigned) * 100) : 0
-                  const overdue = a.deadline && now > 0 ? new Date(a.deadline).getTime() < now : false
-                  const targetLabel = a.targetLabel || a.className || "—"
-                  return (
-                    <TableRow key={a.id}>
-                      <TableCell className="font-medium text-foreground">{a.examTitle}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="font-normal">
-                          {targetLabel}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {formatDateShort(a.assignedAt)}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1.5">
-                          <IconCalendar size={13} className="text-muted-foreground" />
-                          <span
-                            className={cn(
-                              "text-xs",
-                              overdue || isDeadlineSoon(a.deadline) ? "font-medium text-destructive" : "text-muted-foreground"
-                            )}
-                          >
-                            {a.deadline ? formatDateShort(a.deadline) : "Không giới hạn"}
-                          </span>
-                        </div>
-                        <span className="text-[11px] text-muted-foreground">{deadlineLabel(a.deadline)}</span>
-                      </TableCell>
-                      <TableCell>
-                        {hasStats ? (
-                          <div className="space-y-1">
-                            <div className="flex justify-between text-[11px] text-muted-foreground">
-                              <span>
-                                {a.stats.submitted}/{a.stats.assigned} đã nộp
-                              </span>
-                              <span className="font-mono">{pct}%</span>
-                            </div>
-                            <Progress value={pct} className="h-2" />
-                          </div>
-                        ) : (
-                          <span className="text-xs text-muted-foreground" title="Chưa có thống kê tiến độ">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <AssignmentStatusBadge status={a.status} />
-                      </TableCell>
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon-sm">
-                              <IconDots size={16} />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem asChild>
-                              <Link href={`/teacher/assignments/${a.id}`}>Xem tiến độ</Link>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => openExtend(a)}>
-                              Gia hạn
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              disabled={exportingId === a.id}
-                              onClick={() => exportCsv(a)}
-                            >
-                              <IconDownload size={15} />
-                              {exportingId === a.id ? "Đang xuất..." : "Xuất CSV"}
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => toggleArchive(a)}>
-                              {a.status === "active" ? "Lưu trữ" : "Mở lại"}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              className="text-destructive focus:text-destructive"
-                              onClick={() => setDeleteTarget(a)}
-                            >
-                              Xoá
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+        <AssignmentListTable
+          items={items}
+          now={now}
+          exportingId={exportingId}
+          onOpenExtend={openExtend}
+          onExportCsv={exportCsv}
+          onToggleArchive={toggleArchive}
+          onOpenDelete={setDeleteTarget}
+        />
       )}
 
       {/* Server-side pagination */}
@@ -418,89 +299,38 @@ export default function TeacherAssignmentsPage() {
         </div>
       )}
 
-      <AssignDialog open={assignOpen} onOpenChange={setAssignOpen} initialExamId={assignExam} initialClassId={classId !== "all" ? classId : undefined} />
+      <AssignDialog
+        open={assignOpen}
+        onOpenChange={setAssignOpen}
+        initialClassId={classId !== "all" ? classId : undefined}
+      />
 
-      {/* Dialog: Gia hạn */}
-      <Dialog open={!!extendTarget} onOpenChange={(open) => !open && setExtendTarget(null)}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="font-heading text-base font-bold">Gia hạn deadline</DialogTitle>
-            <DialogDescription className="text-xs">
-              Chọn thời hạn mới cho đợt giao <strong>{extendTarget?.examTitle}</strong>.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-1.5 py-2">
-            <Label className="text-xs">Hạn nộp mới</Label>
-            <Input
-              type="datetime-local"
-              value={extendDeadline}
-              onChange={(e) => setExtendDeadline(e.target.value)}
-              className="h-10 text-sm"
-            />
-          </div>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" size="sm" onClick={() => setExtendTarget(null)}>
-              Hủy
-            </Button>
-            <Button size="sm" className="font-semibold" onClick={handleExtend} disabled={updateMutation.isPending}>
-              {updateMutation.isPending ? "Đang lưu..." : "Gia hạn"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ExtendDeadlineDialog
+        open={!!extendState}
+        examTitle={extendState?.target.examTitle}
+        defaultDeadline={extendState?.defaultDeadline ?? ""}
+        dialogKey={extendState?.target.id ?? "closed"}
+        isPending={updateMutation.isPending}
+        onClose={() => setExtendState(null)}
+        onConfirm={handleExtend}
+      />
 
-      {/* Dialog: Xoá */}
-      <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-heading text-lg font-bold text-destructive">
-              Xác nhận xoá đợt giao bài
-            </DialogTitle>
-            <DialogDescription className="text-xs leading-relaxed">
-              Bạn có chắc chắn muốn xoá đợt giao{" "}
-              <strong className="text-foreground">{deleteTarget?.examTitle}</strong>? Hành động này
-              không thể hoàn tác.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0 pt-2">
-            <Button variant="outline" size="sm" onClick={() => setDeleteTarget(null)}>
-              Hủy
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              className="font-bold"
-              onClick={handleDelete}
-              disabled={deleteMutation.isPending}
-            >
-              {deleteMutation.isPending ? "Đang xoá..." : "Xoá đợt giao"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteAssignmentDialog
+        open={!!deleteTarget}
+        examTitle={deleteTarget?.examTitle}
+        isPending={deleteMutation.isPending}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+      />
 
-      {/* Dialog: Xoá bị chặn do còn lượt làm bài */}
-      <Dialog open={!!deleteBlocked} onOpenChange={(open) => !open && setDeleteBlocked(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-heading text-lg font-bold">
-              Không thể xoá đợt giao bài
-            </DialogTitle>
-            <DialogDescription className="text-xs leading-relaxed">
-              Đợt giao <strong className="text-foreground">{deleteBlocked?.examTitle}</strong> đang
-              có học sinh làm bài. Vui lòng lưu trữ đợt giao thay vì xoá.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0 pt-2">
-            <Button variant="outline" size="sm" onClick={() => setDeleteBlocked(null)}>
-              Đóng
-            </Button>
-            <Button size="sm" className="font-semibold" asChild>
-              <Link href={`/teacher/assignments/${deleteBlocked?.id ?? ""}`}>Xem tiến độ</Link>
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteAssignmentBlockedDialog
+        open={!!deleteBlocked}
+        examTitle={deleteBlocked?.examTitle}
+        viewProgressHref={
+          deleteBlocked ? `/teacher/assignments/${deleteBlocked.id}` : undefined
+        }
+        onClose={() => setDeleteBlocked(null)}
+      />
     </div>
   )
 }
