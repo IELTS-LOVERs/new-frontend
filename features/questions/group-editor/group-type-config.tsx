@@ -68,7 +68,7 @@ export function ShortAnswerConfigPanel({
           onChange={(e) => onUpdateConfig({ allowNumbers: e.target.checked })}
           className="rounded border-border accent-primary"
         />
-        <span>Cho phép số (AND/OR A NUMBER)</span>
+        <span>Cho phép kèm chữ số (AND/OR A NUMBER)</span>
       </label>
     </div>
   )

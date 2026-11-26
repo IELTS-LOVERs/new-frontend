@@ -57,6 +57,8 @@ describe("ExamBottomPalette", () => {
     }) as HTMLButtonElement
     expect(prevBtn.disabled).toBe(true)
     expect(nextBtn.disabled).toBe(false)
+    expect(prevBtn.getAttribute("title")).toBe("Phần trước (Phím [)")
+    expect(nextBtn.getAttribute("title")).toBe("Phần tiếp theo (Phím ])")
 
     fireEvent.click(nextBtn)
     expect(onNextSection).toHaveBeenCalledTimes(1)

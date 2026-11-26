@@ -115,14 +115,14 @@ export function MCMGroupRenderer({
         </div>
 
         {(firstQ?.prompt || firstQ?.promptDoc) && (
-          <p className="text-sm sm:text-base font-semibold text-foreground leading-relaxed">
+          <div className="text-sm sm:text-base font-semibold text-foreground leading-relaxed">
             <PromptText
               targetId={`q-${firstQ.id}`}
               text={firstQ.prompt}
               doc={firstQ.promptDoc}
               highlightable={highlightable}
             />
-          </p>
+          </div>
         )}
 
         <div className="space-y-2">

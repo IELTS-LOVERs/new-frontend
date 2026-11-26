@@ -30,7 +30,7 @@ const READING_PART_OPTIONS = [
   { value: 1, label: "Passage 1" },
   { value: 2, label: "Passage 2" },
   { value: 3, label: "Passage 3" },
-  { value: -1, label: "Nhiều phần (Full Test)" },
+  { value: -1, label: "Đề hoàn chỉnh" },
 ]
 
 const LISTENING_PART_OPTIONS = [
@@ -39,7 +39,7 @@ const LISTENING_PART_OPTIONS = [
   { value: 2, label: "Part 2" },
   { value: 3, label: "Part 3" },
   { value: 4, label: "Part 4" },
-  { value: -1, label: "Nhiều phần (Full Test)" },
+  { value: -1, label: "Đề hoàn chỉnh" },
 ]
 
 export function PracticeFilterSidebar({
@@ -63,10 +63,10 @@ export function PracticeFilterSidebar({
           <IconFilter size={15} />
         </div>
         <div className="leading-tight">
-          <h3 className="font-heading text-xs font-bold text-foreground">
-            IELTS LOVERs Collect
-          </h3>
-          <p className="text-[11px] text-muted-foreground">Review đề thi thật</p>
+          <h2 className="font-heading text-xs font-bold text-foreground">
+            Kho đề IELTS LOVERs
+          </h2>
+          <p className="text-[11px] text-muted-foreground">Chữa đề thi thật</p>
         </div>
       </div>
 
@@ -79,9 +79,11 @@ export function PracticeFilterSidebar({
             : "border-border bg-card"
         )}
       >
-        <div
+        <button
+          type="button"
           onClick={() => onSelectSkill("reading")}
-          className="flex items-center gap-2 p-3.5 cursor-pointer font-bold text-xs text-foreground select-none"
+          aria-expanded={activeSkill === "reading"}
+          className="flex w-full items-center gap-2 p-3.5 text-left cursor-pointer font-bold text-xs text-foreground select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--action)]"
         >
           <IconBook
             size={16}
@@ -90,7 +92,7 @@ export function PracticeFilterSidebar({
             }
           />
           <span>Reading</span>
-        </div>
+        </button>
 
         {activeSkill === "reading" && (
           <div className="px-4 pb-3.5 pt-1 space-y-2 text-xs">
@@ -135,9 +137,11 @@ export function PracticeFilterSidebar({
             : "border-border bg-card"
         )}
       >
-        <div
+        <button
+          type="button"
           onClick={() => onSelectSkill("listening")}
-          className="flex items-center gap-2 p-3.5 cursor-pointer font-bold text-xs text-foreground select-none"
+          aria-expanded={activeSkill === "listening"}
+          className="flex w-full items-center gap-2 p-3.5 text-left cursor-pointer font-bold text-xs text-foreground select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--action)]"
         >
           <IconHeadphones
             size={16}
@@ -148,7 +152,7 @@ export function PracticeFilterSidebar({
             }
           />
           <span>Listening</span>
-        </div>
+        </button>
 
         {activeSkill === "listening" && (
           <div className="px-4 pb-3.5 pt-1 space-y-2 text-xs">
@@ -193,9 +197,11 @@ export function PracticeFilterSidebar({
             : "border-border bg-card"
         )}
       >
-        <div
+        <button
+          type="button"
           onClick={() => onSelectSkill("writing")}
-          className="flex items-center gap-2 p-3.5 cursor-pointer font-bold text-xs text-foreground select-none"
+          aria-expanded={activeSkill === "writing"}
+          className="flex w-full items-center gap-2 p-3.5 text-left cursor-pointer font-bold text-xs text-foreground select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--action)]"
         >
           <IconPencil
             size={16}
@@ -204,7 +210,7 @@ export function PracticeFilterSidebar({
             }
           />
           <span>Writing</span>
-        </div>
+        </button>
         {activeSkill === "writing" && (
           <div className="px-4 pb-3.5 text-xs text-muted-foreground font-medium">
             <label className="flex items-center gap-2 cursor-pointer">

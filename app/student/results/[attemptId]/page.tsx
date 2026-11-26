@@ -13,7 +13,7 @@ import { DetailSkeleton } from "@/components/shared/query-states"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import {
   useAttemptResultQuery,
   useAttemptReviewQuery,
@@ -120,10 +120,7 @@ function ResultDetailView({
   }
 
   if (error || !result) {
-    const message =
-      error instanceof ApiError
-        ? error.message
-        : "Không tải được kết quả bài thi."
+    const message = formatApiError(error, "Không tải được kết quả bài thi.")
     return (
       <div className="mx-auto max-w-5xl space-y-6 pb-12">
         <Button variant="ghost" size="sm" asChild className="gap-2 text-xs">

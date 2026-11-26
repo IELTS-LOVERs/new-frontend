@@ -23,7 +23,15 @@ export default function StudentPracticePage() {
   const catalog = usePracticeCatalog()
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 pb-20 animate-fade-in font-sans">
+    <div className="mx-auto max-w-7xl space-y-6 pb-20 font-sans">
+      <div className="space-y-1">
+        <h1 className="font-heading text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
+          Kho luyện tập theo kỹ năng
+        </h1>
+        <p className="text-xs sm:text-sm text-muted-foreground">
+          Chọn kỹ năng, bộ đề và dạng bài để tự luyện tập theo tốc độ của bạn.
+        </p>
+      </div>
       <PracticeSkillTabs
         activeSkill={catalog.activeSkill}
         speakingTabActive={catalog.speakingTabActive}
@@ -86,6 +94,7 @@ export default function StudentPracticePage() {
                 onSelectSkill={catalog.selectSkill}
                 onResetFilters={catalog.resetFilters}
                 onRequestUpgrade={() => setUpgradeModalOpen(true)}
+                onRetry={catalog.refetch}
               />
             </div>
           </div>

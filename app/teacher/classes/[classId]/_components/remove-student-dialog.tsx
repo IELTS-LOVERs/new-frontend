@@ -1,14 +1,15 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import type { ClassRosterStudent } from "@/lib/api/types"
 
 export interface RemoveStudentDialogProps {
@@ -25,25 +26,39 @@ export function RemoveStudentDialog({
   onConfirm,
 }: RemoveStudentDialogProps) {
   return (
-    <Dialog open={!!target} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="font-heading text-lg font-bold">
+    <AlertDialog
+      open={!!target}
+      onOpenChange={(v) => {
+        if (!v && !isPending) onClose()
+      }}
+    >
+      <AlertDialogContent
+        onEscapeKeyDown={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+      >
+        <AlertDialogHeader>
+          <AlertDialogTitle className="font-heading text-lg font-bold">
             Xoá học sinh khỏi lớp?
-          </DialogTitle>
-          <DialogDescription className="text-xs">
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-xs">
             {target?.fullName} sẽ không còn thấy bài tập của lớp. Lịch sử làm bài vẫn được giữ.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Hủy
-          </Button>
-          <Button variant="destructive" onClick={onConfirm} disabled={isPending}>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isPending}>Hủy</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            disabled={isPending}
+            onClick={(e) => {
+              e.preventDefault()
+              onConfirm()
+            }}
+          >
             {isPending ? "Đang xoá..." : "Xoá khỏi lớp"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }

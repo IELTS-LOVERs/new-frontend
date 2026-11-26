@@ -17,7 +17,7 @@ import {
 import { useClassesQuery } from "@/hooks/use-classes"
 import { useTeacherDashboardQuery } from "@/hooks/use-dashboard"
 import { useExamsQuery } from "@/hooks/use-exams"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import type { AccountTier, User } from "@/lib/api/types"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import { IconUserPlus } from "@tabler/icons-react"
@@ -68,7 +68,7 @@ export default function AdminOverviewPage() {
               : `Đã duyệt tài khoản ${user.fullName}`
           ),
         onError: (err) =>
-          toast.error(err instanceof ApiError ? err.message : "Không duyệt được tài khoản."),
+          toast.error(formatApiError(err, "Không duyệt được tài khoản.")),
       }
     )
   }

@@ -16,7 +16,7 @@ import { ExamCurriculumDialog } from "@/features/exams/components/exam-curriculu
 import { TeacherAuthoringNav } from "@/features/exams/components/teacher-authoring-nav"
 import { groupPracticeItemsByBook } from "@/features/practice/lib/practice-grouping"
 import { useCloneExamMutation, useExamsQuery } from "@/hooks/use-exams"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import {
   closeExamApi,
   publishExamApi,
@@ -226,11 +226,9 @@ export default function TeacherPracticesPage() {
       })
       invalidatePracticeLifecycleCaches()
     } catch (err) {
-      if (err instanceof ApiError) {
-        toast.error("Không thể xuất bản", { description: err.message })
-      } else {
-        toast.error("Không thể xuất bản bài luyện tập.")
-      }
+      toast.error("Không thể xuất bản", {
+        description: formatApiError(err, "Vui lòng thử lại."),
+      })
     }
   }
 
@@ -245,11 +243,7 @@ export default function TeacherPracticesPage() {
       }
       invalidatePracticeLifecycleCaches()
     } catch (err) {
-      toast.error(
-        err instanceof ApiError
-          ? err.message
-          : "Không thể mở lại bài luyện tập."
-      )
+      toast.error(formatApiError(err, "Không thể mở lại bài luyện tập."))
     }
   }
 
@@ -262,9 +256,7 @@ export default function TeacherPracticesPage() {
       setCloseTarget(null)
       invalidatePracticeLifecycleCaches()
     } catch (err) {
-      toast.error(
-        err instanceof ApiError ? err.message : "Không thể đóng bài luyện tập."
-      )
+      toast.error(formatApiError(err, "Không thể đóng bài luyện tập."))
     } finally {
       setIsClosing(false)
     }
@@ -275,7 +267,7 @@ export default function TeacherPracticesPage() {
       await cloneMutation.mutateAsync(item.id)
       toast.success("Đã nhân bản bài luyện tập")
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Nhân bản thất bại.")
+      toast.error(formatApiError(err, "Nhân bản thất bại."))
     }
   }
 
@@ -286,7 +278,7 @@ export default function TeacherPracticesPage() {
           { label: "Tổng quan", href: "/teacher" },
           { label: "Bài luyện tập" },
         ]}
-        title="Quản lý bài luyện tập (Practice)"
+        title="Quản lý bài luyện tập"
         description="Tạo và quản lý bài luyện tập IELTS tự do (không giao qua đợt giao bài). Dùng Quản lý cây bộ đề để tổ chức sách và chuyên đề."
         actions={
           <>
@@ -344,9 +336,7 @@ export default function TeacherPracticesPage() {
               Không tải được danh sách bài luyện tập
             </p>
             <p className="text-xs text-muted-foreground">
-              {examsQuery.error instanceof ApiError
-                ? examsQuery.error.message
-                : "Đã xảy ra lỗi khi kết nối server."}
+              {formatApiError(examsQuery.error, "Đã xảy ra lỗi khi kết nối server.")}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               <Button

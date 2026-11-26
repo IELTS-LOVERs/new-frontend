@@ -22,7 +22,7 @@ import {
   IconVideo,
 } from "@tabler/icons-react"
 import { toast } from "sonner"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import { useUpdateExamResourcesMutation } from "@/hooks/use-practice"
 import type { IExamPostSubmissionResources, IExamVocabularyItem } from "@/lib/api/types"
 
@@ -127,18 +127,33 @@ export function ExamResourcesDialog({
       onOpenChange(false)
     } catch (err) {
       toast.error(
-        err instanceof ApiError ? err.message : "Không thể cập nhật học liệu sau nộp."
+        formatApiError(err, "Không thể cập nhật học liệu sau nộp.")
       )
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !mutation.isPending) onOpenChange(false)
+        else if (nextOpen) onOpenChange(true)
+      }}
+    >
+      <DialogContent
+        className="max-w-2xl max-h-[85vh] overflow-y-auto"
+        showCloseButton={!mutation.isPending}
+        onEscapeKeyDown={(e) => {
+          if (mutation.isPending) e.preventDefault()
+        }}
+        onInteractOutside={(e) => {
+          if (mutation.isPending) e.preventDefault()
+        }}
+      >
         <form onSubmit={handleSave} className="space-y-5">
           <DialogHeader>
             <DialogTitle className="font-heading text-base font-semibold">
-              Học liệu sau nộp bài (Post-Submission Resources)
+              Học liệu sau nộp bài
             </DialogTitle>
             <DialogDescription className="text-xs">
               Học sinh sẽ được mở khóa video chữa bài, tài liệu giải thích và danh sách từ vựng trọng tâm ngay sau khi nộp bài.
@@ -194,9 +209,9 @@ export function ExamResourcesDialog({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <IconBook size={16} className="text-primary" />
-                <h4 className="text-xs font-semibold text-foreground">
+                <h3 className="text-xs font-semibold text-foreground">
                   Danh sách từ vựng trọng tâm ({vocabList.length})
-                </h4>
+                </h3>
               </div>
               <Button
                 type="button"
@@ -273,6 +288,7 @@ export function ExamResourcesDialog({
               type="button"
               variant="outline"
               size="sm"
+              disabled={mutation.isPending}
               onClick={() => onOpenChange(false)}
               className="text-xs"
             >

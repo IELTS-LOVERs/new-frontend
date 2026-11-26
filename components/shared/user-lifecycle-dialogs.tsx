@@ -16,7 +16,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -30,7 +29,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import { formatDateShort } from "@/lib/format"
 import {
   useDeleteStudentWarningMutation,
@@ -64,6 +63,7 @@ export function RejectUserDialog({
   const rejectMutation = useRejectUserMutation()
 
   const handleOpenChange = (open: boolean) => {
+    if (!open && rejectMutation.isPending) return
     if (!open) setReason("")
     onOpenChange(open)
   }
@@ -75,30 +75,36 @@ export function RejectUserDialog({
       {
         onSuccess: () => {
           toast.success(`Đã từ chối đăng ký của ${user.fullName}`)
-          handleOpenChange(false)
+          setReason("")
+          onOpenChange(false)
         },
         onError: (err) => {
-          toast.error(err instanceof ApiError ? err.message : "Không thể từ chối tài khoản.")
+          toast.error(formatApiError(err, "Không thể từ chối tài khoản."))
         },
       }
     )
   }
 
   return (
-    <Dialog open={!!user} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <div className="mx-auto flex size-11 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-            <IconX size={20} />
+    <AlertDialog open={!!user} onOpenChange={handleOpenChange}>
+      <AlertDialogContent
+        className="sm:max-w-md"
+        onEscapeKeyDown={(e) => {
+          if (rejectMutation.isPending) e.preventDefault()
+        }}
+      >
+        <AlertDialogHeader>
+          <div className="mx-auto flex size-11 items-center justify-center rounded-full bg-[var(--danger-bg)] text-[var(--danger)] sm:mx-0">
+            <IconX size={20} aria-hidden />
           </div>
-          <DialogTitle className="text-center font-heading text-base font-bold">
+          <AlertDialogTitle className="font-heading text-base font-bold">
             Từ chối tài khoản đăng ký
-          </DialogTitle>
-          <DialogDescription className="text-center text-xs">
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-xs">
             Tài khoản <span className="font-semibold text-foreground">{user?.fullName}</span>
             {user?.email ? ` (${user.email})` : ""} sẽ không thể đăng nhập sau khi bị từ chối.
-          </DialogDescription>
-        </DialogHeader>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
         <div className="space-y-1.5 py-1">
           <Label htmlFor="reject-reason" className="text-xs">
@@ -111,25 +117,29 @@ export function RejectUserDialog({
             placeholder="VD: Chưa đăng ký khoá học tại trung tâm..."
             maxLength={300}
             rows={3}
+            disabled={rejectMutation.isPending}
             className="text-xs"
           />
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+        <AlertDialogFooter>
+          <AlertDialogCancel size="sm" disabled={rejectMutation.isPending}>
             Huỷ
-          </Button>
-          <Button
+          </AlertDialogCancel>
+          <AlertDialogAction
             variant="destructive"
             size="sm"
             disabled={rejectMutation.isPending}
-            onClick={handleConfirm}
+            onClick={(e) => {
+              e.preventDefault()
+              handleConfirm()
+            }}
           >
             {rejectMutation.isPending ? "Đang xử lý..." : "Xác nhận từ chối"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
 
@@ -166,7 +176,7 @@ export function StudentWarningsDialog({
           setReason("")
         },
         onError: (err) => {
-          toast.error(err instanceof ApiError ? err.message : "Không thể gửi cảnh cáo.")
+          toast.error(formatApiError(err, "Không thể gửi cảnh cáo."))
         },
       }
     )
@@ -179,7 +189,7 @@ export function StudentWarningsDialog({
       {
         onSuccess: () => toast.success("Đã xoá cảnh cáo"),
         onError: (err) =>
-          toast.error(err instanceof ApiError ? err.message : "Không thể xoá cảnh cáo."),
+          toast.error(formatApiError(err, "Không thể xoá cảnh cáo.")),
       }
     )
   }
@@ -313,6 +323,11 @@ export function DeleteUserAlertDialog({
 }) {
   const deleteMutation = useDeleteUserMutation()
 
+  const handleOpenChange = (open: boolean) => {
+    if (!open && deleteMutation.isPending) return
+    onOpenChange(open)
+  }
+
   const handleDelete = () => {
     if (!user) return
     deleteMutation.mutate(user.id, {
@@ -321,14 +336,18 @@ export function DeleteUserAlertDialog({
         onOpenChange(false)
       },
       onError: (err) => {
-        toast.error(err instanceof ApiError ? err.message : "Không thể xoá tài khoản.")
+        toast.error(formatApiError(err, "Không thể xoá tài khoản."))
       },
     })
   }
 
   return (
-    <AlertDialog open={!!user} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
+    <AlertDialog open={!!user} onOpenChange={handleOpenChange}>
+      <AlertDialogContent
+        onEscapeKeyDown={(e) => {
+          if (deleteMutation.isPending) e.preventDefault()
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>Xoá vĩnh viễn tài khoản?</AlertDialogTitle>
           <AlertDialogDescription>
@@ -339,7 +358,7 @@ export function DeleteUserAlertDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Huỷ</AlertDialogCancel>
+          <AlertDialogCancel disabled={deleteMutation.isPending}>Huỷ</AlertDialogCancel>
           <AlertDialogAction
             onClick={(e) => {
               e.preventDefault()

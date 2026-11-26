@@ -76,7 +76,7 @@ function SheetContent({
               size="icon-sm"
             >
               <IconX stroke={2} />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">Đóng</span>
             </Button>
           </SheetPrimitive.Close>
         )}

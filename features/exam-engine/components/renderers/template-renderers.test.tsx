@@ -1,20 +1,41 @@
 import * as React from "react"
-import { describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { CandidateQuestionGroup, RichDoc } from "@/lib/api/types"
 import {
   FlowChartRenderer,
   InlineBlank,
   RichDocTemplateRenderer,
   TableCompletionRenderer,
+  UnplacedQuestionsList,
   type BlankRenderContext,
 } from "./template-renderers"
 import { StandardGroupRenderer } from "./standard-group-renderer"
+import { HighlightLayer } from "../highlight-layer"
 
 const NOOP = () => {}
 
+beforeAll(() => {
+  if (!Element.prototype.hasPointerCapture) {
+    Element.prototype.hasPointerCapture = () => false
+  }
+  if (!Element.prototype.setPointerCapture) {
+    Element.prototype.setPointerCapture = () => {}
+  }
+  if (!Element.prototype.releasePointerCapture) {
+    Element.prototype.releasePointerCapture = () => {}
+  }
+  if (!Element.prototype.scrollIntoView) {
+    Element.prototype.scrollIntoView = () => {}
+  }
+})
+
+afterEach(() => {
+  cleanup()
+})
+
 describe("TemplateRenderers & StandardGroupRenderer", () => {
-  it("InlineBlank renders optionsPool <select> and locks when allowChangeAnswer === false", () => {
+  it("InlineBlank renders optionsPool Select, supports __clear__ sentinel, and locks when allowChangeAnswer === false", () => {
     const onAnswer = vi.fn()
     const baseCtx: BlankRenderContext = {
       questions: [{ id: "q-1", questionNumber: 1, prompt: "" }],
@@ -26,7 +47,7 @@ describe("TemplateRenderers & StandardGroupRenderer", () => {
         { id: "A", text: "expansion" },
         { id: "B", text: "decline" },
       ],
-      allowChangeAnswer: false,
+      allowChangeAnswer: true,
       matched: new Set<number>(),
     }
 
@@ -34,11 +55,16 @@ describe("TemplateRenderers & StandardGroupRenderer", () => {
       <InlineBlank q={baseCtx.questions[0]} ctx={baseCtx} />
     )
 
-    const select = screen.getByRole("combobox") as HTMLSelectElement
-    expect(select.disabled).toBe(false)
-    fireEvent.change(select, { target: { value: "A" } })
+    const combobox = screen.getByRole("combobox", {
+      name: "Câu 1",
+    }) as HTMLButtonElement
+    expect(combobox.disabled).toBe(false)
+    fireEvent.keyDown(combobox, { key: "ArrowDown" })
+    fireEvent.click(screen.getByRole("option", { name: /A\s*-\s*expansion/i }))
     expect(onAnswer).toHaveBeenCalledWith("q-1", "A")
 
+    // Re-render with value "A" while editable, then select "[1]" sentinel to clear back to ""
+    onAnswer.mockClear()
     rerender(
       <InlineBlank
         q={baseCtx.questions[0]}
@@ -48,10 +74,27 @@ describe("TemplateRenderers & StandardGroupRenderer", () => {
         }}
       />
     )
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Câu 1" }), {
+      key: "ArrowDown",
+    })
+    fireEvent.click(screen.getByRole("option", { name: "[1]" }))
+    expect(onAnswer).toHaveBeenCalledWith("q-1", "")
 
-    expect((screen.getByRole("combobox") as HTMLSelectElement).disabled).toBe(
-      true
+    rerender(
+      <InlineBlank
+        q={baseCtx.questions[0]}
+        ctx={{
+          ...baseCtx,
+          allowChangeAnswer: false,
+          answers: { "q-1": { value: "A", updatedAt: 1, dirty: true } },
+        }}
+      />
     )
+
+    expect(
+      (screen.getByRole("combobox", { name: "Câu 1" }) as HTMLButtonElement)
+        .disabled
+    ).toBe(true)
     expect(screen.getByText("Đã chọn đáp án, không thể đổi")).toBeTruthy()
   })
 
@@ -238,7 +281,7 @@ describe("TemplateRenderers & StandardGroupRenderer", () => {
     )
     expect(onAnswer).toHaveBeenCalledWith("q-mc", "B")
 
-    // matchPool <select> with allowChangeAnswer={false} lock
+    // matchPool Select with allowChangeAnswer={false} lock
     onAnswer.mockClear()
     const headingsGroup: CandidateQuestionGroup = {
       id: "grp-hd",
@@ -262,12 +305,13 @@ describe("TemplateRenderers & StandardGroupRenderer", () => {
         allowChangeAnswer={false}
       />
     )
-    expect((screen.getByRole("combobox") as HTMLSelectElement).disabled).toBe(
-      true
-    )
+    expect(
+      (screen.getByRole("combobox", { name: "Câu 3" }) as HTMLButtonElement)
+        .disabled
+    ).toBe(true)
     expect(screen.getByText("Đã chọn đáp án, không thể đổi")).toBeTruthy()
 
-    // optionsPool <select>
+    // optionsPool Select + Vietnamese header + __none__ clear sentinel
     onAnswer.mockClear()
     const summaryPoolGroup: CandidateQuestionGroup = {
       id: "grp-opt-pool",
@@ -290,10 +334,30 @@ describe("TemplateRenderers & StandardGroupRenderer", () => {
         onToggleFlag={NOOP}
       />
     )
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "B" } })
+    expect(screen.getByText("Ngân hàng từ khóa:")).toBeTruthy()
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Câu 4" }), {
+      key: "ArrowDown",
+    })
+    fireEvent.click(screen.getByRole("option", { name: "B: wind" }))
     expect(onAnswer).toHaveBeenCalledWith("q-op", "B")
 
-    // labelsPool <select>
+    onAnswer.mockClear()
+    rerender(
+      <StandardGroupRenderer
+        group={summaryPoolGroup}
+        answers={{ "q-op": { value: "B", updatedAt: 1, dirty: true } }}
+        flagged={{}}
+        onAnswer={onAnswer}
+        onToggleFlag={NOOP}
+      />
+    )
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Câu 4" }), {
+      key: "ArrowDown",
+    })
+    fireEvent.click(screen.getByRole("option", { name: "— Chọn từ khóa —" }))
+    expect(onAnswer).toHaveBeenCalledWith("q-op", "")
+
+    // labelsPool Select + __none__ clear sentinel
     onAnswer.mockClear()
     const labellingGroup: CandidateQuestionGroup = {
       id: "grp-lbl",
@@ -316,7 +380,85 @@ describe("TemplateRenderers & StandardGroupRenderer", () => {
         onToggleFlag={NOOP}
       />
     )
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "A" } })
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Câu 5" }), {
+      key: "ArrowDown",
+    })
+    fireEvent.click(screen.getByRole("option", { name: "A: Library" }))
     expect(onAnswer).toHaveBeenCalledWith("q-lb", "A")
+
+    onAnswer.mockClear()
+    rerender(
+      <StandardGroupRenderer
+        group={labellingGroup}
+        answers={{ "q-lb": { value: "A", updatedAt: 1, dirty: true } }}
+        flagged={{}}
+        onAnswer={onAnswer}
+        onToggleFlag={NOOP}
+      />
+    )
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Câu 5" }), {
+      key: "ArrowDown",
+    })
+    fireEvent.click(screen.getByRole("option", { name: "— Chọn nhãn —" }))
+    expect(onAnswer).toHaveBeenCalledWith("q-lb", "")
+    expect(
+      screen.getByRole("combobox", { name: "Câu 5" }).className
+    ).toContain("max-w-full")
+  })
+
+  it("UnplacedQuestionsList với promptDoc + highlightable={true} không tạo span div hoặc p lồng sai chuẩn", () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {})
+
+    const promptDoc: RichDoc = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Unplaced rich question" }],
+        },
+      ],
+    }
+
+    const { container } = render(
+      <HighlightLayer sectionIndex={0}>
+        <UnplacedQuestionsList
+          questions={[
+            {
+              id: "q-unplaced-1",
+              questionNumber: 6,
+              prompt: "Fallback",
+              promptDoc,
+            },
+          ]}
+          answers={{}}
+          flagged={{}}
+          onAnswer={NOOP}
+          onToggleFlag={NOOP}
+          highlightable
+        />
+      </HighlightLayer>
+    )
+
+    expect(screen.getByText("Unplaced rich question")).toBeTruthy()
+    expect(
+      container.querySelector('[data-hl-target="q-q-unplaced-1"]')
+    ).toBeTruthy()
+    expect(container.querySelectorAll("p p, p div, span div")).toHaveLength(0)
+
+    const domNestingErrors = consoleErrorSpy.mock.calls.filter((args) =>
+      args.some(
+        (arg) =>
+          typeof arg === "string" &&
+          (arg.includes("validateDOMNesting") ||
+            arg.includes("cannot be a descendant of") ||
+            arg.includes("cannot contain a nested") ||
+            arg.includes("hydration error"))
+      )
+    )
+    expect(domNestingErrors).toHaveLength(0)
+
+    consoleErrorSpy.mockRestore()
   })
 })

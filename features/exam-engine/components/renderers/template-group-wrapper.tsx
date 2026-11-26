@@ -35,7 +35,7 @@ export function TemplateGroupWrapper({
       {optionsPool && optionsPool.length > 0 && (
         <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-3">
           <span className="text-xs font-bold text-primary uppercase">
-            Word Bank / Danh sách từ khóa:
+            Danh sách từ khóa:
           </span>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
             {optionsPool.map((item) => (

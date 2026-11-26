@@ -9,11 +9,12 @@ import { parseAsString, useQueryState } from "nuqs"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardDescription, CardFooter } from "@/components/ui/card"
 import { IconCircleCheck, IconClockHour4 } from "@tabler/icons-react"
 import { toast } from "sonner"
 import { useRegisterMutation } from "@/hooks/use-auth"
 import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 
 export default function RegisterPage() {
   return (
@@ -87,32 +88,24 @@ function RegisterForm() {
 
       router.replace("/student")
     } catch (err) {
-      if (err instanceof ApiError) {
-        if (err.code === "CONFLICT") {
-          setFormError("Email này đã được sử dụng. Vui lòng đăng nhập hoặc dùng email khác.")
-          return
-        }
-        if (err.code === "VALIDATION_ERROR") {
-          setFormError(err.message)
-          return
-        }
-        setFormError(err.message)
+      if (err instanceof ApiError && err.code === "CONFLICT") {
+        setFormError("Email này đã được sử dụng. Vui lòng đăng nhập hoặc dùng email khác.")
         return
       }
-      setFormError("Đã xảy ra lỗi. Vui lòng thử lại.")
+      setFormError(formatApiError(err, "Đã xảy ra lỗi. Vui lòng thử lại."))
     }
   }
 
   if (pendingNotice) {
     return (
-      <Card className="border border-border shadow-xs bg-card animate-fade-in">
+      <Card className="border border-border bg-card">
         <CardHeader className="space-y-2 text-center">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+          <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[var(--warning-bg)] text-[var(--warning)]">
             <IconClockHour4 size={24} />
           </div>
-          <CardTitle className="font-heading text-xl font-extrabold tracking-tight">
+          <h1 className="font-heading text-xl font-extrabold tracking-tight text-foreground">
             Đăng ký đang chờ duyệt
-          </CardTitle>
+          </h1>
           <CardDescription className="text-xs leading-relaxed">
             {pendingNotice}
           </CardDescription>
@@ -120,7 +113,7 @@ function RegisterForm() {
         <CardContent className="space-y-3 pt-0">
           <div className="rounded-xl border border-border bg-muted/40 p-3.5 text-xs space-y-1">
             <div className="flex items-center gap-2 font-semibold text-foreground">
-              <IconCircleCheck size={15} className="text-emerald-600 shrink-0" />
+              <IconCircleCheck size={15} className="text-[var(--success)] shrink-0" />
               <span>Thông tin đã ghi nhận</span>
             </div>
             <p className="text-muted-foreground">
@@ -143,11 +136,11 @@ function RegisterForm() {
   }
 
   return (
-    <Card className="border border-border shadow-xs bg-card animate-fade-in">
+    <Card className="border border-border bg-card">
       <CardHeader className="space-y-1 text-center">
-        <CardTitle className="font-heading text-2xl font-extrabold tracking-tight">
+        <h1 className="font-heading text-2xl font-extrabold tracking-tight text-foreground">
           Tạo tài khoản học viên
-        </CardTitle>
+        </h1>
         <CardDescription className="text-xs">
           Bắt đầu luyện thi IELTS trực tuyến cùng giáo viên của bạn
         </CardDescription>
@@ -216,7 +209,7 @@ function RegisterForm() {
 
           <Button
             type="submit"
-            className="w-full font-bold h-10 shadow-xs mt-2"
+            className="w-full font-bold h-10 mt-2"
             disabled={registerMutation.isPending}
           >
             {registerMutation.isPending ? "Đang tạo tài khoản..." : "Đăng ký học"}

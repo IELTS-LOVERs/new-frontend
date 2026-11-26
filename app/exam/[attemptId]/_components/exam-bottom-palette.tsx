@@ -95,10 +95,10 @@ export function ExamBottomPalette({
                   className={cn(
                     "relative flex size-8 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-bold transition-all",
                     isAnswered
-                      ? "bg-primary text-primary-foreground shadow-xs"
+                      ? "bg-primary text-primary-foreground"
                       : "border border-border bg-card text-foreground hover:bg-muted",
                     isActiveQuestion
-                      ? "ring-2 ring-amber-500 ring-offset-2"
+                      ? "ring-2 ring-[var(--warning)] ring-offset-2"
                       : isCurrentSec
                         ? "ring-2 ring-primary ring-offset-1"
                         : "opacity-80"
@@ -106,7 +106,7 @@ export function ExamBottomPalette({
                 >
                   {qNum}
                   {isFlag && (
-                    <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-amber-500 ring-1 ring-background" />
+                    <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-[var(--warning)] ring-1 ring-background" />
                   )}
                 </button>
               )
@@ -135,6 +135,7 @@ export function ExamBottomPalette({
           onClick={onPrevSection}
           className="h-10 gap-1 text-xs sm:h-8"
           aria-label="Phần trước"
+          title="Phần trước (Phím [)"
         >
           <IconChevronLeft size={14} />
           <span className="hidden sm:inline">Phần trước</span>
@@ -146,6 +147,7 @@ export function ExamBottomPalette({
           onClick={onNextSection}
           className="h-10 gap-1 text-xs sm:h-8"
           aria-label="Phần tiếp theo"
+          title="Phần tiếp theo (Phím ])"
         >
           <span className="hidden sm:inline">Phần tiếp theo</span>
           <IconChevronRight size={14} />

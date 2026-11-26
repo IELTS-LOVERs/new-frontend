@@ -1,5 +1,5 @@
 import * as React from "react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { SharedListeningAudioBar } from "./shared-listening-audio-bar"
 import {
@@ -46,6 +46,21 @@ const audioMedia: MediaItem = {
   originalName: "",
 }
 
+beforeAll(() => {
+  if (!Element.prototype.hasPointerCapture) {
+    Element.prototype.hasPointerCapture = () => false
+  }
+  if (!Element.prototype.setPointerCapture) {
+    Element.prototype.setPointerCapture = () => {}
+  }
+  if (!Element.prototype.releasePointerCapture) {
+    Element.prototype.releasePointerCapture = () => {}
+  }
+  if (!Element.prototype.scrollIntoView) {
+    Element.prototype.scrollIntoView = () => {}
+  }
+})
+
 describe("SharedListeningAudioBar", () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -82,8 +97,9 @@ describe("SharedListeningAudioBar", () => {
     expect(stub.togglePlay).toHaveBeenCalledTimes(1)
 
     const rateSelect = screen.getByRole("combobox", { name: "Tốc độ phát" })
-    expect(rateSelect.querySelectorAll("option")).toHaveLength(PLAYBACK_RATES.length)
-    fireEvent.change(rateSelect, { target: { value: "1.5" } })
+    fireEvent.keyDown(rateSelect, { key: "ArrowDown" })
+    expect(screen.getAllByRole("option")).toHaveLength(PLAYBACK_RATES.length)
+    fireEvent.click(screen.getByRole("option", { name: "1.5×" }))
     expect(stub.setRate).toHaveBeenCalledWith(1.5)
 
     const seekInput = screen.getByRole("slider", { name: "Tua audio" })
@@ -95,7 +111,7 @@ describe("SharedListeningAudioBar", () => {
     const stub = createPlayerStub({ isPlaying: true, position: 60, duration: 120 })
     vi.mocked(useExamAudioPlayer).mockReturnValue(stub)
 
-    render(
+    const { container } = render(
       <SharedListeningAudioBar
         audioMedia={audioMedia}
         audioMode="exam"
@@ -116,6 +132,9 @@ describe("SharedListeningAudioBar", () => {
     expect(screen.queryByRole("button", { name: "Phát" })).toBeNull()
     expect(screen.queryByRole("combobox", { name: "Tốc độ phát" })).toBeNull()
     expect(screen.queryByRole("slider", { name: "Tua audio" })).toBeNull()
+    expect(container.querySelector(".bg-\\[var\\(--success\\)\\]")).toBeTruthy()
+    expect(container.querySelector(".animate-pulse")).toBeNull()
+    expect(container.querySelector(".bg-emerald-500")).toBeNull()
   })
 
   it("hiển thị nút 'Thử lại' khi có lỗi phát audio và gọi retry khi bấm", () => {

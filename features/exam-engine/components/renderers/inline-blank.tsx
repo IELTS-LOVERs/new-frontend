@@ -2,6 +2,14 @@
 
 import * as React from "react"
 import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 import { IconFlag } from "@tabler/icons-react"
 import {
@@ -70,23 +78,36 @@ export function InlineBlank({
         </span>
       )}
       {ctx.optionsPool && ctx.optionsPool.length > 0 ? (
-        <select
-          value={answer}
-          onChange={(e) => ctx.onAnswer(q.id, e.target.value)}
+        <Select
+          value={answer || "__clear__"}
+          onValueChange={(value) =>
+            ctx.onAnswer(q.id, value === "__clear__" ? "" : value)
+          }
           disabled={answerLocked}
-          title={answerLocked ? "Đã chọn đáp án, không thể đổi" : undefined}
-          className={cn(
-            "h-11 rounded-md border border-border bg-background font-mono text-base font-medium focus:border-primary focus:outline-2 focus:outline-transparent disabled:cursor-not-allowed disabled:opacity-70 md:h-8",
-            compact ? "px-2" : "px-2.5"
-          )}
         >
-          <option value="">[{q.questionNumber}]</option>
-          {ctx.optionsPool.map((opt) => (
-            <option key={opt.id} value={opt.id}>
-              {opt.id} {opt.text && opt.text !== opt.id ? `- ${opt.text}` : ""}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger
+            size="sm"
+            aria-label={`Câu ${q.questionNumber}`}
+            title={answerLocked ? "Đã chọn đáp án, không thể đổi" : undefined}
+            className={cn(
+              "h-11! font-mono text-base font-medium md:h-8!",
+              compact ? "px-2" : "px-2.5"
+            )}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectItem value="__clear__">[{q.questionNumber}]</SelectItem>
+              {ctx.optionsPool.map((opt) => (
+                <SelectItem key={opt.id} value={opt.id} className="font-mono">
+                  {opt.id}
+                  {opt.text && opt.text !== opt.id ? ` - ${opt.text}` : ""}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
       ) : (
         <input
           type="text"
@@ -223,7 +244,7 @@ export function UnplacedQuestionsList({
             <span className="flex size-6 shrink-0 items-center justify-center rounded bg-primary/10 font-mono text-xs font-bold text-primary">
               {q.questionNumber}
             </span>
-            <span className="flex-1 text-xs text-foreground">
+            <div className="flex-1 min-w-0 text-xs text-foreground">
               {q.promptDoc ? (
                 highlightable ? (
                   <SelectableRichDoc targetId={`q-${q.id}`} doc={q.promptDoc} />
@@ -238,7 +259,7 @@ export function UnplacedQuestionsList({
               ) : (
                 <RichText text={q.prompt} />
               )}
-            </span>
+            </div>
             <Input
               value={answer}
               onChange={(e) => onAnswer(q.id, e.target.value)}

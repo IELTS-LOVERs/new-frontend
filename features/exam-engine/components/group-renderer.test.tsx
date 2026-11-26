@@ -1,9 +1,11 @@
 import * as React from "react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { toast } from "sonner"
 import { GroupRenderer } from "./group-renderer"
 import { HighlightLayer } from "./highlight-layer"
+import { StandardGroupRenderer } from "./renderers/standard-group-renderer"
+import { MCMGroupRenderer } from "./renderers/mcm-group-renderer"
 import type { CandidateQuestionGroup, RichDoc } from "@/lib/api/types"
 
 vi.mock("sonner", () => ({
@@ -38,6 +40,10 @@ function makePromptDoc(text: string): RichDoc {
 describe("GroupRenderer & MatchingFeaturesRenderer", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  afterEach(() => {
+    cleanup()
   })
 
   it("MatchingFeaturesRenderer (<= 5 features) render promptDoc và tôn trọng highlightable={false}", () => {
@@ -246,5 +252,197 @@ describe("GroupRenderer & MatchingFeaturesRenderer", () => {
 
     expect(toast.warning).toHaveBeenCalledWith("Bạn chỉ được chọn tối đa 2 đáp án")
     expect(onAnswer).not.toHaveBeenCalled()
+  })
+
+  it("StandardGroupRenderer, MCMGroupRenderer, MatchingFeaturesRenderer và MatchingInfoRenderer với promptDoc + highlightable={true} không tạo DOM lồng p/div/span sai chuẩn", () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {})
+
+    const standardDocGroup: CandidateQuestionGroup = {
+      id: "grp-std-doc",
+      groupType: "multiple_choice_single",
+      instructions: "Choose one.",
+      config: {
+        options: [
+          { id: "A", text: "Alpha" },
+          { id: "B", text: "Beta" },
+        ],
+      },
+      questions: [
+        {
+          id: "q-std-doc-1",
+          questionNumber: 1,
+          prompt: "Fallback standard prompt",
+          promptDoc: makePromptDoc("Standard rich prompt"),
+        },
+      ],
+    }
+
+    const mcmDocGroup: CandidateQuestionGroup = {
+      id: "grp-mcm-doc",
+      groupType: "multiple_choice_multiple",
+      instructions: "Choose two.",
+      config: {
+        maxSelections: 2,
+        options: [
+          { id: "A", text: "Option A" },
+          { id: "B", text: "Option B" },
+        ],
+      },
+      questions: [
+        {
+          id: "q-mcm-doc-1",
+          questionNumber: 2,
+          prompt: "Fallback MCM prompt",
+          promptDoc: makePromptDoc("MCM rich prompt"),
+        },
+      ],
+    }
+
+    const matchInfoDocGroup: CandidateQuestionGroup = {
+      id: "grp-mi-doc",
+      groupType: "matching_information",
+      instructions: "Match paragraph.",
+      config: { paragraphLabels: ["A", "B"] },
+      questions: [
+        {
+          id: "q-mi-doc-1",
+          questionNumber: 3,
+          prompt: "Fallback MI prompt",
+          promptDoc: makePromptDoc("Matching info rich prompt"),
+        },
+      ],
+    }
+
+    const matchFeaturesSmallDocGroup: CandidateQuestionGroup = {
+      id: "grp-mf-small-doc",
+      groupType: "matching_features",
+      instructions: "Match researcher.",
+      config: {
+        featuresPool: [
+          { id: "A", text: "Dr. A" },
+          { id: "B", text: "Dr. B" },
+        ],
+      },
+      questions: [
+        {
+          id: "q-mf-s-doc-1",
+          questionNumber: 4,
+          prompt: "Fallback MF small",
+          promptDoc: makePromptDoc("MF small rich prompt"),
+        },
+      ],
+    }
+
+    const matchFeaturesLargeDocGroup: CandidateQuestionGroup = {
+      id: "grp-mf-large-doc",
+      groupType: "matching_features",
+      instructions: "Match city.",
+      config: {
+        featuresPool: [
+          { id: "A", text: "City A" },
+          { id: "B", text: "City B" },
+          { id: "C", text: "City C" },
+          { id: "D", text: "City D" },
+          { id: "E", text: "City E" },
+          { id: "F", text: "City F" },
+        ],
+      },
+      questions: [
+        {
+          id: "q-mf-l-doc-1",
+          questionNumber: 5,
+          prompt: "Fallback MF large",
+          promptDoc: makePromptDoc("MF large rich prompt"),
+        },
+      ],
+    }
+
+    const { container } = render(
+      <HighlightLayer sectionIndex={0}>
+        <StandardGroupRenderer
+          group={standardDocGroup}
+          answers={{}}
+          flagged={{}}
+          onAnswer={NOOP}
+          onToggleFlag={NOOP}
+          highlightable
+        />
+        <MCMGroupRenderer
+          group={mcmDocGroup}
+          options={
+            mcmDocGroup.config.options as Array<{ id: string; text: string }>
+          }
+          answers={{}}
+          flagged={{}}
+          onAnswer={NOOP}
+          onToggleFlag={NOOP}
+          highlightable
+        />
+        <GroupRenderer
+          group={matchInfoDocGroup}
+          answers={{}}
+          flagged={{}}
+          onAnswer={NOOP}
+          onToggleFlag={NOOP}
+          highlightable
+        />
+        <GroupRenderer
+          group={matchFeaturesSmallDocGroup}
+          answers={{}}
+          flagged={{}}
+          onAnswer={NOOP}
+          onToggleFlag={NOOP}
+          highlightable
+        />
+        <GroupRenderer
+          group={matchFeaturesLargeDocGroup}
+          answers={{}}
+          flagged={{}}
+          onAnswer={NOOP}
+          onToggleFlag={NOOP}
+          highlightable
+        />
+      </HighlightLayer>
+    )
+
+    expect(screen.getByText("Standard rich prompt")).toBeTruthy()
+    expect(screen.getByText("MCM rich prompt")).toBeTruthy()
+    expect(screen.getByText("Matching info rich prompt")).toBeTruthy()
+    expect(screen.getByText("MF small rich prompt")).toBeTruthy()
+    expect(screen.getByText("MF large rich prompt")).toBeTruthy()
+
+    expect(
+      container.querySelector('[data-hl-target="q-q-std-doc-1"]')
+    ).toBeTruthy()
+    expect(
+      container.querySelector('[data-hl-target="q-q-mcm-doc-1"]')
+    ).toBeTruthy()
+    expect(
+      container.querySelector('[data-hl-target="q-q-mi-doc-1"]')
+    ).toBeTruthy()
+    expect(
+      container.querySelector('[data-hl-target="q-q-mf-s-doc-1"]')
+    ).toBeTruthy()
+    expect(
+      container.querySelector('[data-hl-target="q-q-mf-l-doc-1"]')
+    ).toBeTruthy()
+
+    expect(container.querySelectorAll("p p, p div, span div")).toHaveLength(0)
+
+    const domNestingErrors = consoleErrorSpy.mock.calls.filter((args) =>
+      args.some(
+        (arg) =>
+          typeof arg === "string" &&
+          (arg.includes("validateDOMNesting") ||
+            arg.includes("cannot be a descendant of") ||
+            arg.includes("cannot contain a nested") ||
+            arg.includes("hydration error"))
+      )
+    )
+    expect(domNestingErrors).toHaveLength(0)
+
+    consoleErrorSpy.mockRestore()
   })
 })

@@ -74,9 +74,10 @@ export function ExamBuilderHeader({
         "flex flex-col gap-3 border-b border-border bg-background/95 py-3 backdrop-blur-md lg:flex-row lg:items-center lg:justify-between",
         focusMode
           ? "sticky top-0 z-30 -mx-4 -mt-4 mb-4 px-4 sm:-mx-6 sm:-mt-6 sm:px-6 lg:-mx-8 lg:-mt-8 lg:px-8"
-          : "-mx-8 -mt-8 px-8"
+          : "-mx-4 -mt-4 px-4 sm:-mx-6 sm:-mt-6 sm:px-6 lg:-mx-8 lg:-mt-8 lg:px-8"
       )}
     >
+      <h1 className="sr-only">{exam.title || "Soạn đề thi"}</h1>
       <div className="flex min-w-0 items-center gap-3">
         <Button variant="ghost" size="icon-sm" asChild>
           <Link href={exam.kind === "practice" ? "/teacher/practices" : "/teacher/exams"}>
@@ -105,7 +106,7 @@ export function ExamBuilderHeader({
                 <button
                   type="button"
                   onClick={onOpenSaveConfirm}
-                  className="flex items-center gap-1 text-amber-600 hover:underline"
+                  className="flex items-center gap-1 text-[var(--warning)] hover:underline"
                 >
                   <IconAlertTriangle size={11} /> Có thay đổi chưa lưu
                 </button>
@@ -113,7 +114,7 @@ export function ExamBuilderHeader({
                 <button
                   type="button"
                   onClick={onExplicitSave}
-                  className="flex items-center gap-1 text-amber-600 hover:underline"
+                  className="flex items-center gap-1 text-[var(--warning)] hover:underline"
                 >
                   <IconAlertTriangle size={11} /> Chưa lưu · Thử lại
                 </button>

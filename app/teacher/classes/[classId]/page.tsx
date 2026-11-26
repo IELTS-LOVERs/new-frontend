@@ -16,7 +16,7 @@ import { StudentProgressSheet } from "@/features/analytics/components/student-pr
 import { useClassAnalyticsQuery } from "@/hooks/use-analytics"
 import { useTeacherAssignmentsQuery } from "@/hooks/use-assignments"
 import { useClassDetailQuery, useRemoveStudentMutation } from "@/hooks/use-classes"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import type { ClassRosterStudent } from "@/lib/api/types"
 import { formatBand } from "@/lib/format"
 import {
@@ -158,11 +158,7 @@ export default function ClassDetailPage() {
       toast.success(`Đã xoá ${removeTarget.fullName} khỏi lớp`)
       setRemoveTarget(null)
     } catch (err) {
-      if (err instanceof ApiError) {
-        toast.error(err.message)
-      } else {
-        toast.error("Không thể xoá học sinh. Vui lòng thử lại.")
-      }
+      toast.error(formatApiError(err, "Không thể xoá học sinh. Vui lòng thử lại."))
     }
   }
 
@@ -198,11 +194,10 @@ export default function ClassDetailPage() {
         <EmptyState
           icon={IconSchool}
           title="Không thể tải thông tin lớp học"
-          description={
-            classQuery.error instanceof ApiError
-              ? classQuery.error.message
-              : "Lớp học không tồn tại hoặc bạn không có quyền truy cập."
-          }
+          description={formatApiError(
+            classQuery.error,
+            "Lớp học không tồn tại hoặc bạn không có quyền truy cập."
+          )}
           action={
             <Button
               variant="outline"

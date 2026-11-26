@@ -5,6 +5,7 @@ import { useExamSessionStore } from "@/stores/exam-session.store"
 import { getAttemptRecoveryApi } from "@/lib/api/attempts"
 import { loadAttemptSnapshot, clearAttemptSnapshot } from "../lib/idb"
 import { recordAntiCheatEventApi } from "@/lib/api/anti-cheat"
+import { ApiError } from "@/lib/api/client"
 import type { CandidateExam } from "@/lib/api/types"
 
 vi.mock("@/lib/api/attempts", () => ({
@@ -131,6 +132,30 @@ describe("useExamRecovery", () => {
 
     await waitFor(() => expect(result.current.status).toBe("error"))
     expect(result.current.error).toBe("mất kết nối")
+  })
+
+  it("chuẩn hóa lỗi kỹ thuật 'Failed to fetch' sang fallback tiếng Việt", async () => {
+    vi.mocked(loadAttemptSnapshot).mockResolvedValue(null)
+    vi.mocked(getAttemptRecoveryApi).mockRejectedValue(
+      new Error("Failed to fetch")
+    )
+
+    const { result } = renderHook(() => useExamRecovery("attempt-1"))
+
+    await waitFor(() => expect(result.current.status).toBe("error"))
+    expect(result.current.error).toBe("Không thể khôi phục bài làm.")
+  })
+
+  it("chuẩn hóa ApiError sang thông báo tiếng Việt theo error code", async () => {
+    vi.mocked(loadAttemptSnapshot).mockResolvedValue(null)
+    vi.mocked(getAttemptRecoveryApi).mockRejectedValue(
+      new ApiError(404, "NOT_FOUND", "Not found")
+    )
+
+    const { result } = renderHook(() => useExamRecovery("attempt-1"))
+
+    await waitFor(() => expect(result.current.status).toBe("error"))
+    expect(result.current.error).toBe("Không tìm thấy dữ liệu yêu cầu.")
   })
 })
 

@@ -19,6 +19,7 @@ import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import type { ClassSummary } from "@/lib/api/types"
 import { useClassesQuery, useDeleteClassMutation } from "@/hooks/use-classes"
 import { computeClassListStats, filterClasses } from "./class-list-helpers"
@@ -104,10 +105,8 @@ export default function TeacherClassesPage() {
       if (err instanceof ApiError && err.code === "CLASS_HAS_ACTIVE_ASSIGNMENTS") {
         setDeleteBlocked(deletingClass)
         setDeletingClass(null)
-      } else if (err instanceof ApiError) {
-        toast.error(err.message)
       } else {
-        toast.error("Không thể xóa lớp học. Vui lòng thử lại.")
+        toast.error(formatApiError(err, "Không thể xóa lớp học. Vui lòng thử lại."))
       }
     }
   }
@@ -221,11 +220,10 @@ export default function TeacherClassesPage() {
         <EmptyState
           icon={IconSchool}
           title="Không thể tải danh sách lớp học"
-          description={
-            classesQuery.error instanceof ApiError
-              ? classesQuery.error.message
-              : "Đã xảy ra lỗi khi tải dữ liệu. Vui lòng thử lại."
-          }
+          description={formatApiError(
+            classesQuery.error,
+            "Đã xảy ra lỗi khi tải dữ liệu. Vui lòng thử lại."
+          )}
           action={
             <Button
               variant="outline"

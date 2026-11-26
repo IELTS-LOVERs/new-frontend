@@ -11,6 +11,16 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -36,6 +46,7 @@ import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import { useMeQuery, useUpdateMeMutation, useChangePasswordMutation } from "@/hooks/use-auth"
 import { useClassesQuery } from "@/hooks/use-classes"
 import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import type { ClassSummary, User } from "@/lib/api/types"
 
 const BANDS = ["4.0", "4.5", "5.0", "5.5", "6.0", "6.5", "7.0", "7.5", "8.0", "8.5", "9.0"]
@@ -83,10 +94,7 @@ function RealProfile() {
   }
 
   if (!user) {
-    const message =
-      meQuery.error instanceof ApiError
-        ? meQuery.error.message
-        : "Không tải được thông tin người dùng."
+    const message = formatApiError(meQuery.error, "Không tải được thông tin người dùng.")
     return (
       <div className="mx-auto max-w-5xl space-y-6">
         <PageHeader
@@ -97,7 +105,7 @@ function RealProfile() {
           title="Hồ sơ của tôi"
           description="Quản lý thông tin cá nhân, lớp học và bảo mật tài khoản."
         />
-        <Card className="border-border shadow-xs">
+        <Card className="border-border">
           <CardContent className="p-6 text-center space-y-3">
             <p className="text-sm text-muted-foreground">{message}</p>
             <Button
@@ -121,11 +129,7 @@ function RealProfile() {
       classes={classesQuery.data ?? []}
       isLoadingClasses={classesQuery.isLoading}
       isClassesError={classesQuery.isError}
-      classesErrorMessage={
-        classesQuery.error instanceof ApiError
-          ? classesQuery.error.message
-          : "Không tải được danh sách lớp."
-      }
+      classesErrorMessage={formatApiError(classesQuery.error, "Không tải được danh sách lớp.")}
       refetchClasses={() => classesQuery.refetch()}
     />
   )
@@ -155,7 +159,9 @@ function ProfileView({
   const [targetBand, setTargetBand] = React.useState(toBandOption(user.targetBand))
   const [profileFieldError, setProfileFieldError] = React.useState<Record<string, string>>({})
   const [uploadingAvatar, setUploadingAvatar] = React.useState(false)
+  const [confirmRemoveAvatarOpen, setConfirmRemoveAvatarOpen] = React.useState(false)
   const avatarInputRef = React.useRef<HTMLInputElement>(null)
+  const isRemovingAvatar = uploadingAvatar || updateMeMutation.isPending
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -168,10 +174,7 @@ function ProfileView({
       await updateMeMutation.mutateAsync({ avatarMediaId: uploaded.mediaId })
       toast.success("Đã cập nhật ảnh đại diện")
     } catch (err) {
-      const msg =
-        err instanceof ApiError || err instanceof Error
-          ? err.message
-          : "Không thể tải ảnh đại diện lên."
+      const msg = formatApiError(err, "Không thể tải ảnh đại diện lên.")
       toast.error("Cập nhật ảnh thất bại", { description: msg })
     } finally {
       setUploadingAvatar(false)
@@ -183,8 +186,9 @@ function ProfileView({
     try {
       await updateMeMutation.mutateAsync({ avatarMediaId: null })
       toast.success("Đã xoá ảnh đại diện")
+      setConfirmRemoveAvatarOpen(false)
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Không thể xoá ảnh đại diện")
+      toast.error(formatApiError(err, "Không thể xoá ảnh đại diện"))
     } finally {
       setUploadingAvatar(false)
     }
@@ -212,21 +216,19 @@ function ProfileView({
         description: "Thông tin cá nhân của bạn đã được lưu.",
       })
     } catch (err) {
-      if (err instanceof ApiError) {
-        if (err.code === "VALIDATION_ERROR" && err.details) {
-          // Map field-level errors nếu backend trả details
-          const details = err.details as Record<string, string | string[]>
-          const mapped: Record<string, string> = {}
-          for (const key of Object.keys(details)) {
-            const v = details[key]
-            mapped[key] = Array.isArray(v) ? v[0] : String(v)
-          }
-          setProfileFieldError(mapped)
+      if (err instanceof ApiError && err.code === "VALIDATION_ERROR" && err.details) {
+        // Map field-level errors nếu backend trả details
+        const details = err.details as Record<string, string | string[]>
+        const mapped: Record<string, string> = {}
+        for (const key of Object.keys(details)) {
+          const v = details[key]
+          mapped[key] = Array.isArray(v) ? v[0] : String(v)
         }
-        toast.error("Không thể cập nhật hồ sơ", { description: err.message })
-      } else {
-        toast.error("Không thể cập nhật hồ sơ")
+        setProfileFieldError(mapped)
       }
+      toast.error("Không thể cập nhật hồ sơ", {
+        description: formatApiError(err, "Vui lòng thử lại."),
+      })
     }
   }
 
@@ -250,16 +252,13 @@ function ProfileView({
       setCurrentPassword("")
       setNewPassword("")
     } catch (err) {
-      if (err instanceof ApiError) {
-        if (err.code === "OLD_PASSWORD_INCORRECT") {
-          setOldPasswordError(err.message || "Mật khẩu hiện tại không đúng.")
-        } else if (err.code === "VALIDATION_ERROR") {
-          toast.error("Mật khẩu không hợp lệ", { description: err.message })
-        } else {
-          toast.error("Không thể đổi mật khẩu", { description: err.message })
-        }
+      const msg = formatApiError(err, "Vui lòng thử lại.")
+      if (err instanceof ApiError && err.code === "OLD_PASSWORD_INCORRECT") {
+        setOldPasswordError(msg || "Mật khẩu hiện tại không đúng.")
+      } else if (err instanceof ApiError && err.code === "VALIDATION_ERROR") {
+        toast.error("Mật khẩu không hợp lệ", { description: msg })
       } else {
-        toast.error("Không thể đổi mật khẩu")
+        toast.error("Không thể đổi mật khẩu", { description: msg })
       }
     }
   }
@@ -276,7 +275,7 @@ function ProfileView({
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card className="h-fit border-border shadow-xs lg:col-span-2">
+        <Card className="h-fit border-border lg:col-span-2">
           <CardHeader className="flex-col items-stretch gap-1 border-b border-border pb-3">
             <CardTitle className="font-heading text-base font-bold">Thông tin cá nhân</CardTitle>
             <CardDescription className="text-xs">Cập nhật họ tên, số điện thoại và band mục tiêu.</CardDescription>
@@ -298,11 +297,11 @@ function ProfileView({
                         className="text-[10px] gap-1"
                       >
                         {user.accountTier === "premium" && <IconCrown size={11} />}
-                        {user.accountTier === "premium" ? "Tài khoản Premium" : "Tài khoản Free"}
+                        {user.accountTier === "premium" ? "Tài khoản Pro" : "Tài khoản miễn phí"}
                       </Badge>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground">Học viên · Target {targetBand}</p>
+                  <p className="text-xs text-muted-foreground">Học viên · Mục tiêu {targetBand}</p>
                 </div>
               </div>
 
@@ -331,8 +330,8 @@ function ProfileView({
                     variant="ghost"
                     size="sm"
                     className="h-8 gap-1 text-xs text-muted-foreground hover:text-destructive"
-                    disabled={uploadingAvatar || updateMeMutation.isPending}
-                    onClick={handleRemoveAvatar}
+                    disabled={isRemovingAvatar}
+                    onClick={() => setConfirmRemoveAvatarOpen(true)}
                   >
                     <IconTrash size={14} />
                     Xoá ảnh
@@ -411,7 +410,7 @@ function ProfileView({
           </CardContent>
         </Card>
 
-        <Card className="h-fit border-border shadow-xs">
+        <Card className="h-fit border-border">
           <CardHeader className="flex flex-row items-center justify-between border-b border-border pb-3">
             <div>
               <CardTitle className="font-heading text-base font-bold">Lớp của tôi</CardTitle>
@@ -483,7 +482,7 @@ function ProfileView({
           </CardContent>
         </Card>
 
-        <Card id="password" className="h-fit scroll-mt-20 border-border shadow-xs lg:col-span-3">
+        <Card id="password" className="h-fit scroll-mt-20 border-border lg:col-span-3">
           <CardHeader className="flex-col items-stretch gap-1 border-b border-border pb-3">
             <CardTitle className="flex items-center gap-2 font-heading text-base font-bold">
               <IconLock size={16} className="text-primary" aria-hidden /> Đổi mật khẩu
@@ -536,6 +535,35 @@ function ProfileView({
           </CardContent>
         </Card>
       </div>
+
+      <AlertDialog
+        open={confirmRemoveAvatarOpen}
+        onOpenChange={(open) => {
+          if (!isRemovingAvatar) setConfirmRemoveAvatarOpen(open)
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Xoá ảnh đại diện?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Ảnh đại diện hiện tại sẽ được gỡ bỏ và quay về chữ cái viết tắt tên của bạn.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isRemovingAvatar}>Hủy</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isRemovingAvatar}
+              onClick={(e) => {
+                e.preventDefault()
+                void handleRemoveAvatar()
+              }}
+            >
+              {isRemovingAvatar ? "Đang xoá…" : "Xoá ảnh"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

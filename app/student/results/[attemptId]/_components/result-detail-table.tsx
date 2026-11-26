@@ -39,9 +39,9 @@ export function ResultDetailTable({
   return (
     <div className="space-y-3">
       <div>
-        <h3 className="font-heading text-base font-semibold text-foreground">
+        <h2 className="font-heading text-base font-semibold text-foreground">
           Chi tiết đáp án &amp; giải thích từng câu hỏi
-        </h3>
+        </h2>
         <p className="text-xs text-muted-foreground">
           Đối chiếu câu trả lời của bạn với đáp án chuẩn
         </p>
@@ -62,7 +62,7 @@ export function ResultDetailTable({
               className={cn(
                 "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
                 currentTab === t.id
-                  ? "bg-background text-foreground font-semibold shadow-xs"
+                  ? "bg-background text-foreground font-semibold border border-border"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -175,7 +175,7 @@ export function ResultDetailTable({
                           isBlank
                             ? "text-muted-foreground"
                             : isCorrect
-                              ? "text-emerald-600 dark:text-emerald-400"
+                              ? "text-[var(--success)]"
                               : "text-destructive"
                         )}
                       >
@@ -186,7 +186,7 @@ export function ResultDetailTable({
                       <span className="text-muted-foreground">
                         Đáp án chấp nhận:{" "}
                       </span>
-                      <span className="font-mono font-medium text-emerald-600 dark:text-emerald-400">
+                      <span className="font-mono font-medium text-[var(--success)]">
                         {d.acceptedAnswers.length > 0
                           ? d.acceptedAnswers.join(" / ")
                           : "—"}

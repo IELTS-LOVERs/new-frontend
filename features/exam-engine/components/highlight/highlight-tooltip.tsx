@@ -29,7 +29,7 @@ export function HighlightTooltip({
         className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
       >
         <IconNote size={14} className="text-foreground" />
-        <span>Note</span>
+        <span>Ghi chú</span>
       </button>
       <span className="h-4 w-px bg-border" />
       <button
@@ -39,7 +39,7 @@ export function HighlightTooltip({
         className="flex items-center gap-1.5 rounded-lg bg-amber-400/90 px-2.5 py-1.5 text-xs font-semibold text-stone-900 transition-colors hover:bg-amber-400"
       >
         <IconHighlight size={14} className="text-stone-900" />
-        <span>Highlight</span>
+        <span>Đánh dấu</span>
       </button>
     </div>
   )

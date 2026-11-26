@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/sheet"
 import { IconCheck, IconRefresh, IconSearch } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import { useQuestionsQuery } from "@/hooks/use-questions"
 import { QUESTION_GROUP_TYPE_LABEL, SKILL_LABEL } from "@/lib/format"
 import type { BankQuestionGroup, CandidateSection } from "@/lib/api/types"
@@ -93,9 +93,7 @@ export function BankGroupSheet({
               ) : bankQuery.isError ? (
                 <div className="flex flex-col items-center gap-2 py-10 text-center">
                   <p className="text-xs text-muted-foreground">
-                    {bankQuery.error instanceof ApiError
-                      ? bankQuery.error.message
-                      : "Không tải được ngân hàng câu hỏi."}
+                    {formatApiError(bankQuery.error, "Không tải được ngân hàng câu hỏi.")}
                   </p>
                   <Button
                     variant="outline"

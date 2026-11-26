@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardDescription } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   IconAlertTriangle,
@@ -27,6 +27,7 @@ import { requestFullscreenSafe } from "@/features/exam-engine/lib/fullscreen"
 import { SOUND_CHECK_AUDIO_URL } from "@/features/exam-engine/lib/sound-check"
 import { getExamDetailApi } from "@/lib/api/attempts"
 import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import { formatDate } from "@/lib/format"
 import type { AttemptResult, CandidateExam, MyAssignment } from "@/lib/api/types"
 
@@ -73,9 +74,7 @@ function RealLobby({ assignmentId }: { assignmentId: string }) {
 
   const exam = examQuery.data ?? null
   const loadError = examQuery.error
-    ? examQuery.error instanceof ApiError
-      ? examQuery.error.message
-      : "Không tải được thông tin đề thi."
+    ? formatApiError(examQuery.error, "Không tải được thông tin đề thi.")
     : null
   const loadingExam = examQuery.isLoading
 
@@ -83,7 +82,7 @@ function RealLobby({ assignmentId }: { assignmentId: string }) {
   const isNotFound =
     myAssignmentsQuery.isSuccess && !assignment ? "Không tìm thấy bài tập này trong danh sách của bạn." : null
   const isError = myAssignmentsQuery.isError
-    ? "Không tải được danh sách bài tập."
+    ? formatApiError(myAssignmentsQuery.error, "Không tải được danh sách bài tập.")
     : (isNotFound ?? loadError)
 
   const handleStartExam = async () => {
@@ -98,21 +97,22 @@ function RealLobby({ assignmentId }: { assignmentId: string }) {
       })
       router.replace(`/exam/${result.attemptId}`)
     } catch (err) {
+      const description = formatApiError(err, "Vui lòng thử lại.")
       if (err instanceof ApiError) {
         const code = err.code
         if (code === "EXAM_NOT_OPENED") {
-          toast.error("Đề thi chưa mở", { description: err.message })
+          toast.error("Đề thi chưa mở", { description })
         } else if (code === "EXAM_CLOSED" || code === "ASSIGNMENT_DEADLINE_PASSED") {
-          toast.error("Đã quá hạn làm bài", { description: err.message })
+          toast.error("Đã quá hạn làm bài", { description })
         } else if (code === "ASSIGNMENT_MAX_ATTEMPTS_REACHED") {
-          toast.error("Bạn đã dùng hết lượt làm bài", { description: err.message })
+          toast.error("Bạn đã dùng hết lượt làm bài", { description })
         } else if (code === "EXAM_NOT_PUBLISHED" || code === "NOT_FOUND" || code === "FORBIDDEN") {
-          toast.error("Bài thi không khả dụng", { description: err.message })
+          toast.error("Bài thi không khả dụng", { description })
         } else {
-          toast.error("Không thể bắt đầu bài thi", { description: err.message })
+          toast.error("Không thể bắt đầu bài thi", { description })
         }
       } else {
-        toast.error("Không thể bắt đầu bài thi")
+        toast.error("Không thể bắt đầu bài thi", { description })
       }
     }
   }
@@ -289,7 +289,7 @@ function LobbyUI({
         </div>
 
         {/* Exam Information Card */}
-        <Card className="border border-border bg-card shadow-xs">
+        <Card className="border border-border bg-card">
           <CardHeader className="flex-col items-stretch border-b border-border pb-4">
             <div className="flex items-center justify-between gap-2">
               <Badge variant="outline" className="text-primary font-semibold border-primary/30 bg-primary/5">
@@ -300,9 +300,9 @@ function LobbyUI({
                 Thời lượng: {exam.durationMinutes} phút
               </span>
             </div>
-            <CardTitle className="font-heading text-2xl font-extrabold text-foreground mt-2">
+            <h1 className="font-heading text-2xl font-extrabold text-foreground mt-2">
               {exam.title}
-            </CardTitle>
+            </h1>
             <CardDescription className="text-xs leading-relaxed text-muted-foreground">
               GV: {assignment.teacherName}
               {assignment.className ? ` · Lớp ${assignment.className}` : ""}
@@ -325,7 +325,7 @@ function LobbyUI({
                     <span className="font-mono text-sm font-bold text-foreground mt-0.5 block">
                       {agg
                         ? skill === "writing"
-                          ? `${agg.questions} task`
+                          ? `${agg.questions} bài viết`
                           : `${agg.parts} phần · ${agg.questions} câu`
                         : "—"}
                     </span>
@@ -345,10 +345,7 @@ function LobbyUI({
                     </span>
                   </div>
                   {hasTestedAudio && (
-                    <Badge
-                      variant="secondary"
-                      className="gap-1 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 text-xs font-medium"
-                    >
+                    <Badge variant="success" className="gap-1 text-xs font-medium">
                       <IconCircleCheck size={14} aria-hidden />
                       <span>Đã kiểm tra</span>
                     </Badge>
@@ -523,7 +520,7 @@ function LobbyUI({
                   variant="default"
                   disabled={isPending}
                   onClick={onStart}
-                  className="w-full h-12 text-base font-bold shadow-xs gap-2"
+                  className="w-full h-12 text-base font-bold gap-2"
                 >
                   <IconPlayerPlay size={18} />
                   <span>{isPending ? "Đang vào phòng thi…" : "Tiếp tục làm bài"}</span>
@@ -556,8 +553,8 @@ function LobbyUI({
                 )}
 
                 {/* Exam Rules */}
-                <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 space-y-2 text-xs text-muted-foreground">
-                  <span className="font-semibold text-amber-700 dark:text-orange-400 flex items-center gap-1.5">
+                <div className="rounded-xl border border-[var(--warning)]/25 bg-[var(--warning-bg)] p-4 space-y-2 text-xs text-muted-foreground">
+                  <span className="font-semibold text-[var(--warning)] flex items-center gap-1.5">
                     <IconAlertTriangle size={16} />
                     Quy chế phòng thi IELTS LOVERs:
                   </span>
@@ -597,7 +594,7 @@ function LobbyUI({
                   variant="default"
                   disabled={!hasAgreedRules || isPending}
                   onClick={onStart}
-                  className="w-full h-12 text-base font-bold shadow-xs gap-2"
+                  className="w-full h-12 text-base font-bold gap-2"
                 >
                   <IconPlayerPlay size={18} />
                   <span>{isPending ? "Đang vào phòng thi…" : "Bắt đầu làm bài thi"}</span>

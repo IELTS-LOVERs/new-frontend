@@ -73,7 +73,7 @@ export function StudentTable({
 }: StudentTableProps) {
   return (
     <>
-      <Card className="border-border shadow-xs">
+      <Card className="border-border">
         <CardContent className="p-0">
           <Table>
             <TableHeader>
@@ -196,7 +196,7 @@ export function StudentTable({
                                 email: student.email,
                               })
                             }
-                            className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 cursor-pointer"
+                            className="inline-flex items-center gap-0.5 rounded-full bg-[var(--warning-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--warning)] transition-opacity hover:opacity-90 cursor-pointer"
                             title="Xem lịch sử cảnh cáo"
                           >
                             <IconAlertTriangle size={10} />

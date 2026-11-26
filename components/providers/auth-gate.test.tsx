@@ -64,7 +64,7 @@ describe("AuthGate", () => {
     vi.unstubAllGlobals()
   })
 
-  it("chuyển hướng admin sai role về /admin/users thay vì /teacher", async () => {
+  it("chuyển hướng admin sai role về /admin thay vì /teacher", async () => {
     const token = makeToken(3600, { role: "admin" })
     useAuthStore.getState().setAuth(makeUser("admin"), token)
     const fetchMock = vi.fn()
@@ -77,7 +77,7 @@ describe("AuthGate", () => {
     )
 
     await waitFor(() => {
-      expect(mockReplace).toHaveBeenCalledWith("/admin/users")
+      expect(mockReplace).toHaveBeenCalledWith("/admin")
     })
     expect(screen.queryByText("Protected Teacher")).toBeNull()
     expect(fetchMock).not.toHaveBeenCalled()

@@ -50,7 +50,7 @@ function TaskScoreCard({
       <CardHeader className="p-4 pb-2 border-b border-border">
         <div className="flex justify-between items-center">
           <CardTitle className="font-heading text-sm font-bold">
-            Task {taskNumber} Band Score
+            Điểm Band Task {taskNumber}
           </CardTitle>
           <Badge variant="outline" className="font-mono font-bold text-primary">
             {score ? `Band ${score}` : "Chưa chọn"}

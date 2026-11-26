@@ -35,7 +35,7 @@ export function StudentBulkAssignBar({
   if (selectedCount <= 0) return null
 
   return (
-    <Card className="border-primary/30 bg-primary/5 shadow-xs">
+    <Card className="border-primary/30 bg-primary/5">
       <CardContent className="flex flex-wrap items-center gap-3 p-3">
         <p className="text-xs font-medium text-foreground">
           Đã chọn{" "}

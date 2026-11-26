@@ -66,7 +66,7 @@ export function ClassRosterTable({
           <TableRow>
             <TableHead className="text-xs">Học sinh</TableHead>
             <TableHead className="text-xs">Email</TableHead>
-            <TableHead className="text-center font-mono text-xs w-20">Target</TableHead>
+            <TableHead className="text-center font-mono text-xs w-20">Mục tiêu</TableHead>
             <TableHead className="text-center font-mono text-xs w-16">L</TableHead>
             <TableHead className="text-center font-mono text-xs w-16">R</TableHead>
             <TableHead className="text-center font-mono text-xs w-16">W</TableHead>
@@ -109,7 +109,7 @@ export function ClassRosterTable({
               <TableCell onClick={(e) => e.stopPropagation()}>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="size-8">
+                    <Button variant="ghost" size="icon" className="size-8" aria-label={`Thao tác với ${student.fullName}`}>
                       <IconDots size={15} />
                     </Button>
                   </DropdownMenuTrigger>

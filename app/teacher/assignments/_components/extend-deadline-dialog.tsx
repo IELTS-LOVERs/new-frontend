@@ -36,7 +36,7 @@ function ExtendDeadlineForm({
     <>
       <DialogHeader>
         <DialogTitle className="font-heading text-base font-bold">
-          Gia hạn deadline
+          Gia hạn hạn nộp
         </DialogTitle>
         <DialogDescription className="text-xs">
           Chọn thời hạn mới cho đợt giao <strong>{examTitle}</strong>.
@@ -47,12 +47,13 @@ function ExtendDeadlineForm({
         <Input
           type="datetime-local"
           value={deadlineInput}
+          disabled={isPending}
           onChange={(e) => setDeadlineInput(e.target.value)}
           className="h-10 text-sm"
         />
       </div>
       <DialogFooter className="gap-2 sm:gap-0">
-        <Button variant="outline" size="sm" onClick={onClose}>
+        <Button variant="outline" size="sm" disabled={isPending} onClick={onClose}>
           Hủy
         </Button>
         <Button
@@ -78,8 +79,22 @@ export function ExtendDeadlineDialog({
   onConfirm,
 }: ExtendDeadlineDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
-      <DialogContent className="max-w-sm">
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !isPending) onClose()
+      }}
+    >
+      <DialogContent
+        className="max-w-sm"
+        showCloseButton={!isPending}
+        onEscapeKeyDown={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+        onInteractOutside={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+      >
         {open && (
           <ExtendDeadlineForm
             key={dialogKey}

@@ -1,6 +1,6 @@
 import * as React from "react"
 import { describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import {
   HighlightControls,
   HighlightLayer,
@@ -53,7 +53,7 @@ describe("HighlightLayer + SelectableHighlightedText", () => {
     selectRange(textNode, 14, 21)
     fireEvent.mouseUp(target)
 
-    fireEvent.click(screen.getByRole("button", { name: /Highlight/ }))
+    fireEvent.click(screen.getByRole("button", { name: /Đánh dấu/ }))
 
     const marks = target.querySelectorAll("mark")
     expect(marks).toHaveLength(1)
@@ -71,7 +71,7 @@ describe("HighlightLayer + SelectableHighlightedText", () => {
     const node1 = target.firstChild as Text
     selectRange(node1, 0, 7)
     fireEvent.mouseUp(target)
-    fireEvent.click(screen.getByRole("button", { name: /Highlight/ }))
+    fireEvent.click(screen.getByRole("button", { name: /Đánh dấu/ }))
 
     let marks = target.querySelectorAll("mark")
     expect(marks).toHaveLength(1)
@@ -82,7 +82,7 @@ describe("HighlightLayer + SelectableHighlightedText", () => {
     const secondTextNode = target.childNodes[1] as Text
     selectRange(secondTextNode, 15, 18)
     fireEvent.mouseUp(target)
-    fireEvent.click(screen.getByRole("button", { name: /Highlight/ }))
+    fireEvent.click(screen.getByRole("button", { name: /Đánh dấu/ }))
 
     marks = target.querySelectorAll("mark")
     // CẢ 2 ĐOẠN ĐỀU ĐƯỢC HIGHLIGHT ĐỒNG THỜI
@@ -96,7 +96,7 @@ describe("HighlightLayer + SelectableHighlightedText", () => {
     const textNode = target.firstChild as Text
     selectRange(textNode, 14, 21)
     fireEvent.mouseUp(target)
-    fireEvent.click(screen.getByRole("button", { name: /Highlight/ }))
+    fireEvent.click(screen.getByRole("button", { name: /Đánh dấu/ }))
 
     const mark = target.querySelector("mark") as HTMLElement
     expect(mark).toBeTruthy()
@@ -130,7 +130,8 @@ describe("HighlightLayer + SelectableHighlightedText", () => {
     const textNode = target.firstChild as Text
     selectRange(textNode, 0, 7)
     fireEvent.mouseUp(target)
-    fireEvent.click(screen.getByRole("button", { name: /^Note$/ }))
+    const popover = document.querySelector("[data-hl-popover]") as HTMLElement
+    fireEvent.click(within(popover).getByRole("button", { name: /^Ghi chú$/ }))
 
     const textarea = screen.getByPlaceholderText("Nhập ghi chú của bạn...")
     fireEvent.change(textarea, { target: { value: "Ghi chú số 1" } })
@@ -153,12 +154,13 @@ describe("HighlightLayer + SelectableHighlightedText", () => {
     selectRange(textNode, 0, 5)
     fireEvent.mouseUp(target)
 
-    const noteBtn = screen.getByRole("button", { name: /^Note$/ })
-    const hlBtn = screen.getByRole("button", { name: /^Highlight$/ })
+    const popover = document.querySelector("[data-hl-popover]") as HTMLElement
+    const noteBtn = within(popover).getByRole("button", { name: /^Ghi chú$/ })
+    const hlBtn = within(popover).getByRole("button", { name: /^Đánh dấu$/ })
 
     // Đảm bảo không chứa emoji 💬 hay ✏️
-    expect(noteBtn.textContent).toBe("Note")
-    expect(hlBtn.textContent).toBe("Highlight")
+    expect(noteBtn.textContent).toBe("Ghi chú")
+    expect(hlBtn.textContent).toBe("Đánh dấu")
     // Chứa thẻ svg của Hugeicons
     expect(noteBtn.querySelector("svg")).toBeTruthy()
     expect(hlBtn.querySelector("svg")).toBeTruthy()
@@ -180,8 +182,8 @@ describe("HighlightLayer + SelectableHighlightedText", () => {
 
     selectRange(textNode, 0, 7)
     fireEvent.mouseUp(target)
-    expect(screen.queryByRole("button", { name: /^Highlight$/ })).toBeNull()
-    expect(screen.queryByRole("button", { name: /^Note$/ })).toBeNull()
+    expect(screen.queryByRole("button", { name: /^Đánh dấu$/ })).toBeNull()
+    expect(screen.queryByRole("button", { name: /^Ghi chú$/ })).toBeNull()
   })
 
   it("hỗ trợ highlight câu hỏi, đáp án MC và đoạn summary trong GroupRenderer mà không chọn nhầm đáp án", () => {
@@ -264,7 +266,7 @@ describe("HighlightLayer + SelectableHighlightedText", () => {
     fireEvent.click(radioOption)
     expect(onAnswer).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole("button", { name: /^Highlight$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^Đánh dấu$/ }))
 
     const marks = optionTarget!.querySelectorAll("mark")
     expect(marks).toHaveLength(1)
@@ -284,7 +286,8 @@ describe("HighlightLayer + SelectableHighlightedText", () => {
     const node1 = target.firstChild as Text
     selectRange(node1, 0, 7)
     fireEvent.mouseUp(target)
-    fireEvent.click(screen.getByRole("button", { name: /^Note$/ }))
+    const popover = document.querySelector("[data-hl-popover]") as HTMLElement
+    fireEvent.click(within(popover).getByRole("button", { name: /^Ghi chú$/ }))
     fireEvent.change(screen.getByPlaceholderText("Nhập ghi chú của bạn..."), {
       target: { value: "Ghi chú 1" },
     })
@@ -297,7 +300,7 @@ describe("HighlightLayer + SelectableHighlightedText", () => {
     const secondTextNode = target.childNodes[1] as Text
     selectRange(secondTextNode, 15, 18)
     fireEvent.mouseUp(target)
-    fireEvent.click(screen.getByRole("button", { name: /^Highlight$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^Đánh dấu$/ }))
 
     const marks = target.querySelectorAll("mark")
     expect(marks).toHaveLength(2)
@@ -325,7 +328,7 @@ describe("HighlightLayer + SelectableHighlightedText", () => {
     selectRange(textNode, 0, 7)
     fireEvent.mouseUp(target)
 
-    const noteBtn = screen.getByRole("button", { name: /^Note$/ })
+    const noteBtn = screen.getByRole("button", { name: /^Ghi chú$/ })
     expect(overlayRoot.contains(noteBtn)).toBe(true)
     expect(zoomedMain.contains(noteBtn)).toBe(false)
 

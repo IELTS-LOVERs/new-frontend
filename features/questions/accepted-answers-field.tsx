@@ -108,7 +108,7 @@ export function AcceptedAnswersField({
             placeholder={placeholder}
             aria-label={`Đáp án ${index + 1}`}
             className={cn(
-              "font-mono text-xs font-medium text-emerald-700 dark:text-emerald-400",
+              "font-mono text-xs font-medium text-[var(--success)]",
               compact ? "h-7" : "h-8"
             )}
           />

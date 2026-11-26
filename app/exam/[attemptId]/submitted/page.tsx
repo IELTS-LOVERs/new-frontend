@@ -14,7 +14,7 @@ import {
   IconRefresh,
 } from "@tabler/icons-react"
 import { BrandLogo } from "@/components/layout/brand-logo"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import { formatBand, formatDate, isRawAttemptScoring } from "@/lib/format"
 import { useAttemptResultQuery } from "@/hooks/use-attempts"
 import { exitFullscreenSafe } from "@/features/exam-engine/lib/fullscreen"
@@ -48,10 +48,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
   }
 
   if (resultQuery.isError || !result) {
-    const message =
-      resultQuery.error instanceof ApiError
-        ? resultQuery.error.message
-        : "Không tải được kết quả bài thi."
+    const message = formatApiError(resultQuery.error, "Không tải được kết quả bài thi.")
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted/20 p-6">
         <Card className="max-w-md">
@@ -124,7 +121,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
       pending: isWritingPending,
     },
     {
-      label: "Overall",
+      label: "Tổng điểm",
       value: isWritingPending ? null : result.scores?.overallBand,
       pending: isWritingPending,
     },
@@ -166,7 +163,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
           )}
         </div>
 
-        <Card className="w-full border-border shadow-xs">
+        <Card className="w-full border-border">
           <CardContent className="space-y-4 p-6">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {isPractice ? "Kết quả luyện tập" : "Điểm nhanh"}
@@ -196,13 +193,13 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
                 </div>
                 <div className="flex flex-col items-center gap-1 rounded-xl border border-border bg-card py-3">
                   <span className="text-[11px] text-muted-foreground">Số câu sai</span>
-                  <span className="font-mono text-xl font-extrabold text-rose-600 dark:text-rose-400">
+                  <span className="font-mono text-xl font-extrabold text-destructive">
                     {wrongCount}
                   </span>
                 </div>
                 <div className="flex flex-col items-center gap-1 rounded-xl border border-border bg-card py-3">
                   <span className="text-[11px] text-muted-foreground">Bỏ trống</span>
-                  <span className="font-mono text-xl font-extrabold text-amber-700 dark:text-amber-400">
+                  <span className="font-mono text-xl font-extrabold text-[var(--warning)]">
                     {blankCount}
                   </span>
                 </div>
@@ -229,7 +226,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
                       {formatBand(b.value)}
                     </span>
                     {b.pending && (
-                      <span className="text-[10px] font-medium text-amber-700 dark:text-amber-400">
+                      <span className="text-[10px] font-medium text-[var(--warning)]">
                         Chờ chấm Writing
                       </span>
                     )}
@@ -239,8 +236,8 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
             )}
 
             {hasWriting && !writingGraded && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5">
-                <IconClock size={16} className="mt-0.5 text-amber-700 dark:text-amber-400" />
+              <div className="flex items-start gap-2.5 rounded-xl border border-[var(--warning)]/30 bg-[var(--warning-bg)] p-3.5">
+                <IconClock size={16} className="mt-0.5 text-[var(--warning)]" />
                 <p className="text-xs text-foreground/90">
                   Writing sẽ được giáo viên chấm. Bạn sẽ thấy kết quả và nhận xét chi tiết tại trang{" "}
                   <span className="font-semibold">Kết quả</span> khi hoàn tất.

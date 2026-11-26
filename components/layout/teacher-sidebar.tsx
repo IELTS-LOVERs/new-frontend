@@ -97,7 +97,7 @@ const navGroups: NavGroup[] = [
       { label: "Kho đề thi", href: "/teacher/exams", icon: IconPencil },
       { label: "Luyện tập", href: "/teacher/practices", icon: IconBook },
       { label: "Bộ đề", href: "/teacher/collections", icon: IconFolders },
-      { label: "Media", href: "/teacher/media", icon: IconPhoto },
+      { label: "Kho tệp", href: "/teacher/media", icon: IconPhoto },
     ],
   },
 ]

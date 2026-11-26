@@ -128,6 +128,9 @@ describe("PracticeLobbyPage (/exam/start/practice/[examId])", () => {
 
     const logo = await screen.findByTestId("brand-logo")
     expect(logo.getAttribute("href")).toBe("/student")
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Reading & Writing Practice"
+    )
     expect(screen.getByText("Reading · Writing")).toBeTruthy()
 
     const startBtn = screen.getByRole("button", { name: "Bắt đầu luyện tập" })

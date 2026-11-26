@@ -1,14 +1,15 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 export interface ArchiveAssignmentDialogProps {
   open: boolean
@@ -24,25 +25,38 @@ export function ArchiveAssignmentDialog({
   onConfirm,
 }: ArchiveAssignmentDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="font-heading text-lg font-bold">
+    <AlertDialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !isPending) onClose()
+      }}
+    >
+      <AlertDialogContent
+        onEscapeKeyDown={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+      >
+        <AlertDialogHeader>
+          <AlertDialogTitle className="font-heading text-lg font-bold">
             Lưu trữ đợt giao bài?
-          </DialogTitle>
-          <DialogDescription className="text-xs">
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-xs">
             Đợt giao sẽ chuyển sang trạng thái Lưu trữ, học sinh không thể bắt đầu lượt làm mới.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="gap-2 sm:gap-0 pt-2">
-          <Button variant="outline" size="sm" onClick={onClose}>
-            Hủy
-          </Button>
-          <Button size="sm" className="font-semibold" onClick={onConfirm} disabled={isPending}>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter className="gap-2 sm:gap-0 pt-2">
+          <AlertDialogCancel disabled={isPending}>Hủy</AlertDialogCancel>
+          <AlertDialogAction
+            disabled={isPending}
+            onClick={(e) => {
+              e.preventDefault()
+              onConfirm()
+            }}
+          >
             {isPending ? "Đang lưu..." : "Lưu trữ"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }

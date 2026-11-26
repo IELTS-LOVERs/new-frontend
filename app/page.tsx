@@ -109,7 +109,7 @@ export default function LandingPage() {
             {user ? (
               <Button size="lg" className="min-h-11 font-medium" asChild>
                 <Link href={getDefaultDashboardForRole(user.role)}>
-                  Vào Dashboard ({roleLabel})
+                  Vào bảng điều khiển ({roleLabel})
                 </Link>
               </Button>
             ) : (
@@ -137,7 +137,7 @@ export default function LandingPage() {
           <div className="container mx-auto max-w-5xl px-4 sm:px-6 text-center">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-4 py-1.5 text-[13px] font-medium text-foreground">
               <span className="size-2 rounded-full bg-primary" aria-hidden />
-              <span>Nền tảng luyện thi IELTS Computer-delivered</span>
+              <span>Nền tảng luyện thi IELTS trên máy tính</span>
             </div>
 
             <h1 className="mx-auto mb-5 max-w-3xl font-serif text-4xl font-medium tracking-tight text-foreground leading-[1.08] sm:text-5xl md:text-6xl">
@@ -191,9 +191,9 @@ export default function LandingPage() {
 
               <div className="grid grid-cols-1 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
                 {/* Left: Reading Passage preview */}
-                <div className="flex flex-col gap-3 bg-[#faf8f5] p-5 text-[#2d2a26] dark:bg-card dark:text-foreground">
+                <div className="exam-theme-cream flex flex-col gap-3 bg-background p-5 text-foreground dark:bg-card dark:text-foreground">
                   <span className="font-mono text-[13px] font-semibold uppercase tracking-wider text-primary">
-                    Reading Passage 1 · Split-screen
+                    Reading Passage 1 · Chia đôi màn hình
                   </span>
                   <p className="font-serif text-lg font-semibold leading-snug">
                     The Evolutionary Miracle of Oceanic Mammals
@@ -201,7 +201,7 @@ export default function LandingPage() {
                   <p className="font-serif text-base leading-relaxed">
                     Cetaceans have long fascinated marine biologists with their acoustic adaptations. Over millions of years, land-dwelling ancestors transitioned into aquatic species with specialized echolocation pathways.
                   </p>
-                  <div className="inline-flex w-fit items-center rounded-md border border-border bg-background px-2.5 py-1 font-mono text-[13px] text-muted-foreground">
+                  <div className="inline-flex w-fit items-center rounded-md border border-border bg-surface px-2.5 py-1 font-mono text-[13px] text-muted-foreground">
                     Cuộn độc lập hai vùng
                   </div>
                 </div>
@@ -210,7 +210,7 @@ export default function LandingPage() {
                 <div className="flex flex-col justify-between gap-4 bg-card p-5">
                   <div className="flex flex-col gap-3">
                     <span className="font-mono text-[13px] font-semibold uppercase tracking-wider text-primary">
-                      Questions 1–3 · True / False / Not Given
+                      Câu hỏi 1–3 · True / False / Not Given
                     </span>
                     <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/40 p-4">
                       <p className="text-base font-medium leading-snug text-foreground">
@@ -256,7 +256,7 @@ export default function LandingPage() {
                 Trải nghiệm thi máy tính toàn diện
               </h2>
               <p className="text-base text-foreground leading-relaxed">
-                Thiết kế theo tiêu chuẩn Computer-delivered IELTS quốc tế, đảm bảo sự tập trung cao độ và phản hồi tức thì.
+                Thiết kế theo tiêu chuẩn thi IELTS trên máy tính quốc tế, đảm bảo sự tập trung cao độ và phản hồi tức thì.
               </p>
             </div>
 
@@ -267,7 +267,7 @@ export default function LandingPage() {
                     <IconVolume size={20} aria-hidden />
                   </div>
                   <h3 className="font-heading text-lg font-semibold text-foreground">
-                    Listening Experience
+                    Trải nghiệm phòng nghe
                   </h3>
                   <p className="text-base text-foreground leading-relaxed">
                     Trình phát âm thanh cố định luôn hiển thị, điều khiển âm lượng mượt mà và trực quan.
@@ -281,7 +281,7 @@ export default function LandingPage() {
                     <IconBook size={20} aria-hidden />
                   </div>
                   <h3 className="font-heading text-lg font-semibold text-foreground">
-                    Reading Split-Screen
+                    Đọc hiểu chia đôi màn hình
                   </h3>
                   <p className="text-base text-foreground leading-relaxed">
                     Hai vùng cuộn độc lập giữa bài đọc và câu hỏi, đối chiếu thông tin dễ dàng mà không mất dấu.
@@ -295,7 +295,7 @@ export default function LandingPage() {
                     <IconPencil size={20} aria-hidden />
                   </div>
                   <h3 className="font-heading text-lg font-semibold text-foreground">
-                    Writing Workspace
+                    Không gian viết bài
                   </h3>
                   <p className="text-base text-foreground leading-relaxed">
                     Khu vực làm bài Task 1 và Task 2 tách biệt, đếm từ thời gian thực và tự động lưu an toàn.
@@ -480,7 +480,7 @@ export default function LandingPage() {
 
                 <div className="pt-2">
                   <Button size="lg" className="min-h-11 font-medium" asChild>
-                    <Link href="/teacher">Mở Dashboard Giáo viên</Link>
+                    <Link href="/teacher">Mở trang quản lý giáo viên</Link>
                   </Button>
                 </div>
               </div>

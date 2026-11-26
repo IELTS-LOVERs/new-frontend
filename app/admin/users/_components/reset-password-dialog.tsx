@@ -53,7 +53,16 @@ export function ResetPasswordDialog({
 
   return (
     <Dialog open={!!user} onOpenChange={(v) => !v && !isPending && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent
+        className="max-w-md"
+        showCloseButton={!isPending}
+        onEscapeKeyDown={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+        onInteractOutside={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+      >
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
           <DialogHeader>
             <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -110,7 +119,7 @@ export function ResetPasswordDialog({
                 }}
               >
                 <IconCopy size={14} aria-hidden />
-                <span>Copy</span>
+                <span>Sao chép</span>
               </Button>
             </div>
             {password.length > 0 && validationError && (

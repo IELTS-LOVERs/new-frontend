@@ -39,7 +39,11 @@ export function ExamBulkDeleteDialog({
         if (!isBulkBusy) onOpenChange(next)
       }}
     >
-      <AlertDialogContent>
+      <AlertDialogContent
+        onEscapeKeyDown={(e) => {
+          if (isBulkBusy) e.preventDefault()
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>Xác nhận xoá đề thi hàng loạt</AlertDialogTitle>
           <AlertDialogDescription asChild>
@@ -51,12 +55,12 @@ export function ExamBulkDeleteDialog({
                 </strong>{" "}
                 đã chọn không?
               </p>
-              <p className="text-rose-600 dark:text-rose-400 font-medium">
+              <p className="text-destructive font-medium">
                 Hành động này không thể hoàn tác. Các phần thi, câu hỏi và bài
                 tập đã giao kèm sẽ bị xoá vĩnh viễn.
               </p>
               {assignedCount > 0 && (
-                <p className="rounded-lg bg-amber-500/10 p-2 text-amber-700 dark:text-amber-400">
+                <p className="rounded-lg bg-[var(--warning-bg)] p-2 text-[var(--warning)]">
                   ⚠️ <strong>{assignedCount} đề đã giao cho lớp</strong> — các
                   bài tập giao kèm cũng sẽ bị xoá theo.
                 </p>

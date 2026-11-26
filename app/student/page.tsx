@@ -4,6 +4,7 @@ import { QueryError } from "@/components/shared/query-states"
 
 import * as React from "react"
 import Link from "next/link"
+import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -37,6 +38,7 @@ import {
   useMyWarningsQuery,
 } from "@/hooks/use-students"
 import { formatBand, formatDateShort, deadlineLabel, greeting } from "@/lib/format"
+import { formatApiError } from "@/lib/api/error-messages"
 import { formatStudentAttemptScore } from "@/lib/score-format"
 import { useAuthStore } from "@/stores/auth.store"
 import type { MyAttemptItem } from "@/lib/api/attempts"
@@ -143,9 +145,25 @@ export default function StudentDashboardPage() {
       </div>
 
       {/* Unacknowledged disciplinary / homework warnings */}
+      {warningsQuery.isError && (
+        <div className="rounded-xl border border-destructive/30 bg-[var(--danger-bg)] p-3 flex items-center justify-between gap-3 text-xs">
+          <span className="text-[var(--danger)]">
+            {formatApiError(warningsQuery.error, "Không tải được danh sách nhắc nhở.")}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 text-xs shrink-0"
+            onClick={() => void warningsQuery.refetch()}
+          >
+            Thử lại
+          </Button>
+        </div>
+      )}
+
       {unacknowledgedWarnings.length > 0 && (
-        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-3">
-          <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300">
+        <div className="rounded-2xl border border-[var(--warning)]/40 bg-[var(--warning-bg)] p-4 space-y-3">
+          <div className="flex items-center gap-2 text-[var(--warning)]">
             <IconAlertTriangle size={18} className="shrink-0" />
             <h2 className="font-heading text-sm font-bold">
               Cảnh cáo & Nhắc nhở từ giáo viên ({unacknowledgedWarnings.length})
@@ -155,7 +173,7 @@ export default function StudentDashboardPage() {
             {unacknowledgedWarnings.map((warning) => (
               <div
                 key={warning.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-amber-500/25 bg-card/90 p-3 text-xs"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-[var(--warning)]/25 bg-card/90 p-3 text-xs"
               >
                 <div className="space-y-0.5 min-w-0">
                   <p className="font-medium text-foreground">{warning.reason}</p>
@@ -167,9 +185,16 @@ export default function StudentDashboardPage() {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-7 shrink-0 gap-1 text-[11px] font-semibold border-amber-500/40 hover:bg-amber-500/10"
+                  className="h-7 shrink-0 gap-1 text-[11px] font-semibold border-[var(--warning)]/40 hover:bg-[var(--warning)]/10"
                   disabled={acknowledgeMutation.isPending}
-                  onClick={() => acknowledgeMutation.mutate(warning.id)}
+                  onClick={() =>
+                    acknowledgeMutation.mutate(warning.id, {
+                      onError: (err) =>
+                        toast.error("Không thể xác nhận nhắc nhở", {
+                          description: formatApiError(err, "Vui lòng thử lại."),
+                        }),
+                    })
+                  }
                 >
                   <IconCheck size={13} />
                   Đã hiểu
@@ -177,6 +202,22 @@ export default function StudentDashboardPage() {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {myAttemptsQuery.isError && !dashboardQuery.isError && (
+        <div className="rounded-xl border border-destructive/30 bg-[var(--danger-bg)] p-3 flex items-center justify-between gap-3 text-xs">
+          <span className="text-[var(--danger)]">
+            {formatApiError(myAttemptsQuery.error, "Không tải được bài đang làm dở.")}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 text-xs shrink-0"
+            onClick={() => void myAttemptsQuery.refetch()}
+          >
+            Thử lại
+          </Button>
         </div>
       )}
 
@@ -313,7 +354,7 @@ export default function StudentDashboardPage() {
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
           <StatCard
-            label="Overall Band"
+            label="Tổng điểm Band"
             value={formatBand(progress?.latest?.overall)}
             hint={
               targetBand != null
@@ -347,9 +388,9 @@ export default function StudentDashboardPage() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="font-heading text-base font-semibold text-foreground">
+            <h2 className="font-heading text-base font-semibold text-foreground">
               Bài tập sắp đến hạn
-            </h3>
+            </h2>
             <p className="text-xs text-muted-foreground">
               Các bài thi được giao cần hoàn thành
             </p>
@@ -430,9 +471,9 @@ export default function StudentDashboardPage() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="font-heading text-base font-semibold text-foreground">
+            <h2 className="font-heading text-base font-semibold text-foreground">
               Lớp học đang tham gia
-            </h3>
+            </h2>
             <p className="text-xs text-muted-foreground">
               Các lớp học bạn đang theo học cùng giáo viên phụ trách
             </p>
@@ -475,9 +516,9 @@ export default function StudentDashboardPage() {
                       <IconSchool size={20} />
                     </div>
                     <div className="min-w-0">
-                      <h4 className="font-medium text-sm text-foreground truncate">
+                      <h3 className="font-medium text-sm text-foreground truncate">
                         {cls.name}
-                      </h4>
+                      </h3>
                       <p className="text-xs text-muted-foreground truncate">
                         {teacherName
                           ? `GV: ${teacherName} · ${cls.studentsCount} học sinh`
@@ -501,9 +542,9 @@ export default function StudentDashboardPage() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="font-heading text-base font-semibold text-foreground">
+            <h2 className="font-heading text-base font-semibold text-foreground">
               Kết quả thi gần đây
-            </h3>
+            </h2>
             <p className="text-xs text-muted-foreground">
               Lịch sử điểm số các bài thi đã nộp
             </p>
@@ -533,7 +574,7 @@ export default function StudentDashboardPage() {
                 <TableHead className="text-center font-mono text-xs w-24">Listening</TableHead>
                 <TableHead className="text-center font-mono text-xs w-24">Reading</TableHead>
                 <TableHead className="text-center font-mono text-xs w-24">Writing</TableHead>
-                <TableHead className="text-center font-mono text-xs w-24">Overall</TableHead>
+                <TableHead className="text-center font-mono text-xs w-24">Tổng điểm</TableHead>
                 <TableHead className="text-xs hidden sm:table-cell w-32">Ngày nộp</TableHead>
                 <TableHead className="text-right text-xs w-28">Hành động</TableHead>
               </TableRow>

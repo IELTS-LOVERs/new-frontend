@@ -116,13 +116,13 @@ export function WritingEssayTabs({
         <div className="flex items-center justify-between border-b border-border pb-2">
           <TabsList className="bg-muted/50 p-1">
             <TabsTrigger value="task1" className="gap-2 text-xs" disabled={!task1Data}>
-              <span>Task 1 (Report)</span>
+              <span>Task 1 (Biểu đồ / Thư)</span>
               <Badge variant="secondary" className="font-mono text-[10px] h-4 px-1">
                 {task1Data?.wordCount ?? 0} từ
               </Badge>
             </TabsTrigger>
             <TabsTrigger value="task2" className="gap-2 text-xs" disabled={!task2Data}>
-              <span>Task 2 (Essay)</span>
+              <span>Task 2 (Bài luận)</span>
               <Badge variant="secondary" className="font-mono text-[10px] h-4 px-1">
                 {task2Data?.wordCount ?? 0} từ
               </Badge>

@@ -11,13 +11,13 @@ const badgeVariants = cva(
         default:
           "bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary",
         neutral:
-          "bg-zinc-100 text-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-300",
+          "bg-[var(--neutral-bg)] text-[var(--neutral)]",
         success:
-          "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
+          "bg-[var(--success-bg)] text-[var(--success)]",
         warning:
-          "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-orange-400",
+          "bg-[var(--warning-bg)] text-[var(--warning)]",
         destructive:
-          "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400",
+          "bg-[var(--danger-bg)] text-[var(--danger)]",
         outline:
           "border border-border-strong bg-surface text-foreground ring-0",
         secondary:

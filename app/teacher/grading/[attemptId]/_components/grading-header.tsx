@@ -63,7 +63,7 @@ export function GradingHeader({
         <div className="h-4 w-px bg-border" />
         <div>
           <h1 className="font-heading text-lg font-bold text-foreground">
-            Writing Review Studio
+            Chấm bài Writing
           </h1>
           <p className="text-xs text-muted-foreground">
             Học sinh: <span className="font-semibold text-foreground">{studentName}</span>

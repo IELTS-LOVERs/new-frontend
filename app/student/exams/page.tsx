@@ -16,7 +16,7 @@ import {
   IconPlayerPlay,
   IconRefresh,
 } from "@tabler/icons-react"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import { useMyAssignmentsQuery } from "@/hooks/use-assignments"
 import {
   formatBand,
@@ -91,7 +91,7 @@ function AssignmentRow({ item }: { item: MyAssignment }) {
 
         {hasAttemptResult && item.scores?.overallBand != null && (
           <div className="text-xs font-medium text-primary">
-            Điểm overall: {formatBand(item.scores.overallBand)}
+            Điểm tổng: {formatBand(item.scores.overallBand)}
           </div>
         )}
       </div>
@@ -225,7 +225,7 @@ export default function StudentExamsPage() {
           { label: "Đề thi" },
         ]}
         title="Danh sách đề thi được giao"
-        description="Theo dõi tiến độ làm đề thi chính thức (Mock test) từ giáo viên"
+        description="Theo dõi tiến độ làm đề thi chính thức (Đề thi thử) từ giáo viên"
       />
 
       {assignmentsQuery.isLoading ? (
@@ -234,9 +234,7 @@ export default function StudentExamsPage() {
         <div className="rounded-xl border border-border bg-card p-8 text-center space-y-3">
           <p className="text-sm font-medium text-foreground">Không tải được danh sách đề thi</p>
           <p className="text-xs text-muted-foreground">
-            {assignmentsQuery.error instanceof ApiError
-              ? assignmentsQuery.error.message
-              : "Đã xảy ra lỗi. Vui lòng thử lại."}
+            {formatApiError(assignmentsQuery.error, "Đã xảy ra lỗi. Vui lòng thử lại.")}
           </p>
           <Button
             variant="outline"

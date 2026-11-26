@@ -64,7 +64,7 @@ export function CompletionTemplatePanel({
       <div className="flex flex-wrap items-center gap-4 text-xs">
         <div className="flex items-center gap-1.5">
           <Label className="text-xs font-semibold">
-            Giới hạn số từ (Word limit):
+            Giới hạn số từ:
           </Label>
           <Input
             type="number"
@@ -90,7 +90,7 @@ export function CompletionTemplatePanel({
               }
               className="rounded border-border accent-primary"
             />
-            <span>Cho phép số (AND/OR A NUMBER)</span>
+            <span>Cho phép kèm chữ số (AND/OR A NUMBER)</span>
           </label>
         )}
       </div>
@@ -115,7 +115,7 @@ export function CompletionTemplatePanel({
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="space-y-0.5">
             <Label className="text-xs font-semibold">
-              Đoạn văn tóm tắt / Ghi chú (Template)
+              Mẫu đoạn văn tóm tắt / Ghi chú
             </Label>
             <p className="text-[11px] text-muted-foreground">
               Đặt con trỏ vào vị trí cần điền rồi bấm{" "}

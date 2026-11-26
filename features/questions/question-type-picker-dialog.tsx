@@ -376,7 +376,7 @@ function QuestionTypePickerBody({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm dạng bài (vd: Multiple choice, True/False, Điền từ, Summary...)"
+              placeholder="Tìm dạng bài (vd: Trắc nghiệm, True/False, Điền từ, Tóm tắt...)"
               className="w-full h-10 rounded-xl border border-input bg-surface pl-9 pr-9 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-transparent focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring transition-colors"
             />
             {search && (
@@ -405,7 +405,7 @@ function QuestionTypePickerBody({
                   onClick={() => setSelectedFilter(opt.id)}
                   aria-pressed={isActive}
                   className={cn(
-                    "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium outline-hidden transition-colors cursor-pointer",
+                    "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
                     isActive
                       ? "bg-primary text-primary-foreground shadow-xs"
                       : "bg-foreground/5 text-foreground/70 hover:bg-foreground/10 hover:text-foreground"

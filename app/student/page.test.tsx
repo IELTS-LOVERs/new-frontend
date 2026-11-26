@@ -1,6 +1,7 @@
 import * as React from "react"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { toast } from "sonner"
 import StudentDashboardPage from "./page"
 
 const mockUseStudentDashboardQuery = vi.fn()
@@ -8,6 +9,14 @@ const mockUseMyAttemptsQuery = vi.fn()
 const mockUseStudentProgressQuery = vi.fn()
 const mockUseClassesQuery = vi.fn()
 const mockUseMyWarningsQuery = vi.fn()
+const mockAcknowledgeMutate = vi.fn()
+
+vi.mock("sonner", () => ({
+  toast: {
+    success: vi.fn(),
+    error: vi.fn(),
+  },
+}))
 
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: React.ReactNode }) => (
@@ -33,7 +42,10 @@ vi.mock("@/hooks/use-classes", () => ({
 
 vi.mock("@/hooks/use-students", () => ({
   useMyWarningsQuery: (...args: unknown[]) => mockUseMyWarningsQuery(...args),
-  useAcknowledgeWarningMutation: () => ({ isPending: false, mutate: vi.fn() }),
+  useAcknowledgeWarningMutation: () => ({
+    isPending: false,
+    mutate: mockAcknowledgeMutate,
+  }),
 }))
 
 vi.mock("@/stores/auth.store", () => ({
@@ -85,17 +97,21 @@ beforeEach(() => {
   mockUseStudentProgressQuery.mockReset()
   mockUseClassesQuery.mockReset()
   mockUseMyWarningsQuery.mockReset()
+  mockAcknowledgeMutate.mockReset()
+  vi.mocked(toast.error).mockReset()
 
   mockUseMyAttemptsQuery.mockReturnValue({
     isLoading: false,
     isError: false,
     isSuccess: true,
     data: { items: [] },
+    refetch: vi.fn(),
   })
   mockUseMyWarningsQuery.mockReturnValue({
     isLoading: false,
     isError: false,
     data: [],
+    refetch: vi.fn(),
   })
 })
 
@@ -144,7 +160,7 @@ describe("StudentDashboardPage", () => {
     // Dashboard & KPI sections render normally
     expect(screen.getAllByText("Cambridge 18 Test 1").length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText("Recent Mock")).toBeTruthy()
-    expect(screen.getByText("Overall Band")).toBeTruthy()
+    expect(screen.getByText("Tổng điểm Band")).toBeTruthy()
 
     // False empty states must NOT render
     expect(screen.queryByText("Bạn chưa tham gia lớp học nào.")).toBeNull()
@@ -213,7 +229,7 @@ describe("StudentDashboardPage", () => {
     render(<StudentDashboardPage />)
 
     expect(screen.getByText(/Minh Anh/)).toBeTruthy()
-    expect(screen.getByText("Overall Band")).toBeTruthy()
+    expect(screen.getByText("Tổng điểm Band")).toBeTruthy()
     expect(screen.getByText("IELTS 6.5")).toBeTruthy()
 
     expect(screen.getByText("Không tải được dữ liệu tổng quan.")).toBeTruthy()
@@ -482,6 +498,90 @@ describe("StudentDashboardPage", () => {
     expect(screen.getAllByText("Cambridge 18 Test 1").length).toBeGreaterThanOrEqual(1)
     expect(screen.getAllByRole("link", { name: /Tiếp tục làm bài/i })[0].getAttribute("href")).toBe(
       "/exam/att-assigned-1"
+    )
+  })
+
+  it("surfaces retryable error alerts for warningsQuery/myAttemptsQuery and toast on acknowledge failure", () => {
+    const warningsRefetch = vi.fn()
+    const attemptsRefetch = vi.fn()
+    mockUseStudentDashboardQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+      data: sampleDashboard,
+    })
+    mockUseStudentProgressQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: sampleProgress,
+      refetch: vi.fn(),
+    })
+    mockUseClassesQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      data: sampleClasses,
+      refetch: vi.fn(),
+    })
+    mockUseMyWarningsQuery.mockReturnValue({
+      isLoading: false,
+      isError: true,
+      error: new Error("Network down"),
+      data: undefined,
+      refetch: warningsRefetch,
+    })
+    mockUseMyAttemptsQuery.mockReturnValue({
+      isLoading: false,
+      isError: true,
+      isSuccess: false,
+      error: new Error("Attempts failed"),
+      data: undefined,
+      refetch: attemptsRefetch,
+    })
+
+    const { unmount } = render(<StudentDashboardPage />)
+
+    expect(screen.getByText("Không tải được danh sách nhắc nhở.")).toBeTruthy()
+    expect(screen.getByText("Không tải được bài đang làm dở.")).toBeTruthy()
+    const retryButtons = screen.getAllByRole("button", { name: "Thử lại" })
+    expect(retryButtons).toHaveLength(2)
+    fireEvent.click(retryButtons[0])
+    fireEvent.click(retryButtons[1])
+    expect(warningsRefetch).toHaveBeenCalledTimes(1)
+    expect(attemptsRefetch).toHaveBeenCalledTimes(1)
+    unmount()
+
+    // Test acknowledgeMutation onError toast
+    mockUseMyWarningsQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: [
+        {
+          id: "w-1",
+          reason: "Hoàn thành bài tập về nhà",
+          issuedByName: "Cô Lan",
+          createdAt: "2026-11-20T00:00:00Z",
+          acknowledgedAt: null,
+        },
+      ],
+      refetch: vi.fn(),
+    })
+    mockUseMyAttemptsQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      data: { items: [] },
+      refetch: vi.fn(),
+    })
+    mockAcknowledgeMutate.mockImplementation((_id, opts: { onError?: (err: unknown) => void }) => {
+      opts?.onError?.(new Error("Server error"))
+    })
+
+    render(<StudentDashboardPage />)
+    fireEvent.click(screen.getByRole("button", { name: /Đã hiểu/i }))
+    expect(toast.error).toHaveBeenCalledWith(
+      "Không thể xác nhận nhắc nhở",
+      expect.objectContaining({ description: expect.any(String) })
     )
   })
 })

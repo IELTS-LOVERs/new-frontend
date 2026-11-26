@@ -6,7 +6,7 @@ import { IconChevronRight, IconDotsCircleHorizontal } from "@tabler/icons-react"
 function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
   return (
     <nav
-      aria-label="breadcrumb"
+      aria-label="Điều hướng phân cấp"
       data-slot="breadcrumb"
       className={cn(className)}
       {...props}
@@ -104,7 +104,7 @@ function BreadcrumbEllipsis({
       {...props}
     >
       <IconDotsCircleHorizontal stroke={2} />
-      <span className="sr-only">More</span>
+      <span className="sr-only">Xem thêm</span>
     </span>
   )
 }

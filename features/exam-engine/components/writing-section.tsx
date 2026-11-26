@@ -75,8 +75,8 @@ export function WritingSection({
               <div className="rounded-xl border border-border bg-muted/20 p-4">
                 <h3 className="mb-1 font-heading text-sm font-bold text-foreground">
                   {effectiveTask === "task1"
-                    ? "Task 1 Instructions"
-                    : "Task 2 Instructions"}
+                    ? "Hướng dẫn Task 1"
+                    : "Hướng dẫn Task 2"}
                 </h3>
                 {currentQ.promptDoc ? (
                   <RichDocView
@@ -99,7 +99,7 @@ export function WritingSection({
                   <ExamImage
                     key={m.id}
                     src={m.url}
-                    alt={m.originalName ?? "Task image"}
+                    alt={m.originalName ?? "Hình ảnh đề bài"}
                     className="rounded-xl border border-border"
                   />
                 ) : null
@@ -115,7 +115,7 @@ export function WritingSection({
           <div className="flex items-center justify-between border-b border-border bg-muted/20 px-4 py-2.5 sm:px-6 sm:py-3">
             <div className="flex items-center gap-3">
               <span className="font-mono text-sm font-bold text-foreground">
-                {wordCount} words
+                {wordCount} từ
               </span>
               <Badge variant="outline" className="font-mono text-[11px]">
                 Tối thiểu {minWords} từ

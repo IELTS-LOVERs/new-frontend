@@ -106,8 +106,8 @@ export function CompletionAnswerTable({
                 </th>
                 <th className="border-b border-l border-border px-3 py-2 font-semibold">
                   {isSummaryWithOptions
-                    ? "Đáp án (Word Bank)"
-                    : "Đáp án đúng (Accepted Answers)"}
+                    ? "Đáp án (Ngân hàng từ)"
+                    : "Các đáp án được chấp nhận"}
                 </th>
                 <th className="w-20 border-b border-l border-border px-3 py-2 text-center font-semibold">
                   Điểm
@@ -167,7 +167,7 @@ export function CompletionAnswerTable({
                           </div>
                         ) : (
                           <span className="text-[11px] text-muted-foreground">
-                            Chưa có Word Bank — thêm từ khóa ở phần phía trên.
+                            Chưa có từ khóa — hãy thêm từ khóa ở phần phía trên.
                           </span>
                         )
                       ) : (

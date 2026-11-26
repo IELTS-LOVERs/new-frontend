@@ -147,6 +147,7 @@ describe("ExamLobbyPage (/exam/start/[assignmentId])", () => {
     renderWithQuery(<ExamLobbyPage />)
 
     const checkbox = await screen.findByRole("checkbox")
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Test Exam")
     fireEvent.click(checkbox)
     fireEvent.click(screen.getByRole("button", { name: /Bắt đầu làm bài thi/ }))
 
@@ -162,6 +163,7 @@ describe("ExamLobbyPage (/exam/start/[assignmentId])", () => {
     renderWithQuery(<ExamLobbyPage />)
 
     const checkbox = await screen.findByRole("checkbox")
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Test Exam")
     fireEvent.click(checkbox)
     fireEvent.click(screen.getByRole("button", { name: /Bắt đầu làm bài thi/ }))
 

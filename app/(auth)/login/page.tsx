@@ -8,10 +8,10 @@ import { parseAsString, useQueryState } from "nuqs"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardDescription, CardFooter } from "@/components/ui/card"
 import { toast } from "sonner"
 import { useLoginMutation } from "@/hooks/use-auth"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import {
   getDefaultDashboardForRole,
   sanitizeRedirectPath,
@@ -47,48 +47,16 @@ function LoginForm() {
       const fallback = getDefaultDashboardForRole(result.user.role)
       window.location.assign(safeNext ?? fallback)
     } catch (err) {
-      if (err instanceof ApiError) {
-        if (err.code === "INVALID_CREDENTIALS") {
-          setFormError(err.message)
-          return
-        }
-        if (err.code === "ACCOUNT_PENDING") {
-          setFormError(
-            err.message ||
-              "Tài khoản của bạn đang chờ giáo viên hoặc quản trị viên duyệt."
-          )
-          return
-        }
-        if (err.code === "ACCOUNT_REJECTED") {
-          setFormError(
-            err.message || "Tài khoản của bạn đã bị từ chối đăng ký."
-          )
-          return
-        }
-        if (err.code === "ACCOUNT_SUSPENDED") {
-          setFormError(
-            err.message ||
-              "Tài khoản đã bị khoá hoặc ngừng hoạt động. Vui lòng liên hệ quản trị viên."
-          )
-          return
-        }
-        if (err.code === "TOO_MANY_REQUESTS") {
-          setFormError("Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau.")
-          return
-        }
-        setFormError(err.message)
-        return
-      }
-      setFormError("Đã xảy ra lỗi. Vui lòng thử lại.")
+      setFormError(formatApiError(err, "Đã xảy ra lỗi. Vui lòng thử lại."))
     }
   }
 
   return (
     <Card className="border-border bg-card">
       <CardHeader className="space-y-1 text-center">
-        <CardTitle className="font-heading text-xl font-semibold tracking-tight">
+        <h1 className="font-heading text-xl font-semibold tracking-tight text-foreground">
           Chào mừng trở lại
-        </CardTitle>
+        </h1>
         <CardDescription className="text-xs">
           Đăng nhập vào tài khoản IELTS LOVERs của bạn
         </CardDescription>

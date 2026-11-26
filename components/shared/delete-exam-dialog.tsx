@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import { getTeacherExamDetailApi, type DeleteExamResult } from "@/lib/api/exams"
 import { useAuthStore } from "@/stores/auth.store"
 import { useCloneExamMutation, useDeleteExamMutation } from "@/hooks/use-exams"
@@ -84,6 +84,8 @@ export function DeleteExamDialog({
 
   const needsFlags = !!exam && flags === null
   const hasAttempts = flags?.attempts === true
+  const hasAssignments = flags?.assignments ?? (exam?.hasAssignments === true)
+  const isBusy = deleteMutation.isPending || cloneMutation.isPending
   const blockedByAttempts = !isAdmin && hasAttempts
   const blockedByStatus = !isAdmin && exam?.status === "published"
   const teacherBlocked = blockedByAttempts || blockedByStatus
@@ -107,9 +109,7 @@ export function DeleteExamDialog({
       .catch((err) => {
         if (cancelled) return
         setFetchError(
-          err instanceof ApiError
-            ? err.message
-            : `Không thể kiểm tra trạng thái ${entityLabel}. Vui lòng thử lại.`
+          formatApiError(err, `Không thể kiểm tra trạng thái ${entityLabel}. Vui lòng thử lại.`)
         )
       })
     return () => {
@@ -118,6 +118,7 @@ export function DeleteExamDialog({
   }, [open, exam, flags, retryNonce, entityLabel])
 
   const handleOpenChange = (next: boolean) => {
+    if (!next && isBusy) return
     if (!next) {
       setConfirmText("")
       setFetched(null)
@@ -152,9 +153,7 @@ export function DeleteExamDialog({
       onOpenChange(false)
       onDeleted?.(result)
     } catch (err) {
-      toast.error(
-        err instanceof ApiError ? err.message : `Không thể xoá ${entityLabel}.`
-      )
+      toast.error(formatApiError(err, `Không thể xoá ${entityLabel}.`))
     }
   }
 
@@ -165,7 +164,7 @@ export function DeleteExamDialog({
       toast.success(`Đã nhân bản ${entityLabel}. Bản mới đang ở trạng thái nháp.`)
       handleOpenChange(false)
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : `Không thể nhân bản ${entityLabel}.`)
+      toast.error(formatApiError(err, `Không thể nhân bản ${entityLabel}.`))
     }
   }
 
@@ -174,7 +173,11 @@ export function DeleteExamDialog({
 
   return (
     <AlertDialog open={open && !!exam} onOpenChange={handleOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent
+        onEscapeKeyDown={(event) => {
+          if (isBusy) event.preventDefault()
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>
             {teacherBlocked ? `Không thể xoá ${entityLabel}` : `Xoá ${entityLabel}?`}
@@ -184,7 +187,7 @@ export function DeleteExamDialog({
               {!teacherBlocked && (
                 <p>
                   {entityCap} &quot;{exam?.title}&quot; sẽ bị xoá vĩnh viễn cùng
-                  toàn bộ phần thi và câu hỏi{exam?.hasAssignments ? " và các bài tập đã giao" : ""}
+                  toàn bộ phần thi và câu hỏi{hasAssignments ? " và các bài tập đã giao" : ""}
                   . Hành động này không thể hoàn tác.
                 </p>
               )}
@@ -238,8 +241,8 @@ export function DeleteExamDialog({
                 </div>
               )}
 
-              {!teacherBlocked && exam?.hasAssignments && (
-                <p className="font-medium text-amber-600 dark:text-amber-400">
+              {!teacherBlocked && hasAssignments && (
+                <p className="font-medium text-[var(--warning)]">
                   Đã được giao cho lớp. Các bài tập đã giao kèm {entityLabel} này
                   cũng sẽ bị xoá theo.
                 </p>
@@ -265,6 +268,7 @@ export function DeleteExamDialog({
                     placeholder={exam?.title}
                     aria-label={`Gõ tên ${entityLabel} để xác nhận`}
                     autoComplete="off"
+                    disabled={isBusy}
                     className="h-9 text-xs"
                   />
                 </>
@@ -273,7 +277,7 @@ export function DeleteExamDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="text-xs" disabled={deleteMutation.isPending}>
+          <AlertDialogCancel className="text-xs" disabled={isBusy}>
             {teacherBlocked ? "Đóng" : "Huỷ"}
           </AlertDialogCancel>
           {!teacherBlocked && (

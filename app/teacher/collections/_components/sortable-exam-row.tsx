@@ -116,6 +116,7 @@ export function SortableExamRow({
             <Button
               variant="ghost"
               size="icon"
+              aria-label="Thao tác"
               className="size-8 text-muted-foreground hover:text-foreground"
             >
               <IconDots className="size-4" />
@@ -137,7 +138,7 @@ export function SortableExamRow({
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => onEditPosition(exam)}>
               <IconPencil className="mr-2 size-4" />
-              Đổi vị trí (Test / Part / Thứ tự)
+              Đổi vị trí (Đề số / Phần / Thứ tự)
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onMove(exam)}>
               <IconFolder className="mr-2 size-4" />

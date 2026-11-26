@@ -105,7 +105,7 @@ describe("StudentExamsPage", () => {
 
     render(<StudentExamsPage />)
 
-    expect(screen.getByText("Điểm overall: 6.5")).toBeTruthy()
+    expect(screen.getByText("Điểm tổng: 6.5")).toBeTruthy()
     const resultLink = screen.getByRole("link", { name: "Xem kết quả" })
     expect(resultLink.getAttribute("href")).toBe("/student/results/att-exp-1")
     const disabledBtn = screen.getByRole("button", { name: "Đã quá hạn" }) as HTMLButtonElement

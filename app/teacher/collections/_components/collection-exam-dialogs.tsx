@@ -22,6 +22,14 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import type { CollectionDetailExam } from "@/lib/api/types"
 import type { MoveTargetOption } from "../collection-helpers"
 import type { DeletingCollectionTarget } from "./collection-tree-panel"
@@ -52,15 +60,30 @@ export function EditExamPositionDialog({
   onSubmit,
 }: EditExamPositionDialogProps) {
   return (
-    <Dialog open={!!editingExam} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md">
+    <Dialog
+      open={!!editingExam}
+      onOpenChange={(open) => {
+        if (!open && !isPending) onClose()
+      }}
+    >
+      <DialogContent
+        className="max-w-md"
+        showCloseButton={!isPending}
+        onEscapeKeyDown={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+        onInteractOutside={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+      >
         <form onSubmit={onSubmit} className="space-y-4">
           <DialogHeader>
             <DialogTitle className="text-base">
               Chỉnh sửa vị trí trong bộ đề
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Thay đổi số Test, Part / Passage và thứ tự hiển thị của bài thi.
+              Thay đổi Đề số, Phần (Part / Passage) và thứ tự hiển thị của bài
+              thi.
             </DialogDescription>
           </DialogHeader>
 
@@ -71,7 +94,7 @@ export function EditExamPositionDialog({
 
             <div className="space-y-1">
               <Label htmlFor="edit-test" className="text-xs">
-                Test số
+                Đề số
               </Label>
               <Input
                 id="edit-test"
@@ -79,13 +102,14 @@ export function EditExamPositionDialog({
                 min="1"
                 value={testNumber}
                 onChange={(e) => onTestNumberChange(e.target.value)}
+                disabled={isPending}
                 required
               />
             </div>
 
             <div className="space-y-1">
               <Label htmlFor="edit-part" className="text-xs">
-                Part / Passage số
+                Phần (Part / Passage)
               </Label>
               <Input
                 id="edit-part"
@@ -94,13 +118,14 @@ export function EditExamPositionDialog({
                 max="4"
                 value={part}
                 onChange={(e) => onPartChange(e.target.value)}
+                disabled={isPending}
                 required
               />
             </div>
 
             <div className="space-y-1">
               <Label htmlFor="edit-order" className="text-xs">
-                Thứ tự sắp xếp (orderIndex)
+                Thứ tự hiển thị
               </Label>
               <Input
                 id="edit-order"
@@ -108,12 +133,19 @@ export function EditExamPositionDialog({
                 min="0"
                 value={orderIndex}
                 onChange={(e) => onOrderIndexChange(e.target.value)}
+                disabled={isPending}
               />
             </div>
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" size="sm" onClick={onClose}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isPending}
+              onClick={onClose}
+            >
               Huỷ
             </Button>
             <Button type="submit" size="sm" disabled={isPending}>
@@ -146,7 +178,11 @@ export function RemoveExamAlertDialog({
         if (!open && !isPending) onClose()
       }}
     >
-      <AlertDialogContent>
+      <AlertDialogContent
+        onEscapeKeyDown={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>Gỡ bài thi khỏi bộ đề?</AlertDialogTitle>
           <AlertDialogDescription>
@@ -158,11 +194,11 @@ export function RemoveExamAlertDialog({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>Huỷ bỏ</AlertDialogCancel>
           <AlertDialogAction
+            variant="destructive"
             onClick={(e) => {
               e.preventDefault()
               void onConfirm()
             }}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             disabled={isPending}
           >
             {isPending ? "Đang gỡ..." : "Xác nhận gỡ"}
@@ -193,7 +229,11 @@ export function DeleteCollectionAlertDialog({
         if (!open && !isPending) onClose()
       }}
     >
-      <AlertDialogContent>
+      <AlertDialogContent
+        onEscapeKeyDown={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>Xác nhận xoá bộ đề?</AlertDialogTitle>
           <AlertDialogDescription>
@@ -214,11 +254,11 @@ export function DeleteCollectionAlertDialog({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>Huỷ bỏ</AlertDialogCancel>
           <AlertDialogAction
+            variant="destructive"
             onClick={(e) => {
               e.preventDefault()
               void onConfirm()
             }}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             disabled={isPending}
           >
             {isPending ? "Đang xoá..." : "Xác nhận xoá"}
@@ -253,8 +293,23 @@ export function MoveExamsDialog({
   onConfirm,
 }: MoveExamsDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !isPending) onOpenChange(false)
+        else if (nextOpen) onOpenChange(true)
+      }}
+    >
+      <DialogContent
+        className="max-w-md"
+        showCloseButton={!isPending}
+        onEscapeKeyDown={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+        onInteractOutside={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Chuyển đề thi sang bộ đề khác</DialogTitle>
           <DialogDescription>
@@ -273,18 +328,24 @@ export function MoveExamsDialog({
               <Label htmlFor="move-target" className="text-xs">
                 Bộ đề đích
               </Label>
-              <select
-                id="move-target"
+              <Select
                 value={moveTargetColId}
-                onChange={(e) => onMoveTargetColIdChange(e.target.value)}
-                className="h-9 w-full rounded-md border border-input bg-background px-3 text-xs shadow-xs"
+                onValueChange={onMoveTargetColIdChange}
+                disabled={isPending}
               >
-                {moveTargets.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger id="move-target" className="w-full text-xs">
+                  <SelectValue placeholder="-- Chọn bộ đề đích --" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {moveTargets.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>
+                        {t.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
             </div>
           )}
         </div>
@@ -293,6 +354,7 @@ export function MoveExamsDialog({
             type="button"
             variant="outline"
             size="sm"
+            disabled={isPending}
             onClick={() => onOpenChange(false)}
           >
             Huỷ

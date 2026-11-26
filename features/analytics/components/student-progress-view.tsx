@@ -12,7 +12,7 @@ import { BandBadge } from "@/components/shared/band-badge"
 import { EmptyState } from "@/components/shared/empty-state"
 import { Skeleton } from "@/components/ui/skeleton"
 import { LineChart } from "@/components/shared/charts"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import { formatBand, formatDateShort, initials } from "@/lib/format"
 import { PracticeHeatmap } from "@/features/practice/components/practice-heatmap"
 import type {
@@ -84,10 +84,7 @@ export function StudentProgressView({
   }
 
   if (error || !analytics) {
-    const message =
-      error instanceof ApiError
-        ? error.message
-        : "Không tải được dữ liệu tiến độ."
+    const message = formatApiError(error, "Không tải được dữ liệu tiến độ.")
     return (
       <div className="mx-auto w-full max-w-6xl pb-16">
         <ProgressHeader
@@ -140,22 +137,22 @@ export function StudentProgressView({
   const series = [
     {
       name: "Listening",
-      colorVar: "var(--chart-2)",
+      colorVar: "var(--chart-1)",
       points: analytics.points.map((p) => p.listening ?? null),
     },
     {
       name: "Reading",
-      colorVar: "var(--brand-green)",
+      colorVar: "var(--chart-2)",
       points: analytics.points.map((p) => p.reading ?? null),
     },
     {
       name: "Writing",
-      colorVar: "var(--brand-orange)",
+      colorVar: "var(--chart-3)",
       points: analytics.points.map((p) => p.writing ?? null),
     },
     {
-      name: "Overall",
-      colorVar: "var(--primary)",
+      name: "Tổng điểm",
+      colorVar: "var(--chart-4)",
       points: analytics.points.map((p) => p.overall ?? null),
     },
   ]
@@ -367,8 +364,8 @@ function BandSummary({
                 latestOverall == null
                   ? "bg-muted text-muted-foreground"
                   : reachedTarget
-                    ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                    : "bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                    ? "bg-[var(--success-bg)] text-[var(--success)]"
+                    : "bg-[var(--warning-bg)] text-[var(--warning)]"
               )}
             >
               {latestOverall == null
@@ -577,21 +574,21 @@ function AttemptHistory({
                     <ScoreChip
                       label="L"
                       value={attempt.listening}
-                      className="bg-sky-500/10 text-sky-700 dark:text-sky-300"
+                      className="bg-[var(--primary-light)] text-primary"
                     />
                   )}
                   {attempt.reading != null && (
                     <ScoreChip
                       label="R"
                       value={attempt.reading}
-                      className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                      className="bg-[var(--success-bg)] text-[var(--success)]"
                     />
                   )}
                   {attempt.writing != null && (
                     <ScoreChip
                       label="W"
                       value={attempt.writing}
-                      className="bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                      className="bg-[var(--brand-brass-light)] text-[var(--brand-brass)]"
                     />
                   )}
                   {(attempt.scoringMode === "raw" || attempt.examKind === "practice") &&
@@ -610,11 +607,11 @@ function AttemptHistory({
                   {attempt.scoringMode === "raw" || attempt.examKind === "practice" ? (
                     attempt.skills?.includes("writing") &&
                     (attempt.totalPoints ?? 0) === 0 ? (
-                      <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                      <span className="text-xs font-medium text-[var(--warning)]">
                         {attempt.writing != null ? `Writing ${formatBand(attempt.writing)}` : "Chờ chấm"}
                       </span>
                     ) : (
-                      <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                      <span className="rounded-md bg-[var(--success-bg)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--success)]">
                         {attempt.percentage !== undefined
                           ? `${attempt.percentage}%`
                           : `${attempt.rawScore ?? 0}/${attempt.totalPoints ?? attempt.questionCount ?? 0}`}
@@ -623,7 +620,7 @@ function AttemptHistory({
                   ) : (
                     <>
                       <span className="text-[11px] text-muted-foreground">
-                        Overall
+                        Tổng điểm
                       </span>
                       <BandBadge value={attempt.overall} size="sm" />
                     </>

@@ -67,13 +67,15 @@ describe("StudentResultsListPage", () => {
       limit: 10,
     })
 
-    expect(screen.getByText(/Trang/i).textContent).toContain("2 / 3")
+    expect(
+      screen.getByText((_, el) => el?.tagName === "SPAN" && (el.textContent?.includes("2 / 3") ?? false)).textContent
+    ).toContain("2 / 3")
     expect(screen.getByText(/25/)).toBeTruthy()
 
-    fireEvent.click(screen.getByRole("button", { name: /Trước/i }))
+    fireEvent.click(screen.getByRole("button", { name: /Trang trước/i }))
     expect(mockSetPage).toHaveBeenCalledWith(1)
 
-    fireEvent.click(screen.getByRole("button", { name: /Sau/i }))
+    fireEvent.click(screen.getByRole("button", { name: /Trang sau/i }))
     expect(mockSetPage).toHaveBeenCalledWith(3)
   })
 

@@ -26,6 +26,7 @@ import {
 import { useExamTimer } from "@/features/exam-engine/hooks/use-exam-timer"
 import { useExamRecovery } from "@/features/exam-engine/hooks/use-recovery"
 import { useSubmitAttemptMutation } from "@/hooks/use-attempts"
+import { formatApiError } from "@/lib/api/error-messages"
 import { useExamSessionStore } from "@/stores/exam-session.store"
 import { ExamBottomPalette } from "./_components/exam-bottom-palette"
 import { ExamContentUpdateBanner } from "./_components/exam-content-update-banner"
@@ -41,13 +42,26 @@ import {
 
 export default function ExamEnginePage() {
   const params = useParams<{ attemptId: string }>()
-  return <RealExamEngine attemptId={params.attemptId} />
+  const [retryKey, setRetryKey] = React.useState(0)
+  return (
+    <RealExamEngine
+      key={retryKey}
+      attemptId={params.attemptId}
+      onRetry={() => setRetryKey((k) => k + 1)}
+    />
+  )
 }
 
 // ═══════════════════════════════════════════════════════════════
 // Real exam engine (API + IndexedDB + anti-cheat)
 // ═══════════════════════════════════════════════════════════════
-function RealExamEngine({ attemptId }: { attemptId: string }) {
+function RealExamEngine({
+  attemptId,
+  onRetry,
+}: {
+  attemptId: string
+  onRetry: () => void
+}) {
   const router = useRouter()
   const exam = useExamSessionStore((s) => s.exam)
   const phase = useExamSessionStore((s) => s.phase)
@@ -213,13 +227,69 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
       }
       isSubmittingRef.current = false
       setPhase("active")
-      toast.error(message || "Không thể nộp bài. Vui lòng thử lại.")
+      toast.error(formatApiError(err, "Không thể nộp bài. Vui lòng thử lại."))
     }
   }
 
   React.useEffect(() => {
     handleSubmitRef.current = handleSubmit
   })
+
+  // Keyboard shortcuts: `[` (previous section) and `]` (next section)
+  React.useEffect(() => {
+    const canNavigateSections =
+      (phase === "active" || phase === "offline") &&
+      !isSubmitOpen &&
+      !isDisplaySettingsOpen &&
+      (exam?.sections.length ?? 0) > 1
+
+    if (!canNavigateSections || !exam) return
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.key !== "[" && e.key !== "]") return
+
+      const target = e.target
+      if (target instanceof Element) {
+        const tag = target.tagName
+        const editableAncestor = target.closest("[contenteditable]")
+        const isInsideEditable =
+          (target instanceof HTMLElement && target.isContentEditable) ||
+          (editableAncestor !== null &&
+            editableAncestor.getAttribute("contenteditable")?.toLowerCase() !==
+              "false")
+
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          isInsideEditable ||
+          target.closest(
+            "[role='dialog'], [role='alertdialog'], [role='listbox'], [role='menu']"
+          )
+        ) {
+          return
+        }
+      }
+
+      e.preventDefault()
+      if (e.key === "[") {
+        setActiveSectionIndex(Math.max(0, activeSectionIndex - 1))
+      } else {
+        setActiveSectionIndex(Math.min(exam.sections.length - 1, activeSectionIndex + 1))
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [
+    phase,
+    isSubmitOpen,
+    isDisplaySettingsOpen,
+    exam,
+    activeSectionIndex,
+    setActiveSectionIndex,
+  ])
 
   // ─── Question navigation (palette → scroll inside question panel) ─────────
   const jumpToQuestion = React.useCallback(
@@ -256,7 +326,13 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
   // ─── Recovery states ───────────────────────────────────────
   if (recoveryStatus === "loading") return <ExamLoadingState />
   if (recoveryStatus === "error") {
-    return <ExamErrorState error={recoveryError} examKind={exam?.kind} />
+    return (
+      <ExamErrorState
+        error={recoveryError}
+        examKind={exam?.kind}
+        onRetry={onRetry}
+      />
+    )
   }
   if (recoveryStatus === "finished") return <ExamFinishedRedirectState />
   if (needsGesture) return <ExamResumeGateState onConfirmResume={confirmResume} />
@@ -320,6 +396,7 @@ function RealExamEngine({ attemptId }: { attemptId: string }) {
         )}
         style={{ zoom: ui.fontScale }}
       >
+        <h2 className="sr-only">{currentSection.title}</h2>
         {currentSection.skill === "listening" &&
           Boolean(exam?.listeningAudio?.url) && (
             <SharedListeningAudioBar

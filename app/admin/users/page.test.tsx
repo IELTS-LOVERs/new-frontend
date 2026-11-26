@@ -79,6 +79,79 @@ vi.mock("@/components/ui/dialog", () => ({
   DialogFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }))
 
+vi.mock("@/components/ui/alert-dialog", () => {
+  const AlertDialogContext = React.createContext<{
+    onOpenChange?: (open: boolean) => void
+  }>({})
+  return {
+    AlertDialog: ({
+      open,
+      onOpenChange,
+      children,
+    }: {
+      open: boolean
+      onOpenChange?: (open: boolean) => void
+      children: React.ReactNode
+    }) =>
+      open ? (
+        <AlertDialogContext.Provider value={{ onOpenChange }}>
+          <div role="alertdialog">{children}</div>
+        </AlertDialogContext.Provider>
+      ) : null,
+    AlertDialogContent: ({ children }: { children: React.ReactNode }) => (
+      <div>{children}</div>
+    ),
+    AlertDialogHeader: ({ children }: { children: React.ReactNode }) => (
+      <div>{children}</div>
+    ),
+    AlertDialogTitle: ({ children }: { children: React.ReactNode }) => (
+      <h2>{children}</h2>
+    ),
+    AlertDialogDescription: ({ children }: { children: React.ReactNode }) => (
+      <p>{children}</p>
+    ),
+    AlertDialogFooter: ({ children }: { children: React.ReactNode }) => (
+      <div>{children}</div>
+    ),
+    AlertDialogAction: ({
+      children,
+      onClick,
+      disabled,
+    }: {
+      children: React.ReactNode
+      onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void
+      disabled?: boolean
+    }) => (
+      <button type="button" disabled={disabled} onClick={onClick}>
+        {children}
+      </button>
+    ),
+    AlertDialogCancel: ({
+      children,
+      onClick,
+      disabled,
+    }: {
+      children: React.ReactNode
+      onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void
+      disabled?: boolean
+    }) => {
+      const ctx = React.useContext(AlertDialogContext)
+      return (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={(e) => {
+            onClick?.(e)
+            ctx.onOpenChange?.(false)
+          }}
+        >
+          {children}
+        </button>
+      )
+    },
+  }
+})
+
 vi.mock("@/components/ui/select", () => ({
   Select: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   SelectTrigger: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -436,18 +509,18 @@ describe("AdminUsersPage", () => {
     render(<AdminUsersPage />)
 
     fireEvent.click(screen.getByRole("button", { name: /Đăng xuất mọi thiết bị/i }))
-    const initialDialog = screen.getByRole("dialog")
+    const initialDialog = screen.getByRole("alertdialog")
     expect(initialDialog).toBeTruthy()
     expect(within(initialDialog).getByText(/gv1@example\.com/)).toBeTruthy()
 
     // Cancel closes without calling mutation
     fireEvent.click(screen.getByRole("button", { name: /^Hủy$/i }))
     expect(mockRevokeMutate).not.toHaveBeenCalled()
-    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(screen.queryByRole("alertdialog")).toBeNull()
 
     // Reopen and confirm
     fireEvent.click(screen.getByRole("button", { name: /Đăng xuất mọi thiết bị/i }))
-    const dialog = screen.getByRole("dialog")
+    const dialog = screen.getByRole("alertdialog")
     const confirmBtn = Array.from(dialog.querySelectorAll("button")).find((btn) =>
       /Đăng xuất mọi thiết bị/i.test(btn.textContent ?? "")
     )
@@ -463,13 +536,13 @@ describe("AdminUsersPage", () => {
 
     act(() => callbacks.onError(new ApiError(500, "ERR", "Lỗi thu hồi phiên")))
     expect(mockToastError).toHaveBeenCalledWith("Lỗi thu hồi phiên")
-    expect(screen.getByRole("dialog")).toBeTruthy()
+    expect(screen.getByRole("alertdialog")).toBeTruthy()
 
     act(() => callbacks.onSuccess("Đã đăng xuất người dùng khỏi mọi thiết bị"))
     expect(mockToastSuccess).toHaveBeenCalledWith(
       "Đã đăng xuất người dùng khỏi mọi thiết bị"
     )
-    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(screen.queryByRole("alertdialog")).toBeNull()
   })
 
   it("RevokeSessionsDialog disables buttons and shows pending label while isPending is true", () => {
@@ -499,7 +572,7 @@ describe("AdminUsersPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /Sao chép/i }))
 
     expect(mockToastError).toHaveBeenCalledWith(
-      "Không thể tự động sao chép, vui lòng copy thủ công."
+      "Không thể tự động sao chép, vui lòng sao chép thủ công."
     )
     expect(mockToastSuccess).not.toHaveBeenCalledWith("Đã sao chép mật khẩu tạm thời")
 
@@ -509,10 +582,10 @@ describe("AdminUsersPage", () => {
     mockToastSuccess.mockClear()
 
     fireEvent.click(screen.getByRole("button", { name: /Đặt lại mật khẩu/i }))
-    fireEvent.click(screen.getByRole("button", { name: /^Copy$/i }))
+    fireEvent.click(screen.getByRole("button", { name: /^Sao chép$/i }))
 
     expect(mockToastError).toHaveBeenCalledWith(
-      "Không thể tự động sao chép, vui lòng copy thủ công."
+      "Không thể tự động sao chép, vui lòng sao chép thủ công."
     )
     expect(mockToastSuccess).not.toHaveBeenCalledWith("Đã sao chép mật khẩu mới")
   })
@@ -530,7 +603,7 @@ describe("AdminUsersPage", () => {
 
       await waitFor(() => {
         expect(mockToastError).toHaveBeenCalledWith(
-          "Không thể tự động sao chép, vui lòng copy thủ công."
+          "Không thể tự động sao chép, vui lòng sao chép thủ công."
         )
       })
       expect(mockToastSuccess).not.toHaveBeenCalledWith("Đã sao chép mật khẩu tạm thời")
@@ -546,11 +619,11 @@ describe("AdminUsersPage", () => {
       warnSpy.mockClear()
 
       fireEvent.click(screen.getByRole("button", { name: /Đặt lại mật khẩu/i }))
-      fireEvent.click(screen.getByRole("button", { name: /^Copy$/i }))
+      fireEvent.click(screen.getByRole("button", { name: /^Sao chép$/i }))
 
       await waitFor(() => {
         expect(mockToastError).toHaveBeenCalledWith(
-          "Không thể tự động sao chép, vui lòng copy thủ công."
+          "Không thể tự động sao chép, vui lòng sao chép thủ công."
         )
       })
       expect(mockToastSuccess).not.toHaveBeenCalledWith("Đã sao chép mật khẩu mới")
@@ -610,7 +683,7 @@ describe("AdminUsersPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Đặt lại mật khẩu/i }))
     const resetPwInput = screen.getByLabelText(/Mật khẩu mới/i) as HTMLInputElement
-    const copyBtn = screen.getByRole("button", { name: /^Copy$/i }) as HTMLButtonElement
+    const copyBtn = screen.getByRole("button", { name: /^Sao chép$/i }) as HTMLButtonElement
     expect(copyBtn.disabled).toBe(false)
 
     fireEvent.change(resetPwInput, { target: { value: "" } })

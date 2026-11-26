@@ -33,6 +33,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query"
 import type { MediaAsset } from "@/lib/api/types"
 import { compressImageFile } from "@/features/media/lib/compress-image"
+import { formatApiError } from "@/lib/api/error-messages"
 import { detectMediaFile, formatSize, uploadWithProgress, UploadError } from "@/lib/media-file"
 
 const MAX_SIZE = 100 * 1024 * 1024 // 100MB
@@ -228,8 +229,7 @@ function MediaPickerBody({ open, onOpenChange, type = "all", onSelect }: MediaPi
       void queryClient.invalidateQueries({ queryKey: ["media"] })
       toast.success(`Đã tải lên tệp: ${uploadFile.name}`)
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Tải lên thất bại"
-      toast.error(msg)
+      toast.error(formatApiError(err, "Tải lên thất bại"))
     } finally {
       setUploadingState(null)
       if (fileInputRef.current) {
@@ -390,9 +390,7 @@ function MediaPickerBody({ open, onOpenChange, type = "all", onSelect }: MediaPi
                     Không tải được thư viện media
                   </p>
                   <p className="text-[11px] text-muted-foreground">
-                    {mediaQuery.error instanceof Error
-                      ? mediaQuery.error.message
-                      : "Vui lòng thử lại."}
+                    {formatApiError(mediaQuery.error, "Vui lòng thử lại.")}
                   </p>
                   <Button
                     type="button"

@@ -18,7 +18,7 @@ export function buildClassCsvContent(roster: ClassRosterStudent[]): string {
   const headers = [
     "Họ và tên",
     "Email",
-    "Target Band",
+    "Band mục tiêu",
     "Lượt làm bài",
     "Listening Band",
     "Reading Band",

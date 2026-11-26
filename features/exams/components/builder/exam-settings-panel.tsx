@@ -7,6 +7,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import {
   IconAlertTriangle,
@@ -56,7 +64,7 @@ export function ExamSettingsPanel({
 }: ExamSettingsPanelProps) {
   return (
     <div className="space-y-4">
-      <Card className="border-border shadow-xs">
+      <Card className="border-border">
         <CardHeader className="border-b border-border pb-3">
           <CardTitle className="font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
             Cài đặt đề
@@ -172,12 +180,14 @@ export function ExamSettingsPanel({
           ) : (
             <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
               <div className="space-y-1.5">
-                <Label className="text-xs">Cách hiển thị điểm</Label>
-                <select
+                <Label htmlFor="scoring-mode-select" className="text-xs">
+                  Cách hiển thị điểm
+                </Label>
+                <Select
                   value={exam.scoringMode ?? "band"}
                   disabled={examReadonly}
-                  onChange={(e) => {
-                    const scoringMode = e.target.value as "band" | "raw"
+                  onValueChange={(value) => {
+                    const scoringMode = value as "band" | "raw"
                     onUpdateExam({
                       scoringMode,
                       bandConversion:
@@ -189,22 +199,30 @@ export function ExamSettingsPanel({
                           : undefined,
                     })
                   }}
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                 >
-                  <option value="raw">Không convert — điểm thô</option>
-                  <option value="band">Convert sang band IELTS</option>
-                </select>
+                  <SelectTrigger id="scoring-mode-select" className="w-full text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="raw">Không quy đổi — tính điểm thô</SelectItem>
+                      <SelectItem value="band">Quy đổi sang band IELTS</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
               </div>
 
               {(exam.scoringMode ?? "band") === "band" && (
                 <>
                   <div className="space-y-1.5">
-                    <Label className="text-xs">Bảng quy đổi</Label>
-                    <select
+                    <Label htmlFor="band-conversion-mode-select" className="text-xs">
+                      Bảng quy đổi
+                    </Label>
+                    <Select
                       value={exam.bandConversion?.mode ?? "auto"}
                       disabled={examReadonly}
-                      onChange={(e) => {
-                        const mode = e.target.value as "auto" | "custom"
+                      onValueChange={(value) => {
+                        const mode = value as "auto" | "custom"
                         onUpdateExam({
                           bandConversion: {
                             mode,
@@ -214,32 +232,46 @@ export function ExamSettingsPanel({
                           },
                         })
                       }}
-                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                     >
-                      <option value="auto">Tự động — bảng chuẩn của app</option>
-                      <option value="custom">Tùy chỉnh — giáo viên tự nhập</option>
-                    </select>
+                      <SelectTrigger id="band-conversion-mode-select" className="w-full text-sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="auto">Tự động — bảng chuẩn của app</SelectItem>
+                          <SelectItem value="custom">Tùy chỉnh — giáo viên tự nhập</SelectItem>
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   {(exam.bandConversion?.mode ?? "auto") === "auto" ? (
                     <div className="space-y-1.5">
-                      <Label className="text-xs">Reading conversion</Label>
-                      <select
+                      <Label htmlFor="reading-type-select" className="text-xs">
+                        Bảng quy đổi Reading
+                      </Label>
+                      <Select
                         value={exam.bandConversion?.readingType ?? "academic"}
                         disabled={examReadonly}
-                        onChange={(e) =>
+                        onValueChange={(value) =>
                           onUpdateExam({
                             bandConversion: {
                               mode: "auto",
-                              readingType: e.target.value as "academic" | "general",
+                              readingType: value as "academic" | "general",
                             },
                           })
                         }
-                        className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                       >
-                        <option value="academic">IELTS Academic Reading</option>
-                        <option value="general">IELTS General Reading</option>
-                      </select>
+                        <SelectTrigger id="reading-type-select" className="w-full text-sm">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            <SelectItem value="academic">Reading Học thuật (Academic)</SelectItem>
+                            <SelectItem value="general">Reading Tổng quát (General)</SelectItem>
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
                     </div>
                   ) : (
                     <Button
@@ -344,7 +376,7 @@ export function ExamSettingsPanel({
         </CardContent>
       </Card>
 
-      <Card className="border-border shadow-xs">
+      <Card className="border-border">
         <CardHeader className="border-b border-border pb-3">
           <CardTitle className="flex items-center justify-between font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
             Kiểm tra hợp lệ
@@ -375,7 +407,7 @@ export function ExamSettingsPanel({
                   "flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left text-xs transition-colors",
                   issue.level === "error"
                     ? "bg-destructive/10 text-destructive"
-                    : "bg-amber-500/10 text-amber-700 dark:text-amber-500"
+                    : "bg-[var(--warning-bg)] text-[var(--warning)]"
                 )}
               >
                 <IconAlertTriangle size={13} className="mt-0.5 shrink-0" />

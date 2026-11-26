@@ -58,7 +58,7 @@ export function NotesDrawer({
               <p className="text-sm font-semibold text-foreground">Chưa có ghi chú nào</p>
               <p className="mt-1 max-w-xs text-xs leading-relaxed text-muted-foreground">
                 Bôi đen bất kỳ đoạn văn bản nào trên bài đọc hoặc câu hỏi, sau đó chọn{" "}
-                <strong>Note</strong> để thêm ghi chú.
+                <strong>Ghi chú</strong> để thêm ghi chú.
               </p>
             </div>
           ) : (

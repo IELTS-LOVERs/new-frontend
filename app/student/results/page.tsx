@@ -22,7 +22,7 @@ import {
   IconChevronLeft,
   IconChevronRight,
 } from "@tabler/icons-react"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import { formatBand, formatDate } from "@/lib/format"
 import { formatStudentAttemptScore } from "@/lib/score-format"
 import { useMyAttemptsQuery } from "@/hooks/use-attempts"
@@ -105,10 +105,7 @@ function ResultsListView({
   }
 
   if (error) {
-    const message =
-      error instanceof ApiError
-        ? error.message
-        : "Không tải được danh sách kết quả."
+    const message = formatApiError(error, "Không tải được danh sách kết quả.")
     return (
       <div className="mx-auto max-w-6xl space-y-6">
         <PageHeader
@@ -165,7 +162,7 @@ function ResultsListView({
               <TableHead className="text-center font-mono text-xs w-24">Listening</TableHead>
               <TableHead className="text-center font-mono text-xs w-24">Reading</TableHead>
               <TableHead className="text-center font-mono text-xs w-24">Writing</TableHead>
-              <TableHead className="text-center font-mono text-xs w-24">Overall</TableHead>
+              <TableHead className="text-center font-mono text-xs w-24">Tổng điểm</TableHead>
               <TableHead className="text-xs hidden sm:table-cell w-36">Thời gian nộp</TableHead>
               <TableHead className="text-xs hidden md:table-cell w-32">Trạng thái</TableHead>
               <TableHead className="text-right text-xs w-28">Chi tiết</TableHead>
@@ -242,7 +239,7 @@ function ResultsListView({
               onClick={() => setPage(page - 1)}
             >
               <IconChevronLeft size={14} />
-              Trước
+              Trang trước
             </Button>
             <Button
               variant="outline"
@@ -251,7 +248,7 @@ function ResultsListView({
               disabled={page >= pagination.totalPages}
               onClick={() => setPage(page + 1)}
             >
-              Sau
+              Trang sau
               <IconChevronRight size={14} />
             </Button>
           </div>

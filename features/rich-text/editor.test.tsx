@@ -1,7 +1,26 @@
-import { render, waitFor } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import { RichTextEditor } from "./editor"
+
+beforeAll(() => {
+  if (!Element.prototype.hasPointerCapture) {
+    Element.prototype.hasPointerCapture = () => false
+  }
+  if (!Element.prototype.setPointerCapture) {
+    Element.prototype.setPointerCapture = () => {}
+  }
+  if (!Element.prototype.releasePointerCapture) {
+    Element.prototype.releasePointerCapture = () => {}
+  }
+  if (!Element.prototype.scrollIntoView) {
+    Element.prototype.scrollIntoView = () => {}
+  }
+})
+
+afterEach(() => {
+  cleanup()
+})
 
 describe("RichTextEditor", () => {
   it("renders legacy markers as WYSIWYG content (no literal **)", async () => {
@@ -25,16 +44,15 @@ describe("RichTextEditor", () => {
       expect(container.querySelector('[role="toolbar"]')).not.toBeNull()
     })
 
-    const sizeSelect = container.querySelector('select[aria-label="Cỡ chữ"]')
-    expect(sizeSelect).not.toBeNull()
+    const sizeTrigger = screen.getByRole("combobox", { name: "Cỡ chữ" })
+    expect(sizeTrigger).toBeTruthy()
+    fireEvent.keyDown(sizeTrigger, { key: "ArrowDown" })
     expect(
-      Array.from(sizeSelect?.querySelectorAll("option") ?? []).map(
-        (option) => option.textContent
-      )
+      screen.getAllByRole("option").map((option) => option.textContent)
     ).toEqual(["Cỡ mặc định", "14", "16", "18", "20", "24", "28"])
-    expect(
-      container.querySelector('select[aria-label="Giãn dòng"]')
-    ).not.toBeNull()
+    fireEvent.keyDown(sizeTrigger, { key: "Escape" })
+
+    expect(screen.getByRole("combobox", { name: "Giãn dòng" })).toBeTruthy()
     expect(container.textContent).toContain("H1")
     expect(
       container.querySelector('[role="toolbar"] button[aria-label="Danh sách gạch đầu dòng"]')

@@ -11,7 +11,7 @@ import {
   useGradeWritingMutation,
   usePendingGradingQuery,
 } from "@/hooks/use-grading"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import type {
   AntiCheatEvent,
   AttemptGradingView,
@@ -128,9 +128,7 @@ function GradingWorkspace({
             }
           },
           onError: (error) => {
-            toast.error(
-              error instanceof ApiError ? error.message : "Không lưu được điểm. Vui lòng thử lại."
-            )
+            toast.error(formatApiError(error, "Không lưu được điểm. Vui lòng thử lại."))
           },
         }
       )
@@ -169,7 +167,10 @@ function GradingWorkspace({
       const target = e.target as HTMLElement | null
       const typing =
         target instanceof HTMLElement &&
-        (target.tagName === "TEXTAREA" || target.tagName === "INPUT" || target.isContentEditable)
+        (target.tagName === "TEXTAREA" ||
+          target.tagName === "INPUT" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
 
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
         e.preventDefault()

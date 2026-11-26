@@ -51,12 +51,12 @@ export function ExamHeader({
       <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-6">
         <BrandLogo href="/student" compact />
         <div className="hidden h-4 w-px bg-border sm:block" />
-        <span
+        <h1
           className="min-w-0 truncate font-heading text-xs font-semibold text-foreground sm:max-w-[260px] sm:text-sm"
           title={title}
         >
           {title}
-        </span>
+        </h1>
       </div>
 
       <div className="hidden items-center gap-1 rounded-xl bg-muted/50 p-1 lg:flex">
@@ -67,7 +67,7 @@ export function ExamHeader({
             className={cn(
               "rounded-lg px-3 py-1 text-xs font-medium capitalize transition-colors",
               idx === activeSectionIndex
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-background text-foreground border border-border"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -80,14 +80,14 @@ export function ExamHeader({
         {/* Autosave status */}
         <div className="hidden items-center gap-1.5 text-xs text-muted-foreground lg:flex">
           {saveStatus === "saving" ? (
-            <span className="animate-pulse">Đang lưu...</span>
+            <span>Đang lưu...</span>
           ) : saveStatus === "saved" ? (
-            <span className="flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
+            <span className="flex items-center gap-1 font-medium text-[var(--success)]">
               <IconCircleCheck size={14} />
               Đã lưu
             </span>
           ) : saveStatus === "offline" ? (
-            <span className="flex items-center gap-1 font-medium text-amber-600">
+            <span className="flex items-center gap-1 font-medium text-[var(--warning)]">
               <IconAlertTriangle size={14} />
               Chưa đồng bộ
             </span>
@@ -107,11 +107,11 @@ export function ExamHeader({
           <span
             className={cn(
               secondsLeft <= 60
-                ? "animate-pulse font-bold text-destructive"
+                ? "font-bold text-destructive"
                 : secondsLeft <= 300
                   ? "text-destructive"
                   : secondsLeft <= 600
-                    ? "text-amber-600"
+                    ? "text-[var(--warning)]"
                     : "text-foreground"
             )}
           >
@@ -137,7 +137,7 @@ export function ExamHeader({
             className={cn(
               "rounded-lg px-2 py-0.5 text-[11px] font-medium transition-colors",
               theme === "cream"
-                ? "bg-accent font-semibold text-foreground shadow-2xs"
+                ? "bg-accent font-semibold text-foreground"
                 : "text-muted-foreground"
             )}
           >

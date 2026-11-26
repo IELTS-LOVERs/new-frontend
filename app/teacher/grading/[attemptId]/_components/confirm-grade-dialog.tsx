@@ -34,8 +34,23 @@ export function ConfirmGradeDialog({
   onConfirm,
 }: ConfirmGradeDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !isPending) onOpenChange(false)
+        else if (nextOpen) onOpenChange(true)
+      }}
+    >
+      <DialogContent
+        className="max-w-md"
+        showCloseButton={!isPending}
+        onEscapeKeyDown={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+        onInteractOutside={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="font-heading text-lg font-bold">Xác nhận lưu điểm?</DialogTitle>
           <DialogDescription className="text-xs">
@@ -66,7 +81,11 @@ export function ConfirmGradeDialog({
           </p>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            variant="outline"
+            disabled={isPending}
+            onClick={() => onOpenChange(false)}
+          >
             Kiểm tra lại
           </Button>
           <Button className="font-semibold" disabled={isPending} onClick={onConfirm}>

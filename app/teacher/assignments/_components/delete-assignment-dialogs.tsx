@@ -1,6 +1,16 @@
 "use client"
 
 import Link from "next/link"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -27,34 +37,42 @@ export function DeleteAssignmentDialog({
   onConfirm,
 }: DeleteAssignmentDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="font-heading text-lg font-bold text-destructive">
+    <AlertDialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !isPending) onClose()
+      }}
+    >
+      <AlertDialogContent
+        onEscapeKeyDown={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+      >
+        <AlertDialogHeader>
+          <AlertDialogTitle className="font-heading text-lg font-bold text-destructive">
             Xác nhận xoá đợt giao bài
-          </DialogTitle>
-          <DialogDescription className="text-xs leading-relaxed">
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-xs leading-relaxed">
             Bạn có chắc chắn muốn xoá đợt giao{" "}
             <strong className="text-foreground">{examTitle}</strong>? Hành động này không thể
             hoàn tác.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="gap-2 sm:gap-0 pt-2">
-          <Button variant="outline" size="sm" onClick={onClose}>
-            Hủy
-          </Button>
-          <Button
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter className="gap-2 sm:gap-0 pt-2">
+          <AlertDialogCancel disabled={isPending}>Hủy</AlertDialogCancel>
+          <AlertDialogAction
             variant="destructive"
-            size="sm"
-            className="font-bold"
-            onClick={onConfirm}
             disabled={isPending}
+            onClick={(e) => {
+              e.preventDefault()
+              onConfirm()
+            }}
           >
             {isPending ? "Đang xoá..." : "Xoá đợt giao"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
 

@@ -1,7 +1,7 @@
 import * as React from "react"
 import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
-import { AreaChart, BarChart } from "./charts"
+import { AreaChart, BarChart, HBarChart, LineChart, RadialProgressChart } from "./charts"
 
 afterEach(() => {
   cleanup()
@@ -59,5 +59,32 @@ describe("charts", () => {
     expect(bars[0].style.height).toBe("0%")
     expect(bars[1].style.height).toBe("2%")
     expect(bars[2].style.height).toBe("100%")
+  })
+
+  it("renders Vietnamese target label in LineChart and current/target in RadialProgressChart", () => {
+    render(
+      <div>
+        <LineChart
+          labels={["T1", "T2"]}
+          series={[{ name: "Reading", colorVar: "var(--chart-1)", points: [6.0, 6.5] }]}
+          target={7.0}
+        />
+        <RadialProgressChart current={6.5} target={7.0} />
+      </div>
+    )
+
+    expect(screen.getByText("Mục tiêu 7.0")).toBeTruthy()
+    expect(screen.getByText("Hiện tại 6.5 / Mục tiêu 7.0")).toBeTruthy()
+    expect(screen.getByText("93%")).toBeTruthy()
+  })
+
+  it("renders HBarChart using flex-col gap layout", () => {
+    const { container } = render(
+      <HBarChart data={[{ label: "Task 1", value: 60 }]} />
+    )
+    const root = container.firstElementChild
+    expect(root?.className).toContain("flex-col")
+    expect(root?.className).toContain("gap-2.5")
+    expect(root?.className).not.toContain("space-y-")
   })
 })

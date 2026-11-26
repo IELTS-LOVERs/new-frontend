@@ -19,7 +19,7 @@ import {
 } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 import { toast } from "sonner"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import { useCreateExamMutation } from "@/hooks/use-exams"
 import type { CreateExamSectionPayload } from "@/lib/api/exams"
 import type { SkillType } from "@/lib/api/types"
@@ -267,11 +267,7 @@ export default function NewExamPage() {
       })
       router.replace(`/teacher/exams/${created.id}/edit`)
     } catch (err) {
-      if (err instanceof ApiError && err.code === "VALIDATION_ERROR") {
-        toast.error(err.message || "Dữ liệu đề thi chưa hợp lệ.")
-      } else {
-        toast.error(err instanceof ApiError ? err.message : "Không thể tạo đề thi. Vui lòng thử lại.")
-      }
+      toast.error(formatApiError(err, "Không thể tạo đề thi. Vui lòng thử lại."))
     }
   }
 
@@ -334,7 +330,7 @@ export default function NewExamPage() {
                 </span>
                 {active && <Badge variant="default">Đã chọn</Badge>}
               </div>
-              <h3 className="mt-3 font-heading text-base font-bold text-foreground">{tpl.name}</h3>
+              <h2 className="mt-3 font-heading text-base font-bold text-foreground">{tpl.name}</h2>
               <p className="mt-1 text-xs text-muted-foreground">{tpl.description}</p>
               <div className="mt-3 flex items-center gap-3 text-[11px] text-muted-foreground">
                 <span className="flex items-center gap-1 font-mono">

@@ -13,9 +13,9 @@ const SKILL_LABEL: Record<SkillType, string> = {
 }
 
 const SKILL_TONE: Record<SkillType, string> = {
-  listening: "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400",
-  reading: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
-  writing: "bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-400",
+  listening: "border-transparent bg-[var(--primary-light)] text-primary",
+  reading: "border-transparent bg-[var(--success-bg)] text-[var(--success)]",
+  writing: "border-transparent bg-[var(--brand-brass-light)] text-[var(--brand-brass)]",
 }
 
 /**

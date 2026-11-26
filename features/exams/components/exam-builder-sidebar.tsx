@@ -80,7 +80,7 @@ export function ExamBuilderSidebar({
   )
 
   return (
-    <Card className="h-fit border-border shadow-xs">
+    <Card className="h-fit border-border">
       <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border pb-3">
         <CardTitle className="font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
           Cấu trúc đề
@@ -163,7 +163,7 @@ export function ExamBuilderSidebar({
                       <span className="flex items-center gap-1 shrink-0">
                         {count > 0 && <span className="font-mono text-[10px]">({count})</span>}
                         {(count === 0 || missing) && (
-                          <IconAlertTriangle size={12} className="text-amber-600" />
+                          <IconAlertTriangle size={12} className="text-[var(--warning)]" />
                         )}
                       </span>
                     </button>

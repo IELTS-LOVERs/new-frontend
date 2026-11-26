@@ -1,10 +1,11 @@
 "use client"
 
 import Link from "next/link"
-import { IconAlertTriangle, IconPlayerPlay } from "@tabler/icons-react"
+import { IconAlertTriangle, IconPlayerPlay, IconRefresh } from "@tabler/icons-react"
 import { BrandLogo } from "@/components/layout/brand-logo"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { formatApiError } from "@/lib/api/error-messages"
 import type { CandidateExam } from "@/lib/api/types"
 
 export function ExamLoadingState() {
@@ -21,22 +22,39 @@ export function ExamLoadingState() {
 export function ExamErrorState({
   error,
   examKind,
+  onRetry,
 }: {
   error: string | null
   examKind?: CandidateExam["kind"]
+  onRetry?: () => void
 }) {
+  const message = formatApiError(
+    error,
+    "Không thể khôi phục bài làm. Vui lòng thử lại."
+  )
   return (
     <div className="flex h-screen flex-col items-center justify-center gap-4 bg-background p-6">
       <IconAlertTriangle size={40} className="text-destructive" />
       <h1 className="font-heading text-lg font-semibold">
         Không thể mở bài thi
       </h1>
-      <p className="text-sm text-muted-foreground">{error}</p>
-      <Button asChild variant="outline">
-        <Link href={examKind === "practice" ? "/student/practice" : "/student/exams"}>
-          {examKind === "practice" ? "Về danh mục luyện tập" : "Về danh sách đề thi"}
-        </Link>
-      </Button>
+      <p className="text-sm text-muted-foreground text-center max-w-md">{message}</p>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <Button
+          type="button"
+          variant="default"
+          onClick={onRetry ?? (() => window.location.reload())}
+          className="gap-1.5"
+        >
+          <IconRefresh size={16} aria-hidden />
+          <span>Thử lại</span>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href={examKind === "practice" ? "/student/practice" : "/student/exams"}>
+            {examKind === "practice" ? "Về danh mục luyện tập" : "Về danh sách đề thi"}
+          </Link>
+        </Button>
+      </div>
     </div>
   )
 }

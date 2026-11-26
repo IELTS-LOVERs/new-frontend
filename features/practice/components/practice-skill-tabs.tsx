@@ -98,8 +98,8 @@ export function PracticeSkillTabs({
         />
         <span>Writing</span>
         {ENABLE_PREMIUM_TIERS && (
-          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
-            PRO
+          <span className="rounded bg-[var(--brand-brass-light)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--brand-brass)]">
+            Pro
           </span>
         )}
         {!speakingTabActive && activeSkill === "writing" && (
@@ -125,8 +125,8 @@ export function PracticeSkillTabs({
             }
           />
           <span>Speaking</span>
-          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
-            PRO
+          <span className="rounded bg-[var(--brand-brass-light)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--brand-brass)]">
+            Pro
           </span>
           {speakingTabActive && (
             <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
@@ -141,13 +141,13 @@ export function PracticeSkillTabs({
           className={cn(
             "ml-auto mb-2 inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer",
             isPremiumUser
-              ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+              ? "bg-[var(--brand-brass-light)] text-[var(--brand-brass)] border border-[var(--brand-brass)]/30"
               : "bg-muted text-muted-foreground hover:text-foreground border border-border"
           )}
         >
           <IconCrown size={13} />
           <span>
-            {isPremiumUser ? "Tài khoản Premium" : "Tài khoản Free · Nâng cấp"}
+            {isPremiumUser ? "Tài khoản Pro" : "Tài khoản miễn phí · Nâng cấp"}
           </span>
         </button>
       )}

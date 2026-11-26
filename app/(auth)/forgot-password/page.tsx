@@ -1,15 +1,15 @@
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardDescription, CardFooter } from "@/components/ui/card"
 import { IconChevronLeft, IconInfoCircle } from "@tabler/icons-react"
 
 export default function ForgotPasswordPage() {
   return (
-    <Card className="border border-border shadow-xs bg-card animate-fade-in">
+    <Card className="border border-border bg-card">
       <CardHeader className="space-y-1 text-center">
-        <CardTitle className="font-heading text-xl font-extrabold tracking-tight">
+        <h1 className="font-heading text-xl font-extrabold tracking-tight text-foreground">
           Quên mật khẩu?
-        </CardTitle>
+        </h1>
         <CardDescription className="text-xs">
           Hướng dẫn cấp lại mật khẩu tài khoản
         </CardDescription>
@@ -24,7 +24,7 @@ export default function ForgotPasswordPage() {
         </div>
 
         <p>
-          Vui lòng liên hệ trực tiếp với <strong>Giáo viên phụ trách</strong> hoặc <strong>Quản trị viên (Admin)</strong> của trung tâm để được hỗ trợ đặt lại mật khẩu mới.
+          Vui lòng liên hệ trực tiếp với <strong>Giáo viên phụ trách</strong> hoặc <strong>Quản trị viên</strong> của trung tâm để được hỗ trợ đặt lại mật khẩu mới.
         </p>
       </CardContent>
 

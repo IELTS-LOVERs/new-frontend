@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardDescription } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   IconAlertTriangle,
@@ -28,6 +28,7 @@ import { useMyAttemptsQuery, useStartAttemptMutation } from "@/hooks/use-attempt
 import { SOUND_CHECK_AUDIO_URL } from "@/features/exam-engine/lib/sound-check"
 import { getExamDetailApi, type MyAttemptItem } from "@/lib/api/attempts"
 import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import type { CandidateExam } from "@/lib/api/types"
 
@@ -87,9 +88,7 @@ function PracticeLobbyInner() {
   const exam = examQuery.data ?? null
   const isLoading = examQuery.isLoading
   const loadError = examQuery.error
-    ? examQuery.error instanceof ApiError
-      ? examQuery.error.message
-      : "Không tải được thông tin bài luyện tập."
+    ? formatApiError(examQuery.error, "Không tải được thông tin bài luyện tập.")
     : null
 
   const handleStartPractice = async () => {
@@ -102,29 +101,26 @@ function PracticeLobbyInner() {
       })
       router.replace(`/exam/${result.attemptId}`)
     } catch (err) {
-      if (err instanceof ApiError) {
-        if (err.code === "PREMIUM_REQUIRED") {
-          setPremiumBlockedMessage(err.message)
-          return
-        }
-        toast.error("Không thể bắt đầu bài luyện tập", { description: err.message })
-      } else {
-        toast.error("Không thể bắt đầu bài luyện tập")
+      const description = formatApiError(err, "Vui lòng thử lại.")
+      if (err instanceof ApiError && err.code === "PREMIUM_REQUIRED") {
+        setPremiumBlockedMessage(description)
+        return
       }
+      toast.error("Không thể bắt đầu bài luyện tập", { description })
     }
   }
 
   if (premiumBlockedMessage) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center p-6 bg-muted/20">
-        <Card className="w-full max-w-md border-amber-500/40 bg-card shadow-sm">
+        <Card className="w-full max-w-md border-[var(--brand-brass)]/40 bg-card">
           <CardContent className="p-6 text-center space-y-4">
-            <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-400">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[var(--brand-brass-light)] text-[var(--brand-brass)]">
               <IconCrown size={24} />
             </div>
             <div className="space-y-1.5">
               <h1 className="font-heading font-bold text-base text-foreground">
-                Nội dung dành cho tài khoản Premium
+                Nội dung dành cho tài khoản Pro
               </h1>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 {premiumBlockedMessage}
@@ -137,7 +133,7 @@ function PracticeLobbyInner() {
               {practiceMode === "premium" && !exam?.isPremium && (
                 <Button size="sm" asChild className="w-full sm:w-auto">
                   <Link href={`/exam/start/practice/${examId}?mode=free`}>
-                    Chuyển sang Luyện đề FREE
+                    Chuyển sang Luyện đề miễn phí
                   </Link>
                 </Button>
               )}
@@ -282,7 +278,7 @@ function PracticeLobbyUI({
 
       {/* Main Content */}
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
-        <Card className="w-full max-w-2xl border-border bg-card shadow-sm">
+        <Card className="w-full max-w-2xl border-border bg-card">
           <CardHeader className="flex-col items-stretch space-y-2 border-b border-border/50 pb-5">
             <div className="flex items-center gap-2 flex-wrap">
               <Badge
@@ -297,7 +293,7 @@ function PracticeLobbyUI({
                   className="text-xs font-semibold gap-1"
                 >
                   {practiceMode === "premium" && <IconCrown size={12} />}
-                  {practiceMode === "premium" ? "Chế độ Premium" : "Chế độ FREE"}
+                  {practiceMode === "premium" ? "Chế độ gói Pro" : "Chế độ miễn phí"}
                 </Badge>
               )}
               {exam.curriculum?.collectionName && (
@@ -307,9 +303,9 @@ function PracticeLobbyUI({
                 </span>
               )}
             </div>
-            <CardTitle className="font-heading text-xl sm:text-2xl font-bold">
+            <h1 className="font-heading text-xl sm:text-2xl font-bold text-foreground">
               {exam.title}
-            </CardTitle>
+            </h1>
             {exam.description && (
               <CardDescription className="text-xs sm:text-sm">
                 {exam.description}
@@ -357,9 +353,9 @@ function PracticeLobbyUI({
 
             {/* Audio Check for Listening */}
             {hasListening && (
-              <div className="p-4 rounded-xl border border-sky-500/30 bg-sky-500/5 space-y-3">
+              <div className="p-4 rounded-xl border border-primary/25 bg-[var(--primary-light)] space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-sky-700 dark:text-sky-300 font-medium text-xs">
+                  <div className="flex items-center gap-2 text-primary font-medium text-xs">
                     <IconVolume size={16} />
                     <span>Kiểm tra âm thanh tai nghe</span>
                   </div>
@@ -387,7 +383,7 @@ function PracticeLobbyUI({
                 <span>Lưu ý khi luyện tập:</span>
               </p>
               <ul className="list-disc pl-4 space-y-1 text-[11px]">
-                <li>Bài luyện tập không áp dụng giám sát chống gian lận (Anti-cheat).</li>
+                <li>Bài luyện tập không áp dụng giám sát chống gian lận.</li>
                 <li>Bạn có thể làm bài ở chế độ cửa sổ thông thường, không ép buộc toàn màn hình.</li>
                 {hasWriting ? (
                   <>
@@ -417,9 +413,9 @@ function PracticeLobbyUI({
             )}
 
             {!activePracticeAttempt && conflictingAssignmentAttempt && (
-              <div className="flex flex-col gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-2 rounded-xl border border-[var(--warning)]/40 bg-[var(--warning-bg)] p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-0.5">
-                  <p className="font-semibold text-amber-700 dark:text-amber-300">
+                  <p className="font-semibold text-[var(--warning)]">
                     Đang có bài tập được giao chưa nộp cho đề này
                   </p>
                   <p className="text-[11px] text-foreground/80">

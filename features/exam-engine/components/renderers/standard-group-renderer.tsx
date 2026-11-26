@@ -2,6 +2,14 @@
 
 import * as React from "react"
 import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 import { IconFlag } from "@tabler/icons-react"
 import {
@@ -86,7 +94,7 @@ export function StandardGroupRenderer({
       {optionsPool.length > 0 && (
         <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-3 sm:p-4">
           <span className="text-xs sm:text-sm font-bold text-primary uppercase">
-            Word Bank:
+            Ngân hàng từ khóa:
           </span>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
             {optionsPool.map((item) => (
@@ -150,16 +158,16 @@ export function StandardGroupRenderer({
               <span className="mt-0.5 flex size-7 sm:size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 font-mono text-xs sm:text-sm font-bold text-primary">
                 {q.questionNumber}
               </span>
-              <div className="flex-1 space-y-2">
+              <div className="flex-1 min-w-0 space-y-2">
                 {(q.prompt || q.promptDoc) && (
-                  <p className="text-sm sm:text-base font-medium leading-relaxed text-foreground">
+                  <div className="text-sm sm:text-base font-medium leading-relaxed text-foreground">
                     <PromptText
                       targetId={`q-${q.id}`}
                       text={q.prompt}
                       doc={q.promptDoc}
                       highlightable={highlightable}
                     />
-                  </p>
+                  </div>
                 )}
                 {isTFNG || isYNNG ? (
                   <div className="flex flex-wrap gap-2 sm:gap-2.5">
@@ -229,24 +237,35 @@ export function StandardGroupRenderer({
                   </div>
                 ) : matchPool.length > 0 ? (
                   <div className="space-y-1">
-                    <select
-                      value={answer}
-                      onChange={(e) => onAnswer(q.id, e.target.value)}
-                      disabled={answerLocked}
-                      title={
-                        answerLocked
-                          ? "Đã chọn đáp án, không thể đổi"
-                          : undefined
+                    <Select
+                      value={answer || "__none__"}
+                      onValueChange={(value) =>
+                        onAnswer(q.id, value === "__none__" ? "" : value)
                       }
-                      className="h-11 rounded-lg border border-border bg-background px-3 font-mono text-sm font-medium disabled:cursor-not-allowed disabled:opacity-70 sm:text-base md:h-9"
+                      disabled={answerLocked}
                     >
-                      <option value="">— Chọn đáp án —</option>
-                      {matchPool.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.id}: {m.text}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectTrigger
+                        aria-label={`Câu ${q.questionNumber}`}
+                        title={
+                          answerLocked
+                            ? "Đã chọn đáp án, không thể đổi"
+                            : undefined
+                        }
+                        className="h-11! max-w-full font-mono text-sm font-medium sm:text-base md:h-9!"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="__none__">— Chọn đáp án —</SelectItem>
+                          {matchPool.map((m) => (
+                            <SelectItem key={m.id} value={m.id} className="font-mono">
+                              {m.id}: {m.text}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
                     {answerLocked && (
                       <p className="text-[11px] font-medium text-muted-foreground">
                         Đã chọn đáp án, không thể đổi
@@ -255,24 +274,35 @@ export function StandardGroupRenderer({
                   </div>
                 ) : optionsPool.length > 0 ? (
                   <div className="space-y-1">
-                    <select
-                      value={answer}
-                      onChange={(e) => onAnswer(q.id, e.target.value)}
-                      disabled={answerLocked}
-                      title={
-                        answerLocked
-                          ? "Đã chọn đáp án, không thể đổi"
-                          : undefined
+                    <Select
+                      value={answer || "__none__"}
+                      onValueChange={(value) =>
+                        onAnswer(q.id, value === "__none__" ? "" : value)
                       }
-                      className="h-11 rounded-lg border border-border bg-background px-3 font-mono text-sm font-medium disabled:cursor-not-allowed disabled:opacity-70 sm:text-base md:h-9"
+                      disabled={answerLocked}
                     >
-                      <option value="">— Chọn từ khóa —</option>
-                      {optionsPool.map((opt) => (
-                        <option key={opt.id} value={opt.id}>
-                          {opt.id}: {opt.text}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectTrigger
+                        aria-label={`Câu ${q.questionNumber}`}
+                        title={
+                          answerLocked
+                            ? "Đã chọn đáp án, không thể đổi"
+                            : undefined
+                        }
+                        className="h-11! max-w-full font-mono text-sm font-medium sm:text-base md:h-9!"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="__none__">— Chọn từ khóa —</SelectItem>
+                          {optionsPool.map((opt) => (
+                            <SelectItem key={opt.id} value={opt.id} className="font-mono">
+                              {opt.id}: {opt.text}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
                     {answerLocked && (
                       <p className="text-[11px] font-medium text-muted-foreground">
                         Đã chọn đáp án, không thể đổi
@@ -281,24 +311,35 @@ export function StandardGroupRenderer({
                   </div>
                 ) : labelsPool.length > 0 ? (
                   <div className="space-y-1">
-                    <select
-                      value={answer}
-                      onChange={(e) => onAnswer(q.id, e.target.value)}
-                      disabled={answerLocked}
-                      title={
-                        answerLocked
-                          ? "Đã chọn đáp án, không thể đổi"
-                          : undefined
+                    <Select
+                      value={answer || "__none__"}
+                      onValueChange={(value) =>
+                        onAnswer(q.id, value === "__none__" ? "" : value)
                       }
-                      className="h-11 rounded-lg border border-border bg-background px-3 font-mono text-sm font-medium disabled:cursor-not-allowed disabled:opacity-70 sm:text-base md:h-9"
+                      disabled={answerLocked}
                     >
-                      <option value="">— Chọn nhãn —</option>
-                      {labelsPool.map((l) => (
-                        <option key={l.id} value={l.id}>
-                          {l.id}: {l.label || l.id}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectTrigger
+                        aria-label={`Câu ${q.questionNumber}`}
+                        title={
+                          answerLocked
+                            ? "Đã chọn đáp án, không thể đổi"
+                            : undefined
+                        }
+                        className="h-11! max-w-full font-mono text-sm font-medium sm:text-base md:h-9!"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="__none__">— Chọn nhãn —</SelectItem>
+                          {labelsPool.map((l) => (
+                            <SelectItem key={l.id} value={l.id} className="font-mono">
+                              {l.id}: {l.label || l.id}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
                     {answerLocked && (
                       <p className="text-[11px] font-medium text-muted-foreground">
                         Đã chọn đáp án, không thể đổi

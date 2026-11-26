@@ -22,6 +22,7 @@ import {
   type PracticeSkill,
 } from "@/features/practice/lib/practice-skill"
 import { getExamPartInfo } from "@/features/practice/lib/practice-card-helpers"
+import { formatApiError } from "@/lib/api/error-messages"
 import type { PracticeCatalogItem } from "@/lib/api/types"
 
 export type PracticeStatusTab = "uncompleted" | "completed"
@@ -119,9 +120,10 @@ export function usePracticeCatalog(
   )
 
   const catalogError = catalogQuery.isError
-    ? catalogQuery.error instanceof Error
-      ? catalogQuery.error.message
-      : "Không tải được danh mục luyện tập."
+    ? formatApiError(
+        catalogQuery.error,
+        "Không tải được danh mục luyện tập."
+      )
     : null
 
   const baseFilteredItems = React.useMemo(() => {

@@ -1,11 +1,13 @@
 import * as React from "react"
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import StudentClassDetailPage from "./page"
 import type { ClassDetail, MyAssignment } from "@/lib/api/types"
 
 const mockUseClassDetailQuery = vi.fn()
 const mockUseMyAssignmentsQuery = vi.fn()
+const mockLeaveMutateAsync = vi.fn()
+let mockLeaveIsPending = false
 let mockTab = "assignments"
 let mockStatus = "all"
 const mockSetTab = vi.fn((next: string | null) => {
@@ -44,19 +46,85 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }))
 
-vi.mock("@/components/ui/dialog", () => ({
-  Dialog: ({ open, children }: { open: boolean; children: React.ReactNode }) =>
-    open ? <div role="dialog">{children}</div> : null,
-  DialogContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  DialogHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  DialogTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
-  DialogDescription: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
-  DialogFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}))
+vi.mock("@/components/ui/alert-dialog", () => {
+  const AlertCtx = React.createContext<{
+    open: boolean
+    onOpenChange?: (open: boolean) => void
+  }>({ open: false })
+
+  return {
+    AlertDialog: ({
+      open,
+      onOpenChange,
+      children,
+    }: {
+      open: boolean
+      onOpenChange?: (open: boolean) => void
+      children: React.ReactNode
+    }) => (
+      <AlertCtx.Provider value={{ open, onOpenChange }}>
+        {children}
+      </AlertCtx.Provider>
+    ),
+    AlertDialogContent: ({ children }: { children: React.ReactNode }) => {
+      const ctx = React.useContext(AlertCtx)
+      return ctx.open ? (
+        <div role="alertdialog">
+          <button
+            type="button"
+            data-testid="alertdialog-escape"
+            onClick={() => ctx.onOpenChange?.(false)}
+          >
+            Escape
+          </button>
+          {children}
+        </div>
+      ) : null
+    },
+    AlertDialogHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    AlertDialogFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    AlertDialogTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
+    AlertDialogDescription: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
+    AlertDialogCancel: ({
+      children,
+      disabled,
+    }: {
+      children: React.ReactNode
+      disabled?: boolean
+    }) => {
+      const ctx = React.useContext(AlertCtx)
+      return (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => ctx.onOpenChange?.(false)}
+        >
+          {children}
+        </button>
+      )
+    },
+    AlertDialogAction: ({
+      children,
+      disabled,
+      onClick,
+    }: {
+      children: React.ReactNode
+      disabled?: boolean
+      onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void
+    }) => (
+      <button type="button" disabled={disabled} onClick={onClick}>
+        {children}
+      </button>
+    ),
+  }
+})
 
 vi.mock("@/hooks/use-classes", () => ({
   useClassDetailQuery: (...args: unknown[]) => mockUseClassDetailQuery(...args),
-  useLeaveClassMutation: () => ({ isPending: false, mutateAsync: vi.fn() }),
+  useLeaveClassMutation: () => ({
+    isPending: mockLeaveIsPending,
+    mutateAsync: mockLeaveMutateAsync,
+  }),
 }))
 
 vi.mock("@/hooks/use-assignments", () => ({
@@ -95,6 +163,8 @@ const makeAssignment = (
 beforeEach(() => {
   mockUseClassDetailQuery.mockReset()
   mockUseMyAssignmentsQuery.mockReset()
+  mockLeaveMutateAsync.mockReset()
+  mockLeaveIsPending = false
   mockTab = "assignments"
   mockStatus = "all"
 })
@@ -188,8 +258,8 @@ describe("StudentClassDetailPage", () => {
     expect(expiredBtn.disabled).toBe(true)
 
     // Expired attempt with attemptId also renders scores
-    expect(screen.getByText("Overall: 6")).toBeTruthy()
-    expect(screen.getByText("Overall: 7.5")).toBeTruthy()
+    expect(screen.getByText("Tổng điểm: 6")).toBeTruthy()
+    expect(screen.getByText("Tổng điểm: 7.5")).toBeTruthy()
     // Expired filter pill shows count
     expect(screen.getByRole("button", { name: /Quá hạn \(2\)/i })).toBeTruthy()
   })
@@ -267,5 +337,50 @@ describe("StudentClassDetailPage", () => {
     expect(screen.queryByText("Email")).toBeNull()
     expect(container.textContent).not.toContain("classmate.secret@test.com")
     expect(container.textContent).not.toContain("me@test.com")
+  })
+
+  it("opens AlertDialog for LeaveClass, guards close/cancel while pending, and calls mutateAsync on confirm", async () => {
+    mockUseClassDetailQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: sampleClass,
+      refetch: vi.fn(),
+    })
+    mockUseMyAssignmentsQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: [],
+      refetch: vi.fn(),
+    })
+    mockLeaveMutateAsync.mockResolvedValueOnce({})
+
+    const { rerender } = render(<StudentClassDetailPage />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Rời lớp" }))
+    expect(screen.getByRole("alertdialog")).toBeTruthy()
+    expect(screen.getByText("Rời lớp học?")).toBeTruthy()
+
+    // Cancel closes dialog when not pending
+    fireEvent.click(screen.getByRole("button", { name: "Hủy" }))
+    expect(screen.queryByRole("alertdialog")).toBeNull()
+
+    // Re-open and test pending guard
+    fireEvent.click(screen.getByRole("button", { name: "Rời lớp" }))
+    mockLeaveIsPending = true
+    rerender(<StudentClassDetailPage />)
+
+    expect((screen.getByRole("button", { name: "Hủy" }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByTestId("alertdialog-escape"))
+    expect(screen.getByRole("alertdialog")).toBeTruthy()
+
+    // Confirm when settled
+    mockLeaveIsPending = false
+    rerender(<StudentClassDetailPage />)
+    const leaveButtons = screen.getAllByRole("button", { name: /Rời lớp/i })
+    fireEvent.click(leaveButtons[leaveButtons.length - 1])
+
+    await waitFor(() => {
+      expect(mockLeaveMutateAsync).toHaveBeenCalledTimes(1)
+    })
   })
 })

@@ -104,8 +104,6 @@
     --brand-orange: #b45309;
     --brand-orange-hover: #92400e;
     --brand-orange-light: #fef7ec;
-    --brand-purple: #2e3947;
-    --brand-purple-light: #eef1f5;
 
     /* ===== HỆ THỐNG DESIGN TOKENS TASTE SKILL (CẦU NỐI CHO PUBLIC & DESIGN SYSTEM) ===== */
     --bg: var(--background);
@@ -115,7 +113,7 @@
     --line: var(--border);
     --line-strong: var(--border-strong);
 
-    --font-display: var(--font-lora), Georgia, serif;
+    --font-display: var(--font-newsreader), Georgia, serif;
     --display-weight: 500;
     --display-tracking: -0.025em;
 
@@ -238,8 +236,6 @@
     --brand-orange: #fbbf24;
     --brand-orange-hover: #f59e0b;
     --brand-orange-light: rgba(251, 191, 36, 0.14);
-    --brand-purple: #d7e0ec;
-    --brand-purple-light: rgba(215, 224, 236, 0.12);
 
     /* ===== SIDEBAR NỀN TỐI ===== */
     --sidebar: #121721;
@@ -260,29 +256,30 @@
 }
 
 .exam-theme-cream,
-.dark .exam-theme-cream {
+.dark .exam-theme-cream,
+.force-dark .exam-theme-cream {
     color-scheme: light;
-    --background: #f5ebd1;
-    --surface: #faf2dc;
-    --card: #faf2dc;
-    --card-foreground: #2b2113;
-    --popover: #fcf6e6;
-    --popover-foreground: #2b2113;
-    --surface-overlay: #fcf6e6;
-    --foreground: #2b2113;
-    --secondary: #eadcb8;
-    --secondary-hover: #dfcea3;
-    --secondary-foreground: #2b2113;
-    --muted: #ede1c1;
-    --muted-foreground: #66563c;
-    --accent: #e5d4aa;
-    --accent-foreground: #2b2113;
-    --border: #d8c89e;
-    --border-strong: #bfa873;
-    --input: #d2c092;
-    --item-hover: #ede1c1;
-    --surface-hover: #ede1c1;
-    --background-hover: #eadcb8;
+    --background: #faf8f5;
+    --surface: #ffffff;
+    --card: #ffffff;
+    --card-foreground: #2d2a26;
+    --popover: #ffffff;
+    --popover-foreground: #2d2a26;
+    --surface-overlay: #ffffff;
+    --foreground: #2d2a26;
+    --secondary: #efeae0;
+    --secondary-hover: #e6dfd2;
+    --secondary-foreground: #2d2a26;
+    --muted: #f3efe7;
+    --muted-foreground: #645f57;
+    --accent: #eae3d5;
+    --accent-foreground: #2d2a26;
+    --border: #e4dfd6;
+    --border-strong: #8b8378;
+    --input: #8b8378;
+    --item-hover: #f3efe7;
+    --surface-hover: #f3efe7;
+    --background-hover: #efeae0;
     --bg: var(--background);
     --ink: var(--foreground);
     --line: var(--border);
@@ -311,7 +308,7 @@
 @theme inline {
     --font-sans: var(--font-sans);
     --font-heading: var(--font-heading);
-    --font-serif: var(--font-lora), Georgia, serif;
+    --font-serif: var(--font-newsreader), Georgia, serif;
     --font-mono: var(--font-mono);
 
     --color-primary: var(--primary);
@@ -380,5 +377,4 @@
     --radius-xl: calc(var(--radius) * 1.33);
     --radius-2xl: calc(var(--radius) * 1.66);
     --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
 }

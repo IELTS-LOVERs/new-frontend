@@ -14,7 +14,7 @@ import {
   type TablerIcon,
 } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import { SKILL_LABEL } from "@/lib/format"
 import type { SkillType } from "@/lib/api/types"
 import { MAX_PARTS } from "@/features/exams/lib/exam-builder-helpers"
@@ -64,7 +64,7 @@ export default function ExamBuilderPage() {
   if (examQuery.isLoading) {
     return (
       <div className="flex min-h-[calc(100vh-4rem)] flex-col">
-        <div className="sticky top-16 z-10 -mx-8 -mt-8 flex items-center justify-between gap-3 border-b border-border bg-background/95 px-8 py-3 backdrop-blur-md">
+        <div className="sticky top-16 z-10 -mx-4 sm:-mx-6 lg:-mx-8 -mt-4 sm:-mt-6 lg:-mt-8 flex items-center justify-between gap-3 border-b border-border bg-background/95 px-4 sm:px-6 lg:px-8 py-3 backdrop-blur-md">
           <Skeleton className="h-8 w-72" />
           <Skeleton className="h-8 w-56" />
         </div>
@@ -80,13 +80,14 @@ export default function ExamBuilderPage() {
   if (examQuery.isError || !exam) {
     return (
       <div className="mx-auto max-w-2xl py-16">
-        <Card className="border-border shadow-xs">
+        <Card className="border-border">
           <CardContent className="flex flex-col items-center gap-3 p-10 text-center">
             <p className="text-sm font-medium text-foreground">Không tải được trình soạn đề</p>
             <p className="text-xs text-muted-foreground">
-              {examQuery.error instanceof ApiError
-                ? examQuery.error.message
-                : "Đề không tồn tại hoặc bạn không có quyền chỉnh sửa."}
+              {formatApiError(
+                examQuery.error,
+                "Đề không tồn tại hoặc bạn không có quyền chỉnh sửa."
+              )}
             </p>
             <div className="flex gap-2">
               <Button

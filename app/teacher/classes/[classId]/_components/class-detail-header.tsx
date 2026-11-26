@@ -78,7 +78,7 @@ export function ClassDetailHeader({
             className="gap-1.5 text-xs font-medium"
             onClick={onCopyInvite}
           >
-            <IconLink size={14} /> Copy lời mời
+            <IconLink size={14} /> Sao chép lời mời
           </Button>
           <Button
             variant="outline"

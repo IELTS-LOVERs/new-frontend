@@ -21,7 +21,7 @@ import {
   useUpdateUserTierMutation,
   useUsersQuery,
 } from "@/hooks/use-admin"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import type { AccountTier, User, UserRole, UserStatus } from "@/lib/api/types"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import { IconUser, IconUserPlus } from "@tabler/icons-react"
@@ -153,7 +153,7 @@ export default function AdminUsersPage() {
               : `Đã duyệt tài khoản ${u.fullName}`
           ),
         onError: (err) =>
-          toast.error(err instanceof ApiError ? err.message : "Không duyệt được tài khoản."),
+          toast.error(formatApiError(err, "Không duyệt được tài khoản.")),
       }
     )
   }
@@ -168,7 +168,7 @@ export default function AdminUsersPage() {
             `Đã chuyển ${u.fullName} sang gói ${nextTier === "premium" ? "Premium" : "Free"}`
           ),
         onError: (err) =>
-          toast.error(err instanceof ApiError ? err.message : "Không đổi được gói."),
+          toast.error(formatApiError(err, "Không đổi được gói.")),
       }
     )
   }
@@ -201,9 +201,7 @@ export default function AdminUsersPage() {
           setNewPassword("")
         },
         onError: (error) =>
-          toast.error(
-            error instanceof ApiError ? error.message : "Không đặt lại được mật khẩu."
-          ),
+          toast.error(formatApiError(error, "Không đặt lại được mật khẩu.")),
       }
     )
   }
@@ -219,9 +217,7 @@ export default function AdminUsersPage() {
           setSuspendUser(null)
         },
         onError: (error) =>
-          toast.error(
-            error instanceof ApiError ? error.message : "Không khoá được tài khoản."
-          ),
+          toast.error(formatApiError(error, "Không khoá được tài khoản.")),
       }
     )
   }
@@ -232,9 +228,7 @@ export default function AdminUsersPage() {
       {
         onSuccess: () => toast.success(`Đã kích hoạt lại ${u.fullName}`),
         onError: (error) =>
-          toast.error(
-            error instanceof ApiError ? error.message : "Không kích hoạt được tài khoản."
-          ),
+          toast.error(formatApiError(error, "Không kích hoạt được tài khoản.")),
       }
     )
   }
@@ -250,9 +244,7 @@ export default function AdminUsersPage() {
         setRevokeUser(null)
       },
       onError: (error) =>
-        toast.error(
-          error instanceof ApiError ? error.message : "Không đăng xuất được người dùng."
-        ),
+        toast.error(formatApiError(error, "Không đăng xuất được người dùng.")),
     })
   }
 

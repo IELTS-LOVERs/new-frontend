@@ -25,7 +25,8 @@ import { GroupRenderer } from "@/features/exam-engine/components/group-renderer"
 import { MediaImages } from "@/features/exam-engine/components/exam-media"
 import { formatQuestionRange, type BlankAnswers } from "@/features/exam-engine/lib/exam-flow"
 import { RichDocView } from "@/features/rich-text/render"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
+import { SKILL_LABEL } from "@/lib/format"
 import { useTeacherExamDetailQuery } from "@/hooks/use-exams"
 import type { MediaItem } from "@/lib/api/types"
 
@@ -92,13 +93,14 @@ export default function ExamPreviewPage() {
           Chế độ xem trước — không lưu kết quả
         </div>
         <main className="mx-auto w-full max-w-2xl flex-1 py-16">
-          <Card className="border-border shadow-xs">
+          <Card className="border-border">
             <CardContent className="flex flex-col items-center gap-3 p-10 text-center">
               <p className="text-sm font-medium text-foreground">Không tải được đề thi</p>
               <p className="text-xs text-muted-foreground">
-                {examQuery.error instanceof ApiError
-                  ? examQuery.error.message
-                  : "Đề không tồn tại hoặc bạn không có quyền xem."}
+                {formatApiError(
+                  examQuery.error,
+                  "Đề không tồn tại hoặc bạn không có quyền xem."
+                )}
               </p>
               <div className="flex gap-2">
                 <Button
@@ -135,9 +137,9 @@ export default function ExamPreviewPage() {
         <div className="flex items-center gap-4">
           <BrandLogo href="/teacher" compact />
           <div className="hidden h-4 w-px bg-border sm:block" />
-          <span className="max-w-[260px] truncate font-heading text-sm font-bold text-foreground">
+          <h1 className="max-w-[260px] truncate font-heading text-sm font-bold text-foreground">
             {exam.title}
-          </span>
+          </h1>
         </div>
 
         <div className="flex items-center gap-3">
@@ -180,13 +182,13 @@ export default function ExamPreviewPage() {
               key={`${sec.skill}-${idx}`}
               onClick={() => setActiveSectionIndex(idx)}
               className={cn(
-                "rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition-colors",
+                "rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
                 idx === activeSectionIndex
-                  ? "bg-background text-foreground shadow-xs"
+                  ? "bg-background text-foreground border border-border"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              {sec.skill}
+              {SKILL_LABEL[sec.skill] ?? sec.skill}
               <span className="ml-1.5 font-mono text-[10px] text-muted-foreground">
                 {secCount}
               </span>
@@ -202,7 +204,7 @@ export default function ExamPreviewPage() {
         )}
       >
         {current.skill === "listening" && (
-          <div className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-xs">
+          <div className="flex items-center gap-4 rounded-xl border border-border bg-card p-4">
             <span className="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground">
               <IconPlayerPlay size={16} />
             </span>
@@ -242,9 +244,9 @@ export default function ExamPreviewPage() {
         {/* Questions */}
         <div className="space-y-4">
           <div className="rounded-xl border border-border bg-muted/20 p-4">
-            <h3 className="font-heading text-sm font-bold text-foreground">
+            <h2 className="font-heading text-sm font-bold text-foreground">
               {formatQuestionRange(currentQuestions)}
-            </h3>
+            </h2>
             {current.instructionsDoc ? (
               <RichDocView
                 doc={current.instructionsDoc}

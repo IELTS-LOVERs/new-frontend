@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import type { ClassSummary } from "@/lib/api/types"
 import { useUpdateClassMutation } from "@/hooks/use-classes"
 
@@ -24,18 +24,19 @@ export interface EditClassDialogProps {
 
 function EditClassForm({
   editingClass,
+  editMutation,
   onClose,
 }: {
   editingClass: ClassSummary
+  editMutation: ReturnType<typeof useUpdateClassMutation>
   onClose: () => void
 }) {
   const [editName, setEditName] = React.useState(editingClass.name)
   const [editDesc, setEditDesc] = React.useState(editingClass.description || "")
-  const editMutation = useUpdateClassMutation(editingClass.id)
 
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!editName.trim()) return
+    if (!editName.trim() || editMutation.isPending) return
 
     try {
       await editMutation.mutateAsync({
@@ -45,11 +46,7 @@ function EditClassForm({
       toast.success(`Đã cập nhật thông tin lớp "${editName}"`)
       onClose()
     } catch (err) {
-      if (err instanceof ApiError) {
-        toast.error(err.message)
-      } else {
-        toast.error("Không thể cập nhật lớp học. Vui lòng thử lại.")
-      }
+      toast.error(formatApiError(err, "Không thể cập nhật lớp học. Vui lòng thử lại."))
     }
   }
 
@@ -73,6 +70,7 @@ function EditClassForm({
             id="edit-name"
             value={editName}
             onChange={(e) => setEditName(e.target.value)}
+            disabled={editMutation.isPending}
             required
             className="h-10 text-sm"
           />
@@ -87,13 +85,20 @@ function EditClassForm({
             value={editDesc}
             onChange={(e) => setEditDesc(e.target.value)}
             placeholder="Mục tiêu band điểm, lịch học..."
+            disabled={editMutation.isPending}
             className="h-10 text-sm"
           />
         </div>
       </div>
 
       <DialogFooter className="gap-2 sm:gap-0">
-        <Button type="button" variant="outline" size="sm" onClick={onClose}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={editMutation.isPending}
+          onClick={onClose}
+        >
           Hủy
         </Button>
         <Button type="submit" size="sm" className="font-bold" disabled={editMutation.isPending}>
@@ -105,13 +110,30 @@ function EditClassForm({
 }
 
 export function EditClassDialog({ editingClass, onClose }: EditClassDialogProps) {
+  const editMutation = useUpdateClassMutation(editingClass?.id ?? "")
+
   return (
-    <Dialog open={!!editingClass} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md">
+    <Dialog
+      open={!!editingClass}
+      onOpenChange={(open) => {
+        if (!open && !editMutation.isPending) onClose()
+      }}
+    >
+      <DialogContent
+        className="max-w-md"
+        showCloseButton={!editMutation.isPending}
+        onEscapeKeyDown={(e) => {
+          if (editMutation.isPending) e.preventDefault()
+        }}
+        onInteractOutside={(e) => {
+          if (editMutation.isPending) e.preventDefault()
+        }}
+      >
         {editingClass && (
           <EditClassForm
             key={editingClass.id}
             editingClass={editingClass}
+            editMutation={editMutation}
             onClose={onClose}
           />
         )}

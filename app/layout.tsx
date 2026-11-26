@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next"
-import { Geist, Geist_Mono, Lora } from "next/font/google"
+import { Geist, Geist_Mono, Newsreader } from "next/font/google"
 import Script from "next/script"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -11,11 +11,11 @@ import { cn } from "@/lib/utils"
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://127.0.0.1:3000"),
   title: {
-    default: "IELTS LOVERs: Nền tảng luyện thi IELTS Computer-delivered",
+    default: "IELTS LOVERs: Nền tảng luyện thi IELTS trên máy tính",
     template: "%s · IELTS LOVERs",
   },
   description:
-    "Nền tảng luyện thi và chấm bài IELTS Computer-delivered chuẩn học thuật dành cho học viên và giảng viên.",
+    "Nền tảng luyện thi và chấm bài IELTS trên máy tính chuẩn học thuật dành cho học viên và giảng viên.",
   icons: {
     icon: [{ url: "/logo.png", type: "image/png" }],
     shortcut: "/logo.png",
@@ -24,14 +24,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "vi_VN",
-    title: "IELTS LOVERs: Nền tảng luyện thi IELTS Computer-delivered",
+    title: "IELTS LOVERs: Nền tảng luyện thi IELTS trên máy tính",
     description:
       "Phòng thi hai cột Reading, Listening, Writing với lưu bài tự động và bảng tiến độ band điểm.",
     images: [{ url: "/logo.png", width: 1870, height: 1154, alt: "IELTS LOVERs" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "IELTS LOVERs: Nền tảng luyện thi IELTS Computer-delivered",
+    title: "IELTS LOVERs: Nền tảng luyện thi IELTS trên máy tính",
     description:
       "Phòng thi hai cột Reading, Listening, Writing với lưu bài tự động và bảng tiến độ band điểm.",
     images: ["/logo.png"],
@@ -57,11 +57,11 @@ const fontMono = Geist_Mono({
   display: "swap",
 })
 
-const loraSerif = Lora({
+const newsreaderSerif = Newsreader({
   subsets: ["latin", "vietnamese"],
   weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
-  variable: "--font-lora",
+  variable: "--font-newsreader",
   display: "swap",
 })
 
@@ -78,7 +78,7 @@ export default function RootLayout({
         "antialiased font-sans [--font-heading:var(--font-sans)]",
         fontMono.variable,
         geistSans.variable,
-        loraSerif.variable
+        newsreaderSerif.variable
       )}
     >
       <body>

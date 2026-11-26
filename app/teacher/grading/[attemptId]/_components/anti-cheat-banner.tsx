@@ -45,7 +45,7 @@ export function AntiCheatBanner({ attemptId, events }: AntiCheatBannerProps) {
         {fullscreenExits > 0 && (
           <Badge variant="outline" className="gap-1 text-[10px] font-normal">
             <IconMaximize size={10} />
-            {fullscreenExits} lần thoát fullscreen
+            {fullscreenExits} lần thoát toàn màn hình
           </Badge>
         )}
       </div>

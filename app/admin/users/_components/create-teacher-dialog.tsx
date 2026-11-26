@@ -14,7 +14,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useCreateUserMutation } from "@/hooks/use-admin"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import { IconCopy, IconRefresh, IconUserPlus } from "@tabler/icons-react"
 import {
   copyPasswordToClipboard,
@@ -93,14 +93,23 @@ export function CreateTeacherDialog({ open, onOpenChange }: CreateTeacherDialogP
           handleOpenChange(false)
         },
         onError: (error) =>
-          toast.error(error instanceof ApiError ? error.message : "Không tạo được tài khoản."),
+          toast.error(formatApiError(error, "Không tạo được tài khoản.")),
       }
     )
   }
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent
+        className="max-w-md"
+        showCloseButton={!createUser.isPending}
+        onEscapeKeyDown={(e) => {
+          if (createUser.isPending) e.preventDefault()
+        }}
+        onInteractOutside={(e) => {
+          if (createUser.isPending) e.preventDefault()
+        }}
+      >
         <form onSubmit={handleSubmit} noValidate>
           <DialogHeader>
             <DialogTitle className="font-heading text-lg font-bold">

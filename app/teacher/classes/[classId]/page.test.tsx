@@ -314,7 +314,7 @@ describe("ClassDetailPage (/teacher/classes/[classId])", () => {
   it("sao chép link mời dùng window.location.origin và không hardcode ieltslovers.app", () => {
     render(<ClassDetailPage />)
 
-    fireEvent.click(screen.getByRole("button", { name: /Copy lời mời/i }))
+    fireEvent.click(screen.getByRole("button", { name: /Sao chép lời mời/i }))
 
     expect(writeTextMock).toHaveBeenCalledTimes(1)
     const copiedText = String(writeTextMock.mock.calls[0]?.[0] ?? "")

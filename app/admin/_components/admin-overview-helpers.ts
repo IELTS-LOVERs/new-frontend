@@ -83,11 +83,11 @@ export function computeAdminOverviewKpis(params: {
 
   return {
     totalUsers: summary?.total ?? 0,
-    studentCount: summary?.byRole.student ?? 0,
-    teacherCount: summary?.byRole.teacher ?? 0,
-    adminCount: summary?.byRole.admin ?? 0,
-    pendingCount: summary?.byStatus.pending ?? pendingTotal ?? pendingItemsLength,
-    suspendedCount: summary?.byStatus.suspended ?? 0,
+    studentCount: summary?.byRole?.student ?? 0,
+    teacherCount: summary?.byRole?.teacher ?? 0,
+    adminCount: summary?.byRole?.admin ?? 0,
+    pendingCount: summary?.byStatus?.pending ?? pendingTotal ?? pendingItemsLength,
+    suspendedCount: summary?.byStatus?.suspended ?? 0,
     totalClasses: classes?.length ?? dashboard?.totalClasses ?? 0,
     totalStudents: dashboard?.totalStudents ?? 0,
     totalExams: examsTotal ?? examsItemsLength,

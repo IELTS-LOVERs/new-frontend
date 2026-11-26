@@ -141,7 +141,7 @@ export function TemplateLivePreview({
     return (
       <div className="space-y-1.5 rounded-lg border border-dashed border-border bg-muted/15 p-2.5">
         <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-          Xem trước{groupType === "flow_chart_completion" ? " · Flow chart" : ""}
+          Xem trước{groupType === "flow_chart_completion" ? " · Sơ đồ quy trình" : ""}
         </p>
         <div className="exam-prose text-xs leading-relaxed">
           {content.map((node, index) => renderRichDocPreviewNode(node, `doc-${index}`))}
@@ -234,7 +234,7 @@ export function TemplateLivePreview({
   return (
     <div className="space-y-1.5 rounded-lg border border-dashed border-border bg-muted/15 p-2.5">
       <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-        Xem trước{groupType === "flow_chart_completion" ? " · Flow chart" : ""}
+        Xem trước{groupType === "flow_chart_completion" ? " · Sơ đồ quy trình" : ""}
       </p>
       <div className="exam-prose text-xs leading-relaxed">
         {blocks.map((block, index) =>

@@ -17,7 +17,7 @@ const ROLE_HOME = {
   student: "/student",
   studentSubmitted: "/student",
   teacher: "/teacher",
-  admin: "/admin/users",
+  admin: "/admin",
 } as const
 
 /**

@@ -25,6 +25,7 @@ import {
   usePresignMediaMutation,
 } from "@/hooks/use-media"
 import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import type { MediaListItem } from "@/lib/api/media"
 import { detectMediaFile, uploadWithProgress } from "@/lib/media-file"
 import { MediaDeleteDialog } from "./_components/media-delete-dialog"
@@ -127,12 +128,7 @@ export default function TeacherMediaPage() {
     } catch (err) {
       patch({
         status: "error",
-        errorMessage:
-          err instanceof ApiError
-            ? err.message
-            : err instanceof Error
-              ? err.message
-              : "Tải lên thất bại",
+        errorMessage: formatApiError(err, "Tải lên thất bại"),
       })
     }
   }
@@ -231,7 +227,7 @@ export default function TeacherMediaPage() {
       audioRef.current.src = asset.url
       audioRef.current
         .play()
-        .catch(() => toast.error("Không thể phát tệp audio"))
+        .catch(() => toast.error("Không thể phát tệp âm thanh"))
       setPlayingId(asset.id)
       audioRef.current.onended = () => setPlayingId(null)
     }
@@ -245,10 +241,10 @@ export default function TeacherMediaPage() {
       <PageHeader
         breadcrumbs={[
           { label: "Tổng quan", href: "/teacher" },
-          { label: "Thư viện Media" },
+          { label: "Kho tệp" },
         ]}
-        title="Quản lý Thư viện Media"
-        description="Quản lý tệp audio và hình ảnh dùng cho đề thi. Hỗ trợ MP3, WAV, PNG, JPG tối đa 100MB."
+        title="Quản lý Kho tệp"
+        description="Quản lý tệp âm thanh và hình ảnh dùng cho đề thi. Hỗ trợ MP3, WAV, PNG, JPG tối đa 100MB."
         actions={
           <Button
             variant="default"
@@ -279,7 +275,7 @@ export default function TeacherMediaPage() {
           <TabsList className="bg-muted/50 p-1">
             <TabsTrigger value="audio" className="gap-1.5 text-xs">
               <IconMusic size={14} />
-              <span>Audio</span>
+              <span>Âm thanh</span>
             </TabsTrigger>
             <TabsTrigger value="image" className="gap-1.5 text-xs">
               <IconPhoto size={14} />
@@ -308,7 +304,7 @@ export default function TeacherMediaPage() {
 
         <TabsContent value={tab} className="mt-0 space-y-4">
           {isLoading ? (
-            <Card className="border-border shadow-xs">
+            <Card className="border-border">
               <div className="space-y-3 p-6">
                 {Array.from({ length: 5 }).map((_, i) => (
                   <Skeleton key={i} className="h-12 w-full" />
@@ -316,15 +312,13 @@ export default function TeacherMediaPage() {
               </div>
             </Card>
           ) : isError ? (
-            <Card className="border-border shadow-xs">
+            <Card className="border-border">
               <div className="flex flex-col items-center gap-3 p-10 text-center">
                 <p className="text-sm font-medium text-foreground">
-                  Không tải được thư viện media
+                  Không tải được kho tệp
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {mediaQuery.error instanceof ApiError
-                    ? mediaQuery.error.message
-                    : "Đã xảy ra lỗi. Vui lòng thử lại."}
+                  {formatApiError(mediaQuery.error, "Đã xảy ra lỗi. Vui lòng thử lại.")}
                 </p>
                 <Button
                   variant="outline"
@@ -340,7 +334,7 @@ export default function TeacherMediaPage() {
           ) : filtered.length === 0 && uploadingForTab.length === 0 ? (
             <EmptyState
               icon={IconFolder}
-              title={`Chưa có ${tab === "audio" ? "audio" : "hình ảnh"} nào`}
+              title={`Chưa có ${tab === "audio" ? "âm thanh" : "hình ảnh"} nào`}
               description={
                 query
                   ? `Không tìm thấy tệp nào phù hợp với từ khóa "${query}".`

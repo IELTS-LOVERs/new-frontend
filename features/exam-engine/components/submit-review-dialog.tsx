@@ -1,15 +1,16 @@
 "use client"
 
 import * as React from "react"
-import { Button } from "@/components/ui/button"
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog"
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { computeSectionReviews } from "@/features/exam-engine/lib/exam-flow"
 import { useExamSessionStore } from "@/stores/exam-session.store"
 
@@ -37,18 +38,31 @@ export function SubmitReviewDialog({
     return computeSectionReviews(exam, answers, flagged)
   }, [open, exam, answers, flagged])
 
+  const handleOpenChange = React.useCallback(
+    (next: boolean) => {
+      if (!next && submitting) return
+      onOpenChange(next)
+    },
+    [onOpenChange, submitting]
+  )
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="font-heading text-lg font-bold">
+    <AlertDialog open={open} onOpenChange={handleOpenChange}>
+      <AlertDialogContent
+        className="max-w-md"
+        onEscapeKeyDown={(e) => {
+          if (submitting) e.preventDefault()
+        }}
+      >
+        <AlertDialogHeader>
+          <AlertDialogTitle className="font-heading text-lg font-bold">
             Xác nhận nộp bài thi
-          </DialogTitle>
-          <DialogDescription className="text-xs">
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-xs">
             Vui lòng rà soát lại tiến độ làm bài trước khi gửi kết quả cuối
             cùng.
-          </DialogDescription>
-        </DialogHeader>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
         <div className="space-y-3 py-2 text-xs">
           <div className="space-y-1.5 rounded-xl border border-border bg-muted/20 p-3">
@@ -79,10 +93,10 @@ export function SubmitReviewDialog({
                         .join(" · ")}
                     </span>
                   ) : (
-                    <span className="font-mono text-emerald-600">
+                    <span className="font-mono text-[var(--success)]">
                       {answered} / {total} đã làm
                       {flaggedCount > 0 && (
-                        <span className="text-amber-600">
+                        <span className="text-[var(--warning)]">
                           {" "}
                           · {flaggedCount} đánh dấu
                         </span>
@@ -100,25 +114,23 @@ export function SubmitReviewDialog({
           </p>
         </div>
 
-        <DialogFooter className="gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-            disabled={submitting}
-          >
+        <AlertDialogFooter className="gap-2">
+          <AlertDialogCancel size="sm" disabled={submitting}>
             Quay lại làm tiếp
-          </Button>
-          <Button
+          </AlertDialogCancel>
+          <AlertDialogAction
             size="sm"
-            onClick={onConfirm}
+            onClick={(e) => {
+              e.preventDefault()
+              onConfirm()
+            }}
             disabled={submitting}
             className="font-bold"
           >
             {submitting ? "Đang nộp…" : "Nộp bài ngay"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }

@@ -55,7 +55,7 @@ export function StudentFilterToolbar({
   ]
 
   return (
-    <Card className="border-border shadow-xs">
+    <Card className="border-border">
       <CardContent className="flex flex-wrap items-center gap-3 p-4">
         <div className="relative w-full sm:max-w-xs">
           <IconSearch
@@ -89,8 +89,8 @@ export function StudentFilterToolbar({
                   className={cn(
                     "rounded-full px-1.5 py-0.2 text-[10px] font-bold",
                     statusFilter === tab.value
-                      ? "bg-white/20 text-white"
-                      : "bg-amber-500/20 text-amber-700 dark:text-amber-300"
+                      ? "bg-primary-foreground/20 text-primary-foreground"
+                      : "bg-[var(--warning-bg)] text-[var(--warning)]"
                   )}
                 >
                   {tab.badge}

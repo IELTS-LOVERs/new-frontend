@@ -174,4 +174,24 @@ describe("TeacherSettingsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /Tối/ }))
     expect(mockSetTheme).toHaveBeenCalledWith("dark")
   })
+
+  it("renders inline error card with retry button when meQuery fails and authUser is absent", () => {
+    const refetch = vi.fn()
+    mockUseMeQuery.mockReturnValue({
+      isLoading: false,
+      isError: true,
+      error: new ApiError(500, "SERVER_ERROR", "Server unavailable"),
+      data: undefined,
+      refetch,
+    })
+
+    render(<TeacherSettingsPage />)
+
+    expect(screen.getByText("Không tải được thông tin tài khoản")).toBeTruthy()
+    expect(screen.getByText("Máy chủ đang gặp sự cố. Vui lòng thử lại sau.")).toBeTruthy()
+    expect(screen.queryByLabelText("Họ và tên")).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: /Thử lại/i }))
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
 })

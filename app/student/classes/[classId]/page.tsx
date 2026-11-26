@@ -23,13 +23,15 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import {
   IconAward,
   IconBook,
@@ -49,7 +51,7 @@ import { cn } from "@/lib/utils"
 import { useClassDetailQuery, useLeaveClassMutation } from "@/hooks/use-classes"
 import { useMyAssignmentsQuery } from "@/hooks/use-assignments"
 import { useAuthStore } from "@/stores/auth.store"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import type { ClassDetail, MyAssignment } from "@/lib/api/types"
 
 export default function StudentClassDetailPage() {
@@ -75,10 +77,7 @@ function RealClassDetail({ classId }: { classId: string }) {
   }
 
   if (isError || !classQuery.data) {
-    const message =
-      isError instanceof ApiError
-        ? isError.message
-        : "Không tải được thông tin lớp học."
+    const message = formatApiError(isError, "Không tải được thông tin lớp học.")
     return (
       <div className="mx-auto max-w-6xl space-y-6">
         <PageHeader
@@ -169,9 +168,9 @@ function ClassDetailView({
       setIsLeaveOpen(false)
       router.push("/student/classes")
     } catch (err) {
-      const message =
-        err instanceof ApiError ? err.message : "Không thể rời lớp. Thử lại sau."
-      toast.error("Rời lớp thất bại", { description: message })
+      toast.error("Rời lớp thất bại", {
+        description: formatApiError(err, "Không thể rời lớp. Thử lại sau."),
+      })
     }
   }
 
@@ -423,7 +422,7 @@ function ClassDetailView({
                           )}
                           {item.scores.overallBand != null && (
                             <Badge variant="default" className="font-mono text-[11px] font-bold">
-                              Overall: {item.scores.overallBand}
+                              Tổng điểm: {item.scores.overallBand}
                             </Badge>
                           )}
                         </div>
@@ -563,44 +562,35 @@ function ClassDetailView({
       </Tabs>
 
       {/* REQ-002: xác nhận rời lớp */}
-      <Dialog
+      <AlertDialog
         open={isLeaveOpen}
         onOpenChange={(open) => {
           if (!leaveMutation.isPending) setIsLeaveOpen(open)
         }}
       >
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="font-heading text-base font-semibold">
-              Rời lớp học?
-            </DialogTitle>
-            <DialogDescription className="text-xs">
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Rời lớp học?</AlertDialogTitle>
+            <AlertDialogDescription>
               Bạn sẽ không còn thấy bài tập của lớp “{classDetail.name}”. Muốn tham gia lại, hãy
               dùng mã lớp {classDetail.code}.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setIsLeaveOpen(false)}
-              disabled={leaveMutation.isPending}
-            >
-              Hủy
-            </Button>
-            <Button
-              type="button"
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={leaveMutation.isPending}>Hủy</AlertDialogCancel>
+            <AlertDialogAction
               variant="destructive"
-              size="sm"
-              onClick={handleLeaveClass}
               disabled={leaveMutation.isPending}
+              onClick={(e) => {
+                e.preventDefault()
+                void handleLeaveClass()
+              }}
             >
-              <span>{leaveMutation.isPending ? "Đang rời lớp…" : "Rời lớp"}</span>
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+              {leaveMutation.isPending ? "Đang rời lớp…" : "Rời lớp"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

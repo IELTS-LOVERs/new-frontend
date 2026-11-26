@@ -180,9 +180,9 @@ export default function TeacherDashboardPage() {
       {showSetup && (
         <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 sm:p-5 space-y-3">
           <div>
-            <h3 className="font-heading text-sm font-semibold text-foreground">
+            <h2 className="font-heading text-sm font-semibold text-foreground">
               Thiết lập ban đầu
-            </h3>
+            </h2>
             <p className="text-xs text-muted-foreground">
               Hoàn tất các bước sau để bắt đầu giảng dạy.
             </p>
@@ -190,7 +190,7 @@ export default function TeacherDashboardPage() {
           <ul className="space-y-2">
             <li className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 text-xs text-foreground">
-                {hasClasses ? <IconCircleCheck size={15} className={hasClasses ? "text-emerald-600" : "text-muted-foreground"} /> : <IconSchool size={15} className={hasClasses ? "text-emerald-600" : "text-muted-foreground"} />}
+                {hasClasses ? <IconCircleCheck size={15} className={hasClasses ? "text-[var(--success)]" : "text-muted-foreground"} /> : <IconSchool size={15} className={hasClasses ? "text-[var(--success)]" : "text-muted-foreground"} />}
                 Tạo lớp học đầu tiên
               </span>
               {!hasClasses && (
@@ -201,7 +201,7 @@ export default function TeacherDashboardPage() {
             </li>
             <li className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 text-xs text-foreground">
-                {hasPublishedExam ? <IconCircleCheck size={15} className={hasPublishedExam ? "text-emerald-600" : "text-muted-foreground"} /> : <IconBook size={15} className={hasPublishedExam ? "text-emerald-600" : "text-muted-foreground"} />}
+                {hasPublishedExam ? <IconCircleCheck size={15} className={hasPublishedExam ? "text-[var(--success)]" : "text-muted-foreground"} /> : <IconBook size={15} className={hasPublishedExam ? "text-[var(--success)]" : "text-muted-foreground"} />}
                 Xuất bản đề thi đầu tiên
               </span>
               {!hasPublishedExam && (
@@ -212,7 +212,7 @@ export default function TeacherDashboardPage() {
             </li>
             <li className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 text-xs text-foreground">
-                {hasAssignment ? <IconCircleCheck size={15} className={hasAssignment ? "text-emerald-600" : "text-muted-foreground"} /> : <IconPencil size={15} className={hasAssignment ? "text-emerald-600" : "text-muted-foreground"} />}
+                {hasAssignment ? <IconCircleCheck size={15} className={hasAssignment ? "text-[var(--success)]" : "text-muted-foreground"} /> : <IconPencil size={15} className={hasAssignment ? "text-[var(--success)]" : "text-muted-foreground"} />}
                 Giao bài cho học sinh
               </span>
               {!hasAssignment && (
@@ -227,12 +227,12 @@ export default function TeacherDashboardPage() {
 
       {/* Việc cần làm */}
       <div className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-3">
-        <h3 className="font-heading text-sm sm:text-base font-semibold text-foreground">
+        <h2 className="font-heading text-sm sm:text-base font-semibold text-foreground">
           Việc cần làm
-        </h3>
+        </h2>
         {todos.length === 0 ? (
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <IconCircleCheck size={15} className="text-emerald-600" />
+            <IconCircleCheck size={15} className="text-[var(--success)]" />
             Mọi thứ đã xong ✓
           </p>
         ) : (
@@ -240,7 +240,7 @@ export default function TeacherDashboardPage() {
             {todos.map((todo) => (
               <li key={todo.key} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
                 <span className="flex items-center gap-2 text-xs sm:text-sm text-foreground">
-                  <todo.icon size={15} className="text-amber-600 shrink-0" />
+                  <todo.icon size={15} className="text-[var(--warning)] shrink-0" />
                   {todo.label}
                 </span>
                 <Button variant="outline" size="sm" asChild className="h-7 text-xs px-2.5 shrink-0">
@@ -284,9 +284,9 @@ export default function TeacherDashboardPage() {
       {/* Class Performance Summary */}
       <div className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-4">
         <div>
-          <h3 className="font-heading text-sm sm:text-base font-semibold text-foreground">
+          <h2 className="font-heading text-sm sm:text-base font-semibold text-foreground">
             Hiệu suất trung bình theo lớp học
-          </h3>
+          </h2>
           <p className="text-xs text-muted-foreground">
             Điểm trung bình các kỹ năng theo từng cấp độ hiện tại
           </p>
@@ -350,9 +350,9 @@ export default function TeacherDashboardPage() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="font-heading text-sm sm:text-base font-semibold text-foreground">
+            <h2 className="font-heading text-sm sm:text-base font-semibold text-foreground">
               Bài thi nộp gần đây
-            </h3>
+            </h2>
             <p className="text-xs text-muted-foreground">
               Các bài làm của học sinh vừa hoàn thành cần theo dõi và chấm điểm
             </p>

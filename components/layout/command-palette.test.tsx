@@ -210,4 +210,18 @@ describe("CommandPalette", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false)
     expect(mockPush).toHaveBeenCalledWith("/teacher/classes/c1")
   })
+
+  it("displays 'Kho tệp' for teacher/admin and matches searches for 'media' and 'kho tep'", () => {
+    useAuthStore.getState().setAuth(makeUser("teacher"), "token-t")
+    render(<CommandPalette open onOpenChange={vi.fn()} isTeacher />)
+
+    expect(screen.getByText("Kho tệp")).toBeTruthy()
+    const input = screen.getByPlaceholderText("Tìm trang, lớp, đề thi hoặc hành động...")
+
+    fireEvent.change(input, { target: { value: "media" } })
+    expect(screen.getByText("Kho tệp")).toBeTruthy()
+
+    fireEvent.change(input, { target: { value: "kho tep" } })
+    expect(screen.getByText("Kho tệp")).toBeTruthy()
+  })
 })

@@ -51,7 +51,7 @@ export function AssignmentListTable({
   onOpenDelete,
 }: AssignmentListTableProps) {
   return (
-    <Card className="border-border shadow-xs">
+    <Card className="border-border">
       <CardContent className="p-0">
         <Table>
           <TableHeader>
@@ -59,7 +59,7 @@ export function AssignmentListTable({
               <TableHead>Đề thi</TableHead>
               <TableHead>Giao cho</TableHead>
               <TableHead>Ngày giao</TableHead>
-              <TableHead>Deadline</TableHead>
+              <TableHead>Hạn nộp</TableHead>
               <TableHead className="w-44">Tiến độ</TableHead>
               <TableHead>Trạng thái</TableHead>
               <TableHead className="w-10" />
@@ -130,7 +130,7 @@ export function AssignmentListTable({
                   <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon-sm">
+                        <Button variant="ghost" size="icon-sm" aria-label="Thao tác">
                           <IconDots size={16} />
                         </Button>
                       </DropdownMenuTrigger>

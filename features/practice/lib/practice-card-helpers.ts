@@ -26,9 +26,9 @@ export function getExamPartInfo(
       isFull,
       badgeLabel:
         tasks.length === 0
-          ? "Writing Practice"
+          ? "Luyện tập Writing"
           : isFull
-            ? "Full Writing (Task 1 + 2)"
+            ? "Đề Writing đầy đủ (Task 1 + 2)"
             : `Task ${tasks[0]}`,
     }
   }
@@ -65,7 +65,7 @@ export function getExamPartInfo(
 
   let badgeLabel = ""
   if (isFull) {
-    badgeLabel = skill === "reading" ? "Full Test (3 Passages)" : "Full Test (4 Parts)"
+    badgeLabel = skill === "reading" ? "Đề đầy đủ (3 Passage)" : "Đề đầy đủ (4 Part)"
   } else if (isMultiPart) {
     const prefix = skill === "reading" ? "Passage" : "Part"
     badgeLabel = `${prefix} ${allParts.join(", ")}`
@@ -73,7 +73,7 @@ export function getExamPartInfo(
     const prefix = skill === "reading" ? "Passage" : "Part"
     badgeLabel = `${prefix} ${allParts[0]}`
   } else {
-    badgeLabel = skill === "reading" ? "Reading Practice" : "Listening Practice"
+    badgeLabel = skill === "reading" ? "Luyện tập Reading" : "Luyện tập Listening"
   }
 
   return {

@@ -5,6 +5,14 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import {
   IconAlertTriangle,
@@ -102,7 +110,7 @@ export function ExamSectionEditorPanel({
   return (
     <div ref={workspaceRef} className="min-w-0 space-y-4">
       {!focusMode && (
-        <div className="sticky top-14 z-20 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-background/95 px-3 py-2 shadow-xs backdrop-blur-md">
+        <div className="sticky top-14 z-20 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-background/95 px-3 py-2 backdrop-blur-md">
           <RichTextFormatBar containerRef={workspaceRef} disabled={examReadonly} />
           <span className="ml-auto hidden text-[11px] text-muted-foreground sm:inline">
             Bôi đen chữ trong ô soạn thảo rồi bấm định dạng
@@ -120,7 +128,7 @@ export function ExamSectionEditorPanel({
         </Card>
       ) : (
         <>
-          <Card className="border-border shadow-xs">
+          <Card className="border-border">
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
               <div className="flex items-center gap-2">
                 {React.createElement(skillIcon[active.skill], {
@@ -162,34 +170,39 @@ export function ExamSectionEditorPanel({
                         ? "Số Part"
                         : "Số Task"}
                   </Label>
-                  <select
-                    value={active.part}
+                  <Select
+                    value={String(active.part)}
                     disabled={examReadonly}
-                    aria-label="Chọn phần thi"
-                    onChange={(e) => onUpdateSectionPart(activeIndex, Number(e.target.value))}
-                    className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm"
+                    onValueChange={(value) => onUpdateSectionPart(activeIndex, Number(value))}
                   >
-                    {Array.from({ length: MAX_PARTS[active.skill] }, (_, idx) => idx + 1).map(
-                      (num) => {
-                        const usedByOther = exam.sections.some(
-                          (s, idx) =>
-                            idx !== activeIndex && s.skill === active.skill && s.part === num
-                        )
-                        const label =
-                          active.skill === "reading"
-                            ? `Passage ${num}`
-                            : active.skill === "listening"
-                              ? `Part ${num}`
-                              : `Task ${num}`
-                        return (
-                          <option key={num} value={num} disabled={usedByOther}>
-                            {label}
-                            {usedByOther ? " (đã có)" : ""}
-                          </option>
-                        )
-                      }
-                    )}
-                  </select>
+                    <SelectTrigger aria-label="Chọn phần thi" className="w-full text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        {Array.from({ length: MAX_PARTS[active.skill] }, (_, idx) => idx + 1).map(
+                          (num) => {
+                            const usedByOther = exam.sections.some(
+                              (s, idx) =>
+                                idx !== activeIndex && s.skill === active.skill && s.part === num
+                            )
+                            const label =
+                              active.skill === "reading"
+                                ? `Passage ${num}`
+                                : active.skill === "listening"
+                                  ? `Part ${num}`
+                                  : `Task ${num}`
+                            return (
+                              <SelectItem key={num} value={String(num)} disabled={usedByOther}>
+                                {label}
+                                {usedByOther ? " (đã có)" : ""}
+                              </SelectItem>
+                            )
+                          }
+                        )}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
@@ -391,7 +404,7 @@ export function ExamSectionEditorPanel({
           </Card>
 
           {/* Question Groups */}
-          <Card className="border-border shadow-xs">
+          <Card className="border-border">
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
               <CardTitle className="font-heading text-sm font-bold">
                 Nhóm câu hỏi (
@@ -424,7 +437,7 @@ export function ExamSectionEditorPanel({
             <CardContent className="p-3">
               {(active.questionGroups ?? []).length === 0 ? (
                 <div className="flex flex-col items-center gap-2 py-10 text-center">
-                  <IconAlertTriangle size={26} className="text-amber-600" />
+                  <IconAlertTriangle size={26} className="text-[var(--warning)]" />
                   <p className="text-sm text-muted-foreground">
                     Phần này chưa có nhóm câu hỏi. Thêm từ ngân hàng hoặc tạo nhóm mới.
                   </p>

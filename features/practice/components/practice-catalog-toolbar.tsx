@@ -124,7 +124,7 @@ export function PracticeCatalogHeader({
 }: PracticeCatalogHeaderProps) {
   return (
     <div className="flex items-center justify-between">
-      <h3 className="font-heading text-sm font-bold text-foreground">
+      <h2 className="font-heading text-sm font-bold text-foreground">
         {activeSkill === "reading"
           ? "Reading · Luyện tập"
           : activeSkill === "listening"
@@ -144,10 +144,10 @@ export function PracticeCatalogHeader({
         ) : subPart === -1 ? (
           <span className="text-muted-foreground font-normal">
             {" "}
-            · Nhiều phần (Full Test)
+            · Đề hoàn chỉnh
           </span>
         ) : null}
-      </h3>
+      </h2>
       <div className="flex items-center gap-3">
         <span className="text-xs text-muted-foreground font-mono">
           Hiển thị {displayCount} bài
@@ -171,10 +171,10 @@ export function PracticeCatalogHeader({
               Theo thứ tự bộ đề
             </SelectItem>
             <SelectItem value="title_asc" className="text-xs">
-              Alphabet (A → Z)
+              Theo tên (A → Z)
             </SelectItem>
             <SelectItem value="title_desc" className="text-xs">
-              Alphabet (Z → A)
+              Theo tên (Z → A)
             </SelectItem>
             <SelectItem value="date_desc" className="text-xs">
               Mới đăng gần đây

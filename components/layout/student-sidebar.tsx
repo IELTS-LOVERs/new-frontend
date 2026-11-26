@@ -194,7 +194,7 @@ export function StudentSidebarContent({
         profileHref="/student/profile"
         profileLabel="Hồ sơ của tôi"
         passwordHref="/student/profile#password"
-        subtitle={`Target Band ${user?.targetBand ?? 6.5}`}
+        subtitle={`Mục tiêu Band ${user?.targetBand ?? 6.5}`}
         collapsedHint="Bấm để mở menu hồ sơ"
         onNavigate={onNavigate}
       />

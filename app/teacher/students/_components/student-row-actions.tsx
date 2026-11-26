@@ -62,7 +62,7 @@ export function StudentRowActions({
             <Button
               size="sm"
               variant="outline"
-              className="h-7 px-2 text-[11px] font-semibold text-emerald-700 border-emerald-500/40 hover:bg-emerald-500/10"
+              className="h-7 px-2 text-[11px] font-semibold text-[var(--success)] border-[var(--brand-green-border)] hover:bg-[var(--success-bg)]"
               disabled={isApproving}
               onClick={() => onQuickApprove(student.id, student.fullName, "free")}
             >
@@ -82,7 +82,7 @@ export function StudentRowActions({
           <Button
             size="sm"
             variant="outline"
-            className="h-7 px-2.5 text-[11px] font-semibold text-emerald-700 border-emerald-500/40 hover:bg-emerald-500/10"
+            className="h-7 px-2.5 text-[11px] font-semibold text-[var(--success)] border-[var(--brand-green-border)] hover:bg-[var(--success-bg)]"
             disabled={isApproving}
             onClick={() => onQuickApprove(student.id, student.fullName, "free")}
           >
@@ -118,7 +118,7 @@ export function StudentRowActions({
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" className="size-7">
+          <Button variant="ghost" size="icon-sm" className="size-7" aria-label={`Thao tác với ${student.fullName}`}>
             <IconDots size={15} />
           </Button>
         </DropdownMenuTrigger>

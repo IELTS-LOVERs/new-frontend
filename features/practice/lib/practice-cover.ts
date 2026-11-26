@@ -62,11 +62,11 @@ const PRACTICE_COVER_PALETTES: readonly PracticeCoverPalette[] = [
     ink: "#f8fafc",
   },
   {
-    id: "deep-teal",
-    from: "#0f4c5c",
-    to: "#164e63",
-    accent: "#99f6e4",
-    ink: "#f0fdfa",
+    id: "oxford-slate",
+    from: "#222c38",
+    to: "#2e3947",
+    accent: "#d8b07e",
+    ink: "#f3f5f8",
   },
 ]
 

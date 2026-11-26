@@ -5,11 +5,11 @@ import { DesignSystemShowcase } from "./design-system-showcase"
 export const metadata: Metadata = {
   title: "IELTS LOVERs Design System: Giao diện luyện thi học thuật C2",
   description:
-    "Hệ thống màu sắc Oxford Slate-Navy, chữ song ngữ Newsreader và Geist, cùng các thành phần phòng thi Computer-delivered của IELTS LOVERs.",
+    "Hệ thống màu sắc Oxford Slate-Navy, chữ song ngữ Newsreader và Geist, cùng các thành phần phòng thi trên máy tính của IELTS LOVERs.",
   openGraph: {
     title: "IELTS LOVERs Design System: Giao diện luyện thi học thuật C2",
     description:
-      "Hệ thống màu sắc Oxford Slate-Navy, chữ song ngữ Newsreader và Geist, cùng các thành phần phòng thi Computer-delivered của IELTS LOVERs.",
+      "Hệ thống màu sắc Oxford Slate-Navy, chữ song ngữ Newsreader và Geist, cùng các thành phần phòng thi trên máy tính của IELTS LOVERs.",
     images: [{ url: "/logo.png", width: 1870, height: 1154, alt: "IELTS LOVERs" }],
   },
   other: {

@@ -37,6 +37,7 @@ export function ExamBuilderDialogs({ state }: { state: ExamBuilderState }) {
     examId,
     examQuery,
     updateMutation,
+    publishMutation,
     exam,
     active,
     activeIndex,
@@ -208,8 +209,23 @@ export function ExamBuilderDialogs({ state }: { state: ExamBuilderState }) {
       />
 
       {/* Publish warnings confirm */}
-      <Dialog open={publishConfirmOpen} onOpenChange={setPublishConfirmOpen}>
-        <DialogContent className="max-w-lg">
+      <Dialog
+        open={publishConfirmOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && !publishMutation.isPending) setPublishConfirmOpen(false)
+          else if (nextOpen) setPublishConfirmOpen(true)
+        }}
+      >
+        <DialogContent
+          className="max-w-lg"
+          showCloseButton={!publishMutation.isPending}
+          onEscapeKeyDown={(e) => {
+            if (publishMutation.isPending) e.preventDefault()
+          }}
+          onInteractOutside={(e) => {
+            if (publishMutation.isPending) e.preventDefault()
+          }}
+        >
           <DialogHeader>
             <DialogTitle className="font-heading text-lg font-bold">Xuất bản đề thi?</DialogTitle>
             <DialogDescription className="text-xs">
@@ -221,18 +237,26 @@ export function ExamBuilderDialogs({ state }: { state: ExamBuilderState }) {
             {warnings.map((w, i) => (
               <div
                 key={i}
-                className="flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-500"
+                className="flex items-start gap-2 rounded-lg bg-[var(--warning-bg)] px-3 py-2 text-xs text-[var(--warning)]"
               >
                 <IconAlertTriangle size={13} className="mt-0.5" /> {w.message}
               </div>
             ))}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setPublishConfirmOpen(false)}>
+            <Button
+              variant="outline"
+              disabled={publishMutation.isPending}
+              onClick={() => setPublishConfirmOpen(false)}
+            >
               Quay lại
             </Button>
-            <Button onClick={() => void doPublish()} className="font-semibold">
-              Vẫn xuất bản
+            <Button
+              disabled={publishMutation.isPending}
+              onClick={() => void doPublish()}
+              className="font-semibold"
+            >
+              {publishMutation.isPending ? "Đang xuất bản…" : "Vẫn xuất bản"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -311,8 +335,18 @@ export function ExamBuilderDialogs({ state }: { state: ExamBuilderState }) {
       <AssignDialog open={assignOpen} onOpenChange={setAssignOpen} initialExamId={examId} />
 
       {/* Live exam + students mid-attempt: saving pushes content to them at once. */}
-      <AlertDialog open={saveConfirmOpen} onOpenChange={setSaveConfirmOpen}>
-        <AlertDialogContent>
+      <AlertDialog
+        open={saveConfirmOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && !updateMutation.isPending) setSaveConfirmOpen(false)
+          else if (nextOpen) setSaveConfirmOpen(true)
+        }}
+      >
+        <AlertDialogContent
+          onEscapeKeyDown={(e) => {
+            if (updateMutation.isPending) e.preventDefault()
+          }}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>Lưu thay đổi khi đang có học sinh làm bài?</AlertDialogTitle>
             <AlertDialogDescription asChild>

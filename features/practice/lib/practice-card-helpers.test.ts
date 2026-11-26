@@ -55,7 +55,7 @@ describe("practice-card-helpers", () => {
         parts: [1, 2],
         isMultiPart: true,
         isFull: true,
-        badgeLabel: "Full Writing (Task 1 + 2)",
+        badgeLabel: "Đề Writing đầy đủ (Task 1 + 2)",
       })
 
       expect(
@@ -64,7 +64,7 @@ describe("practice-card-helpers", () => {
         parts: [],
         isMultiPart: false,
         isFull: false,
-        badgeLabel: "Writing Practice",
+        badgeLabel: "Luyện tập Writing",
       })
     })
 
@@ -87,7 +87,7 @@ describe("practice-card-helpers", () => {
         parts: [1, 2, 3],
         isMultiPart: true,
         isFull: true,
-        badgeLabel: "Full Test (3 Passages)",
+        badgeLabel: "Đề đầy đủ (3 Passage)",
       })
 
       expect(
@@ -113,7 +113,7 @@ describe("practice-card-helpers", () => {
         parts: [1, 2, 3, 4],
         isMultiPart: true,
         isFull: true,
-        badgeLabel: "Full Test (4 Parts)",
+        badgeLabel: "Đề đầy đủ (4 Part)",
       })
 
       expect(
@@ -133,7 +133,7 @@ describe("practice-card-helpers", () => {
           makeItem({ skills: ["listening"], title: "General Drill" }),
           "listening"
         ).badgeLabel
-      ).toBe("Listening Practice")
+      ).toBe("Luyện tập Listening")
     })
   })
 

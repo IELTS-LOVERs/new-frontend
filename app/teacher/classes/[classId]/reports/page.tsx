@@ -33,6 +33,7 @@ import {
 import { useClassDetailQuery } from "@/hooks/use-classes"
 import { useClassWeeklyReportQuery } from "@/hooks/use-practice"
 import { downloadWeeklyReportCsvApi } from "@/lib/api/practice"
+import { formatApiError } from "@/lib/api/error-messages"
 import { formatDayMonth } from "@/lib/format"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
@@ -102,7 +103,7 @@ export default function TeacherClassWeeklyReportPage() {
       toast.success("Đã tải xuống file CSV báo cáo tuần")
     } catch (err) {
       console.warn("Failed to download weekly report CSV:", err)
-      toast.error("Không thể tải file CSV báo cáo tuần.")
+      toast.error(formatApiError(err, "Không thể xuất tệp CSV báo cáo tuần. Vui lòng thử lại."))
     } finally {
       setIsExporting(false)
     }
@@ -234,8 +235,47 @@ export default function TeacherClassWeeklyReportPage() {
         </div>
       ) : null}
 
+      {/* Class Detail Error Banner when report loaded */}
+      {classQuery.isError && report && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-xs">
+          <span className="text-foreground">
+            {formatApiError(classQuery.error, "Không thể tải thông tin lớp học.")}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void classQuery.refetch()}
+            className="h-7 gap-1.5 text-xs"
+          >
+            <IconRefresh size={13} />
+            <span>Thử lại</span>
+          </Button>
+        </div>
+      )}
+
       {/* Weekly Report Table */}
-      {reportQuery.isLoading ? (
+      {classQuery.isError && !classQuery.data && !reportQuery.isLoading && !report ? (
+        <Card className="border-border">
+          <CardContent className="p-8 text-center space-y-3">
+            <p className="text-sm font-semibold text-foreground">Không tải được thông tin lớp học</p>
+            <p className="text-xs text-muted-foreground">
+              {formatApiError(classQuery.error, "Không thể tải thông tin lớp học. Vui lòng thử lại.")}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void classQuery.refetch()
+                void reportQuery.refetch()
+              }}
+              className="gap-1.5 text-xs font-medium"
+            >
+              <IconRefresh size={14} />
+              <span>Thử lại</span>
+            </Button>
+          </CardContent>
+        </Card>
+      ) : reportQuery.isLoading ? (
         <Card className="border-border">
           <CardContent className="p-8 space-y-3">
             <Skeleton className="h-6 w-48" />
@@ -247,7 +287,7 @@ export default function TeacherClassWeeklyReportPage() {
           <CardContent className="p-8 text-center space-y-3">
             <p className="text-sm font-semibold text-foreground">Không tải được báo cáo tuần</p>
             <p className="text-xs text-muted-foreground">
-              Đã có lỗi xảy ra trong quá trình truy xuất dữ liệu.
+              {formatApiError(reportQuery.error, "Không thể tải báo cáo tuần.")}
             </p>
             <Button
               variant="outline"

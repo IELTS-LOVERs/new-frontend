@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { TableCell, TableRow } from "@/components/ui/table"
 import { useCloseExamMutation, useReopenExamMutation } from "@/hooks/use-exams"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import type { ExamListItem, SkillType } from "@/lib/api/types"
 import { SKILL_LABEL, formatDateShort } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -79,7 +79,7 @@ export function ExamListRow({
       await closeMutation.mutateAsync()
       toast.success("Đã đóng đề thi")
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Không thể đóng đề.")
+      toast.error(formatApiError(err, "Không thể đóng đề."))
     }
   }
 
@@ -91,9 +91,7 @@ export function ExamListRow({
         toast.info("Thời gian đóng đã qua nên đã được xoá. Đề hiện đang mở.")
       }
     } catch (err) {
-      toast.error(
-        err instanceof ApiError ? err.message : "Không thể mở lại đề."
-      )
+      toast.error(formatApiError(err, "Không thể mở lại đề."))
     }
   }
 
@@ -196,7 +194,7 @@ export function ExamListRow({
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" disabled={actionBusy}>
+              <Button variant="ghost" size="icon-sm" disabled={actionBusy} aria-label="Thao tác">
                 <IconDots size={16} />
               </Button>
             </DropdownMenuTrigger>

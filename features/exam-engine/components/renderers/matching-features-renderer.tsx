@@ -97,14 +97,14 @@ export function MatchingFeaturesRenderer({
                         <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded bg-primary/10 font-mono text-xs font-bold text-primary">
                           {q.questionNumber}
                         </span>
-                        <span className="flex-1 text-xs sm:text-sm leading-snug text-foreground select-text break-words">
+                        <div className="flex-1 min-w-0 text-xs sm:text-sm leading-snug text-foreground select-text break-words">
                           <PromptText
                             targetId={`q-${q.id}`}
                             text={q.prompt}
                             doc={q.promptDoc}
                             highlightable={highlightable}
                           />
-                        </span>
+                        </div>
                         <button
                           type="button"
                           onClick={() => onToggleFlag(q.id)}
@@ -167,7 +167,7 @@ export function MatchingFeaturesRenderer({
 
       <div className="rounded-lg border border-border bg-muted/20 p-3">
         <p className="mb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-          List of Features
+          Danh sách đặc điểm
         </p>
         <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
           {features.map((f) => (
@@ -206,14 +206,14 @@ export function MatchingFeaturesRenderer({
                 <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 font-mono text-xs font-bold text-primary">
                   {q.questionNumber}
                 </span>
-                <span className="flex-1 text-sm leading-snug text-foreground">
+                <div className="flex-1 min-w-0 text-sm leading-snug text-foreground">
                   <PromptText
                     targetId={`q-${q.id}`}
                     text={q.prompt}
                     doc={q.promptDoc}
                     highlightable={highlightable}
                   />
-                </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => onToggleFlag(q.id)}

@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import type { AccountTier, UserStatus } from "@/lib/api/types"
 import { useClassesQuery } from "@/hooks/use-classes"
@@ -152,7 +153,7 @@ export default function TeacherStudentsPage() {
               : `Đã duyệt tài khoản ${fullName}`
           ),
         onError: (err) =>
-          toast.error(err instanceof ApiError ? err.message : "Không duyệt được tài khoản."),
+          toast.error(formatApiError(err, "Không duyệt được tài khoản.")),
       }
     )
   }
@@ -167,7 +168,7 @@ export default function TeacherStudentsPage() {
             `Đã chuyển ${fullName} sang gói ${nextTier === "premium" ? "Premium" : "Free"}`
           ),
         onError: (err) =>
-          toast.error(err instanceof ApiError ? err.message : "Không đổi được gói tài khoản."),
+          toast.error(formatApiError(err, "Không đổi được gói tài khoản.")),
       }
     )
   }
@@ -184,9 +185,7 @@ export default function TeacherStudentsPage() {
               : `Đã mở khoá tài khoản ${fullName}`
           ),
         onError: (err) =>
-          toast.error(
-            err instanceof ApiError ? err.message : "Không cập nhật được trạng thái."
-          ),
+          toast.error(formatApiError(err, "Không cập nhật được trạng thái.")),
       }
     )
   }
@@ -319,9 +318,7 @@ export default function TeacherStudentsPage() {
             Không tải được danh sách học sinh
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {studentsQuery.error instanceof ApiError
-              ? studentsQuery.error.message
-              : "Vui lòng thử lại sau."}
+            {formatApiError(studentsQuery.error, "Vui lòng thử lại sau.")}
           </p>
           <Button
             variant="outline"

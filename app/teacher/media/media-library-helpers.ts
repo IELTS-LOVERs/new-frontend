@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import type { MediaListItem } from "@/lib/api/media"
 import { detectMediaFile, formatSize } from "@/lib/media-file"
 
@@ -73,10 +74,7 @@ export function formatDeleteMediaError(err: unknown): {
     }
   }
   return {
-    title:
-      err instanceof ApiError
-        ? err.message
-        : "Không thể xoá tệp. Vui lòng thử lại.",
+    title: formatApiError(err, "Không thể xoá tệp. Vui lòng thử lại."),
   }
 }
 

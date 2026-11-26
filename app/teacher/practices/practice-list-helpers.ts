@@ -28,8 +28,8 @@ export const SKILL_TABS = [
 export const SORT_OPTIONS = [
   { value: "date_desc", label: "Ngày đăng: Mới nhất" },
   { value: "date_asc", label: "Ngày đăng: Cũ nhất" },
-  { value: "title_asc", label: "Alphabet: A → Z" },
-  { value: "title_desc", label: "Alphabet: Z → A" },
+  { value: "title_asc", label: "Theo tên: A → Z" },
+  { value: "title_desc", label: "Theo tên: Z → A" },
   { value: "collection_asc", label: "Bộ đề (A → Z)" },
 ] as const
 

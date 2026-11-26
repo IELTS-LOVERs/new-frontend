@@ -110,8 +110,8 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
     const { container } = render(<TeacherWritingGradingPage />)
 
     expect(screen.getByText("(Task 1 + Task 2 × 2) / 3")).toBeTruthy()
-    expect(screen.getByText("Task 1 Band Score")).toBeTruthy()
-    expect(screen.getByText("Task 2 Band Score")).toBeTruthy()
+    expect(screen.getByText("Điểm Band Task 1")).toBeTruthy()
+    expect(screen.getByText("Điểm Band Task 2")).toBeTruthy()
 
     const buttons60 = screen.getAllByRole("button", { name: "6.0" })
     const buttons65 = screen.getAllByRole("button", { name: "6.5" })
@@ -150,8 +150,8 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
     expect(screen.getByText(/Chỉ có Task 2/)).toBeTruthy()
     expect(screen.getByText("Yêu cầu ≥ 250 từ")).toBeTruthy()
     expect(screen.getByText("My Task 2 essay body content")).toBeTruthy()
-    expect(screen.queryByText("Task 1 Band Score")).toBeNull()
-    expect(screen.getByText("Task 2 Band Score")).toBeTruthy()
+    expect(screen.queryByText("Điểm Band Task 1")).toBeNull()
+    expect(screen.getByText("Điểm Band Task 2")).toBeTruthy()
     expect(screen.getByText("Theo band Task duy nhất")).toBeTruthy()
 
     fireEvent.click(screen.getByRole("button", { name: "7.0" }))
@@ -179,8 +179,8 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
     render(<TeacherWritingGradingPage />)
 
     expect(screen.getByText(/Chỉ có Task 1/)).toBeTruthy()
-    expect(screen.getByText("Task 1 Band Score")).toBeTruthy()
-    expect(screen.queryByText("Task 2 Band Score")).toBeNull()
+    expect(screen.getByText("Điểm Band Task 1")).toBeTruthy()
+    expect(screen.queryByText("Điểm Band Task 2")).toBeNull()
 
     fireEvent.click(screen.getByRole("button", { name: "6.0" }))
 

@@ -5,6 +5,7 @@ import { useExamSessionStore } from "@/stores/exam-session.store"
 import { loadAttemptSnapshot, clearAttemptSnapshot } from "../lib/idb"
 import { getAttemptRecoveryApi } from "@/lib/api/attempts"
 import { recordAntiCheatEventApi } from "@/lib/api/anti-cheat"
+import { formatApiError } from "@/lib/api/error-messages"
 import { requestFullscreenSafe } from "../lib/fullscreen"
 
 /**
@@ -105,7 +106,7 @@ export function useExamRecovery(attemptId: string | null) {
       } catch (err) {
         if (cancelled) return
         setStatus("error")
-        setError(err instanceof Error ? err.message : "Không thể khôi phục bài làm.")
+        setError(formatApiError(err, "Không thể khôi phục bài làm."))
       }
     }
 

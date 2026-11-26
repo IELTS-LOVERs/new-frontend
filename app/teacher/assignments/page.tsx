@@ -19,6 +19,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import { exportAssignmentCsvApi } from "@/lib/api/assignments"
 import type { AssignmentStatus, AssignmentSummary } from "@/lib/api/types"
 import { useClassesQuery } from "@/hooks/use-classes"
@@ -111,8 +112,7 @@ export default function TeacherAssignmentsPage() {
       await exportAssignmentCsvApi(a.id, `${a.examTitle}-progress.csv`)
       toast.success("Đã xuất file CSV tiến độ")
     } catch (err) {
-      if (err instanceof ApiError) toast.error(err.message)
-      else toast.error("Không thể xuất file CSV. Vui lòng thử lại.")
+      toast.error(formatApiError(err, "Không thể xuất file CSV. Vui lòng thử lại."))
     } finally {
       setExportingId(null)
     }
@@ -124,8 +124,7 @@ export default function TeacherAssignmentsPage() {
       await updateMutation.mutateAsync({ id: a.id, payload: { status: next } })
       toast.success(next === "archived" ? "Đã lưu trữ đợt giao bài" : "Đã mở lại đợt giao bài")
     } catch (err) {
-      if (err instanceof ApiError) toast.error(err.message)
-      else toast.error("Không thể cập nhật trạng thái. Vui lòng thử lại.")
+      toast.error(formatApiError(err, "Không thể cập nhật trạng thái. Vui lòng thử lại."))
     }
   }
 
@@ -148,11 +147,10 @@ export default function TeacherAssignmentsPage() {
         id: extendState.target.id,
         payload: { deadline: iso },
       })
-      toast.success("Đã gia hạn deadline")
+      toast.success("Đã gia hạn hạn nộp")
       setExtendState(null)
     } catch (err) {
-      if (err instanceof ApiError) toast.error(err.message)
-      else toast.error("Không thể gia hạn. Vui lòng thử lại.")
+      toast.error(formatApiError(err, "Không thể gia hạn. Vui lòng thử lại."))
     }
   }
 
@@ -166,10 +164,8 @@ export default function TeacherAssignmentsPage() {
       if (err instanceof ApiError && err.code === "ASSIGNMENT_HAS_ACTIVE_ATTEMPTS") {
         setDeleteBlocked(deleteTarget)
         setDeleteTarget(null)
-      } else if (err instanceof ApiError) {
-        toast.error(err.message)
       } else {
-        toast.error("Không thể xóa đợt giao bài. Vui lòng thử lại.")
+        toast.error(formatApiError(err, "Không thể xóa đợt giao bài. Vui lòng thử lại."))
       }
     }
   }
@@ -254,11 +250,10 @@ export default function TeacherAssignmentsPage() {
         <EmptyState
           icon={IconChecklist}
           title="Không thể tải danh sách đợt giao bài"
-          description={
-            assignmentsQuery.error instanceof ApiError
-              ? assignmentsQuery.error.message
-              : "Đã xảy ra lỗi khi tải dữ liệu. Vui lòng thử lại."
-          }
+          description={formatApiError(
+            assignmentsQuery.error,
+            "Đã xảy ra lỗi khi tải dữ liệu. Vui lòng thử lại."
+          )}
           action={
             <Button
               variant="outline"
@@ -307,7 +302,7 @@ export default function TeacherAssignmentsPage() {
               disabled={page <= 1}
               onClick={() => setPage(page - 1)}
             >
-              Trước
+              Trang trước
             </Button>
             <Button
               variant="outline"
@@ -315,7 +310,7 @@ export default function TeacherAssignmentsPage() {
               disabled={page >= meta.totalPages}
               onClick={() => setPage(page + 1)}
             >
-              Sau
+              Trang sau
             </Button>
           </div>
         </div>

@@ -89,7 +89,7 @@ export function ExamBulkActionBar({
           size="sm"
           disabled={isBulkBusy || selectedDeletableCount === 0}
           onClick={onOpenBulkDelete}
-          className="h-8 gap-1.5 text-xs font-medium bg-rose-600 hover:bg-rose-700 text-white shadow-xs"
+          className="h-8 gap-1.5 text-xs font-medium"
         >
           <IconTrash size={14} />
           <span>Xoá ({selectedDeletableCount})</span>

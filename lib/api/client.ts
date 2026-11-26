@@ -1,6 +1,7 @@
 import { useAuthStore } from "@/stores/auth.store"
 import { forceLogout, type ForcedLogoutReason } from "@/lib/auth-session"
 import { refreshAccessTokenSingleFlight } from "./refresh"
+import { formatApiError, formatHttpStatusError } from "./error-messages"
 
 export class ApiError extends Error {
   constructor(
@@ -18,6 +19,18 @@ function toForcedLogoutReason(...codes: Array<string | undefined>): ForcedLogout
   if (codes.includes("SESSION_REPLACED")) return "session_replaced"
   if (codes.includes("TOKEN_REVOKED")) return "token_revoked"
   return "session_expired"
+}
+
+function isAbortError(error: unknown): boolean {
+  if (error instanceof Error && error.name === "AbortError") return true
+  if (
+    typeof DOMException !== "undefined" &&
+    error instanceof DOMException &&
+    error.name === "AbortError"
+  ) {
+    return true
+  }
+  return false
 }
 
 async function readErrorCode(res: Response): Promise<string | undefined> {
@@ -44,10 +57,30 @@ export async function apiClient<T = unknown>(
   path: string,
   options: RequestOptions = {}
 ): Promise<{ data: T; meta?: unknown }> {
-  const { timeoutMs = 15000, skipAuth = false, headers = {}, ...rest } = options
+  const {
+    timeoutMs = 15000,
+    skipAuth = false,
+    headers = {},
+    signal: externalSignal,
+    ...rest
+  } = options
 
   const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
+  let didTimeout = false
+  const timeoutId = setTimeout(() => {
+    didTimeout = true
+    controller.abort()
+  }, timeoutMs)
+
+  let onExternalAbort: (() => void) | undefined
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort(externalSignal.reason)
+    } else {
+      onExternalAbort = () => controller.abort(externalSignal.reason)
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true })
+    }
+  }
 
   const reqHeaders: Record<string, string> = {
     "Content-Type": "application/json",
@@ -97,38 +130,115 @@ export async function apiClient<T = unknown>(
     const contentType = res.headers.get("content-type") || ""
     if (!contentType.includes("application/json")) {
       if (!res.ok) {
-        throw new ApiError(res.status, "HTTP_ERROR", `HTTP ${res.status} ${res.statusText}`)
+        throw new ApiError(res.status, "HTTP_ERROR", formatHttpStatusError(res.status))
       }
       return { data: (await res.text()) as unknown as T }
     }
 
-    const json = await res.json()
-
-    if (!res.ok || json.success === false) {
-      const err = json.error || {}
+    let json: {
+      success?: boolean
+      data?: T
+      meta?: unknown
+      error?: { code?: string; message?: string; details?: unknown }
+    }
+    try {
+      json = (await res.json()) as typeof json
+    } catch {
+      if (!res.ok) {
+        throw new ApiError(res.status, "HTTP_ERROR", formatHttpStatusError(res.status))
+      }
       throw new ApiError(
-        res.status,
-        err.code || "UNKNOWN_ERROR",
-        err.message || "Đã xảy ra lỗi không xác định.",
-        err.details
+        res.status || 0,
+        "INVALID_RESPONSE",
+        formatApiError({ status: res.status || 0, code: "INVALID_RESPONSE" })
       )
     }
 
+    if (!res.ok || json.success === false) {
+      const err = json.error || {}
+      const code = typeof err.code === "string" && err.code ? err.code : "UNKNOWN_ERROR"
+      const message = formatApiError(
+        {
+          status: res.status,
+          code,
+          message: typeof err.message === "string" ? err.message : undefined,
+        },
+        formatHttpStatusError(res.status)
+      )
+      throw new ApiError(res.status, code, message, err.details)
+    }
+
     return { data: json.data as T, meta: json.meta }
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw err
+    }
+    if (isAbortError(err)) {
+      const code = didTimeout ? "REQUEST_TIMEOUT" : "ABORT_ERROR"
+      throw new ApiError(0, code, formatApiError({ status: 0, code }))
+    }
+    if (err instanceof TypeError) {
+      throw new ApiError(0, "NETWORK_ERROR", formatApiError({ status: 0, code: "NETWORK_ERROR" }))
+    }
+    throw new ApiError(0, "UNKNOWN_ERROR", formatApiError(err))
   } finally {
     clearTimeout(timeoutId)
+    if (externalSignal && onExternalAbort) {
+      externalSignal.removeEventListener("abort", onExternalAbort)
+    }
   }
 }
 
 export async function downloadCsv(path: string, filename: string): Promise<void> {
   const token = useAuthStore.getState().accessToken
-  const res = await fetch(path, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-    credentials: "include",
-  })
-  if (!res.ok) {
-    throw new ApiError(res.status, "EXPORT_FAILED", "Không thể tải file CSV.")
+  const controller = new AbortController()
+  let didTimeout = false
+  const timeoutId = setTimeout(() => {
+    didTimeout = true
+    controller.abort()
+  }, 30000)
+
+  let res: Response
+  try {
+    res = await fetch(path, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      credentials: "include",
+      signal: controller.signal,
+    })
+  } catch (err) {
+    if (isAbortError(err)) {
+      const code = didTimeout ? "REQUEST_TIMEOUT" : "ABORT_ERROR"
+      throw new ApiError(0, code, formatApiError({ status: 0, code }))
+    }
+    if (err instanceof TypeError) {
+      throw new ApiError(0, "NETWORK_ERROR", formatApiError({ status: 0, code: "NETWORK_ERROR" }))
+    }
+    throw new ApiError(0, "EXPORT_FAILED", formatApiError(err, "Không thể xuất tệp CSV. Vui lòng thử lại."))
+  } finally {
+    clearTimeout(timeoutId)
   }
+
+  if (!res.ok) {
+    let serverCode: string | undefined
+    let serverMessage: string | undefined
+    try {
+      const contentType = res.headers.get("content-type") || ""
+      if (contentType.includes("application/json")) {
+        const json = (await res.json()) as { error?: { code?: string; message?: string } }
+        if (json?.error?.code) serverCode = json.error.code
+        if (json?.error?.message) serverMessage = json.error.message
+      }
+    } catch {
+      // ignore parse failure on error body and fall back to status message
+    }
+    const statusMessage = formatHttpStatusError(res.status)
+    throw new ApiError(
+      res.status,
+      serverCode ?? "EXPORT_FAILED",
+      formatApiError({ status: res.status, code: serverCode, message: serverMessage }, statusMessage)
+    )
+  }
+
   const blob = await res.blob()
   const url = window.URL.createObjectURL(blob)
   const a = document.createElement("a")

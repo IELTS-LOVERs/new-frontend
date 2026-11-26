@@ -5,7 +5,7 @@ import { DetailSkeleton } from "@/components/shared/query-states"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { AttemptReviewView } from "@/features/exam-engine/components/attempt-review-view"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import type { AttemptResult, AttemptReviewResponse, SkillType } from "@/lib/api/types"
 import { cn } from "@/lib/utils"
 import type { ResultQuestionRow } from "./result-helpers"
@@ -57,7 +57,7 @@ export function ResultAnswerExplorer({
           className={cn(
             "flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors",
             viewMode === "review"
-              ? "bg-background text-foreground font-semibold shadow-xs"
+              ? "bg-background text-foreground font-semibold border border-border"
               : "text-muted-foreground hover:text-foreground"
           )}
         >
@@ -70,7 +70,7 @@ export function ResultAnswerExplorer({
           className={cn(
             "rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors",
             viewMode === "details"
-              ? "bg-background text-foreground font-semibold shadow-xs"
+              ? "bg-background text-foreground font-semibold border border-border"
               : "text-muted-foreground hover:text-foreground"
           )}
         >
@@ -85,9 +85,7 @@ export function ResultAnswerExplorer({
           <Card className="border-border">
             <CardContent className="p-6 text-center space-y-3">
               <p className="text-xs text-muted-foreground">
-                {reviewError instanceof ApiError
-                  ? reviewError.message
-                  : "Không tải được nội dung coi lại bài làm."}
+                {formatApiError(reviewError, "Không tải được nội dung coi lại bài làm.")}
               </p>
               <Button size="sm" variant="outline" onClick={onRefetchReview}>
                 Thử lại

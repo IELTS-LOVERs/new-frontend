@@ -49,7 +49,7 @@ export function ExamListTable({
 }: ExamListTableProps) {
   return (
     <>
-      <Card className="border-border shadow-xs">
+      <Card className="border-border">
         <CardContent className="p-0">
           <Table>
             <TableHeader>

@@ -178,7 +178,7 @@ export function DesignSystemShowcase() {
           <a
             className="skip-link"
             href="#main-content"
-            aria-label="Skip to content — Bỏ qua điều hướng"
+            aria-label="Bỏ qua điều hướng"
           >
             Bỏ qua điều hướng
           </a>
@@ -255,7 +255,7 @@ export function DesignSystemShowcase() {
                 </h1>
 
                 <p className="hero__lead ds-body text-foreground max-w-[48ch]">
-                  Kỷ luật bề mặt phẳng, mực đọc tương phản cao và bộ chữ Newsreader tiếng Việt cho trang giới thiệu lẫn phòng thi Computer-delivered.
+                  Kỷ luật bề mặt phẳng, mực đọc tương phản cao và bộ chữ Newsreader tiếng Việt cho trang giới thiệu lẫn phòng thi trên máy tính.
                 </p>
 
                 <div className="btn-row flex flex-wrap items-center gap-3 pt-1">
@@ -306,28 +306,28 @@ export function DesignSystemShowcase() {
                       <IconClockHour4 size={14} aria-hidden />
                       48:32
                     </span>
-                    <span className="hidden sm:inline-flex items-center rounded-md bg-[#edf7f1] px-2.5 py-1 text-[13px] font-medium text-[#157347] dark:bg-[#10b981]/15 dark:text-[#34d399]">
+                    <span className="hidden sm:inline-flex items-center rounded-md bg-[var(--success-bg)] px-2.5 py-1 text-[13px] font-medium text-[var(--success)]">
                       Đã lưu
                     </span>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-12">
-                  <div className="sm:col-span-7 bg-[#faf8f5] text-[#2d2a26] p-4 sm:p-5 border-b sm:border-b-0 sm:border-r border-[#e4dfd6] space-y-2.5">
-                    <span className="block font-mono text-[13px] font-medium text-[#645f57]">
-                      PASSAGE 01 · PAPER CREAM
+                  <div className="exam-theme-cream sm:col-span-7 bg-background text-foreground p-4 sm:p-5 border-b sm:border-b-0 sm:border-r border-border space-y-2.5">
+                    <span className="block font-mono text-[13px] font-medium text-muted-foreground">
+                      BÀI ĐỌC 01 · GIẤY CREAM
                     </span>
-                    <h3 className="font-serif ds-h3 text-[#2d2a26]">
+                    <h3 className="font-serif ds-h3 text-foreground">
                       Maritime Trade Across the Monsoon Belt
                     </h3>
-                    <p className="font-serif text-[16px] leading-[1.65] text-[#2d2a26]">
+                    <p className="font-serif text-[16px] leading-[1.65] text-foreground">
                       Recent archival findings confirm that{" "}
-                      <mark className="rounded bg-[#fdf8ef] px-1 py-0.5 font-medium text-[#7d521b] ring-1 ring-[#d8b07e]">
+                      <mark className="rounded bg-[var(--brand-brass-light)] px-1 py-0.5 font-medium text-[var(--brand-brass)] ring-1 ring-[var(--brand-brass-gold)]">
                         seasonal coastal navigation
                       </mark>{" "}
                       sustained reliable scholarly exchange across Indian Ocean ports long before steamships arrived.
                     </p>
-                    <p className="hidden lg:block font-serif text-[15px] leading-[1.6] text-[#2d2a26]">
+                    <p className="hidden lg:block font-serif text-[15px] leading-[1.6] text-foreground">
                       Ledger tablets excavated along western estuaries list spices, timber, and inked manuscripts shipped cleanly on regular monsoon cycles.
                     </p>
                   </div>
@@ -371,7 +371,7 @@ export function DesignSystemShowcase() {
                 </div>
 
                 <div className="hidden lg:flex items-center justify-between border-t border-border bg-muted px-4 py-3 text-[13px]">
-                  <span className="font-medium text-foreground">Oxford Navy · Paper Cream · Zero Violet</span>
+                  <span className="font-medium text-foreground">Oxford Navy · Giấy Cream · Không sắc tím</span>
                   <span className="font-mono font-semibold text-primary">Tỷ lệ đọc 13.47 : 1</span>
                 </div>
               </div>
@@ -481,7 +481,7 @@ export function DesignSystemShowcase() {
             <div className="ds-grid-12 items-start gap-4 sm:gap-6" data-ui="contrast-token-table">
               <div className="lg:col-span-6 min-w-0 ds-card-col rounded-xl border border-border bg-card p-3.5 sm:p-4">
                 <h3 className="ds-h3 text-foreground">
-                  Thang Màu 4 Kỹ năng IELTS (Zero Violet)
+                  Thang Màu 4 Kỹ năng IELTS (Không sắc tím)
                 </h3>
                 <ul className="divide-y divide-border text-[15px]">
                   <li className="flex items-center justify-between py-1.5 sm:py-2">
@@ -621,30 +621,24 @@ export function DesignSystemShowcase() {
                       [
                         { id: "editorial", label: "Newsreader" },
                         { id: "product", label: "Geist UI" },
-                        { id: "exam", label: "Exam Cream" },
+                        { id: "exam", label: "Giấy Cream" },
                       ] as const
                     ).map((tab) => (
-                      <div
+                      <button
                         key={tab.id}
+                        type="button"
                         role="tab"
-                        tabIndex={0}
                         aria-selected={typeMode === tab.id}
                         onClick={() => setTypeMode(tab.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault()
-                            setTypeMode(tab.id)
-                          }
-                        }}
                         className={cn(
-                          "cursor-pointer border-b-2 pb-1 text-[14px] font-medium transition-colors",
+                          "cursor-pointer border-0 bg-transparent border-b-2 pb-1 text-[14px] font-medium transition-colors",
                           typeMode === tab.id
                             ? "border-primary text-primary font-semibold"
                             : "border-transparent text-muted-foreground hover:text-foreground"
                         )}
                       >
                         {tab.label}
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -653,7 +647,7 @@ export function DesignSystemShowcase() {
                   className={cn(
                     "rounded-xl border p-3.5 sm:p-5 flex flex-col gap-2.5 sm:gap-3 transition-colors",
                     typeMode === "exam"
-                      ? "bg-[#faf8f5] text-[#2d2a26] border-[#e4dfd6]"
+                      ? "exam-theme-cream bg-background text-foreground border-border"
                       : "bg-muted text-foreground border-border"
                   )}
                 >
@@ -738,13 +732,13 @@ export function DesignSystemShowcase() {
                     <span>Ghost · Xem cấu trúc</span>
                     <span className="font-mono text-[13px] text-muted-foreground">bg-button-hover</span>
                   </div>
-                  <div className="flex items-center justify-between rounded-lg bg-[#fef2f2] px-3.5 py-2.5 text-[14px] font-medium text-[#b91c1c] dark:bg-red-500/15 dark:text-red-300">
+                  <div className="flex items-center justify-between rounded-lg bg-[var(--danger-bg)] px-3.5 py-2.5 text-[14px] font-medium text-[var(--danger)]">
                     <span>Destructive · Xoá nháp</span>
                     <span className="font-mono text-[13px]">--danger</span>
                   </div>
                   <div className="flex items-center justify-between rounded-lg border border-border px-3.5 py-2.5 text-[14px] font-medium text-foreground">
                     <span>Chiều cao chạm chuẩn</span>
-                    <span className="font-mono text-[13px] text-muted-foreground">min 44px</span>
+                    <span className="font-mono text-[13px] text-muted-foreground">tối thiểu 44px</span>
                   </div>
                 </div>
               </div>
@@ -786,11 +780,11 @@ export function DesignSystemShowcase() {
                   </div>
                   <div className="flex items-center justify-between rounded-lg border border-border bg-muted px-3 py-2.5 text-[13px]">
                     <span className="text-muted-foreground">Đồng bộ phiên làm bài</span>
-                    <span className="font-mono font-semibold text-foreground">10s auto-save</span>
+                    <span className="font-mono font-semibold text-foreground">Tự lưu mỗi 10 giây</span>
                   </div>
                   <div className="flex items-center justify-between rounded-lg border border-border bg-muted px-3 py-2.5 text-[13px]">
-                    <span className="text-muted-foreground">Focus indicator chuẩn</span>
-                    <span className="font-mono font-semibold text-foreground">2px #1644b8</span>
+                    <span className="text-muted-foreground">Chỉ báo focus chuẩn</span>
+                    <span className="font-mono font-semibold text-foreground">2px --action</span>
                   </div>
                 </div>
               </div>
@@ -963,7 +957,7 @@ export function DesignSystemShowcase() {
               <div data-ui="exam-engine-specimen" className="lg:col-span-6 min-w-0 rounded-2xl border border-border overflow-hidden flex flex-col bg-card">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted px-4 py-3">
                   <span className="font-mono text-[13px] font-semibold text-foreground">
-                    EXAM ENGINE · SPLIT-PANE
+                    PHÒNG THI · HAI CỘT SONG SONG
                   </span>
                   <div role="tablist" aria-label="Chế độ nền phòng thi" className="flex items-center gap-4">
                     {(
@@ -973,84 +967,55 @@ export function DesignSystemShowcase() {
                         { id: "dark", label: "Tối" },
                       ] as const
                     ).map((mode) => (
-                      <div
+                      <button
                         key={mode.id}
+                        type="button"
                         role="tab"
-                        tabIndex={0}
                         aria-selected={paperMode === mode.id}
                         onClick={() => setPaperMode(mode.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault()
-                            setPaperMode(mode.id)
-                          }
-                        }}
                         className={cn(
-                          "cursor-pointer border-b-2 pb-1 text-[13px] font-medium transition-colors",
+                          "cursor-pointer border-0 bg-transparent border-b-2 pb-1 text-[13px] font-medium transition-colors",
                           paperMode === mode.id
                             ? "border-primary text-primary font-semibold"
                             : "border-transparent text-muted-foreground hover:text-foreground"
                         )}
                       >
                         {mode.label}
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </div>
 
                 <div
                   className={cn(
-                    "grid grid-cols-1 sm:grid-cols-12 flex-1",
-                    paperMode === "cream" && "bg-[#faf8f5] text-[#2d2a26]",
-                    paperMode === "light" && "bg-white text-[#11161d]",
-                    paperMode === "dark" && "bg-[#121721] text-[#f3f5f8]"
+                    "grid grid-cols-1 sm:grid-cols-12 flex-1 bg-background text-foreground",
+                    paperMode === "cream" && "exam-theme-cream",
+                    paperMode === "light" && "force-light",
+                    paperMode === "dark" && "force-dark"
                   )}
                 >
-                  <div
-                    className={cn(
-                      "sm:col-span-7 p-4 sm:p-5 flex flex-col gap-2.5 border-b sm:border-b-0 sm:border-r",
-                      paperMode === "cream" && "border-[#e4dfd6]",
-                      paperMode === "light" && "border-[#d9dee7]",
-                      paperMode === "dark" && "border-[#232b38]"
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "block font-mono text-[13px] font-medium",
-                        paperMode === "cream"
-                          ? "text-[#645f57]"
-                          : paperMode === "dark"
-                            ? "text-[#9aa5b5]"
-                            : "text-[#525d6c]"
-                      )}
-                    >
-                      READING PASSAGE 1 · LORA
+                  <div className="sm:col-span-7 p-4 sm:p-5 flex flex-col gap-2.5 border-b sm:border-b-0 sm:border-r border-border">
+                    <span className="block font-mono text-[13px] font-medium text-muted-foreground">
+                      BÀI ĐỌC 1 · NEWSREADER
                     </span>
-                    <h3 className="font-serif ds-h3">
+                    <h3 className="font-serif ds-h3 text-foreground">
                       Urban Canopy and Microclimate Regulation
                     </h3>
-                    <p className="font-serif text-[16px] leading-[1.7] max-w-[50ch]">
+                    <p className="font-serif text-[16px] leading-[1.7] max-w-[50ch] text-foreground">
                       Thermal readings across four coastal districts showed that{" "}
-                      <span
-                        className={cn(
-                          "rounded px-1 py-0.5 font-medium",
-                          paperMode === "dark"
-                            ? "bg-[#2a2115] text-[#e2be8f] ring-1 ring-[#e2be8f]/40"
-                            : "bg-[#fdf8ef] text-[#7d521b] ring-1 ring-[#d8b07e]"
-                        )}
-                      >
+                      <span className="rounded px-1 py-0.5 font-medium bg-[var(--brand-brass-light)] text-[var(--brand-brass)] ring-1 ring-[var(--brand-brass-gold)]">
                         continuous broadleaf shade
                       </span>{" "}
                       reduced afternoon surface heat compared with open stone plazas.
                     </p>
                   </div>
 
-                  <div className="sm:col-span-5 p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4">
+                  <div className="sm:col-span-5 p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4 bg-surface text-foreground">
                     <div className="flex flex-col gap-2 sm:gap-2.5">
-                      <span className="font-mono text-[13px] font-semibold tabular-nums">
-                        Question {activeQuestion}
+                      <span className="font-mono text-[13px] font-semibold tabular-nums text-foreground">
+                        Câu hỏi {activeQuestion}
                       </span>
-                      <p className="text-[14px] leading-snug">
+                      <p className="text-[14px] leading-snug text-foreground">
                         Broadleaf trees lowered surface heat only during night-time.
                       </p>
                       <div role="radiogroup" aria-label="Đáp án câu hỏi" className="grid grid-cols-3 sm:flex sm:flex-col gap-1.5 pt-1">
@@ -1060,10 +1025,8 @@ export function DesignSystemShowcase() {
                             className={cn(
                               "flex w-full cursor-pointer items-center justify-center sm:justify-between rounded-lg border px-2 py-1.5 sm:px-3 sm:py-2 text-[13px] font-medium transition-colors",
                               answerChoice === choice
-                                ? "border-[#1644b8] bg-[#1644b8] text-white dark:border-[#6096ff] dark:bg-[#6096ff] dark:text-[#0b0e14]"
-                                : paperMode === "dark"
-                                  ? "border-[#232b38] bg-[#171e2b] text-[#f3f5f8]"
-                                  : "border-[#cbd3df] bg-white/80 text-[#11161d]"
+                                ? "border-primary bg-primary text-primary-foreground"
+                                : "border-border-strong bg-surface text-foreground hover:bg-muted"
                             )}
                           >
                             <input
@@ -1082,41 +1045,31 @@ export function DesignSystemShowcase() {
                       </div>
                     </div>
 
-                    <div className="hidden sm:block border-t border-current/15 pt-3">
-                      <span className="block text-[13px] font-medium mb-2 opacity-80">
+                    <div className="hidden sm:block border-t border-border pt-3">
+                      <span className="block text-[13px] font-medium mb-2 text-muted-foreground">
                         Bảng định vị câu hỏi:
                       </span>
                       <div role="tablist" aria-label="Chọn câu hỏi" className="flex flex-wrap gap-1.5 font-mono text-[13px] tabular-nums">
                         {PALETTE_QUESTIONS.map((q) => (
-                          <div
+                          <button
                             key={q.num}
+                            type="button"
                             role="tab"
-                            tabIndex={0}
                             aria-selected={activeQuestion === q.num}
                             onClick={() => setActiveQuestion(q.num)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === " ") {
-                                e.preventDefault()
-                                setActiveQuestion(q.num)
-                              }
-                            }}
                             className={cn(
                               "flex size-8 cursor-pointer items-center justify-center rounded-md border font-semibold transition-colors",
                               activeQuestion === q.num
-                                ? "border-[#1644b8] bg-[#1644b8] text-white"
+                                ? "border-primary bg-primary text-primary-foreground"
                                 : q.flagged
-                                  ? "border-[#7d521b] bg-[#fdf8ef] text-[#7d521b]"
+                                  ? "border-[var(--brand-brass)] bg-[var(--brand-brass-light)] text-[var(--brand-brass)]"
                                   : q.answered
-                                    ? paperMode === "dark"
-                                      ? "border-[#34d399]/40 bg-[#34d399]/15 text-[#34d399]"
-                                      : "border-[#a3d9bc] bg-[#edf7f1] text-[#157347]"
-                                    : paperMode === "dark"
-                                      ? "border-[#232b38] bg-[#171e2b] text-[#9aa5b5]"
-                                      : "border-[#cbd3df] bg-white text-[#525d6c]"
+                                    ? "border-[var(--brand-green-border)] bg-[var(--success-bg)] text-[var(--success)]"
+                                    : "border-border-strong bg-surface text-muted-foreground"
                             )}
                           >
                             {q.num}
-                          </div>
+                          </button>
                         ))}
                       </div>
                     </div>
@@ -1160,7 +1113,7 @@ export function DesignSystemShowcase() {
                       Tóm tắt Kiến trúc Token
                     </span>
                   </div>
-                  <span className="font-mono text-[13px] text-primary font-semibold">Zero Violet</span>
+                  <span className="font-mono text-[13px] text-primary font-semibold">Không sắc tím</span>
                 </div>
                 <ul className="divide-y divide-border font-mono text-[13px] text-foreground">
                   <li className="flex items-center justify-between py-2">
@@ -1236,7 +1189,7 @@ export function DesignSystemShowcase() {
                 Quy chuẩn Kiểm định
               </h3>
               <p className="ds-body text-foreground">
-                Calm Academic Precision · Chuẩn hoá IELTS LOVERs.
+                Điềm tĩnh Học thuật Chính xác · Chuẩn hoá IELTS LOVERs.
               </p>
               <span className="block font-mono text-[13px] text-muted-foreground break-words">
                 Đặc tả Design System v1.0

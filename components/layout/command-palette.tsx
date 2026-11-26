@@ -66,7 +66,7 @@ const TEACHER_PAGES: CommandItem[] = [
   { id: "t-exams", label: "Kho đề thi", group: "Điều hướng", href: "/teacher/exams", icon: IconPencil },
   { id: "t-practice", label: "Luyện tập", group: "Điều hướng", href: "/teacher/practices", icon: IconBook },
   { id: "t-collections", label: "Bộ đề", group: "Điều hướng", href: "/teacher/collections", icon: IconFolders, keywords: "bo de collections" },
-  { id: "t-media", label: "Media", group: "Điều hướng", href: "/teacher/media", icon: IconPhoto },
+  { id: "t-media", label: "Kho tệp", group: "Điều hướng", href: "/teacher/media", icon: IconPhoto, keywords: "media thu vien tep anh audio" },
   { id: "t-settings", label: "Cài đặt", group: "Điều hướng", href: "/teacher/settings", icon: IconSettings },
 ]
 

@@ -29,8 +29,14 @@ interface EditExamButtonProps
 export function EditExamButton({
   examId,
   label = "Sửa",
+  status: _status,
+  hasAttempts: _hasAttempts,
+  hasAssignments: _hasAssignments,
   ...buttonProps
 }: EditExamButtonProps) {
+  void _status
+  void _hasAttempts
+  void _hasAssignments
   const router = useRouter()
 
   return (
@@ -38,7 +44,7 @@ export function EditExamButton({
       {...buttonProps}
       onClick={() => router.push(`/teacher/exams/${examId}/edit`)}
     >
-      <IconPencil size={13} className="mr-1" />
+      <IconPencil size={13} className="mr-1" aria-hidden />
       {label}
     </Button>
   )

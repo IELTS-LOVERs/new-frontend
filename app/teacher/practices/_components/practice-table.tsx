@@ -335,7 +335,7 @@ export function PracticeTable({
               onClick={() => onPageChange(page - 1)}
               className="h-8 text-xs"
             >
-              Trước
+              Trang trước
             </Button>
             <Button
               variant="outline"
@@ -344,7 +344,7 @@ export function PracticeTable({
               onClick={() => onPageChange(page + 1)}
               className="h-8 text-xs"
             >
-              Sau
+              Trang sau
             </Button>
           </div>
         </div>

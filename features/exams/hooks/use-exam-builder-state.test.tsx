@@ -207,7 +207,9 @@ describe("useExamBuilderState", () => {
     })
     expect(mockUpdateMutateAsync).toHaveBeenCalledTimes(1)
     expect(result.current.saveStatus).toBe("error")
-    expect(toast.error).toHaveBeenCalledWith("Network down", { description: undefined })
+    expect(toast.error).toHaveBeenCalledWith("Máy chủ đang gặp sự cố. Vui lòng thử lại sau.", {
+      description: undefined,
+    })
   })
 
   it("holds autosave for live exams with active attempts and requires confirmation", async () => {
@@ -803,7 +805,7 @@ describe("ExamBuilderSidebar listening audio warning", () => {
       </TooltipProvider>
     )
 
-    expect(container.querySelectorAll(".text-amber-600")).toHaveLength(1)
+    expect(container.querySelectorAll('[class*="text-[var(--warning)]"]')).toHaveLength(1)
 
     const examWithAudio: BuilderExam = {
       ...baseExam,
@@ -832,6 +834,6 @@ describe("ExamBuilderSidebar listening audio warning", () => {
       </TooltipProvider>
     )
 
-    expect(container.querySelectorAll(".text-amber-600")).toHaveLength(0)
+    expect(container.querySelectorAll('[class*="text-[var(--warning)]"]')).toHaveLength(0)
   })
 })

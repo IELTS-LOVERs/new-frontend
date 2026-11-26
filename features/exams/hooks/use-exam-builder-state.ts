@@ -3,6 +3,7 @@
 import * as React from "react"
 import { toast } from "sonner"
 import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import {
   usePublishExamMutation,
   useTeacherExamDetailQuery,
@@ -164,7 +165,7 @@ export function useExamBuilderState(examId: string) {
       Array.isArray(detail) && detail.length > 0 && typeof detail[0]?.message === "string"
         ? detail[0].message
         : null
-    toast.error(err instanceof ApiError ? err.message : fallback, {
+    toast.error(formatApiError(err, fallback), {
       description: detailMessage ?? undefined,
     })
   }, [])
@@ -620,7 +621,7 @@ export function useExamBuilderState(examId: string) {
           `Đã lưu nhóm "${QUESTION_GROUP_TYPE_LABEL[group.groupType] || group.groupType}" vào ngân hàng`
         )
       } catch (err) {
-        toast.error(err instanceof ApiError ? err.message : "Không thể lưu nhóm vào ngân hàng.")
+        toast.error(formatApiError(err, "Không thể lưu nhóm vào ngân hàng."))
       } finally {
         setSavingBankId(null)
       }
@@ -1166,7 +1167,7 @@ export function useExamBuilderState(examId: string) {
         setPublishConfirmOpen(false)
         setErrorsOpen(true)
       } else {
-        toast.error(err instanceof ApiError ? err.message : "Không thể xuất bản đề.")
+        toast.error(formatApiError(err, "Không thể xuất bản đề."))
       }
     }
   }, [doSave, publishMutation, examQuery])

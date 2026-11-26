@@ -16,9 +16,17 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useExamsQuery } from "@/hooks/use-exams"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import type { CollectionDetailExam, ExamKind, SkillType } from "@/lib/api/types"
 
 export interface AddExamsDialogProps {
@@ -108,37 +116,54 @@ export function AddExamsDialog({
   const items = availableExamsQuery.data?.items
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !isPending) onOpenChange(false)
+        else if (nextOpen) onOpenChange(true)
+      }}
+    >
+      <DialogContent
+        className="max-w-2xl max-h-[85vh] flex flex-col"
+        showCloseButton={!isPending}
+        onEscapeKeyDown={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+        onInteractOutside={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+      >
         <DialogHeader>
           <DialogTitle>
             Thêm đề thi vào &quot;{activeCollectionName}&quot;
           </DialogTitle>
           <DialogDescription>
-            Chọn các bài thi từ kho đề để gắn vào bộ đề này và thiết lập Test /
-            Part.
+            Chọn các bài thi từ kho đề để gắn vào bộ đề này và thiết lập Đề số
+            / Phần.
           </DialogDescription>
         </DialogHeader>
 
         <div className="grid grid-cols-2 gap-3 border rounded-lg p-3 bg-muted/20 text-xs">
           <div className="space-y-1">
-            <Label className="text-xs">Gán vào Test số</Label>
+            <Label className="text-xs">Gán vào Đề số</Label>
             <Input
               type="number"
               min="1"
               value={targetTestNumber}
               onChange={(e) => setTargetTestNumber(e.target.value)}
+              disabled={isPending}
               className="h-8"
             />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Gán vào Part / Passage số</Label>
+            <Label className="text-xs">Gán vào Phần (Part / Passage)</Label>
             <Input
               type="number"
               min="1"
               max="4"
               value={targetPart}
               onChange={(e) => setTargetPart(e.target.value)}
+              disabled={isPending}
               className="h-8"
             />
           </div>
@@ -152,32 +177,53 @@ export function AddExamsDialog({
               onChange={(e) => setExamSearch(e.target.value)}
               placeholder="Tìm đề trong kho..."
               maxLength={200}
+              disabled={isPending}
               className="pl-9 h-8 text-xs"
             />
           </div>
-          <select
-            aria-label="Lọc loại học liệu"
+          <Select
             value={examKindFilter}
-            onChange={(e) =>
-              setExamKindFilter(e.target.value as "all" | ExamKind)
+            onValueChange={(value) =>
+              setExamKindFilter(value as "all" | ExamKind)
             }
-            className="rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-none h-8"
+            disabled={isPending}
           >
-            <option value="all">Tất cả loại</option>
-            <option value="mock">Đề thi (Mock)</option>
-            <option value="practice">Bài luyện tập (Practice)</option>
-          </select>
-          <select
-            aria-label="Lọc kỹ năng"
+            <SelectTrigger
+              size="sm"
+              aria-label="Lọc loại học liệu"
+              className="text-xs"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">Tất cả loại</SelectItem>
+                <SelectItem value="mock">Đề thi thử</SelectItem>
+                <SelectItem value="practice">Bài luyện tập</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+          <Select
             value={examSkillFilter}
-            onChange={(e) => setExamSkillFilter(e.target.value)}
-            className="rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-none h-8"
+            onValueChange={setExamSkillFilter}
+            disabled={isPending}
           >
-            <option value="all">Tất cả kỹ năng</option>
-            <option value="reading">Reading</option>
-            <option value="listening">Listening</option>
-            <option value="writing">Writing</option>
-          </select>
+            <SelectTrigger
+              size="sm"
+              aria-label="Lọc kỹ năng"
+              className="text-xs"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">Tất cả kỹ năng</SelectItem>
+                <SelectItem value="reading">Reading</SelectItem>
+                <SelectItem value="listening">Listening</SelectItem>
+                <SelectItem value="writing">Writing</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="flex-1 overflow-y-auto border rounded-md divide-y max-h-[300px]">
@@ -192,9 +238,10 @@ export function AddExamsDialog({
                 Không tải được danh sách đề thi
               </p>
               <p className="text-[11px] text-muted-foreground">
-                {availableExamsQuery.error instanceof ApiError
-                  ? availableExamsQuery.error.message
-                  : "Vui lòng thử lại."}
+                {formatApiError(
+                  availableExamsQuery.error,
+                  "Vui lòng thử lại."
+                )}
               </p>
               <Button
                 type="button"
@@ -277,6 +324,7 @@ export function AddExamsDialog({
               type="button"
               variant="outline"
               size="sm"
+              disabled={isPending}
               onClick={() => onOpenChange(false)}
             >
               Huỷ

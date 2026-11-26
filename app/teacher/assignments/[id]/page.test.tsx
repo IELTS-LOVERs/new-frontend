@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import AssignmentProgressPage from "./page"
 import {
   useAssignmentProgressQuery,
@@ -9,8 +9,11 @@ import {
 } from "@/hooks/use-assignments"
 import type { AssignmentProgress } from "@/lib/api/types"
 
+const mockReplace = vi.fn()
+
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "assign-1" }),
+  useRouter: () => ({ replace: mockReplace }),
 }))
 
 vi.mock("next/link", () => ({
@@ -263,5 +266,36 @@ describe("AssignmentProgressPage (/teacher/assignments/[id])", () => {
     expect(viewSubmissionsLink.getAttribute("href")).toBe(
       "/teacher/submissions?examId=exam-full"
     )
+  })
+
+  it("chuyển hướng về /teacher/assignments sau khi xoá đợt giao thành công", async () => {
+    const deleteMutateAsync = vi.fn().mockResolvedValue(undefined)
+    vi.mocked(useDeleteAssignmentMutation).mockReturnValue({
+      mutateAsync: deleteMutateAsync,
+      isPending: false,
+    } as unknown as ReturnType<typeof useDeleteAssignmentMutation>)
+
+    mockProgress({
+      id: "assign-1",
+      examId: "exam-1",
+      examTitle: "Mock Test 01",
+      examSkills: ["reading"],
+      className: "IELTS 6.5",
+      deadline: null,
+      maxAttempts: 1,
+      status: "active",
+      averageBand: null,
+      students: [],
+    })
+
+    render(<AssignmentProgressPage />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Xoá" }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Xoá đợt giao" }))
+    })
+
+    expect(deleteMutateAsync).toHaveBeenCalledWith("assign-1")
+    expect(mockReplace).toHaveBeenCalledWith("/teacher/assignments")
   })
 })

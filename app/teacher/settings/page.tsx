@@ -14,6 +14,7 @@ import {
   IconKey,
   IconLock,
   IconMoon,
+  IconRefresh,
   IconSun,
 } from "@tabler/icons-react"
 import { toast } from "sonner"
@@ -21,6 +22,7 @@ import { cn } from "@/lib/utils"
 import { initials } from "@/lib/format"
 import { useAuthStore } from "@/stores/auth.store"
 import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import { useMeQuery, useUpdateMeMutation, useChangePasswordMutation } from "@/hooks/use-auth"
 
 export default function TeacherSettingsPage() {
@@ -59,7 +61,7 @@ export default function TeacherSettingsPage() {
             isAdmin ? "Đã cập nhật hồ sơ quản trị viên" : "Đã cập nhật hồ sơ giáo viên"
           ),
         onError: (error) =>
-          toast.error(error instanceof ApiError ? error.message : "Không cập nhật được hồ sơ."),
+          toast.error(formatApiError(error, "Không cập nhật được hồ sơ.")),
       }
     )
   }
@@ -88,10 +90,10 @@ export default function TeacherSettingsPage() {
         },
         onError: (error) => {
           if (error instanceof ApiError && error.code === "OLD_PASSWORD_INCORRECT") {
-            setPasswordError(error.message || "Mật khẩu hiện tại không đúng.")
+            setPasswordError(formatApiError(error, "Mật khẩu hiện tại không đúng."))
             return
           }
-          toast.error(error instanceof ApiError ? error.message : "Không đổi được mật khẩu.")
+          toast.error(formatApiError(error, "Không đổi được mật khẩu."))
         },
       }
     )
@@ -106,6 +108,41 @@ export default function TeacherSettingsPage() {
           <Skeleton className="h-80 w-full rounded-xl" />
           <Skeleton className="h-40 w-full rounded-xl lg:col-span-3" />
         </div>
+      </div>
+    )
+  }
+
+  if (meQuery.isError && !current) {
+    return (
+      <div className="mx-auto flex max-w-4xl flex-col gap-6">
+        <PageHeader
+          breadcrumbs={[
+            { label: "Tổng quan", href: "/teacher" },
+            { label: "Cài đặt tài khoản" },
+          ]}
+          title="Cài đặt tài khoản"
+          description="Quản lý thông tin hồ sơ, mật khẩu bảo mật và tùy chỉnh giao diện"
+        />
+        <Card className="border-border">
+          <CardContent className="flex flex-col items-center gap-3 p-10 text-center">
+            <p className="text-sm font-semibold text-foreground">
+              Không tải được thông tin tài khoản
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {formatApiError(meQuery.error, "Đã xảy ra lỗi khi kết nối máy chủ. Vui lòng thử lại.")}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="gap-1.5 text-xs font-medium"
+              onClick={() => void meQuery.refetch()}
+            >
+              <IconRefresh size={14} />
+              <span>Thử lại</span>
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     )
   }

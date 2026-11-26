@@ -40,6 +40,136 @@ vi.mock("@/components/ui/dialog", () => ({
   DialogFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }))
 
+vi.mock("@/components/ui/select", () => {
+  const SelectTrigger = ({ children }: { children?: React.ReactNode }) => <>{children}</>
+  const SelectValue = () => null
+  const SelectContent = ({ children }: { children?: React.ReactNode }) => <>{children}</>
+  const SelectGroup = ({ children }: { children?: React.ReactNode }) => <>{children}</>
+  const SelectLabel = ({ children }: { children?: React.ReactNode }) => <>{children}</>
+  const SelectItem = ({
+    value,
+    disabled,
+    children,
+  }: {
+    value: string
+    disabled?: boolean
+    children: React.ReactNode
+  }) => (
+    <option value={value} disabled={disabled}>
+      {children}
+    </option>
+  )
+
+  function extractTriggerProps(nodes: React.ReactNode): {
+    id?: string
+    "aria-label"?: string
+    disabled?: boolean
+  } {
+    let found: { id?: string; "aria-label"?: string; disabled?: boolean } = {}
+    React.Children.forEach(nodes, (child) => {
+      if (!React.isValidElement(child)) return
+      const props = child.props as Record<string, unknown>
+      if (child.type === SelectTrigger) {
+        found = {
+          id: props.id as string | undefined,
+          "aria-label": props["aria-label"] as string | undefined,
+          disabled: props.disabled as boolean | undefined,
+        }
+      } else if (props.children) {
+        const nested = extractTriggerProps(props.children as React.ReactNode)
+        if (nested.id || nested["aria-label"] || nested.disabled !== undefined) {
+          found = nested
+        }
+      }
+    })
+    return found
+  }
+
+  function renderSelectChildren(nodes: React.ReactNode): React.ReactNode[] {
+    const out: React.ReactNode[] = []
+    React.Children.forEach(nodes, (child, idx) => {
+      if (!React.isValidElement(child)) return
+      const props = child.props as Record<string, unknown>
+      if (child.type === SelectItem) {
+        out.push(
+          <option
+            key={(props.value as string) ?? idx}
+            value={props.value as string}
+            disabled={Boolean(props.disabled)}
+          >
+            {props.children as React.ReactNode}
+          </option>
+        )
+      } else if (child.type === SelectGroup) {
+        let groupLabel: string | undefined
+        const groupOptions: React.ReactNode[] = []
+        React.Children.forEach(props.children as React.ReactNode, (gChild, gIdx) => {
+          if (!React.isValidElement(gChild)) return
+          const gProps = gChild.props as Record<string, unknown>
+          if (gChild.type === SelectLabel) {
+            groupLabel = String(gProps.children ?? "")
+          } else if (gChild.type === SelectItem) {
+            groupOptions.push(
+              <option
+                key={(gProps.value as string) ?? gIdx}
+                value={gProps.value as string}
+                disabled={Boolean(gProps.disabled)}
+              >
+                {gProps.children as React.ReactNode}
+              </option>
+            )
+          }
+        })
+        if (groupLabel) {
+          out.push(
+            <optgroup key={`group-${idx}`} label={groupLabel}>
+              {groupOptions}
+            </optgroup>
+          )
+        } else {
+          out.push(...groupOptions)
+        }
+      } else if (props.children) {
+        out.push(...renderSelectChildren(props.children as React.ReactNode))
+      }
+    })
+    return out
+  }
+
+  return {
+    Select: ({
+      value,
+      onValueChange,
+      disabled,
+      children,
+    }: {
+      value?: string
+      onValueChange?: (val: string) => void
+      disabled?: boolean
+      children: React.ReactNode
+    }) => {
+      const trigger = extractTriggerProps(children)
+      return (
+        <select
+          id={trigger.id}
+          aria-label={trigger["aria-label"]}
+          disabled={disabled ?? trigger.disabled}
+          value={value ?? ""}
+          onChange={(e) => onValueChange?.(e.target.value)}
+        >
+          {renderSelectChildren(children)}
+        </select>
+      )
+    },
+    SelectTrigger,
+    SelectValue,
+    SelectContent,
+    SelectGroup,
+    SelectLabel,
+    SelectItem,
+  }
+})
+
 vi.mock("@/hooks/use-practice", () => ({
   useUpdateExamCurriculumMutation: () => ({
     mutateAsync: mockMutateAsync,
@@ -224,8 +354,9 @@ describe("ExamCurriculumDialog", () => {
       />
     )
 
-    const select = screen.getByLabelText("Thuộc bộ đề thi nào") as HTMLSelectElement
-    expect(select.value).toBe("Cambridge 18")
+    expect((screen.getByLabelText("Thuộc bộ đề thi nào") as HTMLSelectElement).value).toBe(
+      "Cambridge 18"
+    )
     expect(screen.queryByRole("option", { name: /Chưa có trong cây bộ đề/i })).toBeNull()
 
     rerender(
@@ -237,7 +368,9 @@ describe("ExamCurriculumDialog", () => {
       />
     )
 
-    expect(select.value).toBe("Cambridge 18")
+    expect((screen.getByLabelText("Thuộc bộ đề thi nào") as HTMLSelectElement).value).toBe(
+      "Cambridge 18"
+    )
   })
 
   it("giữ nguyên lựa chọn khi curriculum.collectionName trùng tên nút gốc có con (chỉ render optgroup)", () => {
@@ -308,10 +441,13 @@ describe("ExamCurriculumDialog", () => {
       />
     )
 
-    expect(select.value).toBe("Cam 18")
+    const updatedSelect = screen.getByLabelText("Thuộc bộ đề thi nào") as HTMLSelectElement
+    expect(updatedSelect.value).toBe("Cam 18")
 
     // Nếu người dùng tự đổi thành rỗng trước/sau khi cây tải xong, không bị ghi đè
-    fireEvent.change(select, { target: { value: "" } })
-    expect(select.value).toBe("")
+    fireEvent.change(updatedSelect, { target: { value: "__none__" } })
+    expect(
+      (screen.getByLabelText("Thuộc bộ đề thi nào") as HTMLSelectElement).value
+    ).toBe("__none__")
   })
 })

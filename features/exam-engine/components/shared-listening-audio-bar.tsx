@@ -2,6 +2,14 @@
 
 import * as React from "react"
 import { Button } from "@/components/ui/button"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 import {
   IconPlayerPause,
@@ -83,27 +91,38 @@ export function SharedListeningAudioBar({
               {audio.isPlaying ? <IconPlayerPause size={18} /> : <IconPlayerPlay size={18} />}
             </button>
 
-            <label className="shrink-0">
-              <span className="sr-only">Tốc độ phát</span>
-              <select
-                value={String(audio.rate)}
-                onChange={(e) => audio.setRate(Number(e.target.value))}
-                disabled={audio.error !== null}
+            <Select
+              value={String(audio.rate)}
+              onValueChange={(value) => audio.setRate(Number(value))}
+              disabled={audio.error !== null}
+            >
+              <SelectTrigger
+                size="sm"
+                aria-label="Tốc độ phát"
                 title="Tốc độ phát"
                 className={cn(
-                  "h-7 cursor-pointer rounded-md border border-border bg-surface px-1 font-mono text-[11px] font-semibold outline-hidden transition-colors hover:border-primary/60 focus:border-focus focus:ring-2 focus:ring-focus disabled:cursor-not-allowed disabled:opacity-40",
+                  "h-7! bg-surface px-2 font-mono text-[11px] font-semibold",
                   audio.rate === 1
                     ? "text-muted-foreground"
                     : "border-primary/50 text-primary"
                 )}
               >
-                {PLAYBACK_RATES.map((value) => (
-                  <option key={value} value={value}>
-                    {value}×
-                  </option>
-                ))}
-              </select>
-            </label>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {PLAYBACK_RATES.map((value) => (
+                    <SelectItem
+                      key={value}
+                      value={String(value)}
+                      className="font-mono text-xs"
+                    >
+                      {value}×
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
           </div>
         )}
 
@@ -116,7 +135,7 @@ export function SharedListeningAudioBar({
                   audio.error
                     ? "bg-destructive"
                     : audio.isPlaying
-                      ? "animate-pulse bg-emerald-500"
+                      ? "bg-[var(--success)]"
                       : "bg-muted-foreground/40"
                 )}
               />

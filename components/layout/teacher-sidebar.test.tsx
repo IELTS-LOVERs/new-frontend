@@ -108,7 +108,7 @@ describe("TeacherSidebarContent", () => {
     expect(screen.getByText("Kho đề thi").closest("a")?.getAttribute("href")).toBe("/teacher/exams")
     expect(screen.getByText("Luyện tập").closest("a")?.getAttribute("href")).toBe("/teacher/practices")
     expect(screen.getByText("Bộ đề").closest("a")?.getAttribute("href")).toBe("/teacher/collections")
-    expect(screen.getByText("Media").closest("a")?.getAttribute("href")).toBe("/teacher/media")
+    expect(screen.getByText("Kho tệp").closest("a")?.getAttribute("href")).toBe("/teacher/media")
   })
 
   it("renders quick-create Vietnamese labels without English suffixes and preserves deep-links", () => {

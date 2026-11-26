@@ -39,7 +39,7 @@ export function ExamLiveBanner({
               : "Chưa có học sinh làm bài. Nội dung mới áp dụng cho mọi lượt làm sau khi lưu."}
           </p>
           {activeAttemptsCount > 0 && (
-            <p className="flex items-start gap-1.5 text-xs font-medium text-amber-600">
+            <p className="flex items-start gap-1.5 text-xs font-medium text-[var(--warning)]">
               <IconAlertTriangle size={13} className="mt-0.5 shrink-0" />
               {activeAttemptsCount} học sinh đang làm bài. Thay đổi nội dung sẽ hiển thị
               ngay trên máy của họ; bấm “Lưu thay đổi” để xác nhận.

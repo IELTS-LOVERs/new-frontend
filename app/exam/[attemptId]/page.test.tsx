@@ -364,4 +364,161 @@ describe("ExamEnginePage (/exam/[attemptId])", () => {
       warnSpy.mockRestore()
     }
   })
+
+  it("hỗ trợ phím tắt [ và ] để chuyển phần, bỏ qua khi focus trong input/textarea/select/contentEditable hoặc đang mở dialog nộp bài, và đảm bảo h1 -> h2", async () => {
+    vi.mocked(getAttemptRecoveryApi).mockResolvedValue({
+      attemptId: "attempt-1",
+      status: "in_progress",
+      remainingSeconds: 600,
+      answers: [],
+      exam: sampleExam,
+      revision: 1,
+    })
+
+    render(<ExamEnginePage />)
+
+    await waitFor(() =>
+      expect(screen.getByTestId("reading-section")).toBeTruthy()
+    )
+
+    // Verify h1 (ExamHeader) -> h2 (sr-only section title) hierarchy
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Sample Exam")
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Reading 1")
+    expect(useExamSessionStore.getState().activeSectionIndex).toBe(0)
+
+    // Pressing ] advances to section 1
+    fireEvent.keyDown(window, { key: "]" })
+    expect(useExamSessionStore.getState().activeSectionIndex).toBe(1)
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(
+      "Reading 1 Duplicate"
+    )
+
+    // Pressing [ goes back to section 0
+    fireEvent.keyDown(window, { key: "[" })
+    expect(useExamSessionStore.getState().activeSectionIndex).toBe(0)
+
+    // Ignore when modifier key is pressed
+    fireEvent.keyDown(window, { key: "]", ctrlKey: true })
+    expect(useExamSessionStore.getState().activeSectionIndex).toBe(0)
+
+    // Ignore inside INPUT, TEXTAREA, SELECT, and contentEditable
+    const input = document.createElement("input")
+    const textarea = document.createElement("textarea")
+    const select = document.createElement("select")
+    const editable = document.createElement("div")
+    editable.setAttribute("contenteditable", "true")
+    Object.defineProperty(editable, "isContentEditable", { value: true })
+    document.body.append(input, textarea, select, editable)
+
+    try {
+      fireEvent.keyDown(input, { key: "]" })
+      fireEvent.keyDown(textarea, { key: "]" })
+      fireEvent.keyDown(select, { key: "]" })
+      fireEvent.keyDown(editable, { key: "]" })
+      expect(useExamSessionStore.getState().activeSectionIndex).toBe(0)
+    } finally {
+      input.remove()
+      textarea.remove()
+      select.remove()
+      editable.remove()
+    }
+
+    // Ignore when submit dialog is open
+    fireEvent.click(screen.getByRole("button", { name: "Nộp bài" }))
+    fireEvent.keyDown(window, { key: "]" })
+    expect(useExamSessionStore.getState().activeSectionIndex).toBe(0)
+  })
+
+  it("bỏ qua phím tắt [ và ] trong [role='alertdialog'], SVGElement bên trong [role='dialog'], và phần tử con bên trong contenteditable='true' (nhưng vẫn chạy trong contenteditable='false')", async () => {
+    vi.mocked(getAttemptRecoveryApi).mockResolvedValue({
+      attemptId: "attempt-1",
+      status: "in_progress",
+      remainingSeconds: 600,
+      answers: [],
+      exam: sampleExam,
+      revision: 1,
+    })
+
+    render(<ExamEnginePage />)
+
+    await waitFor(() =>
+      expect(screen.getByTestId("reading-section")).toBeTruthy()
+    )
+    expect(useExamSessionStore.getState().activeSectionIndex).toBe(0)
+
+    const alertDialog = document.createElement("div")
+    alertDialog.setAttribute("role", "alertdialog")
+    const alertDialogBtn = document.createElement("button")
+    alertDialog.appendChild(alertDialogBtn)
+
+    const dialog = document.createElement("div")
+    dialog.setAttribute("role", "dialog")
+    const svgInsideDialog = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "svg"
+    )
+    dialog.appendChild(svgInsideDialog)
+
+    const editableParent = document.createElement("div")
+    editableParent.setAttribute("contenteditable", "true")
+    const nestedSpan = document.createElement("span")
+    nestedSpan.textContent = "nested"
+    editableParent.appendChild(nestedSpan)
+
+    const nonEditableInsideEditable = document.createElement("div")
+    nonEditableInsideEditable.setAttribute("contenteditable", "false")
+    const nonEditableChild = document.createElement("span")
+    nonEditableInsideEditable.appendChild(nonEditableChild)
+    editableParent.appendChild(nonEditableInsideEditable)
+
+    document.body.append(alertDialog, dialog, editableParent)
+
+    try {
+      fireEvent.keyDown(alertDialogBtn, { key: "]" })
+      expect(useExamSessionStore.getState().activeSectionIndex).toBe(0)
+
+      fireEvent.keyDown(svgInsideDialog, { key: "]" })
+      expect(useExamSessionStore.getState().activeSectionIndex).toBe(0)
+
+      fireEvent.keyDown(nestedSpan, { key: "]" })
+      expect(useExamSessionStore.getState().activeSectionIndex).toBe(0)
+
+      // contenteditable="false" inside contenteditable="true" is NOT editable
+      fireEvent.keyDown(nonEditableChild, { key: "]" })
+      expect(useExamSessionStore.getState().activeSectionIndex).toBe(1)
+
+      fireEvent.keyDown(nonEditableChild, { key: "[" })
+      expect(useExamSessionStore.getState().activeSectionIndex).toBe(0)
+    } finally {
+      alertDialog.remove()
+      dialog.remove()
+      editableParent.remove()
+    }
+  })
+
+  it("hiển thị ExamErrorState với nút 'Thử lại' và phục hồi thành công khi bấm Thử lại", async () => {
+    vi.mocked(getAttemptRecoveryApi)
+      .mockRejectedValueOnce(new Error("Network error"))
+      .mockResolvedValueOnce({
+        attemptId: "attempt-1",
+        status: "in_progress",
+        remainingSeconds: 600,
+        answers: [],
+        exam: sampleExam,
+        revision: 1,
+      })
+
+    render(<ExamEnginePage />)
+
+    const retryBtn = await screen.findByRole("button", { name: "Thử lại" })
+    expect(screen.getByText("Không thể mở bài thi")).toBeTruthy()
+    expect(screen.getByText(/Không thể khôi phục bài làm/)).toBeTruthy()
+
+    fireEvent.click(retryBtn)
+
+    await waitFor(() =>
+      expect(screen.getByTestId("reading-section")).toBeTruthy()
+    )
+    expect(getAttemptRecoveryApi).toHaveBeenCalledTimes(2)
+  })
 })

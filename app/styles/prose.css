@@ -1,6 +1,6 @@
 /* ─── Rich text (TipTap editor + student renderer) ───────────────────────── */
 .exam-prose {
-    font-family: var(--font-lora), var(--font-serif), Georgia, serif;
+    font-family: var(--font-newsreader), var(--font-serif), Georgia, serif;
     line-height: 1.8;
     overflow-wrap: anywhere;
 }
@@ -102,10 +102,14 @@
     margin: 1rem 0;
 }
 
-.exam-prose:focus,
-.exam-prose:focus-visible {
+.exam-prose:focus:not(:focus-visible) {
     outline: 2px solid transparent;
     box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.exam-prose:focus-visible {
+    outline: 2px solid var(--action);
+    outline-offset: 2px;
 }
 
 .exam-prose p.is-editor-empty:first-child::before {
@@ -117,7 +121,7 @@
 }
 
 .exam-highlight-note::after {
-    content: "Note";
+    content: "Ghi chú";
     margin-left: 0.25rem;
     border-radius: 0.2rem;
     background-color: rgb(251 191 36 / 0.45);

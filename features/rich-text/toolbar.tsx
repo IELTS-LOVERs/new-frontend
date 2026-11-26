@@ -6,6 +6,14 @@ import type { Editor } from "@tiptap/react"
 import { IconList, IconListNumbers } from "@tabler/icons-react"
 
 import { Button } from "@/components/ui/button"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 import {
   FONT_SIZE_OPTIONS,
@@ -187,57 +195,89 @@ export function RichTextToolbar({
 
       <Divider />
 
-      <select
-        aria-label="Cỡ chữ"
-        title="Cỡ chữ"
+      <Select
+        value={currentFontSize ?? "__default__"}
         disabled={disabled}
-        value={currentFontSize ?? ""}
-        onChange={(event) => {
-          const value = event.target.value
-          if (!value) {
+        onValueChange={(value) => {
+          if (value === "__default__") {
             chain().unsetFontSize().run()
             return
           }
           chain().setFontSize(value).run()
         }}
-        className="h-8 rounded-md border border-border bg-background px-1.5 text-xs text-foreground"
       >
-        <option value="">Cỡ mặc định</option>
-        {fontSizeIsCustom && (
-          <option value={currentFontSize ?? ""}>{currentFontSize}</option>
-        )}
-        {FONT_SIZE_OPTIONS.map((size) => (
-          <option key={size} value={`${size}px`}>
-            {size}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger
+          size="sm"
+          aria-label="Cỡ chữ"
+          title="Cỡ chữ"
+          className="text-xs text-foreground"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent
+          position="popper"
+          align="start"
+          onCloseAutoFocus={(e) => e.preventDefault()}
+        >
+          <SelectGroup>
+            <SelectItem value="__default__" className="text-xs">
+              Cỡ mặc định
+            </SelectItem>
+            {fontSizeIsCustom && currentFontSize && (
+              <SelectItem value={currentFontSize} className="text-xs">
+                {currentFontSize}
+              </SelectItem>
+            )}
+            {FONT_SIZE_OPTIONS.map((size) => (
+              <SelectItem key={size} value={`${size}px`} className="text-xs">
+                {size}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
 
-      <select
-        aria-label="Giãn dòng"
-        title="Khoảng cách dòng"
+      <Select
+        value={currentLineHeight ?? "__default__"}
         disabled={disabled}
-        value={currentLineHeight ?? ""}
-        onChange={(event) => {
-          const value = event.target.value
-          if (!value) {
+        onValueChange={(value) => {
+          if (value === "__default__") {
             chain().unsetBlockLineHeight().run()
             return
           }
           chain().setBlockLineHeight(value).run()
         }}
-        className="h-8 rounded-md border border-border bg-background px-1.5 text-xs text-foreground"
       >
-        <option value="">Giãn dòng</option>
-        {lineHeightIsCustom && (
-          <option value={currentLineHeight ?? ""}>{currentLineHeight}×</option>
-        )}
-        {LINE_HEIGHT_OPTIONS.map((lh) => (
-          <option key={lh} value={lh}>
-            {lh}×
-          </option>
-        ))}
-      </select>
+        <SelectTrigger
+          size="sm"
+          aria-label="Giãn dòng"
+          title="Khoảng cách dòng"
+          className="text-xs text-foreground"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent
+          position="popper"
+          align="start"
+          onCloseAutoFocus={(e) => e.preventDefault()}
+        >
+          <SelectGroup>
+            <SelectItem value="__default__" className="text-xs">
+              Giãn dòng
+            </SelectItem>
+            {lineHeightIsCustom && currentLineHeight && (
+              <SelectItem value={currentLineHeight} className="text-xs">
+                {currentLineHeight}×
+              </SelectItem>
+            )}
+            {LINE_HEIGHT_OPTIONS.map((lh) => (
+              <SelectItem key={lh} value={lh} className="text-xs">
+                {lh}×
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
 
       {!compact && (
         <>

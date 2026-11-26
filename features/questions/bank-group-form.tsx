@@ -8,6 +8,7 @@ import { IconCheck, IconPlus, IconRefresh } from "@tabler/icons-react"
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -176,9 +177,11 @@ export function BankGroupForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="listening">Listening</SelectItem>
-              <SelectItem value="reading">Reading</SelectItem>
-              <SelectItem value="writing">Writing</SelectItem>
+              <SelectGroup>
+                <SelectItem value="listening">Listening</SelectItem>
+                <SelectItem value="reading">Reading</SelectItem>
+                <SelectItem value="writing">Writing</SelectItem>
+              </SelectGroup>
             </SelectContent>
           </Select>
         </div>
@@ -193,10 +196,12 @@ export function BankGroupForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="1">Part / Task 1</SelectItem>
-              <SelectItem value="2">Part / Task 2</SelectItem>
-              {skill !== "writing" && <SelectItem value="3">Part 3</SelectItem>}
-              {skill === "listening" && <SelectItem value="4">Part 4</SelectItem>}
+              <SelectGroup>
+                <SelectItem value="1">Part / Task 1</SelectItem>
+                <SelectItem value="2">Part / Task 2</SelectItem>
+                {skill !== "writing" && <SelectItem value="3">Part 3</SelectItem>}
+                {skill === "listening" && <SelectItem value="4">Part 4</SelectItem>}
+              </SelectGroup>
             </SelectContent>
           </Select>
         </div>
@@ -205,7 +210,7 @@ export function BankGroupForm({
       {/* Group type */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <Label className="text-xs">Dạng câu hỏi (Question Group)</Label>
+          <Label className="text-xs">Dạng nhóm câu hỏi</Label>
           {group && (
             <Button
               type="button"

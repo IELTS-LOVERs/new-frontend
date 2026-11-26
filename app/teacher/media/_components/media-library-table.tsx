@@ -74,7 +74,7 @@ export function MediaLibraryTable({
 
   return (
     <>
-      <Card className="border-border shadow-xs overflow-hidden">
+      <Card className="border-border overflow-hidden">
         <Table>
           <TableHeader className="bg-muted/30">
             <TableRow>
@@ -108,7 +108,7 @@ export function MediaLibraryTable({
                         </p>
                         <Badge
                           variant="outline"
-                          className="gap-1 text-[10px] h-4 px-1.5 font-normal border-amber-500/30 text-amber-600 bg-amber-500/5"
+                          className="gap-1 text-[10px] h-4 px-1.5 font-normal border-[var(--warning)]/30 text-[var(--warning)] bg-[var(--warning-bg)]"
                         >
                           <IconAlertTriangle size={10} />
                           {u.status === "error" ? "Lỗi" : "Chưa hoàn tất"}
@@ -185,12 +185,12 @@ export function MediaLibraryTable({
                             ? "Đang tải lên…"
                             : isPlaying
                               ? "Tạm dừng"
-                              : "Phát thử audio"
+                              : "Phát thử âm thanh"
                         }
                         className={cn(
                           "flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors mx-auto",
                           isPlaying
-                            ? "bg-primary text-primary-foreground shadow-xs"
+                            ? "bg-primary text-primary-foreground"
                             : isReady
                               ? "bg-primary/10 text-primary hover:bg-primary hover:text-white"
                               : "bg-muted text-muted-foreground cursor-not-allowed"
@@ -256,7 +256,7 @@ export function MediaLibraryTable({
                           {!isReady && (
                             <Badge
                               variant="outline"
-                              className="gap-1 text-[10px] h-4 px-1.5 font-normal border-amber-500/30 text-amber-600 bg-amber-500/5"
+                              className="gap-1 text-[10px] h-4 px-1.5 font-normal border-[var(--warning)]/30 text-[var(--warning)] bg-[var(--warning-bg)]"
                             >
                               <IconAlertTriangle size={10} />
                               Chưa hoàn tất
@@ -307,7 +307,7 @@ export function MediaLibraryTable({
                         disabled={!asset.url}
                       >
                         <IconCopy size={12} />
-                        <span>Copy URL</span>
+                        <span>Sao chép URL</span>
                       </Button>
 
                       <Button

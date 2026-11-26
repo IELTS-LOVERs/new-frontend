@@ -92,7 +92,16 @@ export function AddStudentsDialog({
         if (!v) reset()
       }}
     >
-      <DialogContent className="max-w-lg">
+      <DialogContent
+        className="max-w-lg"
+        showCloseButton={!isSubmitting}
+        onEscapeKeyDown={(e) => {
+          if (isSubmitting) e.preventDefault()
+        }}
+        onInteractOutside={(e) => {
+          if (isSubmitting) e.preventDefault()
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="font-heading text-lg font-bold">
             Thêm học sinh bằng email

@@ -44,6 +44,32 @@ vi.mock("@/components/ui/dialog", () => ({
   DialogFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }))
 
+vi.mock("@/components/ui/alert-dialog", () => ({
+  AlertDialog: ({ open, children }: { open: boolean; children: React.ReactNode }) =>
+    open ? <div role="alertdialog">{children}</div> : null,
+  AlertDialogContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  AlertDialogHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  AlertDialogTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
+  AlertDialogDescription: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
+  AlertDialogFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  AlertDialogCancel: ({
+    children,
+    ...props
+  }: React.ComponentProps<"button"> & { variant?: string; size?: string }) => (
+    <button type="button" {...props}>
+      {children}
+    </button>
+  ),
+  AlertDialogAction: ({
+    children,
+    ...props
+  }: React.ComponentProps<"button"> & { variant?: string; size?: string }) => (
+    <button type="button" {...props}>
+      {children}
+    </button>
+  ),
+}))
+
 vi.mock("@/hooks/use-admin", () => ({
   useUsersQuery: (...args: unknown[]) => mockUseUsersQuery(...args),
   useSuspiciousAttemptsQuery: (...args: unknown[]) =>
@@ -457,7 +483,7 @@ describe("AdminOverviewPage", () => {
 
     // Reject flow
     fireEvent.click(screen.getByRole("button", { name: /Từ chối Phạm Lan/i }))
-    expect(screen.getByRole("dialog")).toBeTruthy()
+    expect(screen.getByRole("alertdialog")).toBeTruthy()
 
     fireEvent.change(screen.getByLabelText(/Lý do từ chối/i), {
       target: { value: "Chưa đăng ký lớp" },

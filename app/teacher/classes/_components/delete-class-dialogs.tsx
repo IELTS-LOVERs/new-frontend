@@ -1,6 +1,16 @@
 "use client"
 
 import Link from "next/link"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -26,34 +36,42 @@ export function DeleteClassDialog({
   onConfirm,
 }: DeleteClassDialogProps) {
   return (
-    <Dialog open={!!deletingClass} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="font-heading text-lg font-bold text-destructive">
+    <AlertDialog
+      open={!!deletingClass}
+      onOpenChange={(open) => {
+        if (!open && !isPending) onClose()
+      }}
+    >
+      <AlertDialogContent
+        onEscapeKeyDown={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+      >
+        <AlertDialogHeader>
+          <AlertDialogTitle className="font-heading text-lg font-bold text-destructive">
             Xác nhận xóa lớp học
-          </DialogTitle>
-          <DialogDescription className="text-xs leading-relaxed">
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-xs leading-relaxed">
             Bạn có chắc chắn muốn xóa lớp học{" "}
             <strong className="text-foreground">{deletingClass?.name}</strong> (Mã:{" "}
             {deletingClass?.code})? Hành động này sẽ gỡ bỏ liên kết học sinh và không thể hoàn tác.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="gap-2 sm:gap-0 pt-2">
-          <Button variant="outline" size="sm" onClick={onClose}>
-            Hủy
-          </Button>
-          <Button
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter className="gap-2 sm:gap-0 pt-2">
+          <AlertDialogCancel disabled={isPending}>Hủy</AlertDialogCancel>
+          <AlertDialogAction
             variant="destructive"
-            size="sm"
-            onClick={onConfirm}
-            className="font-bold"
             disabled={isPending}
+            onClick={(e) => {
+              e.preventDefault()
+              onConfirm()
+            }}
           >
             {isPending ? "Đang xóa..." : "Xóa lớp"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
 

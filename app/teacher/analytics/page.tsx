@@ -401,7 +401,7 @@ function ClassView({
                 <TableHead className="text-center font-mono">R</TableHead>
                 <TableHead className="text-center font-mono">W</TableHead>
                 <TableHead className="text-center font-mono">Overall</TableHead>
-                <TableHead className="text-center font-mono">Target</TableHead>
+                <TableHead className="text-center font-mono">Mục tiêu</TableHead>
                 <TableHead />
               </TableRow>
             </TableHeader>
@@ -450,7 +450,7 @@ function ExamView({ data }: { data: ExamAnalytics }) {
         <StatCard label="Tổng lượt làm" value={data.attemptCount} icon={IconUser} hint="Học sinh đã nộp" />
         <StatCard label="Band TB" value={formatBand(data.averageBand)} icon={IconAward} accent />
         <StatCard
-          label="Section khó nhất"
+          label="Phần khó nhất"
           value={hardestQuestion ? `${hardestQuestion.accuracy}%` : "—"}
           icon={IconAlertTriangle}
           hint={hardestQuestion ? SKILL_LABEL[hardestQuestion.skill] : "Chưa có dữ liệu"}
@@ -505,7 +505,7 @@ function ExamView({ data }: { data: ExamAnalytics }) {
                 <TableHead className="w-10">#</TableHead>
                 <TableHead>Câu hỏi</TableHead>
                 <TableHead>Kỹ năng</TableHead>
-                <TableHead className="text-center">Part</TableHead>
+                <TableHead className="text-center">Phần thi</TableHead>
                 <TableHead className="text-right">Tỉ lệ đúng</TableHead>
               </TableRow>
             </TableHeader>

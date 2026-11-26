@@ -29,7 +29,7 @@ import {
   useUpdateCollectionMutation,
   useUpdateExamInCollectionMutation,
 } from "@/hooks/use-collections"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import type { CollectionDetailExam } from "@/lib/api/types"
 import { AddExamsDialog } from "./_components/add-exams-dialog"
 import { CollectionDetailPanel } from "./_components/collection-detail-panel"
@@ -163,11 +163,7 @@ export default function CollectionsManagementPage() {
       })
       toast.success("Đã lưu thứ tự đề thi")
     } catch (err) {
-      toast.error(
-        err instanceof ApiError
-          ? err.message
-          : "Không thể cập nhật thứ tự đề thi"
-      )
+      toast.error(formatApiError(err, "Không thể cập nhật thứ tự đề thi"))
     }
   }
 
@@ -228,7 +224,7 @@ export default function CollectionsManagementPage() {
       }
       setColDialogOpen(false)
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Thao tác thất bại")
+      toast.error(formatApiError(err, "Thao tác thất bại"))
     }
   }
 
@@ -257,9 +253,7 @@ export default function CollectionsManagementPage() {
       setMoveDialogOpen(false)
       setSelectedColExamIds([])
     } catch (err) {
-      toast.error(
-        err instanceof ApiError ? err.message : "Không thể chuyển đề thi"
-      )
+      toast.error(formatApiError(err, "Không thể chuyển đề thi"))
     }
   }
 
@@ -271,7 +265,7 @@ export default function CollectionsManagementPage() {
       setDeletingCol(null)
       router.replace("/teacher/collections")
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Không thể xoá bộ đề")
+      toast.error(formatApiError(err, "Không thể xoá bộ đề"))
     }
   }
 
@@ -289,7 +283,7 @@ export default function CollectionsManagementPage() {
       toast.success(`Đã thêm ${payload.examIds.length} bài thi vào bộ đề`)
       return true
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Không thể thêm đề")
+      toast.error(formatApiError(err, "Không thể thêm đề"))
       return false
     }
   }
@@ -311,9 +305,7 @@ export default function CollectionsManagementPage() {
       toast.success("Cập nhật vị trí bài thi thành công")
       setEditingExam(null)
     } catch (err) {
-      toast.error(
-        err instanceof ApiError ? err.message : "Không thể cập nhật bài thi"
-      )
+      toast.error(formatApiError(err, "Không thể cập nhật bài thi"))
     }
   }
 
@@ -327,9 +319,7 @@ export default function CollectionsManagementPage() {
       toast.success("Đã gỡ bài thi khỏi bộ đề")
       setRemovingExam(null)
     } catch (err) {
-      toast.error(
-        err instanceof ApiError ? err.message : "Không thể gỡ bài thi"
-      )
+      toast.error(formatApiError(err, "Không thể gỡ bài thi"))
     }
   }
 
@@ -357,8 +347,8 @@ export default function CollectionsManagementPage() {
           { label: "Tổng quan", href: "/teacher" },
           { label: "Bộ đề" },
         ]}
-        title="Quản lý cây bộ đề (Collections)"
-        description="Tổ chức cấu trúc thư mục 2 cấp (Bộ đề gốc → Quyển con), xếp thứ tự Test/Part và liên kết cả Đề thi lẫn Bài luyện tập."
+        title="Quản lý cây bộ đề"
+        description="Tổ chức cấu trúc thư mục 2 cấp (Bộ đề gốc → Quyển con), xếp thứ tự Đề / Phần và liên kết cả Đề thi lẫn Bài luyện tập."
         actions={
           <>
             <div className="md:hidden">

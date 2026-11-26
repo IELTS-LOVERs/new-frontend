@@ -46,7 +46,7 @@ describe("PracticeCatalogHeader", () => {
     expect(combobox.textContent?.trim()).toBe("Theo thứ tự bộ đề")
 
     fireEvent.keyDown(combobox, { key: "ArrowDown" })
-    const option = screen.getByRole("option", { name: "Alphabet (A → Z)" })
+    const option = screen.getByRole("option", { name: "Theo tên (A → Z)" })
     fireEvent.click(option)
 
     expect(onSortModeChange).toHaveBeenCalledWith("title_asc")

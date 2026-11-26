@@ -59,7 +59,10 @@ describe("ExamHeader", () => {
       />
     )
     expect(screen.getByText("Đang lưu...")).toBeTruthy()
-    expect(screen.getByText("01:00").className).toContain("animate-pulse")
+    const timerAt60 = screen.getByText("01:00")
+    expect(timerAt60.className).toContain("font-bold")
+    expect(timerAt60.className).toContain("text-destructive")
+    expect(timerAt60.className).not.toContain("animate-pulse")
 
     rerender(
       <ExamHeader
@@ -101,7 +104,7 @@ describe("ExamHeader", () => {
       />
     )
     expect(screen.getByText("Chưa đồng bộ")).toBeTruthy()
-    expect(screen.getByText("10:00").className).toContain("text-amber-600")
+    expect(screen.getByText("10:00").className).toContain("text-[var(--warning)]")
 
     rerender(
       <ExamHeader

@@ -1,9 +1,15 @@
 "use client"
 
-import { IconBook, IconHeadphones, IconSparkles } from "@tabler/icons-react"
+import {
+  IconBook,
+  IconHeadphones,
+  IconRefresh,
+  IconSparkles,
+} from "@tabler/icons-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import type { PracticeBookSection } from "@/features/practice/lib/practice-grouping"
 import type { PracticeSkill } from "@/features/practice/lib/practice-skill"
 import type { PracticeCatalogItem } from "@/lib/api/types"
@@ -20,6 +26,7 @@ export interface PracticeCatalogGridProps {
   onSelectSkill: (skill: PracticeSkill) => void
   onResetFilters: () => void
   onRequestUpgrade: () => void
+  onRetry?: () => void
 }
 
 export function PracticeCatalogGrid({
@@ -33,6 +40,7 @@ export function PracticeCatalogGrid({
   onSelectSkill,
   onResetFilters,
   onRequestUpgrade,
+  onRetry,
 }: PracticeCatalogGridProps) {
   if (isLoading) {
     return (
@@ -40,11 +48,11 @@ export function PracticeCatalogGrid({
         {[0, 1, 2, 3].map((i) => (
           <div
             key={i}
-            className="rounded-2xl border border-border bg-card p-3 space-y-3 animate-pulse"
+            className="rounded-2xl border border-border bg-card p-3 flex flex-col gap-3"
           >
-            <div className="aspect-[16/10] rounded-xl bg-muted" />
-            <div className="h-4 w-3/4 rounded-md bg-muted" />
-            <div className="h-3 w-1/2 rounded-md bg-muted" />
+            <Skeleton className="aspect-[16/10] w-full rounded-xl" />
+            <Skeleton className="h-4 w-3/4 rounded-md" />
+            <Skeleton className="h-3 w-1/2 rounded-md" />
           </div>
         ))}
       </div>
@@ -53,11 +61,25 @@ export function PracticeCatalogGrid({
 
   if (catalogError) {
     return (
-      <Card className="rounded-2xl border border-destructive/30 bg-card p-8 text-center space-y-2">
-        <p className="text-sm font-semibold text-destructive">
-          Không tải được danh mục luyện tập
-        </p>
-        <p className="text-xs text-muted-foreground">{catalogError}</p>
+      <Card className="rounded-2xl border border-destructive/30 bg-card p-8 text-center flex flex-col items-center gap-3">
+        <div className="space-y-1">
+          <p className="text-sm font-semibold text-destructive">
+            Không tải được danh mục luyện tập
+          </p>
+          <p className="text-xs text-muted-foreground">{catalogError}</p>
+        </div>
+        {onRetry ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onRetry}
+            className="rounded-xl text-xs font-semibold cursor-pointer"
+          >
+            <IconRefresh data-icon="inline-start" aria-hidden />
+            Thử lại
+          </Button>
+        ) : null}
       </Card>
     )
   }
@@ -69,9 +91,9 @@ export function PracticeCatalogGrid({
           <IconSparkles size={22} />
         </div>
         <div className="space-y-1 max-w-md mx-auto">
-          <h4 className="font-heading text-base font-bold text-foreground">
+          <h3 className="font-heading text-base font-bold text-foreground">
             Chưa có bài luyện Writing nào
-          </h4>
+          </h3>
           <p className="text-xs text-muted-foreground">
             Giáo viên chưa xuất bản bài luyện Writing. Trong khi chờ, bạn có thể
             luyện tập <strong>Reading</strong> hoặc <strong>Listening</strong>.
@@ -131,11 +153,11 @@ export function PracticeCatalogGrid({
         {bookSections.map((section) => (
           <section key={section.group.key} className="space-y-3">
             <div className="flex items-center gap-2 border-b border-border pb-2">
-              <h4 className="font-heading text-sm font-bold text-foreground">
+              <h3 className="font-heading text-sm font-bold text-foreground">
                 {section.group.key === "other"
                   ? section.group.label
                   : `Nhóm ${section.group.label}`}
-              </h4>
+              </h3>
               <Badge variant="outline" className="text-[10px] font-medium">
                 {section.items.length} bài
               </Badge>
@@ -147,6 +169,7 @@ export function PracticeCatalogGrid({
                   item={item}
                   isPremiumUser={isPremiumUser}
                   onRequestUpgrade={onRequestUpgrade}
+                  headingLevel={4}
                 />
               ))}
             </div>

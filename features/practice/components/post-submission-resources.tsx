@@ -137,7 +137,7 @@ export function PostSubmissionResources({
                   <div>
                     <p className="text-sm font-medium text-foreground">Tài liệu đáp án chi tiết</p>
                     <p className="text-xs text-muted-foreground">
-                      Tải về hoặc xem online tài liệu hướng dẫn giải
+                      Tải về hoặc xem trực tuyến tài liệu hướng dẫn giải
                     </p>
                   </div>
                 </div>

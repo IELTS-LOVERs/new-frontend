@@ -32,7 +32,7 @@ import {
 import { toast } from "sonner"
 import { parseAsString, useQueryState } from "nuqs"
 import { useClassesQuery } from "@/hooks/use-classes"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import type { ClassSummary } from "@/lib/api/types"
 
 // ─── Local adapter type ─────────────────────────────────────────────────────
@@ -143,7 +143,7 @@ function ClassesListView({
 
   // ─── Error ───
   if (isError) {
-    const message = isError instanceof ApiError ? isError.message : "Không tải được danh sách lớp học."
+    const message = formatApiError(isError, "Không tải được danh sách lớp học.")
     return (
       <div className="mx-auto max-w-6xl space-y-6">
         <PageHeader
@@ -252,7 +252,7 @@ function ClassesListView({
       ) : (
         <>
           {/* Desktop Table View */}
-          <Card className="border-border shadow-xs hidden md:block overflow-hidden">
+          <Card className="border-border hidden md:block overflow-hidden">
             <Table>
               <TableHeader className="bg-muted/30">
                 <TableRow>
@@ -308,7 +308,11 @@ function ClassesListView({
                           title="Bấm để sao chép mã lớp"
                         >
                           <span>{cls.code}</span>
-                          {isCopied ? <IconCircleCheck size={13} className={isCopied ? "text-emerald-600" : "text-muted-foreground group-hover:text-foreground"} /> : <IconCopy size={13} className={isCopied ? "text-emerald-600" : "text-muted-foreground group-hover:text-foreground"} />}
+                          {isCopied ? (
+                            <IconCircleCheck size={13} className="text-[var(--success)]" />
+                          ) : (
+                            <IconCopy size={13} className="text-muted-foreground group-hover:text-foreground" />
+                          )}
                         </button>
                       </TableCell>
 
@@ -396,9 +400,9 @@ function ClassesListView({
                         <IconSchool size={18} />
                       </span>
                       <div>
-                        <h4 className="font-heading text-sm font-bold text-foreground">
+                        <h2 className="font-heading text-sm font-bold text-foreground">
                           {cls.name}
-                        </h4>
+                        </h2>
                         <p className="text-xs text-muted-foreground">
                           {cls.teacherName ? `GV: ${cls.teacherName} · ` : ""}
                           {cls.studentsCount} học sinh

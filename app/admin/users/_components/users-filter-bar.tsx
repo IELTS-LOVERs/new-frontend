@@ -44,7 +44,7 @@ export function UsersFilterBar({
   ]
 
   return (
-    <Card className="border-border shadow-xs">
+    <Card className="border-border">
       <CardContent className="flex flex-wrap items-center gap-3 p-4">
         <div className="relative w-full sm:max-w-xs">
           <IconSearch

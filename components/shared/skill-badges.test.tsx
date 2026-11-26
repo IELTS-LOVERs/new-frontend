@@ -35,4 +35,16 @@ describe("SkillBadges", () => {
     expect(container.textContent).toBe("Chưa có phần thi")
     expect(container.querySelectorAll("[data-slot=badge]")).toHaveLength(0)
   })
+
+  it("uses semantic design tokens with zero violet or purple classes", () => {
+    const { container } = render(
+      <SkillBadges skills={["listening", "reading", "writing"]} />
+    )
+    const badges = Array.from(container.querySelectorAll("[data-slot=badge]"))
+    expect(badges).toHaveLength(3)
+    for (const badge of badges) {
+      expect(badge.className).not.toMatch(/\b(violet|purple|sky|emerald)-/)
+      expect(badge.className).toContain("border-transparent")
+    }
+  })
 })

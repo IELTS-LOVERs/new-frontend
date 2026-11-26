@@ -152,19 +152,19 @@ export function PracticeHeatmap({ data, isLoading }: PracticeHeatmapProps) {
     }
 
     if (day.status === "both") {
-      return "bg-primary border border-primary/80 text-primary-foreground"
+      return "bg-[var(--brand-navy)] border border-[var(--brand-navy)] text-white dark:text-[#0b0e14]"
     }
 
     if (day.status === "listening_only") {
-      return "bg-sky-500 border border-sky-600 text-white"
+      return "bg-[var(--chart-1)] border border-[var(--chart-1)] text-white dark:text-[#0b0e14]"
     }
 
     if (day.status === "reading_only") {
-      return "bg-emerald-500 border border-emerald-600 text-white"
+      return "bg-[var(--chart-2)] border border-[var(--chart-2)] text-white dark:text-[#0b0e14]"
     }
 
-    // Writing-only day: teacher-graded practice, shown in violet.
-    return "bg-violet-500 border border-violet-600 text-white"
+    // Writing-only day: teacher-graded practice, shown in Academic Brass.
+    return "bg-[var(--chart-3)] border border-[var(--chart-3)] text-white dark:text-[#0b0e14]"
   }
 
   return (
@@ -272,12 +272,12 @@ export function PracticeHeatmap({ data, isLoading }: PracticeHeatmapProps) {
                                           className={cn(
                                             "h-2 w-2 shrink-0 rounded-full",
                                             day.status === "both"
-                                              ? "bg-primary"
+                                              ? "bg-[var(--brand-navy)]"
                                               : day.status === "listening_only"
-                                                ? "bg-sky-500"
+                                                ? "bg-[var(--chart-1)]"
                                                 : day.status === "reading_only"
-                                                  ? "bg-emerald-500"
-                                                  : "bg-violet-500"
+                                                  ? "bg-[var(--chart-2)]"
+                                                  : "bg-[var(--chart-3)]"
                                           )}
                                         />
                                         <span className="font-medium text-foreground">
@@ -348,9 +348,10 @@ export function PracticeHeatmap({ data, isLoading }: PracticeHeatmapProps) {
               className="border border-border/40 bg-muted/70"
               label="Chưa làm"
             />
-            <LegendSwatch className="bg-emerald-500" label="Reading" />
-            <LegendSwatch className="bg-sky-500" label="Listening" />
-            <LegendSwatch className="bg-primary" label="Cả 2 kỹ năng" />
+            <LegendSwatch className="bg-[var(--chart-2)]" label="Reading" />
+            <LegendSwatch className="bg-[var(--chart-1)]" label="Listening" />
+            <LegendSwatch className="bg-[var(--chart-3)]" label="Writing" />
+            <LegendSwatch className="bg-[var(--brand-navy)]" label="Cả 2 kỹ năng" />
           </div>
 
           <p className="text-[11px] leading-5 text-muted-foreground">

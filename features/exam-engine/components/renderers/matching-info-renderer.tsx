@@ -83,14 +83,14 @@ export function MatchingInfoRenderer({
                       <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded bg-primary/10 font-mono text-xs font-bold text-primary">
                         {q.questionNumber}
                       </span>
-                      <span className="flex-1 text-xs sm:text-sm leading-snug text-foreground select-text break-words">
+                      <div className="flex-1 min-w-0 text-xs sm:text-sm leading-snug text-foreground select-text break-words">
                         <PromptText
                           targetId={`q-${q.id}`}
                           text={q.prompt}
                           doc={q.promptDoc}
                           highlightable={highlightable}
                         />
-                      </span>
+                      </div>
                       <button
                         type="button"
                         onClick={() => onToggleFlag(q.id)}

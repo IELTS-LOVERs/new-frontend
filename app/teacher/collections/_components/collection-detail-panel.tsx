@@ -27,7 +27,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import type {
   CollectionDetailExam,
   CollectionDetailResponse,
@@ -112,9 +112,10 @@ export function CollectionDetailPanel({
           Không tải được chi tiết bộ đề
         </p>
         <p className="text-xs text-muted-foreground">
-          {detailError instanceof ApiError
-            ? detailError.message
-            : "Đã xảy ra lỗi khi kết nối máy chủ. Vui lòng thử lại."}
+          {formatApiError(
+            detailError,
+            "Đã xảy ra lỗi khi kết nối máy chủ. Vui lòng thử lại."
+          )}
         </p>
         <div>
           <Button
@@ -226,7 +227,7 @@ export function CollectionDetailPanel({
               <Card
                 key={child._id}
                 onClick={() => onSelectCollection(child._id)}
-                className="p-4 cursor-pointer hover:border-primary/50 transition-all hover:shadow-xs group flex flex-col justify-between"
+                className="p-4 cursor-pointer hover:border-primary/50 transition-colors group flex flex-col justify-between"
               >
                 <div className="space-y-1">
                   <div className="font-semibold text-sm group-hover:text-primary transition-colors flex items-center justify-between gap-2">
@@ -363,7 +364,7 @@ export function CollectionDetailPanel({
                 <CardHeader className="bg-muted/30 py-2.5 px-4 border-b flex flex-row items-center justify-between">
                   <CardTitle className="text-xs font-semibold flex items-center gap-2">
                     <span className="inline-block size-2 rounded-full bg-primary" />
-                    Test {group.testNumber}
+                    Đề số {group.testNumber}
                     <Badge
                       variant="outline"
                       className="text-[10px] font-normal py-0"

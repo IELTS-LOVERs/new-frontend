@@ -9,10 +9,12 @@ const mutateAsync = vi.fn()
 const cloneMutateAsync = vi.fn()
 const getTeacherExamDetailApi = vi.fn()
 let currentRole: "teacher" | "admin" = "teacher"
+let deletePending = false
+let clonePending = false
 
 vi.mock("@/hooks/use-exams", () => ({
-  useDeleteExamMutation: () => ({ mutateAsync, isPending: false }),
-  useCloneExamMutation: () => ({ mutateAsync: cloneMutateAsync, isPending: false }),
+  useDeleteExamMutation: () => ({ mutateAsync, isPending: deletePending }),
+  useCloneExamMutation: () => ({ mutateAsync: cloneMutateAsync, isPending: clonePending }),
 }))
 
 vi.mock("@/lib/api/exams", () => ({
@@ -31,13 +33,42 @@ vi.mock("sonner", () => ({
 vi.mock("@/components/ui/alert-dialog", () => {
   const passthrough = (props: Record<string, unknown>) =>
     props.children as React.ReactNode
+  let latestOnOpenChange: ((open: boolean) => void) | undefined
   return {
-    AlertDialog: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
-    AlertDialogContent: ({
+    AlertDialog: ({
+      onOpenChange,
       children,
     }: {
+      onOpenChange?: (open: boolean) => void
       children?: React.ReactNode
-    }) => <div role="dialog">{children}</div>,
+    }) => {
+      latestOnOpenChange = onOpenChange
+      return <>{children}</>
+    },
+    AlertDialogContent: ({
+      onEscapeKeyDown,
+      children,
+    }: {
+      onEscapeKeyDown?: (event: { preventDefault: () => void }) => void
+      children?: React.ReactNode
+    }) => (
+      <div
+        role="alertdialog"
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            let prevented = false
+            onEscapeKeyDown?.({
+              preventDefault: () => {
+                prevented = true
+              },
+            })
+            if (!prevented) latestOnOpenChange?.(false)
+          }
+        }}
+      >
+        {children}
+      </div>
+    ),
     AlertDialogHeader: passthrough,
     AlertDialogFooter: passthrough,
     AlertDialogTitle: ({ children }: { children?: React.ReactNode }) => (
@@ -46,8 +77,19 @@ vi.mock("@/components/ui/alert-dialog", () => {
     AlertDialogDescription: passthrough,
     AlertDialogCancel: ({
       children,
+      onClick,
       ...props
-    }: React.ComponentProps<"button">) => <button {...props}>{children}</button>,
+    }: React.ComponentProps<"button">) => (
+      <button
+        {...props}
+        onClick={(e) => {
+          onClick?.(e)
+          if (!props.disabled) latestOnOpenChange?.(false)
+        }}
+      >
+        {children}
+      </button>
+    ),
     AlertDialogAction: ({
       children,
       ...props
@@ -88,6 +130,8 @@ function buttonByText(container: HTMLElement, text: string): HTMLButtonElement {
 describe("DeleteExamDialog", () => {
   beforeEach(() => {
     currentRole = "teacher"
+    deletePending = false
+    clonePending = false
     mutateAsync.mockReset()
     cloneMutateAsync.mockReset()
     getTeacherExamDetailApi.mockReset()
@@ -271,5 +315,57 @@ describe("DeleteExamDialog", () => {
       const btn = buttonByText(container, "Xoá")
       expect(btn.disabled).toBe(false)
     })
+  })
+
+  it("hiển thị cảnh báo bài tập đã giao khi getTeacherExamDetailApi trả hasAssignments=true", async () => {
+    getTeacherExamDetailApi.mockResolvedValueOnce({
+      id: "e1",
+      hasAttempts: false,
+      hasAssignments: true,
+    })
+
+    const { container } = setup(
+      exam({ status: "closed", hasAttempts: undefined, hasAssignments: undefined })
+    )
+
+    await waitFor(() =>
+      expect(container.textContent).toContain("và các bài tập đã giao")
+    )
+    const warning = Array.from(container.querySelectorAll("p")).find((p) =>
+      p.textContent?.includes("Đã được giao cho lớp")
+    )
+    expect(warning).toBeTruthy()
+    expect(warning?.className).toContain("text-[var(--warning)]")
+  })
+
+  it("chặn ESC, nút Huỷ và ô xác nhận khi đang xoá hoặc đang nhân bản", () => {
+    currentRole = "admin"
+    deletePending = true
+
+    const { container, onOpenChange } = setup(
+      exam({ status: "published", hasAttempts: true })
+    )
+
+    const dialog = container.querySelector('[role="alertdialog"]') as HTMLElement
+    fireEvent.keyDown(dialog, { key: "Escape" })
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    const cancelBtn = buttonByText(container, "Huỷ")
+    expect(cancelBtn.disabled).toBe(true)
+
+    const input = container.querySelector("input") as HTMLInputElement
+    expect(input.disabled).toBe(true)
+
+    deletePending = false
+    clonePending = true
+    currentRole = "teacher"
+    cleanup()
+    const second = setup(exam({ status: "closed", hasAttempts: true }))
+    expect(buttonByText(second.container, "Đóng").disabled).toBe(true)
+    fireEvent.keyDown(
+      second.container.querySelector('[role="alertdialog"]') as HTMLElement,
+      { key: "Escape" }
+    )
+    expect(second.onOpenChange).not.toHaveBeenCalled()
   })
 })

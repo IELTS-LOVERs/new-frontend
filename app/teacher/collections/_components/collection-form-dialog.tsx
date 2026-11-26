@@ -13,6 +13,14 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import type { CollectionTreeNode } from "@/lib/api/types"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
@@ -59,8 +67,23 @@ export function CollectionFormDialog({
   onSubmit,
 }: CollectionFormDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !isPending) onOpenChange(false)
+        else if (nextOpen) onOpenChange(true)
+      }}
+    >
+      <DialogContent
+        className="max-w-md"
+        showCloseButton={!isPending}
+        onEscapeKeyDown={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+        onInteractOutside={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+      >
         <form onSubmit={onSubmit} className="space-y-4">
           <DialogHeader>
             <DialogTitle>
@@ -83,6 +106,7 @@ export function CollectionFormDialog({
                 value={name}
                 onChange={(e) => onNameChange(e.target.value)}
                 placeholder="Ví dụ: Cambridge, Cam 8, Vol 6..."
+                disabled={isPending}
                 required
               />
             </div>
@@ -91,21 +115,29 @@ export function CollectionFormDialog({
               <Label htmlFor="col-parent" className="text-xs">
                 Thuộc bộ đề cha
               </Label>
-              <select
-                id="col-parent"
+              <Select
                 value={parentId}
-                onChange={(e) => onParentIdChange(e.target.value)}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs shadow-xs"
+                onValueChange={onParentIdChange}
+                disabled={isPending}
               >
-                <option value="root">Không (Đây là bộ đề gốc)</option>
-                {tree
-                  .filter((r) => r._id !== editingNode?.id)
-                  .map((r) => (
-                    <option key={r._id} value={r._id}>
-                      {r.name}
-                    </option>
-                  ))}
-              </select>
+                <SelectTrigger id="col-parent" className="w-full text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="root">
+                      Không (Đây là bộ đề gốc)
+                    </SelectItem>
+                    {tree
+                      .filter((r) => r._id !== editingNode?.id)
+                      .map((r) => (
+                        <SelectItem key={r._id} value={r._id}>
+                          {r.name}
+                        </SelectItem>
+                      ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
               <p className="text-[11px] text-muted-foreground">
                 Hệ thống hỗ trợ 2 cấp: Gốc (vd: Cambridge) → Quyển con (vd: Cam
                 8).
@@ -121,6 +153,7 @@ export function CollectionFormDialog({
                 value={description}
                 onChange={(e) => onDescriptionChange(e.target.value)}
                 placeholder="Mô tả bộ đề..."
+                disabled={isPending}
                 rows={2}
               />
             </div>
@@ -130,6 +163,7 @@ export function CollectionFormDialog({
                 <Checkbox
                   id="col-is-premium"
                   checked={isPremium}
+                  disabled={isPending}
                   onCheckedChange={(checked) =>
                     onIsPremiumChange(checked === true)
                   }
@@ -156,6 +190,7 @@ export function CollectionFormDialog({
               type="button"
               variant="outline"
               size="sm"
+              disabled={isPending}
               onClick={() => onOpenChange(false)}
             >
               Huỷ

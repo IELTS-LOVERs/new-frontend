@@ -13,11 +13,22 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { toast } from "sonner"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import { useUpdateExamCurriculumMutation } from "@/hooks/use-practice"
 import { useCollectionTreeQuery } from "@/hooks/use-collections"
 import type { IExamCurriculum } from "@/lib/api/types"
+
+const NONE_COLLECTION_VALUE = "__none__"
 
 interface ExamCurriculumDialogProps {
   open: boolean
@@ -54,6 +65,8 @@ export function ExamCurriculumDialog({
     curriculum?.orderIndex !== undefined ? String(curriculum.orderIndex) : "0"
   )
 
+  const [selectGeneration, setSelectGeneration] = React.useState(0)
+
   const initKey = open
     ? `${examId}|${curriculum?.collectionName ?? ""}|${curriculum?.testNumber ?? ""}|${curriculum?.part ?? ""}|${curriculum?.orderIndex ?? ""}`
     : null
@@ -72,7 +85,9 @@ export function ExamCurriculumDialog({
   }
 
   // Fetch real collections tree from database
-  const { data: tree = [] } = useCollectionTreeQuery(open)
+  const { data: treeData } = useCollectionTreeQuery(open)
+  const isTreeLoaded = treeData !== undefined
+  const tree = React.useMemo(() => treeData ?? [], [treeData])
 
   const { selectableCollectionMap, selectableExactValues } = React.useMemo(() => {
     const byNormalized = new Map<string, string>()
@@ -113,6 +128,7 @@ export function ExamCurriculumDialog({
     canonicalMatch !== collectionName
   ) {
     setCollectionName(canonicalMatch)
+    setSelectGeneration((g) => g + 1)
   }
 
   const hasUnlistedCollectionName =
@@ -144,15 +160,28 @@ export function ExamCurriculumDialog({
       })
       onOpenChange(false)
     } catch (err) {
-      toast.error(
-        err instanceof ApiError ? err.message : "Không thể cập nhật bộ đề."
-      )
+      toast.error(formatApiError(err, "Không thể cập nhật bộ đề."))
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !mutation.isPending) onOpenChange(false)
+        else if (nextOpen) onOpenChange(true)
+      }}
+    >
+      <DialogContent
+        className="max-w-md"
+        showCloseButton={!mutation.isPending}
+        onEscapeKeyDown={(e) => {
+          if (mutation.isPending) e.preventDefault()
+        }}
+        onInteractOutside={(e) => {
+          if (mutation.isPending) e.preventDefault()
+        }}
+      >
         <form onSubmit={handleSave} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle className="font-heading text-base font-semibold">
@@ -160,8 +189,8 @@ export function ExamCurriculumDialog({
             </DialogTitle>
             <DialogDescription className="text-xs">
               {examTitle
-                ? `Gắn "${examTitle}" vào một bộ đề có sẵn và đặt số Test, Part/Passage. Để tạo hoặc sắp xếp cây thư mục bộ đề, hãy mở trang Quản lý cây bộ đề.`
-                : "Gắn bài thi này vào một bộ đề có sẵn và đặt số Test, Part/Passage. Để tạo hoặc sắp xếp cây thư mục bộ đề, hãy mở trang Quản lý cây bộ đề."}
+                ? `Gắn "${examTitle}" vào một bộ đề có sẵn và đặt Đề số, Phần (Part / Passage). Để tạo hoặc sắp xếp cây thư mục bộ đề, hãy mở trang Quản lý cây bộ đề.`
+                : "Gắn bài thi này vào một bộ đề có sẵn và đặt Đề số, Phần (Part / Passage). Để tạo hoặc sắp xếp cây thư mục bộ đề, hãy mở trang Quản lý cây bộ đề."}
             </DialogDescription>
           </DialogHeader>
 
@@ -181,41 +210,55 @@ export function ExamCurriculumDialog({
                   Quản lý cây bộ đề
                 </Link>
               </div>
-              <select
-                id="curriculum-collection-select"
-                value={collectionName}
-                onChange={(e) => {
+              <Select
+                key={`${isTreeLoaded ? "tree-ready" : "tree-loading"}-${selectGeneration}`}
+                value={collectionName === "" ? NONE_COLLECTION_VALUE : collectionName}
+                onValueChange={(nextValue) => {
                   setHasEditedCollection(true)
-                  setCollectionName(e.target.value)
-                }}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs shadow-none"
-              >
-                <option value="">-- Chưa phân nhóm bộ đề --</option>
-                {hasUnlistedCollectionName && (
-                  <option value={collectionName}>
-                    {trimmedCollectionName} (Chưa có trong cây bộ đề)
-                  </option>
-                )}
-                {tree.map((root) => {
-                  const hasChildren = root.children && root.children.length > 0
-                  if (!hasChildren) {
-                    return (
-                      <option key={root._id} value={root.name}>
-                        {root.name}
-                      </option>
-                    )
-                  }
-                  return (
-                    <optgroup key={root._id} label={root.name}>
-                      {root.children.map((child) => (
-                        <option key={child._id} value={child.name}>
-                          {child.name}
-                        </option>
-                      ))}
-                    </optgroup>
+                  setCollectionName(
+                    nextValue === NONE_COLLECTION_VALUE ? "" : nextValue
                   )
-                })}
-              </select>
+                }}
+                disabled={mutation.isPending}
+              >
+                <SelectTrigger
+                  id="curriculum-collection-select"
+                  className="w-full text-xs"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value={NONE_COLLECTION_VALUE}>
+                      -- Chưa phân nhóm bộ đề --
+                    </SelectItem>
+                    {hasUnlistedCollectionName && (
+                      <SelectItem value={collectionName}>
+                        {trimmedCollectionName} (Chưa có trong cây bộ đề)
+                      </SelectItem>
+                    )}
+                    {tree
+                      .filter((root) => !root.children || root.children.length === 0)
+                      .map((root) => (
+                        <SelectItem key={root._id} value={root.name}>
+                          {root.name}
+                        </SelectItem>
+                      ))}
+                  </SelectGroup>
+                  {tree
+                    .filter((root) => root.children && root.children.length > 0)
+                    .map((root) => (
+                      <SelectGroup key={root._id}>
+                        <SelectLabel>{root.name}</SelectLabel>
+                        {root.children.map((child) => (
+                          <SelectItem key={child._id} value={child.name}>
+                            {child.name}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    ))}
+                </SelectContent>
+              </Select>
               {tree.length === 0 && (
                 <p className="text-[11px] text-muted-foreground">
                   Chưa có bộ đề nào trong cây thư mục. Tạo bộ đề mới tại{" "}
@@ -241,6 +284,7 @@ export function ExamCurriculumDialog({
                   min={1}
                   value={testNumber}
                   onChange={(e) => setTestNumber(e.target.value)}
+                  disabled={mutation.isPending}
                   className="h-9 text-xs font-mono"
                 />
               </div>
@@ -256,6 +300,7 @@ export function ExamCurriculumDialog({
                   max={4}
                   value={part}
                   onChange={(e) => setPart(e.target.value)}
+                  disabled={mutation.isPending}
                   className="h-9 text-xs font-mono"
                 />
               </div>
@@ -270,6 +315,7 @@ export function ExamCurriculumDialog({
                   min={0}
                   value={orderIndex}
                   onChange={(e) => setOrderIndex(e.target.value)}
+                  disabled={mutation.isPending}
                   className="h-9 text-xs font-mono"
                 />
               </div>
@@ -281,6 +327,7 @@ export function ExamCurriculumDialog({
               type="button"
               variant="outline"
               size="sm"
+              disabled={mutation.isPending}
               onClick={() => onOpenChange(false)}
               className="text-xs"
             >

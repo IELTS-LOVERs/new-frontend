@@ -54,7 +54,7 @@ describe("getDefaultDashboardForRole", () => {
   it("returns role-appropriate home route", () => {
     expect(getDefaultDashboardForRole("student")).toBe("/student")
     expect(getDefaultDashboardForRole("teacher")).toBe("/teacher")
-    expect(getDefaultDashboardForRole("admin")).toBe("/admin/users")
+    expect(getDefaultDashboardForRole("admin")).toBe("/admin")
     expect(getDefaultDashboardForRole(undefined)).toBe("/student")
   })
 })

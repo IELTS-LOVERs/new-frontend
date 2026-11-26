@@ -11,6 +11,8 @@ const mockUpdateMeMutateAsync = vi.fn()
 const mockChangePasswordMutateAsync = vi.fn()
 const mockUseClassesQuery = vi.fn()
 const mockSetUser = vi.fn()
+let mockMeAvatarMediaId: string | null = null
+let mockUpdateMeIsPending = false
 
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: React.ReactNode }) => (
@@ -48,15 +50,92 @@ vi.mock("@/hooks/use-auth", () => ({
       email: "minhanh@example.com",
       role: "student",
       targetBand: 7.0,
+      avatarMediaId: mockMeAvatarMediaId,
     },
     refetch: vi.fn(),
   }),
-  useUpdateMeMutation: () => ({ isPending: false, mutateAsync: mockUpdateMeMutateAsync }),
+  useUpdateMeMutation: () => ({
+    isPending: mockUpdateMeIsPending,
+    mutateAsync: mockUpdateMeMutateAsync,
+  }),
   useChangePasswordMutation: () => ({
     isPending: false,
     mutateAsync: mockChangePasswordMutateAsync,
   }),
 }))
+
+vi.mock("@/components/ui/alert-dialog", () => {
+  const AlertCtx = React.createContext<{
+    open: boolean
+    onOpenChange?: (open: boolean) => void
+  }>({ open: false })
+
+  return {
+    AlertDialog: ({
+      open,
+      onOpenChange,
+      children,
+    }: {
+      open: boolean
+      onOpenChange?: (open: boolean) => void
+      children: React.ReactNode
+    }) => (
+      <AlertCtx.Provider value={{ open, onOpenChange }}>
+        {children}
+      </AlertCtx.Provider>
+    ),
+    AlertDialogContent: ({ children }: { children: React.ReactNode }) => {
+      const ctx = React.useContext(AlertCtx)
+      return ctx.open ? (
+        <div role="alertdialog">
+          <button
+            type="button"
+            data-testid="alertdialog-escape"
+            onClick={() => ctx.onOpenChange?.(false)}
+          >
+            Escape
+          </button>
+          {children}
+        </div>
+      ) : null
+    },
+    AlertDialogHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    AlertDialogFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    AlertDialogTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
+    AlertDialogDescription: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
+    AlertDialogCancel: ({
+      children,
+      disabled,
+    }: {
+      children: React.ReactNode
+      disabled?: boolean
+    }) => {
+      const ctx = React.useContext(AlertCtx)
+      return (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => ctx.onOpenChange?.(false)}
+        >
+          {children}
+        </button>
+      )
+    },
+    AlertDialogAction: ({
+      children,
+      disabled,
+      onClick,
+    }: {
+      children: React.ReactNode
+      disabled?: boolean
+      onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void
+    }) => (
+      <button type="button" disabled={disabled} onClick={onClick}>
+        {children}
+      </button>
+    ),
+  }
+})
 
 vi.mock("@/hooks/use-classes", () => ({
   useClassesQuery: (...args: unknown[]) => mockUseClassesQuery(...args),
@@ -111,6 +190,8 @@ vi.mock("@/components/ui/dialog", () => {
 describe("StudentProfilePage", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockMeAvatarMediaId = null
+    mockUpdateMeIsPending = false
     mockUseClassesQuery.mockReturnValue({
       isLoading: false,
       isError: false,
@@ -249,6 +330,41 @@ describe("StudentProfilePage", () => {
 
     await waitFor(() => {
       expect(screen.getByText("Mật khẩu cũ không đúng.")).toBeTruthy()
+    })
+  })
+
+  it("opens AlertDialog before removing avatar and blocks close/cancel while pending", async () => {
+    mockMeAvatarMediaId = "media-avatar-1"
+    mockUpdateMeMutateAsync.mockResolvedValueOnce({})
+
+    const { rerender } = render(<StudentProfilePage />)
+
+    fireEvent.click(screen.getByRole("button", { name: /Xoá ảnh/i }))
+    expect(screen.getByRole("alertdialog")).toBeTruthy()
+    expect(mockUpdateMeMutateAsync).not.toHaveBeenCalled()
+
+    // Cancel closes dialog when not pending
+    fireEvent.click(screen.getByRole("button", { name: "Hủy" }))
+    expect(screen.queryByRole("alertdialog")).toBeNull()
+
+    // Re-open and simulate pending guard
+    fireEvent.click(screen.getByRole("button", { name: /Xoá ảnh/i }))
+    mockUpdateMeIsPending = true
+    rerender(<StudentProfilePage />)
+
+    const cancelBtn = screen.getByRole("button", { name: "Hủy" }) as HTMLButtonElement
+    expect(cancelBtn.disabled).toBe(true)
+    fireEvent.click(screen.getByTestId("alertdialog-escape"))
+    expect(screen.getByRole("alertdialog")).toBeTruthy()
+
+    // Confirm removal when settled
+    mockUpdateMeIsPending = false
+    rerender(<StudentProfilePage />)
+    const dialogButtons = screen.getAllByRole("button", { name: /Xoá ảnh/i })
+    fireEvent.click(dialogButtons[dialogButtons.length - 1])
+
+    await waitFor(() => {
+      expect(mockUpdateMeMutateAsync).toHaveBeenCalledWith({ avatarMediaId: null })
     })
   })
 })

@@ -36,7 +36,7 @@ export function ResultScoreCards({ result, metrics }: ResultScoreCardsProps) {
     return (
       <Card className="border-border bg-card">
         <CardContent className="flex items-start gap-3 p-5 text-sm">
-          <IconClock size={16} className="mt-0.5 shrink-0 text-amber-600" />
+          <IconClock size={16} className="mt-0.5 shrink-0 text-[var(--warning)]" />
           <div className="space-y-1">
             <p className="font-medium text-foreground">
               {isWritingGraded
@@ -81,7 +81,7 @@ export function ResultScoreCards({ result, metrics }: ResultScoreCardsProps) {
             <CardDescription className="text-xs font-medium">
               SỐ CÂU SAI
             </CardDescription>
-            <CardTitle className="font-mono text-3xl font-semibold text-rose-600 dark:text-rose-400">
+            <CardTitle className="font-mono text-3xl font-semibold text-destructive">
               {wrongCount}
             </CardTitle>
           </CardHeader>
@@ -95,7 +95,7 @@ export function ResultScoreCards({ result, metrics }: ResultScoreCardsProps) {
             <CardDescription className="text-xs font-medium">
               BỎ TRỐNG
             </CardDescription>
-            <CardTitle className="font-mono text-3xl font-semibold text-amber-600 dark:text-amber-400">
+            <CardTitle className="font-mono text-3xl font-semibold text-[var(--warning)]">
               {blankCount}
             </CardTitle>
           </CardHeader>
@@ -149,7 +149,7 @@ export function ResultScoreCards({ result, metrics }: ResultScoreCardsProps) {
         <Card className="border-border bg-card">
           <CardHeader className="p-4 pb-1">
             <CardDescription className="text-xs font-medium">
-              OVERALL BAND
+              TỔNG ĐIỂM BAND
             </CardDescription>
             <CardTitle className="font-mono text-3xl font-semibold text-primary">
               {formatBand(result.scores.overallBand)}
@@ -207,7 +207,7 @@ export function ResultScoreCards({ result, metrics }: ResultScoreCardsProps) {
             {isWritingGraded ? (
               <span className="text-muted-foreground">Đã chấm bởi giáo viên</span>
             ) : hasWritingSection ? (
-              <span className="inline-flex items-center gap-1 text-amber-600 font-medium">
+              <span className="inline-flex items-center gap-1 text-[var(--warning)] font-medium">
                 <IconClock size={12} />
                 Chờ giáo viên chấm
               </span>

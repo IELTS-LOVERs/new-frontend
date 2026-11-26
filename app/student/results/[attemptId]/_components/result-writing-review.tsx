@@ -23,9 +23,9 @@ export function ResultWritingReview({
       <div className="rounded-xl border border-border bg-card p-5 space-y-4">
         <div className="flex items-center gap-2 border-b border-border pb-3">
           <IconAward size={18} className="text-primary" />
-          <h3 className="font-heading text-sm sm:text-base font-semibold text-foreground">
+          <h2 className="font-heading text-sm sm:text-base font-semibold text-foreground">
             Nhận xét &amp; Đánh giá Writing từ Giáo viên
-          </h3>
+          </h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
@@ -33,7 +33,7 @@ export function ResultWritingReview({
             <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-1.5">
               <div className="flex justify-between items-center">
                 <span className="text-xs font-medium text-foreground">
-                  Task 1: Report
+                  Task 1: Báo cáo
                 </span>
                 <Badge
                   variant="outline"
@@ -54,7 +54,7 @@ export function ResultWritingReview({
             <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-1.5">
               <div className="flex justify-between items-center">
                 <span className="text-xs font-medium text-foreground">
-                  Task 2: Essay
+                  Task 2: Bài luận
                 </span>
                 <Badge
                   variant="outline"
@@ -88,15 +88,15 @@ export function ResultWritingReview({
 
   return (
     <div className="rounded-xl border border-dashed border-border p-5 text-center space-y-2 bg-muted/10">
-      <div className="inline-flex size-9 items-center justify-center rounded-full bg-amber-500/10 text-amber-600">
+      <div className="inline-flex size-9 items-center justify-center rounded-full bg-[var(--warning-bg)] text-[var(--warning)]">
         <IconClock size={18} />
       </div>
-      <h4 className="font-heading font-semibold text-sm text-foreground">
+      <h2 className="font-heading font-semibold text-sm text-foreground">
         Phần thi Writing đang trong hàng đợi chấm điểm
-      </h4>
+      </h2>
       <p className="text-xs text-muted-foreground max-w-md mx-auto">
         Giáo viên phụ trách lớp sẽ sớm chấm và nhận xét chi tiết Task 1 &amp;
-        Task 2. Điểm Overall chính thức sẽ được cập nhật ngay sau đó.
+        Task 2. Điểm tổng chính thức sẽ được cập nhật ngay sau đó.
       </p>
     </div>
   )

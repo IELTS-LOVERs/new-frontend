@@ -41,7 +41,7 @@ import {
   type TablerIcon,
 } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import { ExamCurriculumDialog } from "@/features/exams/components/exam-curriculum-dialog"
 import {
   useReopenExamMutation,
@@ -114,7 +114,7 @@ export default function TeacherExamDetailPage() {
         toast.info("Thời gian đóng đã qua nên đã được xoá. Đề hiện đang mở.")
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Không thể mở lại đề.")
+      toast.error(formatApiError(err, "Không thể mở lại đề."))
     }
   }
 
@@ -144,13 +144,14 @@ export default function TeacherExamDetailPage() {
   if (isError || !exam) {
     return (
       <div className="mx-auto max-w-6xl space-y-6">
-        <Card className="border-border shadow-xs">
+        <Card className="border-border">
           <CardContent className="flex flex-col items-center gap-3 p-10 text-center">
             <p className="text-sm font-medium text-foreground">Không tải được chi tiết đề thi</p>
             <p className="text-xs text-muted-foreground">
-              {examQuery.error instanceof ApiError
-                ? examQuery.error.message
-                : "Đã xảy ra lỗi hoặc đề không tồn tại."}
+              {formatApiError(
+                examQuery.error,
+                "Đã xảy ra lỗi hoặc đề không tồn tại."
+              )}
             </p>
             <Button
               variant="outline"
@@ -322,7 +323,7 @@ export default function TeacherExamDetailPage() {
               )
               const firstGroupType = section.questionGroups?.[0]?.groupType
               return (
-                <Card key={`${section.skill}-${index}`} className="border-border shadow-xs">
+                <Card key={`${section.skill}-${index}`} className="border-border">
                   <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-start gap-3">
                       <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -447,7 +448,7 @@ export default function TeacherExamDetailPage() {
             <>
               {/* Quick Metrics */}
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                <Card className="border-border shadow-xs">
+                <Card className="border-border">
                   <CardContent className="p-4">
                     <p className="text-xs text-muted-foreground">Tổng lượt nộp</p>
                     <p className="mt-1 font-mono text-2xl font-bold text-foreground">
@@ -456,7 +457,7 @@ export default function TeacherExamDetailPage() {
                     <p className="text-[11px] text-muted-foreground mt-0.5">Từ tất cả các lớp</p>
                   </CardContent>
                 </Card>
-                <Card className="border-border shadow-xs">
+                <Card className="border-border">
                   <CardContent className="p-4">
                     <p className="text-xs text-muted-foreground">Điểm Overall trung bình</p>
                     <p className="mt-1 font-mono text-2xl font-bold text-primary">
@@ -465,7 +466,7 @@ export default function TeacherExamDetailPage() {
                     <p className="text-[11px] text-muted-foreground mt-0.5">Phổ điểm bài thi</p>
                   </CardContent>
                 </Card>
-                <Card className="border-border shadow-xs">
+                <Card className="border-border">
                   <CardContent className="p-4">
                     <p className="text-xs text-muted-foreground">Accuracy cao nhất</p>
                     <p className="mt-1 font-mono text-2xl font-bold text-primary">
@@ -480,7 +481,7 @@ export default function TeacherExamDetailPage() {
                     </p>
                   </CardContent>
                 </Card>
-                <Card className="border-border shadow-xs">
+                <Card className="border-border">
                   <CardContent className="p-4">
                     <p className="text-xs text-muted-foreground">Phần khó nhất</p>
                     <p className="mt-1 font-mono text-2xl font-bold text-destructive">
@@ -498,7 +499,7 @@ export default function TeacherExamDetailPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <Card className="border-border shadow-xs">
+                <Card className="border-border">
                   <CardHeader className="border-b border-border pb-3">
                     <CardTitle className="font-heading text-sm font-bold">Phân bố điểm thi</CardTitle>
                     <CardDescription className="text-xs">
@@ -514,7 +515,7 @@ export default function TeacherExamDetailPage() {
                   </CardContent>
                 </Card>
 
-                <Card className="border-border shadow-xs">
+                <Card className="border-border">
                   <CardHeader className="border-b border-border pb-3">
                     <CardTitle className="font-heading text-sm font-bold">Tỉ lệ làm đúng theo Part / Section</CardTitle>
                     <CardDescription className="text-xs">
@@ -534,7 +535,7 @@ export default function TeacherExamDetailPage() {
               </div>
 
               {/* Top 10 Hardest Questions Table */}
-              <Card className="border-border shadow-xs">
+              <Card className="border-border">
                 <CardHeader className="border-b border-border pb-3">
                   <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                     <div>
@@ -570,9 +571,9 @@ export default function TeacherExamDetailPage() {
                               {i + 1}
                             </TableCell>
                             <TableCell className="max-w-md">
-                              <p className="line-clamp-2 text-xs font-medium text-foreground">
+                              <div className="line-clamp-2 text-xs font-medium text-foreground">
                                 <RichText text={q.prompt} />
-                              </p>
+                              </div>
                               <span className="font-mono text-[10px] text-muted-foreground">ID: {q.questionId}</span>
                             </TableCell>
                             <TableCell>

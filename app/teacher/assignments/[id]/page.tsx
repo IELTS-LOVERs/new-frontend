@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useParams } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { parseAsString, useQueryState } from "nuqs"
 import { IconAlertTriangle, IconRefresh } from "@tabler/icons-react"
 import { toast } from "sonner"
@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import { exportAssignmentCsvApi } from "@/lib/api/assignments"
 import {
   useAssignmentProgressQuery,
@@ -41,6 +42,7 @@ const FILTERS: Array<{ value: string; label: string }> = [
 
 export default function AssignmentProgressPage() {
   const params = useParams<{ id: string }>()
+  const router = useRouter()
   const assignmentId = params.id
 
   const [filter, setFilter] = useQueryState("status", parseAsString.withDefault("all"))
@@ -79,8 +81,7 @@ export default function AssignmentProgressPage() {
       await exportAssignmentCsvApi(assignmentId, `${progress.examTitle}-progress.csv`)
       toast.success("Đã xuất file CSV tiến độ")
     } catch (err) {
-      if (err instanceof ApiError) toast.error(err.message)
-      else toast.error("Không thể xuất CSV. Vui lòng thử lại.")
+      toast.error(formatApiError(err, "Không thể xuất CSV. Vui lòng thử lại."))
     } finally {
       setExporting(false)
     }
@@ -98,11 +99,10 @@ export default function AssignmentProgressPage() {
     }
     try {
       await updateMutation.mutateAsync({ deadline: iso })
-      toast.success("Đã gia hạn deadline")
+      toast.success("Đã gia hạn hạn nộp")
       setExtendDefault(null)
     } catch (err) {
-      if (err instanceof ApiError) toast.error(err.message)
-      else toast.error("Không thể gia hạn. Vui lòng thử lại.")
+      toast.error(formatApiError(err, "Không thể gia hạn. Vui lòng thử lại."))
     }
   }
 
@@ -112,8 +112,7 @@ export default function AssignmentProgressPage() {
       toast.success("Đã lưu trữ đợt giao bài")
       setArchiveConfirm(false)
     } catch (err) {
-      if (err instanceof ApiError) toast.error(err.message)
-      else toast.error("Không thể lưu trữ. Vui lòng thử lại.")
+      toast.error(formatApiError(err, "Không thể lưu trữ. Vui lòng thử lại."))
     }
   }
 
@@ -122,14 +121,13 @@ export default function AssignmentProgressPage() {
       await deleteMutation.mutateAsync(assignmentId)
       toast.success("Đã xoá đợt giao bài")
       setDeleteConfirm(false)
+      router.replace("/teacher/assignments")
     } catch (err) {
       if (err instanceof ApiError && err.code === "ASSIGNMENT_HAS_ACTIVE_ATTEMPTS") {
         setDeleteConfirm(false)
         setDeleteBlocked(true)
-      } else if (err instanceof ApiError) {
-        toast.error(err.message)
       } else {
-        toast.error("Không thể xoá. Vui lòng thử lại.")
+        toast.error(formatApiError(err, "Không thể xoá. Vui lòng thử lại."))
       }
     }
   }
@@ -167,11 +165,10 @@ export default function AssignmentProgressPage() {
         <EmptyState
           icon={IconAlertTriangle}
           title="Không thể tải tiến độ đợt giao"
-          description={
-            progressQuery.error instanceof ApiError
-              ? progressQuery.error.message
-              : "Đợt giao không tồn tại hoặc bạn không có quyền truy cập."
-          }
+          description={formatApiError(
+            progressQuery.error,
+            "Đợt giao không tồn tại hoặc bạn không có quyền truy cập."
+          )}
           action={
             <Button
               variant="outline"

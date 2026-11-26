@@ -39,6 +39,6 @@ export function sanitizeRedirectPath(
 
 export function getDefaultDashboardForRole(role?: RedirectRole | null): string {
   if (role === "teacher") return "/teacher"
-  if (role === "admin") return "/admin/users"
+  if (role === "admin") return "/admin"
   return "/student"
 }

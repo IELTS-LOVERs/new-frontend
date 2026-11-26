@@ -70,7 +70,7 @@ describe("user-helpers", () => {
     const ok = await copyPasswordToClipboard("Pass123456", "Đã sao chép")
     expect(ok).toBe(false)
     expect(mockToastError).toHaveBeenCalledWith(
-      "Không thể tự động sao chép, vui lòng copy thủ công."
+      "Không thể tự động sao chép, vui lòng sao chép thủ công."
     )
     expect(mockToastSuccess).not.toHaveBeenCalled()
   })
@@ -87,7 +87,7 @@ describe("user-helpers", () => {
     expect(ok).toBe(false)
     expect(warnSpy).toHaveBeenCalledWith("Clipboard write failed:", expect.any(Error))
     expect(mockToastError).toHaveBeenCalledWith(
-      "Không thể tự động sao chép, vui lòng copy thủ công."
+      "Không thể tự động sao chép, vui lòng sao chép thủ công."
     )
     expect(mockToastSuccess).not.toHaveBeenCalled()
   })
@@ -120,6 +120,14 @@ describe("user-helpers", () => {
 
     expect(computeAdminUserCounts(undefined, undefined, items)).toEqual({
       total: 3,
+      pending: 0,
+      teachers: 1,
+      suspended: 1,
+    })
+
+    const partialSummary = { total: 9 } as unknown as UsersSummary
+    expect(computeAdminUserCounts(partialSummary, 3, items)).toEqual({
+      total: 9,
       pending: 0,
       teachers: 1,
       suspended: 1,

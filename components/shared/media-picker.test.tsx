@@ -4,6 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { MediaPicker } from "./media-picker"
 import { useMediaQuery } from "@/hooks/use-media"
+import { ApiError } from "@/lib/api/client"
+import { ERROR_CODE_VI_MAP } from "@/lib/api/error-messages"
 import { toast } from "sonner"
 
 const mockPresignMutateAsync = vi.fn()
@@ -242,5 +244,41 @@ describe("MediaPicker", () => {
       )
     })
     expect(mockPresignMutateAsync).not.toHaveBeenCalled()
+  })
+
+  it("dịch lỗi upload từ ApiError và TypeError sang tiếng Việt tự nhiên", async () => {
+    mockPresignMutateAsync
+      .mockRejectedValueOnce(new ApiError(400, "MEDIA_INVALID_FILE", "Invalid file"))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+
+    const { container } = renderPicker({ type: "image" })
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement
+    const file = new File(["pngdata"], "chart.png", { type: "image/png" })
+
+    fireEvent.change(fileInput, { target: { files: [file] } })
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(ERROR_CODE_VI_MAP.MEDIA_INVALID_FILE)
+    })
+
+    fireEvent.change(fileInput, { target: { files: [file] } })
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(ERROR_CODE_VI_MAP.NETWORK_ERROR)
+    })
+  })
+
+  it("hiển thị thông báo tiếng Việt khi mediaQuery bị lỗi TypeError thay vì raw Failed to fetch", () => {
+    vi.mocked(useMediaQuery).mockReturnValue({
+      isLoading: false,
+      isError: true,
+      error: new TypeError("Failed to fetch"),
+      data: undefined,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useMediaQuery>)
+
+    renderPicker()
+
+    expect(screen.getByText("Không tải được thư viện media")).toBeTruthy()
+    expect(screen.getByText(ERROR_CODE_VI_MAP.NETWORK_ERROR)).toBeTruthy()
+    expect(screen.queryByText(/Failed to fetch/)).toBeNull()
   })
 })

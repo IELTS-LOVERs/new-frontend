@@ -49,9 +49,9 @@ export function ClassAnalyticsTab({
           {/* 1. Radar Chart: Đánh giá 4 kỹ năng */}
           <div className="rounded-xl border border-border bg-card p-5 space-y-3">
             <div>
-              <h4 className="font-heading font-semibold text-sm text-foreground">
+              <h2 className="font-heading font-semibold text-sm text-foreground">
                 Đánh giá 4 kỹ năng
-              </h4>
+              </h2>
               <p className="text-xs text-muted-foreground">
                 Điểm trung bình từng kỹ năng của lớp
               </p>
@@ -64,9 +64,9 @@ export function ClassAnalyticsTab({
           {/* 2. Bar Chart: Phân bố điểm Overall */}
           <div className="rounded-xl border border-border bg-card p-5 space-y-3">
             <div>
-              <h4 className="font-heading font-semibold text-sm text-foreground">
+              <h2 className="font-heading font-semibold text-sm text-foreground">
                 Phân bố điểm Overall
-              </h4>
+              </h2>
               <p className="text-xs text-muted-foreground">
                 Số lượng học sinh theo từng dải điểm
               </p>
@@ -83,18 +83,18 @@ export function ClassAnalyticsTab({
           {/* 3. Donut Chart: Tỷ lệ đạt mục tiêu */}
           <div className="rounded-xl border border-border bg-card p-5 space-y-3">
             <div>
-              <h4 className="font-heading font-semibold text-sm text-foreground">
-                Tỷ lệ đạt mục tiêu (Target)
-              </h4>
+              <h2 className="font-heading font-semibold text-sm text-foreground">
+                Tỷ lệ đạt mục tiêu
+              </h2>
               <p className="text-xs text-muted-foreground">
-                So với Target Band từng học sinh (đã có điểm Overall)
+                So với Band mục tiêu từng học sinh (đã có điểm Overall)
               </p>
             </div>
             <div className="py-2">
               <DonutChart
                 data={targetDonutData}
                 centerValue={`${targetAchievement.achieved}/${targetAchievement.total}`}
-                centerLabel="Đạt Target"
+                centerLabel="Đạt mục tiêu"
                 size={160}
               />
             </div>
@@ -105,9 +105,9 @@ export function ClassAnalyticsTab({
       {/* Ranking & Leaderboard Table */}
       <div className="space-y-3">
         <div>
-          <h4 className="font-heading text-sm sm:text-base font-semibold text-foreground">
+          <h2 className="font-heading text-sm sm:text-base font-semibold text-foreground">
             Bảng xếp hạng năng lực học sinh
-          </h4>
+          </h2>
           <p className="text-xs text-muted-foreground">
             Sắp xếp theo thứ tự điểm Overall từ cao xuống thấp
           </p>
@@ -159,7 +159,7 @@ export function ClassAnalyticsTab({
                   </TableCell>
                   <TableCell className="text-center">
                     <Badge variant="outline" className="font-mono text-[11px]">
-                      Target {formatBand(s.targetBand)}
+                      Mục tiêu {formatBand(s.targetBand)}
                     </Badge>
                   </TableCell>
                 </TableRow>

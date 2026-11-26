@@ -2,6 +2,8 @@ import * as React from "react"
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { CollectionTreeNode, PracticeCatalogItem } from "@/lib/api/types"
+import { ApiError } from "@/lib/api/client"
+import { ERROR_CODE_VI_MAP } from "@/lib/api/error-messages"
 import { PRACTICE_SKILL_STORAGE_KEY } from "@/features/practice/lib/practice-skill"
 import { usePracticeCatalog } from "./use-practice-catalog"
 
@@ -251,6 +253,36 @@ describe("usePracticeCatalog", () => {
       refetch: vi.fn(),
     })
     const { result: errHook } = renderHook(() => usePracticeCatalog())
-    expect(errHook.current.catalogError).toBe("Network failure")
+    expect(errHook.current.catalogError).toBe(
+      "Không tải được danh mục luyện tập."
+    )
+
+    mockUsePracticeCatalogQuery.mockReturnValue({
+      isLoading: false,
+      isError: true,
+      error: new TypeError("Failed to fetch"),
+      data: undefined,
+      refetch: vi.fn(),
+    })
+    const { result: networkErrHook } = renderHook(() => usePracticeCatalog())
+    expect(networkErrHook.current.catalogError).toBe(
+      ERROR_CODE_VI_MAP.NETWORK_ERROR
+    )
+
+    mockUsePracticeCatalogQuery.mockReturnValue({
+      isLoading: false,
+      isError: true,
+      error: new ApiError(
+        503,
+        "SERVICE_UNAVAILABLE",
+        "Hệ thống đang bảo trì, vui lòng thử lại sau."
+      ),
+      data: undefined,
+      refetch: vi.fn(),
+    })
+    const { result: viErrHook } = renderHook(() => usePracticeCatalog())
+    expect(viErrHook.current.catalogError).toBe(
+      "Hệ thống đang bảo trì, vui lòng thử lại sau."
+    )
   })
 })

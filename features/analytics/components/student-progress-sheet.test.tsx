@@ -91,7 +91,7 @@ describe("StudentProgressSheet", () => {
       <StudentProgressSheet student={sampleStudent} onClose={vi.fn()} />
     )
 
-    expect(screen.getByText("Chưa có dữ liệu điểm Overall.")).toBeTruthy()
+    expect(screen.getByText("Chưa có dữ liệu điểm tổng.")).toBeTruthy()
     expect(container.querySelector("linearGradient")).toBeNull()
   })
 

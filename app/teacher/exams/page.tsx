@@ -38,7 +38,7 @@ import {
   summarizeBulkSettledResult,
 } from "@/features/exams/lib/exam-list-helpers"
 import { useCloneExamMutation, useExamsQuery } from "@/hooks/use-exams"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import {
   cloneExamApi,
   closeExamApi,
@@ -223,9 +223,7 @@ export default function TeacherExamsPage() {
       await cloneMutation.mutateAsync(id)
       toast.success("Đã nhân bản đề thi")
     } catch (err) {
-      toast.error(
-        err instanceof ApiError ? err.message : "Không thể nhân bản đề."
-      )
+      toast.error(formatApiError(err, "Không thể nhân bản đề."))
     }
   }
 
@@ -519,9 +517,7 @@ export default function TeacherExamsPage() {
               Không tải được danh sách đề thi
             </p>
             <p className="text-xs text-muted-foreground">
-              {examsQuery.error instanceof ApiError
-                ? examsQuery.error.message
-                : "Đã xảy ra lỗi. Vui lòng thử lại."}
+              {formatApiError(examsQuery.error, "Đã xảy ra lỗi. Vui lòng thử lại.")}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               <Button

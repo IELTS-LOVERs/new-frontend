@@ -53,7 +53,7 @@ export function StudentProgressSheet({
                 Mức độ đạt mục tiêu
               </span>
               <p className="font-heading font-semibold text-base text-foreground">
-                Target Band: {formatBand(student?.targetBand ?? 6.5)}
+                Mục tiêu Band: {formatBand(student?.targetBand ?? 6.5)}
               </p>
               <p className="text-xs text-muted-foreground">
                 Hiện tại: Band {formatBand(student?.overall ?? 0)}
@@ -103,7 +103,7 @@ export function StudentProgressSheet({
                 <p className="py-10 text-center text-xs text-muted-foreground">
                   {points.length === 0
                     ? "Chưa có dữ liệu làm bài."
-                    : "Chưa có dữ liệu điểm Overall."}
+                    : "Chưa có dữ liệu điểm tổng."}
                 </p>
               ) : (
                 <AreaChart

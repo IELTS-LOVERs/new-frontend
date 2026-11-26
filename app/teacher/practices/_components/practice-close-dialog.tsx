@@ -32,7 +32,11 @@ export function PracticeCloseDialog({
         if (!open && !isPending) onClose()
       }}
     >
-      <AlertDialogContent>
+      <AlertDialogContent
+        onEscapeKeyDown={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle className="font-heading text-base font-semibold">
             Xác nhận đóng bài luyện tập?

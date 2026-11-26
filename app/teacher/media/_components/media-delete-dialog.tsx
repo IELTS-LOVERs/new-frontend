@@ -32,7 +32,11 @@ export function MediaDeleteDialog({
         if (!open && !isPending) onClose()
       }}
     >
-      <AlertDialogContent>
+      <AlertDialogContent
+        onEscapeKeyDown={(e) => {
+          if (isPending) e.preventDefault()
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>Xác nhận xoá tệp vĩnh viễn?</AlertDialogTitle>
           <AlertDialogDescription className="text-xs">
@@ -46,12 +50,12 @@ export function MediaDeleteDialog({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>Huỷ</AlertDialogCancel>
           <AlertDialogAction
+            variant="destructive"
             onClick={(e) => {
               e.preventDefault()
               void onConfirm()
             }}
             disabled={isPending}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
             {isPending ? "Đang xoá..." : "Xoá tệp"}
           </AlertDialogAction>

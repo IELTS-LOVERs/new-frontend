@@ -68,7 +68,7 @@ export function HBarChart({
 }) {
   const maxValue = max ?? Math.max(1, ...data.map((d) => d.value))
   return (
-    <div className={cn("space-y-2.5", className)}>
+    <div className={cn("flex flex-col gap-2.5", className)}>
       {data.map((d) => (
         <div key={d.label} className="grid grid-cols-[9rem_1fr_3rem] items-center gap-3">
           <span className="truncate text-xs text-muted-foreground" title={d.label}>
@@ -223,7 +223,7 @@ export function LineChart({
               className="h-0.5 w-4 rounded-full"
               style={{ backgroundColor: targetColorVar }}
             />
-            Target {target.toFixed(1)}
+            Mục tiêu {target.toFixed(1)}
           </span>
         )}
       </div>
@@ -513,7 +513,7 @@ export function RadialProgressChart({
           {percent}%
         </span>
         <span className="text-[10px] text-muted-foreground">
-          {current.toFixed(1)} / {target.toFixed(1)} Band
+          Hiện tại {current.toFixed(1)} / Mục tiêu {target.toFixed(1)}
         </span>
       </div>
     </div>

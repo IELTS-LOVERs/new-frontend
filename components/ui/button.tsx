@@ -5,7 +5,7 @@ import { Slot } from "radix-ui"
 import { IconLoader2 } from "@tabler/icons-react"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-xl border border-transparent bg-clip-padding text-sm font-medium transition-colors outline-hidden select-none active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:not-aria-busy:opacity-50 aria-busy:cursor-progress [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-xl border border-transparent bg-clip-padding text-sm font-medium transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background select-none active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:not-aria-busy:opacity-50 aria-busy:cursor-progress [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -18,7 +18,7 @@ const buttonVariants = cva(
         ghost:
           "bg-transparent text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
         destructive:
-          "bg-rose-500/10 text-rose-700 hover:bg-rose-500/15 dark:text-rose-400",
+          "bg-[var(--danger-bg)] text-[var(--danger)] hover:bg-[var(--danger-bg-hover)]",
         link:
           "text-primary underline-offset-4 hover:underline p-0 h-auto min-h-0",
       },

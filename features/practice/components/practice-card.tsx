@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { IconCrown, IconLock, IconPlayerPlay } from "@tabler/icons-react"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import {
@@ -15,13 +16,16 @@ export interface PracticeCardProps {
   item: PracticeCatalogItem
   isPremiumUser: boolean
   onRequestUpgrade: () => void
+  headingLevel?: 3 | 4
 }
 
 export function PracticeCard({
   item,
   isPremiumUser,
   onRequestUpgrade,
+  headingLevel = 3,
 }: PracticeCardProps) {
+  const Heading = headingLevel === 4 ? "h4" : "h3"
   const isListening = item.skills.includes("listening")
   const isReading = item.skills.includes("reading")
   const primarySkill = isListening ? "listening" : isReading ? "reading" : "writing"
@@ -42,9 +46,9 @@ export function PracticeCard({
         </div>
 
         {ENABLE_PREMIUM_TIERS && item.isPremium && (
-          <div className="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-xs">
+          <div className="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-[var(--brand-brass)] px-2 py-0.5 text-[10px] font-bold text-white dark:text-[#0b0e14]">
             <IconCrown size={11} />
-            <span>PRO</span>
+            <span>Pro</span>
           </div>
         )}
 
@@ -60,14 +64,14 @@ export function PracticeCard({
       <div className="p-3.5 flex-1 flex flex-col justify-between space-y-2">
         <div className="space-y-2">
           {/* Title */}
-          <h4
+          <Heading
             className="font-heading text-xs font-bold text-foreground line-clamp-2 leading-snug group-hover:text-primary transition-colors"
             title={item.title}
           >
             {item.curriculum?.collectionName
               ? `[${item.curriculum.collectionName}] - ${item.title}`
               : item.title}
-          </h4>
+          </Heading>
 
           {/* Question Types List with Subtle Bullet Dots */}
           <div className="space-y-0.5 text-[11px] text-muted-foreground">
@@ -84,8 +88,10 @@ export function PracticeCard({
         <div className="pt-2 border-t border-border mt-2 flex items-center justify-between">
           {item.progress.status === "completed" ? (
             <div className="flex items-center justify-between w-full">
-              <span
-                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 ring-1 ring-inset ring-black/5 dark:ring-white/10"
+              <Badge
+                variant="success"
+                withDot
+                className="px-2 py-0.5 text-[11px]"
                 title={
                   (item.questionCount ?? 0) === 0
                     ? "Bài viết — giáo viên chấm và nhận xét"
@@ -94,7 +100,6 @@ export function PracticeCard({
                       : undefined
                 }
               >
-                <span className="size-1.5 rounded-full bg-current" />
                 {(item.questionCount ?? 0) === 0
                   ? "Đã nộp"
                   : item.progress.correctCount !== undefined
@@ -106,7 +111,7 @@ export function PracticeCard({
                     : item.progress.rawScore !== undefined
                       ? `${item.progress.rawScore}/${item.progress.totalPoints ?? item.totalPoints ?? item.questionCount}`
                       : "Đã làm"}
-              </span>
+              </Badge>
               {item.progress.attemptId && (
                 <Button
                   asChild
@@ -122,10 +127,9 @@ export function PracticeCard({
             </div>
           ) : item.progress.status === "in_progress" ? (
             <div className="flex items-center justify-between w-full">
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-orange-400 ring-1 ring-inset ring-black/5 dark:ring-white/10">
-                <span className="size-1.5 rounded-full bg-current" />
+              <Badge variant="warning" withDot className="px-2 py-0.5 text-[11px]">
                 Đang làm dở
-              </span>
+              </Badge>
               <Button
                 asChild
                 size="sm"
@@ -158,10 +162,10 @@ export function PracticeCard({
               type="button"
               size="sm"
               onClick={onRequestUpgrade}
-              className="w-full h-7 text-[11px] font-semibold rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 gap-1 cursor-pointer"
+              className="w-full h-7 text-[11px] font-semibold rounded-lg bg-[var(--brand-brass-light)] hover:bg-[var(--brand-brass)]/15 text-[var(--brand-brass)] border border-[var(--brand-brass)]/30 gap-1 cursor-pointer"
             >
               <IconLock size={12} />
-              <span>Mở khóa Premium</span>
+              <span>Mở khóa Pro</span>
             </Button>
           ) : (
             <div className="grid grid-cols-2 gap-1.5 w-full">
@@ -173,7 +177,7 @@ export function PracticeCard({
               >
                 <Link href={`/exam/start/practice/${item.examId}?mode=free`}>
                   <IconPlayerPlay size={11} />
-                  <span>Luyện FREE</span>
+                  <span>Luyện miễn phí</span>
                 </Link>
               </Button>
               {isPremiumUser ? (
@@ -184,7 +188,7 @@ export function PracticeCard({
                 >
                   <Link href={`/exam/start/practice/${item.examId}?mode=premium`}>
                     <IconCrown size={11} />
-                    <span>Luyện Pro</span>
+                    <span>Luyện gói Pro</span>
                   </Link>
                 </Button>
               ) : (
@@ -192,10 +196,10 @@ export function PracticeCard({
                   type="button"
                   size="sm"
                   onClick={onRequestUpgrade}
-                  className="h-7 px-2 text-[11px] font-semibold rounded-lg bg-amber-500 hover:bg-amber-600 text-white gap-1 cursor-pointer"
+                  className="h-7 px-2 text-[11px] font-semibold rounded-lg bg-[var(--brand-brass)] hover:bg-[var(--brand-brass)]/90 text-white dark:text-[#0b0e14] gap-1 cursor-pointer"
                 >
                   <IconCrown size={11} />
-                  <span>Luyện Pro</span>
+                  <span>Luyện gói Pro</span>
                 </Button>
               )}
             </div>

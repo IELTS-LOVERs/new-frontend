@@ -47,6 +47,16 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs"
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -69,6 +79,8 @@ import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { ApiError } from "@/lib/api/client"
 import { RichText } from "@/features/exam-engine/components/rich-text"
+import { formatApiError } from "@/lib/api/error-messages"
+import { richDocToPlainText } from "@/features/rich-text/plain-text"
 import { RichDocView } from "@/features/rich-text/render"
 import {
   useQuestionsQuery,
@@ -127,9 +139,9 @@ function GroupPreview({ group }: { group: BankQuestionGroup }) {
         />
       ) : (
         group.instructions && (
-          <p className="whitespace-pre-line rounded-lg border border-border bg-muted/20 p-3 text-sm leading-relaxed">
+          <div className="whitespace-pre-line rounded-lg border border-border bg-muted/20 p-3 text-sm leading-relaxed">
             <RichText text={group.instructions} />
-          </p>
+          </div>
         )
       )}
       <div className="space-y-2">
@@ -139,7 +151,15 @@ function GroupPreview({ group }: { group: BankQuestionGroup }) {
               <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded bg-primary/10 font-mono text-[11px] font-bold text-primary">
                 {index + 1}
               </span>
-              <p className="text-sm text-foreground">{q.prompt || "—"}</p>
+              <div className="min-w-0 flex-1 text-sm text-foreground">
+                {q.promptDoc ? (
+                  <RichDocView doc={q.promptDoc} className="text-sm text-foreground" />
+                ) : q.prompt ? (
+                  <RichText text={q.prompt} />
+                ) : (
+                  "—"
+                )}
+              </div>
             </div>
             <div className="mt-1 flex flex-wrap gap-1 pl-7">
               {(q.acceptedAnswers ?? []).map((a) => (
@@ -198,6 +218,7 @@ export default function TeacherQuestionsPage() {
   const createMutation = useCreateQuestionMutation()
   const updateMutation = useUpdateQuestionMutation(open !== "new" ? open : "")
   const deleteMutation = useDeleteQuestionMutation()
+  const [deleteTarget, setDeleteTarget] = React.useState<BankQuestionGroup | null>(null)
 
   const groups = groupsQuery.data?.items ?? []
   const meta = groupsQuery.data?.meta
@@ -216,7 +237,7 @@ export default function TeacherQuestionsPage() {
       }
       setOpen(null)
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Không thể lưu nhóm câu hỏi. Vui lòng thử lại.")
+      toast.error(formatApiError(err, "Không thể lưu nhóm câu hỏi. Vui lòng thử lại."))
     }
   }
 
@@ -226,22 +247,24 @@ export default function TeacherQuestionsPage() {
       await createMutation.mutateAsync(payload)
       toast.success("Đã nhân bản nhóm câu hỏi")
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Không thể nhân bản nhóm câu hỏi.")
+      toast.error(formatApiError(err, "Không thể nhân bản nhóm câu hỏi."))
     }
   }
 
-  const handleDelete = async (group: BankQuestionGroup) => {
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return
     try {
-      await deleteMutation.mutateAsync(group.id)
+      await deleteMutation.mutateAsync(deleteTarget.id)
       toast.success("Đã xoá nhóm câu hỏi")
-      if (open === group.id) setOpen(null)
+      if (open === deleteTarget.id) setOpen(null)
+      setDeleteTarget(null)
     } catch (err) {
       if (err instanceof ApiError && err.code === "QUESTION_IN_USE") {
         toast.error("Nhóm câu hỏi đang nằm trong đề đã xuất bản, không thể xoá.", {
           description: "Hãy gỡ khỏi đề trước khi xoá khỏi ngân hàng.",
         })
       } else {
-        toast.error(err instanceof ApiError ? err.message : "Không thể xoá nhóm câu hỏi. Vui lòng thử lại.")
+        toast.error(formatApiError(err, "Không thể xoá nhóm câu hỏi. Vui lòng thử lại."))
       }
     }
   }
@@ -257,7 +280,7 @@ export default function TeacherQuestionsPage() {
           { label: "Ngân hàng câu hỏi" },
         ]}
         title="Ngân hàng câu hỏi"
-        description="Lưu trữ các nhóm câu hỏi (Question Group) theo kỹ năng & dạng bài để tái sử dụng trong nhiều đề thi"
+        description="Lưu trữ các nhóm câu hỏi theo kỹ năng & dạng bài để tái sử dụng trong nhiều đề thi"
         actions={
           <Button
             variant="default"
@@ -271,7 +294,7 @@ export default function TeacherQuestionsPage() {
         }
       />
 
-      <Card className="border-border shadow-xs">
+      <Card className="border-border">
         <CardContent className="space-y-4 p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="relative w-full lg:max-w-xs">
@@ -286,13 +309,13 @@ export default function TeacherQuestionsPage() {
             <div className="flex flex-wrap items-center gap-2">
               <Select value={part} onValueChange={(v) => setPart(v === "all" ? null : v)}>
                 <SelectTrigger size="sm" className="w-28">
-                  <SelectValue placeholder="Part" />
+                  <SelectValue placeholder="Phần thi" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Mọi Part</SelectItem>
+                  <SelectItem value="all">Mọi phần thi</SelectItem>
                   {[1, 2, 3, 4].map((p) => (
                     <SelectItem key={p} value={String(p)}>
-                      Part {p}
+                      Phần thi {p}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -341,7 +364,7 @@ export default function TeacherQuestionsPage() {
       </Card>
 
       {isLoading ? (
-        <Card className="border-border shadow-xs">
+        <Card className="border-border">
           <CardContent className="space-y-3 p-6">
             {Array.from({ length: 6 }).map((_, i) => (
               <Skeleton key={i} className="h-11 w-full" />
@@ -349,13 +372,11 @@ export default function TeacherQuestionsPage() {
           </CardContent>
         </Card>
       ) : isError ? (
-        <Card className="border-border shadow-xs">
+        <Card className="border-border">
           <CardContent className="flex flex-col items-center gap-3 p-10 text-center">
             <p className="text-sm font-medium text-foreground">Không tải được ngân hàng câu hỏi</p>
             <p className="text-xs text-muted-foreground">
-              {groupsQuery.error instanceof ApiError
-                ? groupsQuery.error.message
-                : "Đã xảy ra lỗi. Vui lòng thử lại."}
+              {formatApiError(groupsQuery.error, "Đã xảy ra lỗi. Vui lòng thử lại.")}
             </p>
             <Button
               variant="outline"
@@ -380,17 +401,17 @@ export default function TeacherQuestionsPage() {
           }
         />
       ) : (
-        <Card className="border-border shadow-xs">
+        <Card className="border-border">
           <CardContent className="p-0">
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead className="min-w-72">Nhóm câu hỏi</TableHead>
                   <TableHead>Kỹ năng</TableHead>
-                  <TableHead>Part</TableHead>
+                  <TableHead>Phần thi</TableHead>
                   <TableHead>Dạng</TableHead>
                   <TableHead className="text-center">Số câu</TableHead>
-                  <TableHead className="text-center">Media</TableHead>
+                  <TableHead className="text-center">Tư liệu</TableHead>
                   <TableHead>Cập nhật</TableHead>
                   <TableHead className="w-10" />
                 </TableRow>
@@ -398,11 +419,15 @@ export default function TeacherQuestionsPage() {
               <TableBody>
                 {groups.map((g) => {
                   const hasMedia = g.questions.some((q) => (q.mediaIds?.length ?? 0) > 0)
+                  const plainInstructions =
+                    (g.instructionsDoc ? richDocToPlainText(g.instructionsDoc).trim() : "") ||
+                    g.instructions?.trim() ||
+                    ""
                   return (
                     <TableRow key={g.id} className="cursor-pointer" onClick={() => setOpen(g.id)}>
                       <TableCell className="max-w-md">
                         <p className="truncate text-sm font-medium text-foreground">
-                          {g.instructions?.trim().split("\n")[0] || "—"}
+                          {plainInstructions.split("\n")[0]?.trim() || "—"}
                         </p>
                       </TableCell>
                       <TableCell>
@@ -430,7 +455,7 @@ export default function TeacherQuestionsPage() {
                       <TableCell onClick={(e) => e.stopPropagation()}>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon-sm">
+                            <Button variant="ghost" size="icon-sm" aria-label="Thao tác">
                               <IconDots size={16} />
                             </Button>
                           </DropdownMenuTrigger>
@@ -447,7 +472,7 @@ export default function TeacherQuestionsPage() {
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               variant="destructive"
-                              onClick={() => handleDelete(g)}
+                              onClick={() => setDeleteTarget(g)}
                               disabled={deleteMutation.isPending}
                             >
                               <IconTrash size={15} /> Xoá
@@ -486,8 +511,21 @@ export default function TeacherQuestionsPage() {
         </div>
       )}
 
-      <Sheet open={open !== ""} onOpenChange={(v) => !v && setOpen(null)}>
-        <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
+      <Sheet
+        open={open !== ""}
+        onOpenChange={(v) => {
+          if (!v && !createMutation.isPending && !updateMutation.isPending) setOpen(null)
+        }}
+      >
+        <SheetContent
+          className="w-full overflow-y-auto sm:max-w-2xl"
+          onEscapeKeyDown={(e) => {
+            if (createMutation.isPending || updateMutation.isPending) e.preventDefault()
+          }}
+          onInteractOutside={(e) => {
+            if (createMutation.isPending || updateMutation.isPending) e.preventDefault()
+          }}
+        >
           <SheetHeader>
             <SheetTitle className="font-heading text-lg font-bold">
               {open === "new" ? "Tạo nhóm câu hỏi" : "Chi tiết nhóm câu hỏi"}
@@ -531,6 +569,39 @@ export default function TeacherQuestionsPage() {
           </div>
         </SheetContent>
       </Sheet>
+
+      <AlertDialog
+        open={!!deleteTarget}
+        onOpenChange={(next) => {
+          if (!next && !deleteMutation.isPending) setDeleteTarget(null)
+        }}
+      >
+        <AlertDialogContent
+          onEscapeKeyDown={(e) => {
+            if (deleteMutation.isPending) e.preventDefault()
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>Xoá nhóm câu hỏi?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Hành động này sẽ xoá vĩnh viễn nhóm câu hỏi khỏi ngân hàng. Các đề thi đang dùng bản sao sẽ không bị ảnh hưởng.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>Huỷ</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={deleteMutation.isPending}
+              onClick={(e) => {
+                e.preventDefault()
+                void handleConfirmDelete()
+              }}
+            >
+              {deleteMutation.isPending ? "Đang xoá..." : "Xoá nhóm câu hỏi"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

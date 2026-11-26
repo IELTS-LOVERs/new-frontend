@@ -4,6 +4,14 @@ import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { IconPlus, IconTrash } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 import { RichTextEditor } from "@/features/rich-text/lazy-editor"
@@ -316,26 +324,39 @@ export function QuestionItemList({
 
                   {isHeadings && (
                     <div className="space-y-1">
-                      <Label className="text-[11px] text-muted-foreground">
-                        Chọn Heading đúng từ danh sách:
+                      <Label
+                        htmlFor={`q-pool-select-${q.id}`}
+                        className="text-[11px] text-muted-foreground"
+                      >
+                        Chọn tiêu đề đúng từ danh sách:
                       </Label>
-                      <select
-                        value={accepted[0] ?? ""}
+                      <Select
+                        value={accepted[0] || "__none__"}
                         disabled={examReadonly}
-                        onChange={(e) =>
+                        onValueChange={(value) =>
                           onUpdateQuestion(q.id, {
-                            acceptedAnswers: e.target.value ? [e.target.value] : [],
+                            acceptedAnswers: value === "__none__" ? [] : [value],
                           })
                         }
-                        className="h-8 w-full rounded-md border border-border bg-background px-2.5 text-xs font-medium"
                       >
-                        <option value="">-- Chọn Heading --</option>
-                        {headingsPool.map((h) => (
-                          <option key={h.id} value={h.id}>
-                            {h.id.toUpperCase()} — {h.text}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger
+                          id={`q-pool-select-${q.id}`}
+                          size="sm"
+                          className="w-full text-xs font-medium"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            <SelectItem value="__none__">-- Chọn tiêu đề --</SelectItem>
+                            {headingsPool.map((h) => (
+                              <SelectItem key={h.id} value={h.id}>
+                                {h.id.toUpperCase()} — {h.text}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
                     </div>
                   )}
 
@@ -374,101 +395,153 @@ export function QuestionItemList({
 
                   {isFeatures && (
                     <div className="space-y-1">
-                      <Label className="text-[11px] text-muted-foreground">
+                      <Label
+                        htmlFor={`q-pool-select-${q.id}`}
+                        className="text-[11px] text-muted-foreground"
+                      >
                         Chọn đối tượng / đặc điểm đúng:
                       </Label>
-                      <select
-                        value={accepted[0] ?? ""}
+                      <Select
+                        value={accepted[0] || "__none__"}
                         disabled={examReadonly}
-                        onChange={(e) =>
+                        onValueChange={(value) =>
                           onUpdateQuestion(q.id, {
-                            acceptedAnswers: e.target.value ? [e.target.value] : [],
+                            acceptedAnswers: value === "__none__" ? [] : [value],
                           })
                         }
-                        className="h-8 w-full rounded-md border border-border bg-background px-2.5 text-xs font-medium"
                       >
-                        <option value="">-- Chọn đối tượng --</option>
-                        {featuresPool.map((f) => (
-                          <option key={f.id} value={f.id}>
-                            {f.id} — {f.text}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger
+                          id={`q-pool-select-${q.id}`}
+                          size="sm"
+                          className="w-full text-xs font-medium"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            <SelectItem value="__none__">-- Chọn đối tượng --</SelectItem>
+                            {featuresPool.map((f) => (
+                              <SelectItem key={f.id} value={f.id}>
+                                {f.id} — {f.text}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
                     </div>
                   )}
 
                   {isEndings && (
                     <div className="space-y-1">
-                      <Label className="text-[11px] text-muted-foreground">
+                      <Label
+                        htmlFor={`q-pool-select-${q.id}`}
+                        className="text-[11px] text-muted-foreground"
+                      >
                         Chọn kết thúc câu đúng:
                       </Label>
-                      <select
-                        value={accepted[0] ?? ""}
+                      <Select
+                        value={accepted[0] || "__none__"}
                         disabled={examReadonly}
-                        onChange={(e) =>
+                        onValueChange={(value) =>
                           onUpdateQuestion(q.id, {
-                            acceptedAnswers: e.target.value ? [e.target.value] : [],
+                            acceptedAnswers: value === "__none__" ? [] : [value],
                           })
                         }
-                        className="h-8 w-full rounded-md border border-border bg-background px-2.5 text-xs font-medium"
                       >
-                        <option value="">-- Chọn kết thúc câu --</option>
-                        {endingsPool.map((end) => (
-                          <option key={end.id} value={end.id}>
-                            {end.id} — {end.text}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger
+                          id={`q-pool-select-${q.id}`}
+                          size="sm"
+                          className="w-full text-xs font-medium"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            <SelectItem value="__none__">-- Chọn kết thúc câu --</SelectItem>
+                            {endingsPool.map((end) => (
+                              <SelectItem key={end.id} value={end.id}>
+                                {end.id} — {end.text}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
                     </div>
                   )}
 
                   {isSummaryOptions && (
                     <div className="space-y-1">
-                      <Label className="text-[11px] text-muted-foreground">
-                        Chọn từ đúng từ Word Bank:
+                      <Label
+                        htmlFor={`q-pool-select-${q.id}`}
+                        className="text-[11px] text-muted-foreground"
+                      >
+                        Chọn đáp án từ ngân hàng từ khóa:
                       </Label>
-                      <select
-                        value={accepted[0] ?? ""}
+                      <Select
+                        value={accepted[0] || "__none__"}
                         disabled={examReadonly}
-                        onChange={(e) =>
+                        onValueChange={(value) =>
                           onUpdateQuestion(q.id, {
-                            acceptedAnswers: e.target.value ? [e.target.value] : [],
+                            acceptedAnswers: value === "__none__" ? [] : [value],
                           })
                         }
-                        className="h-8 w-full rounded-md border border-border bg-background px-2.5 text-xs font-medium"
                       >
-                        <option value="">-- Chọn từ từ Word Bank --</option>
-                        {optionsPool.map((opt) => (
-                          <option key={opt.id} value={opt.id}>
-                            {opt.id} — {opt.text}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger
+                          id={`q-pool-select-${q.id}`}
+                          size="sm"
+                          className="w-full text-xs font-medium"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            <SelectItem value="__none__">-- Chọn từ ngân hàng từ khóa --</SelectItem>
+                            {optionsPool.map((opt) => (
+                              <SelectItem key={opt.id} value={opt.id}>
+                                {opt.id} — {opt.text}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
                     </div>
                   )}
 
                   {isLabelling && (
                     <div className="space-y-1">
-                      <Label className="text-[11px] text-muted-foreground">
+                      <Label
+                        htmlFor={`q-pool-select-${q.id}`}
+                        className="text-[11px] text-muted-foreground"
+                      >
                         Chọn nhãn vị trí đúng:
                       </Label>
-                      <select
-                        value={accepted[0] ?? ""}
+                      <Select
+                        value={accepted[0] || "__none__"}
                         disabled={examReadonly}
-                        onChange={(e) =>
+                        onValueChange={(value) =>
                           onUpdateQuestion(q.id, {
-                            acceptedAnswers: e.target.value ? [e.target.value] : [],
+                            acceptedAnswers: value === "__none__" ? [] : [value],
                           })
                         }
-                        className="h-8 w-full rounded-md border border-border bg-background px-2.5 text-xs font-medium"
                       >
-                        <option value="">-- Chọn nhãn --</option>
-                        {labels.map((l) => (
-                          <option key={l.id} value={l.id}>
-                            {l.id} {l.label ? `— ${l.label}` : ""}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger
+                          id={`q-pool-select-${q.id}`}
+                          size="sm"
+                          className="w-full text-xs font-medium"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            <SelectItem value="__none__">-- Chọn nhãn --</SelectItem>
+                            {labels.map((l) => (
+                              <SelectItem key={l.id} value={l.id}>
+                                {l.id} {l.label ? `— ${l.label}` : ""}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
                     </div>
                   )}
 

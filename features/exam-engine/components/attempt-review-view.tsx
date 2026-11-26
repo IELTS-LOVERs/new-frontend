@@ -327,7 +327,7 @@ function ReviewGroupCard({
                           isBlank
                             ? "text-muted-foreground"
                             : isCorrect
-                              ? "text-emerald-700 dark:text-emerald-400"
+                              ? "text-[var(--success)]"
                               : "text-destructive"
                         )}
                       >
@@ -338,7 +338,7 @@ function ReviewGroupCard({
                     {!isCorrect && accepted.length > 0 && (
                       <span className="text-muted-foreground">
                         · Đáp án đúng:{" "}
-                        <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                        <span className="font-mono font-semibold text-[var(--success)]">
                           {accepted.join(" / ")}
                         </span>
                       </span>

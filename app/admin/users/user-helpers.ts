@@ -32,9 +32,9 @@ export function computeAdminUserCounts(
 ): AdminUserCounts {
   return {
     total: summary?.total ?? metaTotal ?? items.length,
-    pending: summary?.byStatus.pending ?? 0,
-    teachers: summary?.byRole.teacher ?? items.filter((u) => u.role === "teacher").length,
-    suspended: summary?.byStatus.suspended ?? items.filter((u) => u.status === "suspended").length,
+    pending: summary?.byStatus?.pending ?? 0,
+    teachers: summary?.byRole?.teacher ?? items.filter((u) => u.role === "teacher").length,
+    suspended: summary?.byStatus?.suspended ?? items.filter((u) => u.status === "suspended").length,
   }
 }
 
@@ -61,7 +61,7 @@ export async function copyPasswordToClipboard(
   successMessage: string
 ): Promise<boolean> {
   if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
-    toast.error("Không thể tự động sao chép, vui lòng copy thủ công.")
+    toast.error("Không thể tự động sao chép, vui lòng sao chép thủ công.")
     return false
   }
   try {
@@ -70,7 +70,7 @@ export async function copyPasswordToClipboard(
     return true
   } catch (err) {
     console.warn("Clipboard write failed:", err)
-    toast.error("Không thể tự động sao chép, vui lòng copy thủ công.")
+    toast.error("Không thể tự động sao chép, vui lòng sao chép thủ công.")
     return false
   }
 }

@@ -246,7 +246,7 @@ export default function TeacherSubmissionDetailPage() {
             label="Số bài viết"
             value={writingDetails.length}
             icon={IconCircleCheck}
-            hint="Writing practice"
+            hint="Luyện tập Writing"
           />
           <StatCard
             label="Thời gian làm bài"
@@ -271,9 +271,9 @@ export default function TeacherSubmissionDetailPage() {
             icon={IconCircleCheck}
             hint={
               listeningDetails.length > 0 && readingDetails.length === 0
-                ? "Listening practice"
+                ? "Luyện tập Listening"
                 : readingDetails.length > 0 && listeningDetails.length === 0
-                  ? "Reading practice"
+                  ? "Luyện tập Reading"
                   : "Bài luyện tập"
             }
           />
@@ -570,7 +570,7 @@ export default function TeacherSubmissionDetailPage() {
                 />
                 <StatCard label="Rời tab" value={tabSwitches} icon={IconAlertTriangle} hint="Lần chuyển cửa sổ" />
                 <StatCard label="Dán văn bản" value={pastes} icon={IconCopy} hint="Lần dán" />
-                <StatCard label="Thoát fullscreen" value={fullscreenExits} icon={IconMaximize} hint="Lần thoát" />
+                <StatCard label="Thoát toàn màn hình" value={fullscreenExits} icon={IconMaximize} hint="Lần thoát" />
               </div>
 
               <Card className="border-border">

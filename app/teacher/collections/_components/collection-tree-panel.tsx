@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import type { CollectionTreeNode } from "@/lib/api/types"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 
@@ -105,9 +105,7 @@ export function CollectionTreePanel({
               Không tải được danh mục bộ đề
             </p>
             <p className="text-[11px] text-muted-foreground">
-              {treeError instanceof ApiError
-                ? treeError.message
-                : "Vui lòng thử lại."}
+              {formatApiError(treeError, "Vui lòng thử lại.")}
             </p>
             <Button
               type="button"

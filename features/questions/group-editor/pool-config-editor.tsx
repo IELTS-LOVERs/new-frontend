@@ -52,7 +52,7 @@ export function MCOptionsConfig({
     <div className="space-y-2.5 rounded-lg border border-border bg-muted/15 p-3">
       <div className="flex items-center justify-between">
         <Label className="text-xs font-semibold text-foreground">
-          Danh sách lựa chọn (Options)
+          Danh sách lựa chọn
         </Label>
         {isMultiple && (
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -152,7 +152,7 @@ export function HeadingsPoolConfig({
       <div className="flex items-center justify-between">
         <div>
           <Label className="text-xs font-semibold text-foreground">
-            Danh sách tiêu đề (List of Headings)
+            Danh sách tiêu đề đoạn văn
           </Label>
           <p className="text-[11px] text-muted-foreground">
             Tạo danh sách các tiêu đề (số La Mã i, ii, iii...)
@@ -165,7 +165,7 @@ export function HeadingsPoolConfig({
             onClick={onAddHeading}
             className="h-7 gap-1 text-xs"
           >
-            <IconPlus size={12} /> Thêm Heading
+            <IconPlus size={12} /> Thêm tiêu đề
           </Button>
         )}
       </div>
@@ -221,7 +221,7 @@ export function ParagraphLabelsConfig({
     <div className="space-y-2.5 rounded-lg border border-border bg-muted/15 p-3">
       <div className="flex items-center justify-between">
         <Label className="text-xs font-semibold text-foreground">
-          Các đoạn văn (Paragraphs)
+          Các đoạn văn
         </Label>
         <label className="flex cursor-pointer items-center gap-1.5 text-xs select-none">
           <input
@@ -232,7 +232,7 @@ export function ParagraphLabelsConfig({
             className="rounded border-border accent-primary"
           />
           <span className="text-muted-foreground">
-            Cho phép dùng lại ký tự (NB: allow reuse)
+            Cho phép dùng lại ký tự (NB)
           </span>
         </label>
       </div>
@@ -293,7 +293,7 @@ export function FeaturesPoolConfig({
       <div className="flex items-center justify-between">
         <div>
           <Label className="text-xs font-semibold text-foreground">
-            Danh sách đối tượng / đặc điểm (Features Pool)
+            Danh sách đối tượng / đặc điểm
           </Label>
           <p className="text-[11px] text-muted-foreground">
             Ví dụ: Các nhà khoa học, thuyết, tổ chức...
@@ -373,7 +373,7 @@ export function EndingsPoolConfig({
       <div className="flex items-center justify-between">
         <div>
           <Label className="text-xs font-semibold text-foreground">
-            Danh sách phần kết câu (Sentence Endings)
+            Danh sách vế kết thúc câu
           </Label>
           <p className="text-[11px] text-muted-foreground">
             Các phần kết câu A, B, C... để ghép với vế đầu câu.
@@ -444,7 +444,7 @@ export function OptionsPoolConfig({
     <div className="space-y-2 border-t border-border pt-2.5">
       <div className="flex items-center justify-between">
         <Label className="text-xs font-semibold">
-          Ngân hàng từ khóa (Word Bank / Options Pool)
+          Ngân hàng từ khóa
         </Label>
         {!examReadonly && (
           <Button
@@ -519,7 +519,7 @@ export function LabellingLabelsConfig({
   return (
     <div className="space-y-2 border-t border-border pt-2">
       <div className="flex items-center justify-between">
-        <Label className="text-xs font-semibold">Danh sách nhãn (Labels)</Label>
+        <Label className="text-xs font-semibold">Danh sách nhãn</Label>
         {!examReadonly && (
           <Button
             variant="outline"

@@ -122,6 +122,107 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenuSeparator: () => <hr />,
 }))
 
+vi.mock("@/components/ui/select", () => {
+  const SelectTrigger = ({ children }: { children?: React.ReactNode }) => <>{children}</>
+  const SelectValue = () => null
+  const SelectContent = ({ children }: { children?: React.ReactNode }) => <>{children}</>
+  const SelectGroup = ({ children }: { children?: React.ReactNode }) => <>{children}</>
+  const SelectLabel = ({ children }: { children?: React.ReactNode }) => <>{children}</>
+  const SelectItem = ({
+    value,
+    disabled,
+    children,
+  }: {
+    value: string
+    disabled?: boolean
+    children: React.ReactNode
+  }) => (
+    <option value={value} disabled={disabled}>
+      {children}
+    </option>
+  )
+
+  function extractTriggerProps(nodes: React.ReactNode): {
+    id?: string
+    "aria-label"?: string
+    disabled?: boolean
+  } {
+    let found: { id?: string; "aria-label"?: string; disabled?: boolean } = {}
+    React.Children.forEach(nodes, (child) => {
+      if (!React.isValidElement(child)) return
+      const props = child.props as Record<string, unknown>
+      if (child.type === SelectTrigger) {
+        found = {
+          id: props.id as string | undefined,
+          "aria-label": props["aria-label"] as string | undefined,
+          disabled: props.disabled as boolean | undefined,
+        }
+      } else if (props.children) {
+        const nested = extractTriggerProps(props.children as React.ReactNode)
+        if (nested.id || nested["aria-label"] || nested.disabled !== undefined) {
+          found = nested
+        }
+      }
+    })
+    return found
+  }
+
+  function renderOptions(nodes: React.ReactNode): React.ReactNode[] {
+    const out: React.ReactNode[] = []
+    React.Children.forEach(nodes, (child, idx) => {
+      if (!React.isValidElement(child)) return
+      const props = child.props as Record<string, unknown>
+      if (child.type === SelectItem) {
+        out.push(
+          <option
+            key={(props.value as string) ?? idx}
+            value={props.value as string}
+            disabled={Boolean(props.disabled)}
+          >
+            {props.children as React.ReactNode}
+          </option>
+        )
+      } else if (props.children) {
+        out.push(...renderOptions(props.children as React.ReactNode))
+      }
+    })
+    return out
+  }
+
+  return {
+    Select: ({
+      value,
+      onValueChange,
+      disabled,
+      children,
+    }: {
+      value?: string
+      onValueChange?: (val: string) => void
+      disabled?: boolean
+      children: React.ReactNode
+    }) => {
+      const trigger = extractTriggerProps(children)
+      return (
+        <select
+          id={trigger.id}
+          aria-label={trigger["aria-label"]}
+          disabled={disabled ?? trigger.disabled}
+          value={value ?? ""}
+          onChange={(e) => onValueChange?.(e.target.value)}
+        >
+          {renderOptions(children)}
+        </select>
+      )
+    },
+    SelectTrigger,
+    SelectValue,
+    SelectContent,
+    SelectGroup,
+    SelectLabel,
+    SelectItem,
+  }
+})
+
 const TREE_SAMPLE: CollectionTreeNode[] = [
   {
     _id: "col-root-1",

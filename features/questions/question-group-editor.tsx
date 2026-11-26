@@ -148,7 +148,7 @@ function QuestionGroupEditorInner({
         {/* Instructions */}
         <div className="space-y-1.5">
           <Label className="text-xs font-medium text-foreground">
-            Hướng dẫn nhóm (Instructions)
+            Hướng dẫn làm bài
           </Label>
           {RICH_EDITOR_ENABLED ? (
             <RichTextEditor
