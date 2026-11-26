@@ -40,7 +40,7 @@ export function currentAttemptId(page: Page): string {
 /** Nộp bài qua dialog xác nhận. */
 export async function submitAttempt(page: Page) {
   await page.getByRole("button", { name: "Nộp bài", exact: true }).click()
-  const dialog = page.getByRole("dialog")
+  const dialog = page.getByRole("alertdialog")
   await expect(dialog.getByText("Xác nhận nộp bài thi")).toBeVisible()
   await dialog.getByRole("button", { name: "Nộp bài ngay" }).click()
   await page.waitForURL(/\/exam\/[^/]+\/submitted/, { timeout: 30_000 })

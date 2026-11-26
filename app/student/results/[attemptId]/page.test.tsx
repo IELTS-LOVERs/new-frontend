@@ -228,4 +228,265 @@ describe("StudentResultDetailPage", () => {
     const allResultsLink = screen.getByRole("link", { name: "Tất cả kết quả" })
     expect(allResultsLink.getAttribute("href")).toBe("/student/results")
   })
+
+  it("hides raw score cards and writing queue notice when showScore=false on raw mock exam", () => {
+    mockUseAttemptResultQuery.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: {
+        ...baseResult,
+        showScore: false,
+        scoreMode: "raw",
+        scores: {},
+        writingReview: null,
+        details: [
+          {
+            questionId: "q1",
+            questionNumber: 1,
+            skill: "reading",
+            groupType: "short_answer",
+            prompt: "Q1",
+            studentAnswer: "answer-1",
+            acceptedAnswers: [],
+            isCorrect: false,
+          },
+          {
+            questionId: "q2",
+            questionNumber: 2,
+            skill: "reading",
+            groupType: "short_answer",
+            prompt: "Q2",
+            studentAnswer: "",
+            acceptedAnswers: [],
+            isCorrect: false,
+          },
+          {
+            questionId: "w1",
+            questionNumber: 1,
+            skill: "writing",
+            groupType: "writing_task_1",
+            prompt: "Essay",
+            studentAnswer: "My essay",
+            acceptedAnswers: [],
+            isCorrect: false,
+          },
+        ],
+      },
+      refetch: vi.fn(),
+    })
+    mockUseExamDetailQuery.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: undefined,
+      refetch: vi.fn(),
+    })
+
+    const { container } = render(<StudentResultDetailPage />)
+
+    expect(
+      screen.getByText(/Giáo viên đã ẩn điểm số và đáp án sau khi nộp bài/)
+    ).toBeTruthy()
+    expect(screen.queryByText("SỐ CÂU ĐÚNG")).toBeNull()
+    expect(screen.queryByText("SỐ CÂU SAI")).toBeNull()
+    expect(container.textContent).not.toContain("0/2")
+    expect(container.textContent).not.toContain("0%")
+    expect(
+      screen.queryByText("Phần thi Writing đang trong hàng đợi chấm điểm")
+    ).toBeNull()
+  })
+
+  it("renders hidden-score notice instead of 'Bài Writing đang chờ giáo viên chấm' for Writing-only raw exam with showScore=false", () => {
+    mockUseAttemptResultQuery.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: {
+        ...baseResult,
+        showScore: false,
+        scoreMode: "raw",
+        scores: {},
+        writingReview: null,
+        details: [
+          {
+            questionId: "w1",
+            questionNumber: 1,
+            skill: "writing",
+            groupType: "writing_task_1",
+            prompt: "Write a letter",
+            studentAnswer: "Dear Sir",
+            acceptedAnswers: [],
+            isCorrect: false,
+          },
+        ],
+      },
+      refetch: vi.fn(),
+    })
+    mockUseExamDetailQuery.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: undefined,
+      refetch: vi.fn(),
+    })
+
+    render(<StudentResultDetailPage />)
+
+    expect(
+      screen.getByText(/Giáo viên đã ẩn điểm số và đáp án sau khi nộp bài/)
+    ).toBeTruthy()
+    expect(screen.queryByText("Bài Writing đang chờ giáo viên chấm")).toBeNull()
+    expect(
+      screen.queryByText("Phần thi Writing đang trong hàng đợi chấm điểm")
+    ).toBeNull()
+  })
+
+  it("hides correctness badges, Đúng/Sai filters, and acceptedAnswers in details view when showScore=false", () => {
+    mockViewMode = "details"
+    mockUseAttemptResultQuery.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: {
+        ...baseResult,
+        showScore: false,
+        scoreMode: "raw",
+        scores: {},
+        details: [
+          {
+            questionId: "q1",
+            questionNumber: 1,
+            skill: "listening",
+            groupType: "gap_fill",
+            prompt: "Question 1",
+            studentAnswer: "answer-1",
+            acceptedAnswers: [],
+            isCorrect: false,
+            explanation: null,
+          },
+          {
+            questionId: "q2",
+            questionNumber: 2,
+            skill: "listening",
+            groupType: "gap_fill",
+            prompt: "Question 2",
+            studentAnswer: "",
+            acceptedAnswers: [],
+            isCorrect: false,
+            explanation: null,
+          },
+        ],
+      },
+      refetch: vi.fn(),
+    })
+    mockUseExamDetailQuery.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: undefined,
+      refetch: vi.fn(),
+    })
+
+    render(<StudentResultDetailPage />)
+
+    expect(screen.getByText("answer-1")).toBeTruthy()
+    expect(screen.getByText("Đã ẩn kết quả")).toBeTruthy()
+    expect(screen.queryByText("Chưa chính xác")).toBeNull()
+    expect(screen.queryByText("Chính xác")).toBeNull()
+    expect(screen.queryByText(/Đáp án chấp nhận/)).toBeNull()
+    expect(screen.queryByRole("button", { name: /^Đúng/ })).toBeNull()
+    expect(screen.queryByRole("button", { name: /^Sai/ })).toBeNull()
+    expect(screen.getByRole("button", { name: /^Tất cả/ })).toBeTruthy()
+    expect(screen.getByRole("button", { name: /^Bỏ trống/ })).toBeTruthy()
+  })
+
+  it("renders 'Chờ chấm Writing' and pending Writing notice (never hidden-score copy) for ungraded Writing-only band mock with showScore=true", () => {
+    mockUseAttemptResultQuery.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: {
+        ...baseResult,
+        showScore: true,
+        examKind: "mock",
+        scoreMode: "band",
+        scores: {},
+        writingReview: null,
+        details: [
+          {
+            questionId: "w1",
+            questionNumber: 1,
+            skill: "writing",
+            groupType: "writing_task_1",
+            prompt: "Summarise the chart",
+            studentAnswer: "The chart illustrates...",
+            acceptedAnswers: [],
+            isCorrect: false,
+          },
+        ],
+      },
+      refetch: vi.fn(),
+    })
+    mockUseExamDetailQuery.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: undefined,
+      refetch: vi.fn(),
+    })
+
+    render(<StudentResultDetailPage />)
+
+    expect(screen.getByText("Chờ chấm Writing")).toBeTruthy()
+    expect(screen.getByText("Bài Writing đang chờ giáo viên chấm")).toBeTruthy()
+    expect(
+      screen.getByText("Phần thi Writing đang trong hàng đợi chấm điểm")
+    ).toBeTruthy()
+    expect(
+      screen.queryByText(/Giáo viên đã ẩn điểm số và đáp án sau khi nộp bài/)
+    ).toBeNull()
+    expect(
+      screen.queryByText("Giáo viên chưa công bố điểm cho bài này")
+    ).toBeNull()
+  })
+
+  it("renders neutral empty-score notice instead of hidden-score copy when showScore=true, scores={}, and not Writing-only", () => {
+    mockUseAttemptResultQuery.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: {
+        ...baseResult,
+        showScore: true,
+        examKind: "mock",
+        scoreMode: "band",
+        scores: {},
+        writingReview: null,
+        details: [
+          {
+            questionId: "q1",
+            questionNumber: 1,
+            skill: "reading",
+            groupType: "short_answer",
+            prompt: "Question 1",
+            studentAnswer: "answer-1",
+            acceptedAnswers: ["answer-1"],
+            isCorrect: true,
+          },
+        ],
+      },
+      refetch: vi.fn(),
+    })
+    mockUseExamDetailQuery.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: undefined,
+      refetch: vi.fn(),
+    })
+
+    render(<StudentResultDetailPage />)
+
+    expect(
+      screen.getByText("Chưa có dữ liệu điểm số cho bài thi này.")
+    ).toBeTruthy()
+    expect(
+      screen.queryByText(/Giáo viên đã ẩn điểm số và đáp án sau khi nộp bài/)
+    ).toBeNull()
+    expect(
+      screen.queryByText("Giáo viên chưa công bố điểm cho bài này")
+    ).toBeNull()
+    expect(screen.queryByText("Chờ chấm Writing")).toBeNull()
+  })
 })

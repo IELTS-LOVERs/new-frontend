@@ -8,15 +8,17 @@ import type { WritingReview } from "@/lib/api/types"
 export interface ResultWritingReviewProps {
   hasWritingSection: boolean
   isWritingGraded: boolean
+  isScoreHidden?: boolean
   writingReview: WritingReview | null | undefined
 }
 
 export function ResultWritingReview({
   hasWritingSection,
   isWritingGraded,
+  isScoreHidden = false,
   writingReview,
 }: ResultWritingReviewProps) {
-  if (!hasWritingSection) return null
+  if (!hasWritingSection || isScoreHidden) return null
 
   if (isWritingGraded && writingReview) {
     return (

@@ -133,17 +133,16 @@ test.describe("Flow 10 — Luyện tập Writing (giáo viên chấm)", () => {
     const queued = queue ?? []
     expect(queued.map((item) => item.attemptId)).toContain(attemptId)
 
-    // Giáo viên chấm qua Writing Review Studio (bài luyện chỉ có Task 2).
+    // Giáo viên chấm qua trang Chấm bài Writing (bài luyện chỉ có Task 2).
     await openAs(page, scenario.teacher, "/teacher/submissions")
     await page.goto(`/teacher/grading/${attemptId}`)
-    await expect(page.getByRole("heading", { name: "Writing Review Studio" })).toBeVisible({
+    await expect(page.getByRole("heading", { name: "Chấm bài Writing" })).toBeVisible({
       timeout: 30_000,
     })
-    // Nút band hiển thị dạng "7.0"/"8.5" (BAND_OPTIONS), không phải "7".
-    // Task 1 đứng trước Task 2 → band 7.0 của Task 2 là nút "7.0" cuối cùng.
+    // Nút band hiển thị dạng "7.0"/"8.5" (BAND_OPTIONS); bài chỉ có Task 2 nên chỉ render 1 lưới band.
     const bandSeven = page.getByRole("button", { name: "7.0", exact: true })
-    await expect(bandSeven).toHaveCount(2)
-    await bandSeven.last().click()
+    await expect(bandSeven).toHaveCount(1)
+    await bandSeven.first().click()
     await page.getByPlaceholder(/Task Response, Cohesion/).fill("Nhận xét Task 2 E2E.")
     await page.getByRole("button", { name: /Hoàn tất & Lưu đánh giá/ }).click()
     const dialog = page.getByRole("dialog")
@@ -156,7 +155,7 @@ test.describe("Flow 10 — Luyện tập Writing (giáo viên chấm)", () => {
     await expect(page.getByText(/Bài Writing đã được giáo viên chấm/)).toBeVisible({
       timeout: 30_000,
     })
-    await expect(page.getByText("Nhận xét Task 2 E2E.")).toBeVisible()
+    await expect(page.getByText("Nhận xét Task 2 E2E.").first()).toBeVisible()
   })
 
   test("catalog Writing chỉ trả bài Writing và chứa bài vừa xuất bản", async ({ request }) => {

@@ -117,6 +117,13 @@ function isAbortError(error: unknown): boolean {
   return false
 }
 
+const NETWORK_TYPE_ERROR_REGEX =
+  /failed to fetch|networkerror|load failed|fetch failed|network request failed|err_network/i
+
+function isNetworkTypeError(error: TypeError): boolean {
+  return NETWORK_TYPE_ERROR_REGEX.test(error.message)
+}
+
 export function formatHttpStatusError(status: number): string {
   if (status === 0) return ERROR_CODE_VI_MAP.NETWORK_ERROR
   if (status === 400) return "Yêu cầu không hợp lệ. Vui lòng kiểm tra lại dữ liệu."
@@ -156,7 +163,7 @@ export function formatApiError(
     return "Yêu cầu quá thời gian chờ hoặc đã bị huỷ. Vui lòng thử lại."
   }
 
-  if (error instanceof TypeError) {
+  if (error instanceof TypeError && isNetworkTypeError(error)) {
     return ERROR_CODE_VI_MAP.NETWORK_ERROR
   }
 

@@ -361,5 +361,59 @@ describe("result-helpers", () => {
       expect(fromDetails.hasWritingSection).toBe(true)
       expect(fromDetails.isObjectiveEmpty).toBe(true)
     })
+
+    it("marks isScoreHidden=true and avoids fallbackWrong on stripped raw mock/practice when showScore=false", () => {
+      const hiddenMockRaw = computeResultMetrics(
+        makeResult({
+          examKind: "mock",
+          scoreMode: "raw",
+          showScore: false,
+          scores: {},
+          details: [
+            {
+              questionId: "q1",
+              skill: "reading",
+              studentAnswer: "answer-1",
+              acceptedAnswers: [],
+              isCorrect: false,
+            },
+            {
+              questionId: "q2",
+              skill: "reading",
+              studentAnswer: "",
+              acceptedAnswers: [],
+              isCorrect: false,
+            },
+          ],
+        }),
+        undefined
+      )
+      expect(hiddenMockRaw.isScoreHidden).toBe(true)
+      expect(hiddenMockRaw.correctCount).toBe(0)
+      expect(hiddenMockRaw.wrongCount).toBe(0)
+      expect(hiddenMockRaw.blankCount).toBe(0)
+      expect(hiddenMockRaw.countTotal).toBe(0)
+
+      const hiddenPracticeRaw = computeResultMetrics(
+        makeResult({
+          examKind: "practice",
+          scoreMode: "raw",
+          showScore: false,
+          scores: {},
+          details: [
+            {
+              questionId: "q1",
+              skill: "listening",
+              studentAnswer: "london",
+              acceptedAnswers: [],
+              isCorrect: false,
+            },
+          ],
+        }),
+        undefined
+      )
+      expect(hiddenPracticeRaw.isScoreHidden).toBe(true)
+      expect(hiddenPracticeRaw.wrongCount).toBe(0)
+    })
   })
 })

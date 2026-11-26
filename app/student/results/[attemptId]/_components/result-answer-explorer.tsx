@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { AttemptReviewView } from "@/features/exam-engine/components/attempt-review-view"
 import { formatApiError } from "@/lib/api/error-messages"
+import { isAttemptScoreHidden } from "@/lib/score-format"
 import type { AttemptResult, AttemptReviewResponse, SkillType } from "@/lib/api/types"
 import { cn } from "@/lib/utils"
 import type { ResultQuestionRow } from "./result-helpers"
@@ -24,6 +25,7 @@ export interface ResultAnswerExplorerProps {
   rowsBySkill: Record<SkillType, ResultQuestionRow[]>
   availableSkills: SkillType[]
   hasWritingSection: boolean
+  isScoreHidden?: boolean
   currentTab: SkillType
   filter: string
   onSelectTab: (tab: SkillType) => void
@@ -43,11 +45,14 @@ export function ResultAnswerExplorer({
   rowsBySkill,
   availableSkills,
   hasWritingSection,
+  isScoreHidden: isScoreHiddenProp,
   currentTab,
   filter,
   onSelectTab,
   onSelectFilter,
 }: ResultAnswerExplorerProps) {
+  const isScoreHidden = isScoreHiddenProp ?? isAttemptScoreHidden(result)
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-muted/50 p-1 w-fit">
@@ -104,6 +109,7 @@ export function ResultAnswerExplorer({
           rowsBySkill={rowsBySkill}
           availableSkills={availableSkills}
           hasWritingSection={hasWritingSection}
+          isScoreHidden={isScoreHidden}
           currentTab={currentTab}
           filter={filter}
           onSelectTab={onSelectTab}

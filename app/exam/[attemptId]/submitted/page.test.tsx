@@ -261,4 +261,105 @@ describe("ExamSubmittedPage (/exam/[attemptId]/submitted)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Thử lại" }))
     expect(refetch).toHaveBeenCalledTimes(1)
   })
+
+  it("ẩn 0/N, 0%, Số câu đúng/sai khi showScore=false trên bài thi mock scoreMode='raw'", () => {
+    mockResult({
+      attemptId: "att-hidden-raw",
+      examTitle: "Hidden Raw Mock",
+      status: "submitted",
+      showScore: false,
+      examKind: "mock",
+      scoreMode: "raw",
+      scores: {},
+      writingReview: null,
+      details: [
+        {
+          questionId: "q1",
+          skill: "reading",
+          studentAnswer: "answer-1",
+          acceptedAnswers: [],
+          isCorrect: false,
+        },
+        {
+          questionId: "q2",
+          skill: "reading",
+          studentAnswer: "",
+          acceptedAnswers: [],
+          isCorrect: false,
+        },
+      ],
+    })
+
+    const { container } = render(<ExamSubmittedPage />)
+
+    expect(
+      screen.getByText(/Giáo viên đã ẩn điểm số và đáp án sau khi nộp bài/)
+    ).toBeTruthy()
+    expect(screen.queryByText("Số câu đúng")).toBeNull()
+    expect(screen.queryByText("Số câu sai")).toBeNull()
+    expect(container.textContent).not.toContain("0/2")
+    expect(container.textContent).not.toContain("0%")
+  })
+
+  it("ẩn thông báo chờ chấm Writing khi showScore=false trên bài thi Writing-only scoreMode='raw'", () => {
+    mockResult({
+      attemptId: "att-hidden-writing",
+      examTitle: "Hidden Writing Raw",
+      status: "submitted",
+      showScore: false,
+      examKind: "mock",
+      scoreMode: "raw",
+      scores: {},
+      writingReview: null,
+      details: [
+        {
+          questionId: "w1",
+          skill: "writing",
+          groupType: "writing_task_1",
+          studentAnswer: "My essay",
+          acceptedAnswers: [],
+          isCorrect: false,
+        },
+      ],
+    })
+
+    render(<ExamSubmittedPage />)
+
+    expect(
+      screen.getByText(/Giáo viên đã ẩn điểm số và đáp án sau khi nộp bài/)
+    ).toBeTruthy()
+    expect(screen.queryByText("Số bài viết")).toBeNull()
+    expect(screen.queryByText(/Writing sẽ được giáo viên chấm/)).toBeNull()
+  })
+
+  it("hiển thị 'Chờ chấm Writing' và thông báo chờ chấm (không hiện ẩn điểm) cho bài thi Writing-only band mock có showScore=true", () => {
+    mockResult({
+      attemptId: "att-band-writing-only",
+      examTitle: "Mock Writing Only Band",
+      status: "submitted",
+      showScore: true,
+      examKind: "mock",
+      scoreMode: "band",
+      scores: {},
+      writingReview: null,
+      details: [
+        {
+          questionId: "w1",
+          skill: "writing",
+          groupType: "writing_task_1",
+          studentAnswer: "The chart illustrates...",
+          acceptedAnswers: [],
+          isCorrect: false,
+        },
+      ],
+    })
+
+    render(<ExamSubmittedPage />)
+
+    expect(screen.getAllByText("Chờ chấm Writing")).toHaveLength(2)
+    expect(screen.getByText(/Writing sẽ được giáo viên chấm/)).toBeTruthy()
+    expect(
+      screen.queryByText(/Giáo viên đã ẩn điểm số và đáp án sau khi nộp bài/)
+    ).toBeNull()
+  })
 })

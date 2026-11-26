@@ -40,15 +40,15 @@ test.describe("Flow 5 — Writing editor", () => {
 
     // Đếm từ cập nhật theo nội dung gõ.
     await editor.fill("Hello world")
-    await expect(page.getByText("2 words", { exact: true })).toBeVisible()
+    await expect(page.getByText("2 từ", { exact: true })).toBeVisible()
     await editor.fill("Hello world this is a test")
-    await expect(page.getByText("6 words", { exact: true })).toBeVisible()
+    await expect(page.getByText("6 từ", { exact: true })).toBeVisible()
 
     // Dán nội dung → bị chặn (giá trị không đổi).
     const before = await editor.inputValue()
     await dispatchPaste(page, "textarea", "INJECTED PASTE TEXT")
     await expect(editor).toHaveValue(before)
-    await expect(page.getByText("6 words", { exact: true })).toBeVisible()
+    await expect(page.getByText("6 từ", { exact: true })).toBeVisible()
 
     // Autosave báo "Đã lưu".
     await expect(page.getByText("Đã lưu", { exact: true })).toBeVisible({ timeout: 20_000 })

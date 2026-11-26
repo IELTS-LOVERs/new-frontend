@@ -1,17 +1,17 @@
 import { test, expect } from "@playwright/test"
-import { apiFetch, disableFullscreenGate } from "./helpers"
-import { apiGet, apiPatch, apiPut, type ApiSession } from "./support/api"
+import { API_ORIGIN, apiFetch, disableFullscreenGate } from "./helpers"
+import { apiGet, apiPatch, apiPost, apiPut, type ApiSession } from "./support/api"
 import { createScenario, type Scenario } from "./support/scenario"
 import { fillTextAnswer, openAs, startAttemptFromLobby, submitAttempt } from "./support/exam"
 
 /**
- * Flow 9 — Giáo viên sửa đề đã xuất bản khi học sinh đang làm bài.
+ * Flow 9 — Chính sách sửa đề đã xuất bản & bảo toàn snapshot (BE-HIGH-04).
  *
  * Kỳ vọng:
- *  - Đề published vẫn ở trạng thái published sau khi sửa, và API không chặn giáo viên.
- *  - Học sinh đang trong phòng thi nhận nội dung mới (không phải tự nộp bài),
- *    đáp án đã nhập và đồng hồ được giữ nguyên, kèm banner thông báo.
- *  - Đề đã đóng (closed) vẫn sửa được; kết quả đã chấm giữ nguyên (snapshot).
+ *  - Đề `published` CHƯA có bài làm cho phép sửa nội dung (tăng `contentRevision`).
+ *  - Đề `published` hoặc `closed` ĐÃ có bài làm chặn sửa sections/nội dung (`400 EXAM_CANNOT_EDIT_PUBLISHED`),
+ *    nhưng cho phép nhân bản (`POST /api/exams/:id/clone`) thành bản nháp mới, và cho phép sửa metadata (`title`).
+ *  - Kết quả đã chấm/đã nộp của học sinh luôn đọc từ snapshot bất biến dù đề gốc đổi metadata hay nhân bản.
  */
 
 interface ExamSections {
@@ -52,14 +52,14 @@ const FIRST_QUESTION_MARKERS = ["LIVE_EDIT_QUESTION_OLD", "LIVE_EDIT_QUESTION_FR
  * `toUpdatePayload`). Nếu bỏ `_id`, BE sinh id mới cho câu hỏi và hệ thống sẽ
  * coi đó là "xoá câu cũ + thêm câu mới" (đáp án của HS bị bỏ, đúng thiết kế).
  */
-async function editFirstQuestionPrompt(
+async function buildEditedSectionsPayload(
   request: Parameters<typeof apiGet>[0],
   teacher: ApiSession,
   examId: string,
   newPrompt: string
-): Promise<void> {
+) {
   const detail = await apiGet<ExamSections>(request, `/api/exams/${examId}`, teacher.token)
-  const sections = detail.sections.map((section) => ({
+  return detail.sections.map((section) => ({
     _id: section.id,
     skill: section.skill,
     part: section.part,
@@ -83,8 +83,34 @@ async function editFirstQuestionPrompt(
       })),
     })),
   }))
+}
 
+async function editFirstQuestionPrompt(
+  request: Parameters<typeof apiGet>[0],
+  teacher: ApiSession,
+  examId: string,
+  newPrompt: string
+): Promise<void> {
+  const sections = await buildEditedSectionsPayload(request, teacher, examId, newPrompt)
   await apiPut(request, `/api/exams/${examId}`, teacher.token, { sections })
+}
+
+async function rawPutExamSections(
+  request: Parameters<typeof apiGet>[0],
+  teacher: ApiSession,
+  examId: string,
+  newPrompt: string
+): Promise<{ status: number; code?: string }> {
+  const sections = await buildEditedSectionsPayload(request, teacher, examId, newPrompt)
+  const res = await request.put(`${API_ORIGIN}/api/exams/${examId}`, {
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${teacher.token}`,
+    },
+    data: { sections },
+  })
+  const body = (await res.json()) as { error?: { code?: string } }
+  return { status: res.status(), code: body?.error?.code }
 }
 
 async function getExamStatus(
@@ -142,68 +168,46 @@ function readingScenario(
   })
 }
 
-test.describe("Flow 9 — Sửa đề khi học sinh đang làm", () => {
-  test("sửa đề published → HS nhận nội dung mới, giữ đáp án & đồng hồ", async ({
+test.describe("Flow 9 — Chính sách chỉnh sửa đề đã xuất bản (BE-HIGH-04)", () => {
+  test("sửa đề published khi chưa có lượt làm bài → giữ published, tăng revision, HS thấy nội dung mới", async ({
     page,
     request,
   }) => {
-    const scenario = await readingScenario(request, "E2E Live Edit")
-
-    // Chỉ câu đầu tiên (của section 1) mang marker LIVE_EDIT_QUESTION_*; câu 2
-    // luôn mang LIVE_EDIT_QUESTION_2 nên không cần điều kiện vị trí.
+    const scenario = await readingScenario(request, "E2E Live Edit Pre-Attempt")
     expect(scenario.questionIds).toHaveLength(2)
 
-    await disableFullscreenGate(page)
-    await openAs(page, scenario.student, "/student")
-    const attemptId = await startAttemptFromLobby(page, scenario.assignmentId)
-
-    // Câu hỏi cũ hiển thị, HS trả lời câu 1.
-    await expect(page.getByText("LIVE_EDIT_QUESTION_OLD")).toBeVisible()
-    await fillTextAnswer(page, 0, "câu trả lời trước khi sửa")
-    await expect(page.getByText("Đã lưu", { exact: true })).toBeVisible({ timeout: 20_000 })
-
-    // Giáo viên sửa đề ĐÃ XUẤT BẢN (không cần đưa về nháp).
+    // Chưa có lượt làm bài → sửa nội dung đề published thành công và tăng contentRevision.
     await editFirstQuestionPrompt(
       request,
       scenario.teacher,
       scenario.examId,
       "LIVE_EDIT_QUESTION_NEW"
     )
-
     const after = await getExamStatus(request, scenario.teacher, scenario.examId)
     expect(after.status).toBe("published")
     expect(after.contentRevision).toBeGreaterThanOrEqual(1)
 
-    // HS nhận banner "Giáo viên vừa cập nhật đề" và nội dung mới (poll ~10s).
-    // Banner + toast cùng câu chữ → chỉ assert trên thẻ <p> của banner.
-    await expect(
-      page.locator("p", { hasText: "Giáo viên vừa cập nhật đề lúc" }).first()
-    ).toBeVisible({ timeout: 45_000 })
+    await disableFullscreenGate(page)
+    await openAs(page, scenario.student, "/student")
+    const attemptId = await startAttemptFromLobby(page, scenario.assignmentId)
+
     await expect(page.getByText("LIVE_EDIT_QUESTION_NEW")).toBeVisible()
     await expect(page.getByText("LIVE_EDIT_QUESTION_OLD")).toHaveCount(0)
-
-    // Đáp án đã nhập vẫn còn, HS vẫn đang trong phòng thi (không bị tự nộp).
-    await expect(page.getByPlaceholder("Nhập câu trả lời...")).toHaveValue(
-      "câu trả lời trước khi sửa"
-    )
-    await expect(page.getByRole("button", { name: "Nộp bài", exact: true })).toBeVisible()
-    expect(page.url()).toContain(`/exam/${attemptId}`)
-
-    // Kết quả nộp sau khi sửa: bài làm + prompt mới được giữ trong snapshot.
+    await fillTextAnswer(page, 0, "câu trả lời mới")
     await submitAttempt(page)
+
     await page.goto(`/student/results/${attemptId}`)
     await expect(page.getByText("LIVE_EDIT_QUESTION_NEW")).toHaveCount(1, { timeout: 20_000 })
-    await expect(page.getByText("câu trả lời trước khi sửa")).toBeVisible()
-    await expect(page.getByText("LIVE_EDIT_QUESTION_OLD")).toHaveCount(0)
+    await expect(page.getByText("câu trả lời mới")).toBeVisible()
   })
 
-  test("sửa đề đã đóng (closed) vẫn được; kết quả đã nộp giữ nguyên", async ({
+  test("đề đã có lượt làm bài (published/closed) chặn sửa nội dung, giữ snapshot & cho phép nhân bản", async ({
     page,
     request,
   }) => {
-    const scenario = await readingScenario(request, "E2E Live Edit Closed")
+    const scenario = await readingScenario(request, "E2E Live Edit Locked")
 
-    // HS làm bài và nộp trước khi giáo viên sửa.
+    // HS làm bài và nộp.
     await disableFullscreenGate(page)
     await openAs(page, scenario.student, "/student")
     const attemptId = await startAttemptFromLobby(page, scenario.assignmentId)
@@ -211,20 +215,42 @@ test.describe("Flow 9 — Sửa đề khi học sinh đang làm", () => {
     await fillTextAnswer(page, 0, "old")
     await submitAttempt(page)
 
-    // Đóng đề.
+    // Đề published đã có lượt làm bài → chặn sửa nội dung với EXAM_CANNOT_EDIT_PUBLISHED.
+    const blockedPublished = await rawPutExamSections(
+      request,
+      scenario.teacher,
+      scenario.examId,
+      "LIVE_EDIT_QUESTION_BLOCKED"
+    )
+    expect(blockedPublished.status).toBe(400)
+    expect(blockedPublished.code).toBe("EXAM_CANNOT_EDIT_PUBLISHED")
+
+    // Đóng đề → vẫn giữ nguyên trạng thái closed và tiếp tục chặn sửa nội dung.
     await apiPatch(request, `/api/exams/${scenario.examId}/close`, scenario.teacher.token)
     expect((await getExamStatus(request, scenario.teacher, scenario.examId)).status).toBe("closed")
 
-    // Vẫn sửa được nội dung; trạng thái đóng được giữ.
-    await editFirstQuestionPrompt(
+    const blockedClosed = await rawPutExamSections(
       request,
       scenario.teacher,
       scenario.examId,
       "LIVE_EDIT_QUESTION_CLOSED"
     )
-    const after = await getExamStatus(request, scenario.teacher, scenario.examId)
-    expect(after.status).toBe("closed")
-    expect(after.contentRevision).toBeGreaterThanOrEqual(1)
+    expect(blockedClosed.status).toBe(400)
+    expect(blockedClosed.code).toBe("EXAM_CANNOT_EDIT_PUBLISHED")
+
+    // Nhân bản đề → tạo bản nháp mới có thể sửa bình thường.
+    const cloned = await apiPost<{ id: string; status: string }>(
+      request,
+      `/api/exams/${scenario.examId}/clone`,
+      scenario.teacher.token
+    )
+    expect(cloned.status).toBe("draft")
+    await editFirstQuestionPrompt(
+      request,
+      scenario.teacher,
+      cloned.id,
+      "LIVE_EDIT_QUESTION_CLONED"
+    )
 
     // Kết quả đã nộp dùng snapshot → vẫn là nội dung cũ, không bị viết lại.
     const result = await apiFetch(page, "GET", `/api/attempts/${attemptId}/result`)
@@ -233,7 +259,6 @@ test.describe("Flow 9 — Sửa đề khi học sinh đang làm", () => {
     expect(prompts.join(" ")).toContain("LIVE_EDIT_QUESTION_OLD")
     expect(prompts.join(" ")).not.toContain("LIVE_EDIT_QUESTION_CLOSED")
 
-    // Trang kết quả của HS cũng không đổi.
     await page.goto(`/student/results/${attemptId}`)
     await expect(page.getByText("LIVE_EDIT_QUESTION_OLD")).toBeVisible({ timeout: 20_000 })
     await expect(page.getByText("LIVE_EDIT_QUESTION_CLOSED")).toHaveCount(0)

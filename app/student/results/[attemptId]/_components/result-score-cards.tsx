@@ -19,6 +19,7 @@ export interface ResultScoreCardsProps {
 
 export function ResultScoreCards({ result, metrics }: ResultScoreCardsProps) {
   const {
+    isScoreHidden,
     isObjectiveEmpty,
     isWritingGraded,
     isRawDisplay,
@@ -31,6 +32,17 @@ export function ResultScoreCards({ result, metrics }: ResultScoreCardsProps) {
     rawTotal,
     durationMinutes,
   } = metrics
+
+  if (isScoreHidden) {
+    return (
+      <Card className="border-border bg-card">
+        <CardContent className="p-5 text-sm text-muted-foreground">
+          Giáo viên đã ẩn điểm số và đáp án sau khi nộp bài. Bạn vẫn có thể xem
+          lại đề thi và câu trả lời đã chọn bên dưới.
+        </CardContent>
+      </Card>
+    )
+  }
 
   if (isObjectiveEmpty) {
     return (
@@ -220,11 +232,32 @@ export function ResultScoreCards({ result, metrics }: ResultScoreCardsProps) {
     )
   }
 
+  if (hasWritingSection) {
+    return (
+      <Card className="border-border bg-card">
+        <CardContent className="flex items-start gap-3 p-5 text-sm">
+          <IconClock size={16} className="mt-0.5 shrink-0 text-[var(--warning)]" />
+          <div className="space-y-1">
+            <p className="font-medium text-foreground">
+              {isWritingGraded
+                ? "Bài Writing đã được giáo viên chấm"
+                : "Bài Writing đang chờ giáo viên chấm"}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {isWritingGraded
+                ? "Xem nhận xét và điểm chi tiết bên dưới."
+                : "Giáo viên phụ trách sẽ sớm chấm và cập nhật điểm band chính thức."}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
   return (
     <Card className="border-border bg-card">
       <CardContent className="p-5 text-sm text-muted-foreground">
-        Giáo viên chưa công bố điểm cho bài này. Bạn vẫn có thể xem lại đáp án
-        chi tiết bên dưới.
+        Chưa có dữ liệu điểm số cho bài thi này.
       </CardContent>
     </Card>
   )

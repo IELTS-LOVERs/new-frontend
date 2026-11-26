@@ -18,6 +18,7 @@ export interface ResultDetailTableProps {
   rowsBySkill: Record<SkillType, ResultQuestionRow[]>
   availableSkills: SkillType[]
   hasWritingSection: boolean
+  isScoreHidden?: boolean
   currentTab: SkillType
   filter: string
   onSelectTab: (tab: SkillType) => void
@@ -28,22 +29,34 @@ export function ResultDetailTable({
   rowsBySkill,
   availableSkills,
   hasWritingSection,
+  isScoreHidden = false,
   currentTab,
   filter,
   onSelectTab,
   onSelectFilter,
 }: ResultDetailTableProps) {
   const currentRows = rowsBySkill[currentTab]
-  const filteredRows = applyResultFilter(currentRows, filter)
+  const effectiveFilter =
+    isScoreHidden && (filter === "correct" || filter === "wrong")
+      ? "all"
+      : filter
+  const filteredRows = applyResultFilter(currentRows, effectiveFilter)
+  const visibleFilters = isScoreHidden
+    ? FILTERS.filter((f) => f.value === "all" || f.value === "blank")
+    : FILTERS
 
   return (
     <div className="space-y-3">
       <div>
         <h2 className="font-heading text-base font-semibold text-foreground">
-          Chi tiết đáp án &amp; giải thích từng câu hỏi
+          {isScoreHidden
+            ? "Chi tiết câu trả lời của bạn"
+            : "Chi tiết đáp án & giải thích từng câu hỏi"}
         </h2>
         <p className="text-xs text-muted-foreground">
-          Đối chiếu câu trả lời của bạn với đáp án chuẩn
+          {isScoreHidden
+            ? "Giáo viên đã tắt chế độ hiện đáp án sau khi nộp bài. Bạn chỉ xem được câu trả lời đã nhập."
+            : "Đối chiếu câu trả lời của bạn với đáp án chuẩn"}
         </p>
       </div>
 
@@ -75,14 +88,14 @@ export function ResultDetailTable({
       {/* Filter */}
       {!(availableSkills.length === 1 && availableSkills[0] === "writing") && (
         <div className="flex flex-wrap items-center gap-2">
-          {FILTERS.map((f) => (
+          {visibleFilters.map((f) => (
             <button
               key={f.value}
               type="button"
               onClick={() => onSelectFilter(f.value === "all" ? null : f.value)}
               className={cn(
                 "rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors",
-                filter === f.value
+                effectiveFilter === f.value
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border text-muted-foreground hover:text-foreground"
               )}
@@ -128,7 +141,20 @@ export function ResultDetailTable({
                         ] ?? row.groupType}
                       </Badge>
                     )}
-                    {isWritingRow ? (
+                    {isScoreHidden ? (
+                      isBlank ? (
+                        <Badge variant="secondary" withDot className="text-[11px]">
+                          Bỏ trống
+                        </Badge>
+                      ) : (
+                        <Badge
+                          variant="outline"
+                          className="text-[11px] text-muted-foreground"
+                        >
+                          Đã ẩn kết quả
+                        </Badge>
+                      )
+                    ) : isWritingRow ? (
                       <Badge variant="secondary" withDot className="text-[11px]">
                         Giáo viên chấm
                       </Badge>
@@ -164,7 +190,12 @@ export function ResultDetailTable({
                 )}
 
                 {d && !isWritingRow && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-0.5">
+                  <div
+                    className={cn(
+                      "grid grid-cols-1 gap-2 text-xs pt-0.5",
+                      !isScoreHidden && "sm:grid-cols-2"
+                    )}
+                  >
                     <div>
                       <span className="text-muted-foreground">
                         Đáp án của bạn:{" "}
@@ -174,28 +205,32 @@ export function ResultDetailTable({
                           "font-mono font-medium",
                           isBlank
                             ? "text-muted-foreground"
-                            : isCorrect
-                              ? "text-[var(--success)]"
-                              : "text-destructive"
+                            : isScoreHidden
+                              ? "text-foreground"
+                              : isCorrect
+                                ? "text-[var(--success)]"
+                                : "text-destructive"
                         )}
                       >
                         {isBlank ? "(Để trống)" : d.studentAnswer}
                       </span>
                     </div>
-                    <div>
-                      <span className="text-muted-foreground">
-                        Đáp án chấp nhận:{" "}
-                      </span>
-                      <span className="font-mono font-medium text-[var(--success)]">
-                        {d.acceptedAnswers.length > 0
-                          ? d.acceptedAnswers.join(" / ")
-                          : "—"}
-                      </span>
-                    </div>
+                    {!isScoreHidden && (
+                      <div>
+                        <span className="text-muted-foreground">
+                          Đáp án chấp nhận:{" "}
+                        </span>
+                        <span className="font-mono font-medium text-[var(--success)]">
+                          {d.acceptedAnswers.length > 0
+                            ? d.acceptedAnswers.join(" / ")
+                            : "—"}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 )}
 
-                {d?.explanation && (
+                {!isScoreHidden && d?.explanation && (
                   <div className="rounded-lg bg-muted/40 p-2.5 text-xs text-muted-foreground mt-1.5">
                     <span className="font-medium text-foreground">
                       Giải thích:{" "}

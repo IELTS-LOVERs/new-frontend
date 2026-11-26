@@ -101,11 +101,32 @@ describe("formatHttpStatusError", () => {
 })
 
 describe("formatApiError", () => {
-  it("translates AbortError, TypeError, and SyntaxError to natural Vietnamese", () => {
+  it("translates AbortError, network TypeError, and SyntaxError to natural Vietnamese while ignoring non-network TypeError", () => {
     expect(formatApiError(new DOMException("Aborted", "AbortError"))).toContain(
       "quá thời gian chờ"
     )
-    expect(formatApiError(new TypeError("Failed to fetch"))).toContain("Không thể kết nối")
+    expect(formatApiError(new TypeError("Failed to fetch"))).toBe(ERROR_CODE_VI_MAP.NETWORK_ERROR)
+    expect(formatApiError(new TypeError("NetworkError when attempting to fetch resource."))).toBe(
+      ERROR_CODE_VI_MAP.NETWORK_ERROR
+    )
+    expect(formatApiError(new TypeError("Load failed"))).toBe(ERROR_CODE_VI_MAP.NETWORK_ERROR)
+    expect(formatApiError(new TypeError("fetch failed"))).toBe(ERROR_CODE_VI_MAP.NETWORK_ERROR)
+    expect(formatApiError(new TypeError("Network request failed"))).toBe(
+      ERROR_CODE_VI_MAP.NETWORK_ERROR
+    )
+    expect(formatApiError(new TypeError("ERR_NETWORK"))).toBe(ERROR_CODE_VI_MAP.NETWORK_ERROR)
+
+    expect(
+      formatApiError(
+        new TypeError("Cannot read properties of undefined (reading 'push')"),
+        "Lỗi giao diện."
+      )
+    ).toBe("Lỗi giao diện.")
+    expect(formatApiError(new TypeError("x is not a function"), "Lỗi xử lý.")).toBe("Lỗi xử lý.")
+    expect(formatApiError(new TypeError("Đã có lỗi định dạng dữ liệu"), "Fallback")).toBe(
+      "Đã có lỗi định dạng dữ liệu"
+    )
+
     expect(formatApiError(new SyntaxError("Unexpected token < in JSON"))).toContain(
       "Phản hồi từ máy chủ không hợp lệ"
     )

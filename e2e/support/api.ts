@@ -71,6 +71,20 @@ export async function loginViaApi(
   return { token: data.accessToken, user: data.user }
 }
 
+const SEEDED_TEACHER = {
+  email: process.env.E2E_TEACHER_EMAIL ?? "teacher@ielts.com",
+  password: process.env.E2E_TEACHER_PASSWORD ?? "Teacher@123",
+} as const
+
+let cachedTeacherToken: string | null = null
+
+async function getTeacherToken(api: APIRequestContext): Promise<string> {
+  if (cachedTeacherToken) return cachedTeacherToken
+  const session = await loginViaApi(api, SEEDED_TEACHER.email, SEEDED_TEACHER.password)
+  cachedTeacherToken = session.token
+  return session.token
+}
+
 export async function registerStudentViaApi(
   api: APIRequestContext,
   email: string,
@@ -81,6 +95,17 @@ export async function registerStudentViaApi(
     data: { email, password, fullName },
   })
   const body = await readEnvelope(res, `register ${email}`)
-  const data = body?.data as { accessToken: string; user: ApiUser }
-  return { token: data.accessToken, user: data.user }
+  const data = body?.data as {
+    accessToken?: string
+    pendingApproval?: boolean
+    user: ApiUser
+  }
+  if (data.accessToken) {
+    return { token: data.accessToken, user: data.user }
+  }
+  const teacherToken = await getTeacherToken(api)
+  await apiPost(api, `/api/users/${data.user.id}/approve`, teacherToken, {
+    accountTier: "free",
+  })
+  return loginViaApi(api, email, password)
 }

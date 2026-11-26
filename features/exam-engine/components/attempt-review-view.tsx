@@ -173,6 +173,7 @@ export function AttemptReviewView({
           section={currentSection}
           answersMap={answersMap}
           result={result}
+          showScore={review.showScore}
         />
       ) : currentSection.skill === "reading" ? (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
@@ -365,10 +366,12 @@ function WritingSectionReview({
   section,
   answersMap,
   result,
+  showScore,
 }: {
   section: CandidateSection
   answersMap: Record<string, { value: string; updatedAt: number; dirty: boolean }>
   result: AttemptResult
+  showScore: boolean
 }) {
   const detectedTask = detectWritingTask(section)
   const sampleAnswers = (section.questionGroups ?? [])
@@ -470,37 +473,39 @@ function WritingSectionReview({
             )
           })}
 
-          {review ? (
-            <Card className="border-primary/25 bg-primary/5">
-              <CardContent className="space-y-2 p-4 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 font-semibold text-foreground">
-                    <IconAward size={15} className="text-primary" />
-                    Nhận xét của giáo viên
-                  </span>
-                  <Badge variant="default" className="font-mono text-xs font-bold">
-                    {taskScore && detectedTask !== "both"
-                      ? `Task ${detectedTask}: ${formatBand(taskScore.score)}`
-                      : `Writing: ${formatBand(review.overallWritingScore)}`}
-                  </Badge>
-                </div>
-                {taskScore?.comment && (
-                  <p className="text-foreground/90 leading-relaxed">{taskScore.comment}</p>
-                )}
-                {review.generalFeedback && (
-                  <p className="text-muted-foreground leading-relaxed">
-                    <span className="font-semibold text-foreground">Nhận xét chung: </span>
-                    {review.generalFeedback}
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="flex items-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 p-3.5 text-xs text-muted-foreground">
-              <IconClock size={15} className="text-amber-700 dark:text-amber-400" />
-              Bài viết đang chờ giáo viên chấm điểm.
-            </div>
-          )}
+          {showScore ? (
+            review ? (
+              <Card className="border-primary/25 bg-primary/5">
+                <CardContent className="space-y-2 p-4 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 font-semibold text-foreground">
+                      <IconAward size={15} className="text-primary" />
+                      Nhận xét của giáo viên
+                    </span>
+                    <Badge variant="default" className="font-mono text-xs font-bold">
+                      {taskScore && detectedTask !== "both"
+                        ? `Task ${detectedTask}: ${formatBand(taskScore.score)}`
+                        : `Writing: ${formatBand(review.overallWritingScore)}`}
+                    </Badge>
+                  </div>
+                  {taskScore?.comment && (
+                    <p className="text-foreground/90 leading-relaxed">{taskScore.comment}</p>
+                  )}
+                  {review.generalFeedback && (
+                    <p className="text-muted-foreground leading-relaxed">
+                      <span className="font-semibold text-foreground">Nhận xét chung: </span>
+                      {review.generalFeedback}
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="flex items-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 p-3.5 text-xs text-muted-foreground">
+                <IconClock size={15} className="text-amber-700 dark:text-amber-400" />
+                Bài viết đang chờ giáo viên chấm điểm.
+              </div>
+            )
+          ) : null}
 
           {sampleAnswers.length > 0 && (
             <details className="group rounded-xl border border-border bg-card">

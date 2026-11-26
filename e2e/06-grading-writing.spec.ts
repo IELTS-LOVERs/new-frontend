@@ -8,11 +8,7 @@ import { openAs, startAttemptFromLobby, submitAttempt } from "./support/exam"
  * Flow 6 (frontend-spec §12.2) — Chấm Writing.
  *
  * GV mở Writing Review Studio cho bài Writing đã nộp, chọn band + nhận xét và
- * lưu. HS thấy band đã chấm ở trang "đã nộp".
- *
- * ⚠️ DEFECT đã phát hiện: trang chi tiết kết quả `/student/results/<attemptId>`
- * crash khi render (`Cannot read properties of undefined (reading 'push')`), nên
- * phần "HS thấy nhận xét chi tiết" được đánh dấu fixme (xem test thứ hai).
+ * lưu. HS thấy band đã chấm ở trang "đã nộp" và nhận xét chi tiết ở `/student/results/<attemptId>`.
  */
 
 async function setupSubmittedWriting(
@@ -64,7 +60,7 @@ async function gradeViaStudio(
   const teacherPage = await context.newPage()
   await openAs(teacherPage, scenario.teacher, "/teacher")
   await teacherPage.goto(`/teacher/grading/${attemptId}`)
-  await expect(teacherPage.getByRole("heading", { name: "Writing Review Studio" })).toBeVisible({
+  await expect(teacherPage.getByRole("heading", { name: "Chấm bài Writing" })).toBeVisible({
     timeout: 20_000,
   })
 
@@ -112,9 +108,13 @@ test.describe("Flow 6 — Chấm Writing", () => {
       await expect(
         studentPage.getByText("Nhận xét & Đánh giá Writing từ Giáo viên")
       ).toBeVisible({ timeout: 20_000 })
-      await expect(studentPage.getByText("Nhận xét Task 1 E2E: bố cục rõ ràng.")).toBeVisible()
-      await expect(studentPage.getByText("Nhận xét tổng quan E2E: tiếp tục phát huy.")).toBeVisible()
-      await expect(studentPage.getByText("Band 6.5", { exact: true })).toBeVisible()
+      await expect(
+        studentPage.getByText("Nhận xét Task 1 E2E: bố cục rõ ràng.").first()
+      ).toBeVisible()
+      await expect(
+        studentPage.getByText("Nhận xét tổng quan E2E: tiếp tục phát huy.").first()
+      ).toBeVisible()
+      await expect(studentPage.getByText("Band 6.5", { exact: true }).first()).toBeVisible()
     }
   )
 })

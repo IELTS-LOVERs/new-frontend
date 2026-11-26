@@ -625,4 +625,35 @@ describe("AuthGate", () => {
     expect(screen.getByText("Active Session Content")).toBeTruthy()
     expect(mockReplace).not.toHaveBeenCalled()
   })
+
+  it("không render children trước khi accessToken được hydrate từ sessionStorage vào store", async () => {
+    const validToken = makeToken(3600, { jti: "hydrate-first", role: "student" })
+    const student = makeUser("student")
+    sessionStorage.setItem("ielts_access_token", validToken)
+    sessionStorage.setItem("ielts_user", JSON.stringify(student))
+    useAuthStore.setState({
+      user: null,
+      accessToken: null,
+      isAuthenticated: false,
+      isHydrated: false,
+    })
+
+    const observedTokensOnMount: Array<string | null> = []
+    function ChildProbe() {
+      React.useEffect(() => {
+        observedTokensOnMount.push(useAuthStore.getState().accessToken)
+      }, [])
+      return <div>Hydrated Child</div>
+    }
+
+    render(
+      <AuthGate allowedRoles={["student"]}>
+        <ChildProbe />
+      </AuthGate>
+    )
+
+    expect(await screen.findByText("Hydrated Child")).toBeTruthy()
+    expect(observedTokensOnMount).toEqual([validToken])
+    expect(mockReplace).not.toHaveBeenCalled()
+  })
 })

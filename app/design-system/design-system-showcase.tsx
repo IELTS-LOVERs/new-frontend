@@ -317,9 +317,9 @@ export function DesignSystemShowcase() {
                     <span className="block font-mono text-[13px] font-medium text-muted-foreground">
                       BÀI ĐỌC 01 · GIẤY CREAM
                     </span>
-                    <h3 className="font-serif ds-h3 text-foreground">
+                    <p className="font-serif ds-h3 text-foreground">
                       Maritime Trade Across the Monsoon Belt
-                    </h3>
+                    </p>
                     <p className="font-serif text-[16px] leading-[1.65] text-foreground">
                       Recent archival findings confirm that{" "}
                       <mark className="rounded bg-[var(--brand-brass-light)] px-1 py-0.5 font-medium text-[var(--brand-brass)] ring-1 ring-[var(--brand-brass-gold)]">

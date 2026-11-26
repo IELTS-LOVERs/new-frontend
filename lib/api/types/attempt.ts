@@ -87,6 +87,7 @@ export interface AttemptResult {
   studentName?: string
   studentEmail?: string
   status: "submitted" | "expired"
+  showScore?: boolean
   startedAt?: string
   submittedAt?: string
   durationSeconds?: number

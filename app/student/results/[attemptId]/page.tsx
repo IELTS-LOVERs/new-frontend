@@ -187,10 +187,18 @@ function ResultDetailView({
                 Tự động nộp khi hết giờ
               </Badge>
             )}
-            {!metrics.hasScores && !metrics.isPractice && (
+            {metrics.isScoreHidden ? (
               <Badge variant="outline" className="text-xs">
                 Giáo viên chưa công bố điểm cho bài này
               </Badge>
+            ) : (
+              !metrics.hasScores &&
+              metrics.hasWritingSection &&
+              !metrics.isWritingGraded && (
+                <Badge variant="outline" className="text-xs">
+                  Chờ chấm Writing
+                </Badge>
+              )
             )}
           </div>
           <h1 className="font-heading text-xl md:text-2xl font-semibold tracking-tight text-foreground">
@@ -198,9 +206,15 @@ function ResultDetailView({
             {metrics.examTitle}
           </h1>
           <p className="text-xs text-muted-foreground">
-            {metrics.isPractice
-              ? "Bài luyện tập hiển thị kết quả và hướng dẫn giải chi tiết bên dưới."
-              : "Listening & Reading được chấm tự động ngay sau khi nộp bài."}
+            {metrics.isScoreHidden
+              ? "Giáo viên đang ẩn điểm số và đáp án cho bài thi này."
+              : metrics.isPractice
+                ? "Bài luyện tập hiển thị kết quả và hướng dẫn giải chi tiết bên dưới."
+                : !metrics.hasScores &&
+                    metrics.hasWritingSection &&
+                    !metrics.isWritingGraded
+                  ? "Bài Writing sẽ được giáo viên chấm và cập nhật điểm sau khi hoàn tất."
+                  : "Listening & Reading được chấm tự động ngay sau khi nộp bài."}
           </p>
         </div>
 
@@ -228,6 +242,7 @@ function ResultDetailView({
       <ResultWritingReview
         hasWritingSection={metrics.hasWritingSection}
         isWritingGraded={metrics.isWritingGraded}
+        isScoreHidden={metrics.isScoreHidden}
         writingReview={result.writingReview}
       />
 
@@ -249,6 +264,7 @@ function ResultDetailView({
         rowsBySkill={rowsBySkill}
         availableSkills={availableSkills}
         hasWritingSection={metrics.hasWritingSection}
+        isScoreHidden={metrics.isScoreHidden}
         currentTab={currentTab}
         filter={filter}
         onSelectTab={(nextTab) => void setTab(nextTab)}

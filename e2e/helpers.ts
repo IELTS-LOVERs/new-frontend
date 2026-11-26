@@ -59,7 +59,10 @@ function cookiesFor(
   token: string,
   role?: string
 ): Array<{ name: string; value: string; url: string }> {
-  const configured = process.env.E2E_BASE_URL ?? page.url() ?? "http://127.0.0.1:3000"
+  const pageUrl = page.url()
+  const configured =
+    process.env.E2E_BASE_URL ??
+    (pageUrl && pageUrl !== "about:blank" ? pageUrl : "http://127.0.0.1:3000")
   const origin = new URL(configured).origin
   const cookies = [{ name: "ielts_access_token", value: encodeURIComponent(token), url: origin }]
   if (role) {

@@ -78,7 +78,7 @@ export default function LandingPage() {
         <a className="skip-link" href="#main-content">
           Bỏ qua điều hướng
         </a>
-        <div className="container mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="container mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
           <BrandLogo href="/" />
 
           <nav
@@ -105,9 +105,9 @@ export default function LandingPage() {
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             {user ? (
-              <Button size="lg" className="min-h-11 font-medium" asChild>
+              <Button size="lg" className="min-h-11 px-3 text-xs font-medium sm:px-4 sm:text-sm" asChild>
                 <Link href={getDefaultDashboardForRole(user.role)}>
                   Vào bảng điều khiển ({roleLabel})
                 </Link>
@@ -117,12 +117,12 @@ export default function LandingPage() {
                 <Button
                   variant="outline"
                   size="lg"
-                  className="min-h-11 font-medium"
+                  className="min-h-11 px-2.5 text-xs font-medium sm:px-4 sm:text-sm"
                   asChild
                 >
                   <Link href="/login">Đăng nhập</Link>
                 </Button>
-                <Button size="lg" className="min-h-11 font-medium" asChild>
+                <Button size="lg" className="min-h-11 px-2.5 text-xs font-medium sm:px-4 sm:text-sm" asChild>
                   <Link href="/student">Bắt đầu học</Link>
                 </Button>
               </>

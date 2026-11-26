@@ -66,18 +66,6 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
         return "ready"
       }
     }
-    try {
-      const token = sessionStorage.getItem("ielts_access_token")
-      const userStr = sessionStorage.getItem("ielts_user")
-      if (token && userStr) {
-        const parsedUser = JSON.parse(userStr) as User
-        if (!isJwtExpired(token) && allowedRoles.includes(parsedUser.role)) {
-          return "ready"
-        }
-      }
-    } catch (err) {
-      console.warn("Không thể đọc phiên từ sessionStorage", err)
-    }
     return "checking"
   })
 
@@ -113,6 +101,18 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
 
     return () => clearTimeout(timer)
   }, [isAuthenticated, accessToken])
+
+  React.useEffect(() => {
+    if (
+      isAuthenticated &&
+      user &&
+      accessToken &&
+      !isJwtExpired(accessToken) &&
+      stableAllowedRoles.includes(user.role)
+    ) {
+      hasRedirectedRef.current = false
+    }
+  }, [isAuthenticated, user, accessToken, stableAllowedRoles])
 
   React.useEffect(() => {
     if (typeof window === "undefined") return

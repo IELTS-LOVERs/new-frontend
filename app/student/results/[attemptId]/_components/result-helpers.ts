@@ -1,4 +1,4 @@
-import { isRawAttemptScoring } from "@/lib/score-format"
+import { isAttemptScoreHidden, isRawAttemptScoring } from "@/lib/score-format"
 import type {
   AttemptResult,
   AttemptResultDetail,
@@ -32,6 +32,7 @@ export interface ResultQuestionRow {
 
 export interface ResultMetrics {
   hasScores: boolean
+  isScoreHidden: boolean
   isWritingGraded: boolean
   hasWritingSection: boolean
   examTitle: string
@@ -167,6 +168,7 @@ export function computeResultMetrics(
   exam: CandidateExam | undefined
 ): ResultMetrics {
   const hasScores = Object.keys(result.scores ?? {}).length > 0
+  const isScoreHidden = isAttemptScoreHidden(result)
   const isWritingGraded = Boolean(result.writingReview)
   const hasWritingSection =
     Boolean(exam?.sections?.some((s) => s.skill === "writing")) ||
@@ -201,25 +203,31 @@ export function computeResultMetrics(
     exam,
   })
   const rawTotal = result.totalPoints ?? result.questionCount ?? 0
-  const fallbackCorrect = result.details.filter(
-    (d) => !d.groupType?.startsWith("writing") && d.isCorrect
-  ).length
-  const fallbackBlank = result.details.filter(
-    (d) =>
-      !d.groupType?.startsWith("writing") &&
-      (!d.studentAnswer || d.studentAnswer.trim() === "")
-  ).length
-  const fallbackWrong = result.details.filter(
-    (d) =>
-      !d.groupType?.startsWith("writing") &&
-      !!d.studentAnswer &&
-      d.studentAnswer.trim() !== "" &&
-      !d.isCorrect
-  ).length
-  const correctCount = result.correctCount ?? fallbackCorrect
-  const wrongCount = result.wrongCount ?? fallbackWrong
-  const blankCount = result.blankCount ?? fallbackBlank
-  const countTotal = correctCount + wrongCount + blankCount
+  const fallbackCorrect = isScoreHidden
+    ? 0
+    : result.details.filter(
+        (d) => !d.groupType?.startsWith("writing") && d.isCorrect
+      ).length
+  const fallbackBlank = isScoreHidden
+    ? 0
+    : result.details.filter(
+        (d) =>
+          !d.groupType?.startsWith("writing") &&
+          (!d.studentAnswer || d.studentAnswer.trim() === "")
+      ).length
+  const fallbackWrong = isScoreHidden
+    ? 0
+    : result.details.filter(
+        (d) =>
+          !d.groupType?.startsWith("writing") &&
+          !!d.studentAnswer &&
+          d.studentAnswer.trim() !== "" &&
+          !d.isCorrect
+      ).length
+  const correctCount = isScoreHidden ? 0 : (result.correctCount ?? fallbackCorrect)
+  const wrongCount = isScoreHidden ? 0 : (result.wrongCount ?? fallbackWrong)
+  const blankCount = isScoreHidden ? 0 : (result.blankCount ?? fallbackBlank)
+  const countTotal = isScoreHidden ? 0 : correctCount + wrongCount + blankCount
 
   // Writing-only practice has no auto-gradable questions, so the correct/wrong
   // cards would read "0/0" (or "0/1" — practice attempts persist a
@@ -233,6 +241,7 @@ export function computeResultMetrics(
 
   return {
     hasScores,
+    isScoreHidden,
     isWritingGraded,
     hasWritingSection,
     examTitle,

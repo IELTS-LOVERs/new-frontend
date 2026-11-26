@@ -1,9 +1,56 @@
 import type {
+  AttemptResult,
   AttemptScores,
   ExamKind,
   ExamScoringMode,
   SubmissionStatus,
 } from "@/lib/api/types"
+
+/**
+ * Xác định bài thi có đang bị giáo viên ẩn điểm/đáp án sau khi nộp hay không (`showScoreAfterSubmit=false`).
+ * Ưu tiên flag `showScore` từ backend; fallback an toàn cho payload cũ/test không truyền `showScore`.
+ */
+export function isAttemptScoreHidden(
+  result: Pick<
+    AttemptResult,
+    | "showScore"
+    | "scores"
+    | "examKind"
+    | "correctCount"
+    | "wrongCount"
+    | "blankCount"
+    | "rawScore"
+    | "percentage"
+    | "writingReview"
+    | "details"
+  >
+): boolean {
+  if (result.showScore === false) return true
+  if (result.showScore === true) return false
+
+  const hasScores = Object.keys(result.scores ?? {}).length > 0
+  const hasCounts =
+    result.correctCount !== undefined ||
+    result.wrongCount !== undefined ||
+    result.blankCount !== undefined ||
+    result.rawScore !== undefined ||
+    result.percentage !== undefined
+  if (hasScores || hasCounts || Boolean(result.writingReview)) {
+    return false
+  }
+
+  const hasRevealedDetails = (result.details ?? []).some(
+    (d) =>
+      d.isCorrect ||
+      (d.acceptedAnswers?.length ?? 0) > 0 ||
+      Boolean(d.explanation)
+  )
+  if (hasRevealedDetails) return false
+
+  if (result.examKind === "practice") return false
+
+  return true
+}
 
 export interface StudentAttemptScoreInput {
   status?: SubmissionStatus

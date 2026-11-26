@@ -16,6 +16,7 @@ import {
 import { BrandLogo } from "@/components/layout/brand-logo"
 import { formatApiError } from "@/lib/api/error-messages"
 import { formatBand, formatDate, isRawAttemptScoring } from "@/lib/format"
+import { isAttemptScoreHidden } from "@/lib/score-format"
 import { useAttemptResultQuery } from "@/hooks/use-attempts"
 import { exitFullscreenSafe } from "@/features/exam-engine/lib/fullscreen"
 import type { AttemptResultDetail } from "@/lib/api/types"
@@ -75,6 +76,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
   }
 
   const isPractice = result.examKind === "practice"
+  const isScoreHidden = isAttemptScoreHidden(result)
   const isRawResult = isRawAttemptScoring({
     examKind: result.examKind,
     scoringMode: result.scoreMode,
@@ -86,23 +88,27 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
   const objectiveCount = result.details.length - writingDetails.length
   // Bài luyện tập chỉ có Writing (không có câu khách quan) → 0/0 vô nghĩa.
   const writingOnly = writingDetails.length > 0 && objectiveCount === 0
-  const fallbackCorrect = result.details.filter(
-    (d) => !isWritingDetail(d) && d.isCorrect
-  ).length
-  const fallbackBlank = result.details.filter(
-    (d) => !isWritingDetail(d) && (!d.studentAnswer || d.studentAnswer.trim() === "")
-  ).length
-  const fallbackWrong = result.details.filter(
-    (d) =>
-      !isWritingDetail(d) &&
-      !!d.studentAnswer &&
-      d.studentAnswer.trim() !== "" &&
-      !d.isCorrect
-  ).length
-  const correctCount = result.correctCount ?? fallbackCorrect
-  const wrongCount = result.wrongCount ?? fallbackWrong
-  const blankCount = result.blankCount ?? fallbackBlank
-  const countTotal = correctCount + wrongCount + blankCount
+  const fallbackCorrect = isScoreHidden
+    ? 0
+    : result.details.filter((d) => !isWritingDetail(d) && d.isCorrect).length
+  const fallbackBlank = isScoreHidden
+    ? 0
+    : result.details.filter(
+        (d) => !isWritingDetail(d) && (!d.studentAnswer || d.studentAnswer.trim() === "")
+      ).length
+  const fallbackWrong = isScoreHidden
+    ? 0
+    : result.details.filter(
+        (d) =>
+          !isWritingDetail(d) &&
+          !!d.studentAnswer &&
+          d.studentAnswer.trim() !== "" &&
+          !d.isCorrect
+      ).length
+  const correctCount = isScoreHidden ? 0 : (result.correctCount ?? fallbackCorrect)
+  const wrongCount = isScoreHidden ? 0 : (result.wrongCount ?? fallbackWrong)
+  const blankCount = isScoreHidden ? 0 : (result.blankCount ?? fallbackBlank)
+  const countTotal = isScoreHidden ? 0 : correctCount + wrongCount + blankCount
   const homeHref = isPractice ? "/student/practice" : "/student/exams"
   const homeLabel = isPractice ? "Về mục luyện tập" : "Về danh sách đề thi"
 
@@ -166,9 +172,18 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
         <Card className="w-full border-border">
           <CardContent className="space-y-4 p-6">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {isPractice ? "Kết quả luyện tập" : "Điểm nhanh"}
+              {isScoreHidden
+                ? "Thông báo kết quả"
+                : isPractice
+                  ? "Kết quả luyện tập"
+                  : "Điểm nhanh"}
             </p>
-            {isRawResult && writingOnly ? (
+            {isScoreHidden ? (
+              <div className="rounded-xl border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
+                Giáo viên đã ẩn điểm số và đáp án sau khi nộp bài. Bạn vẫn có thể
+                xem lại đề thi và câu trả lời đã chọn ở trang kết quả.
+              </div>
+            ) : isRawResult && writingOnly ? (
               <div className="flex flex-col items-center gap-1 rounded-xl border border-border bg-card py-6">
                 <span className="text-[11px] font-medium text-muted-foreground">
                   Số bài viết
@@ -235,7 +250,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
               </div>
             )}
 
-            {hasWriting && !writingGraded && (
+            {!isScoreHidden && hasWriting && !writingGraded && (
               <div className="flex items-start gap-2.5 rounded-xl border border-[var(--warning)]/30 bg-[var(--warning-bg)] p-3.5">
                 <IconClock size={16} className="mt-0.5 text-[var(--warning)]" />
                 <p className="text-xs text-foreground/90">
@@ -244,7 +259,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
                 </p>
               </div>
             )}
-            {hasWriting && writingGraded && (
+            {!isScoreHidden && hasWriting && writingGraded && (
               <div className="flex items-start gap-2.5 rounded-xl border border-primary/20 bg-primary/5 p-3.5">
                 <IconAward size={16} className="mt-0.5 text-primary" />
                 <p className="text-xs text-foreground/90">
