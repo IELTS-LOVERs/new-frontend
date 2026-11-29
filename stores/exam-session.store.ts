@@ -49,7 +49,7 @@ export type ExamProseSize = "s" | "m" | "l"
 export const EXAM_PROSE_SIZE_PX: Record<ExamProseSize, string> = {
   s: "15px",
   m: "17px",
-  l: "19px",
+  l: "21px",
 }
 
 export function getExamThemeClass(theme: ExamTheme): string {

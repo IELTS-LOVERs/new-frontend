@@ -75,11 +75,14 @@ export function InlineBlank({
         compact ? "mx-0.5" : "mx-1.5 my-1"
       )}
     >
-      {!compact && (
-        <span className="flex size-6 shrink-0 items-center justify-center rounded bg-primary/10 font-mono text-xs font-bold text-primary">
-          {q.questionNumber}
-        </span>
-      )}
+      <span
+        className={cn(
+          "flex shrink-0 items-center justify-center rounded bg-primary/10 font-mono font-bold text-primary",
+          compact ? "h-5 min-w-5 px-1 text-[11px]" : "size-6 text-xs"
+        )}
+      >
+        {q.questionNumber}
+      </span>
       {ctx.optionsPool && ctx.optionsPool.length > 0 ? (
         <Select
           value={answer || "__clear__"}
@@ -120,7 +123,7 @@ export function InlineBlank({
             ctx.maxWords ? `≤ ${ctx.maxWords} từ` : `[${q.questionNumber}]`
           }
           className={cn(
-            "h-11 rounded-md border border-border bg-background text-sm font-medium focus:border-primary focus:outline-2 focus:outline-transparent md:h-8",
+            "h-10 rounded-md border border-border bg-background text-base font-medium focus:border-primary focus:outline-2 focus:outline-transparent sm:text-sm md:h-8",
             compact ? "w-28 px-2" : "w-32 px-2.5 sm:w-44"
           )}
         />

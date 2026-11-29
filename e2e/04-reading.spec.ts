@@ -81,7 +81,7 @@ test.describe("Flow 4 — Reading hai panel", () => {
     for (const [label, expectedPx] of [
       ["S", "15px"],
       ["M", "17px"],
-      ["L", "19px"],
+      ["L", "21px"],
     ] as const) {
       await page.getByRole("radio", { name: label, exact: true }).click()
       const metrics = await overlayRoot.evaluate((el) => ({
@@ -122,16 +122,10 @@ test.describe("Flow 4 — Reading hai panel", () => {
     await page.getByRole("button", { name: "2", exact: true }).click()
     await expect(page.getByPlaceholder("Nhập câu trả lời...")).toHaveValue("answer-two")
 
-    // Mobile 390x844: kiểm tra tab chuyển khung Bài đọc | Câu hỏi & không tràn ngang.
+    // Mobile 390x844: kiểm tra chia dọc màn hình (bài đọc trên, câu hỏi dưới) & không tràn ngang.
     await page.setViewportSize(MOBILE_VIEWPORT)
-    const mobileTabs = page.getByRole("radiogroup", { name: "Chuyển khung Reading" })
-    await expect(mobileTabs).toBeVisible()
-    await mobileTabs.getByRole("radio", { name: "Bài đọc", exact: true }).click()
     await expect(page.getByText(/PASSAGE_TWO_CONTENT/)).toBeVisible()
-    await assertNoHorizontalOverflow(page, "/exam/[id] Reading mobile left [390x844]")
-
-    await mobileTabs.getByRole("radio", { name: "Câu hỏi", exact: true }).click()
     await expect(page.getByText("Passage 2 question")).toBeVisible()
-    await assertNoHorizontalOverflow(page, "/exam/[id] Reading mobile right [390x844]")
+    await assertNoHorizontalOverflow(page, "/exam/[id] Reading mobile vertical split [390x844]")
   })
 })

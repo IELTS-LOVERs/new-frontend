@@ -78,11 +78,24 @@ export function ExamBottomPalette({
     }
   }, [filteredQuestions.length, activeSectionIndex])
 
+  // Keep the active question visible in the horizontal palette on mobile & desktop.
+  React.useEffect(() => {
+    if (!activeQuestionId || !paletteRef.current) return
+    const activeBtn = paletteRef.current.querySelector<HTMLElement>(
+      `[aria-current="true"]`
+    )
+    activeBtn?.scrollIntoView?.({
+      inline: "center",
+      block: "nearest",
+      behavior: "smooth",
+    })
+  }, [activeQuestionId])
+
   return (
-    <footer className="z-30 flex h-[calc(3.25rem+env(safe-area-inset-bottom))] shrink-0 items-center justify-between gap-2 border-t border-border bg-surface px-2.5 pb-[env(safe-area-inset-bottom)] select-none sm:px-5">
-      <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
-        <span className="hidden shrink-0 text-xs font-semibold text-muted-foreground sm:inline">
-          Tiến độ:{" "}
+    <footer className="z-30 flex h-[calc(2.75rem+env(safe-area-inset-bottom))] shrink-0 items-center justify-between gap-1.5 border-t border-border bg-surface px-2 pb-[env(safe-area-inset-bottom)] select-none sm:h-[calc(3.25rem+env(safe-area-inset-bottom))] sm:gap-2 sm:px-5">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3">
+        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-foreground sm:rounded-none sm:bg-transparent sm:p-0 sm:font-sans sm:text-xs sm:text-muted-foreground">
+          <span className="hidden sm:inline">Tiến độ: </span>
           <strong className="font-mono tabular-nums text-foreground">
             {answeredCount}/{totalQuestions}
           </strong>
@@ -117,7 +130,7 @@ export function ExamBottomPalette({
         <div className="relative min-w-0 flex-1">
           <div
             ref={paletteRef}
-            className="scrollbar-clean flex min-w-0 items-center gap-1.5 overflow-x-auto py-1"
+            className="scrollbar-clean flex min-w-0 items-center gap-1 overflow-x-auto py-1 sm:gap-1.5"
           >
             {filteredQuestions.length === 0 ? (
               <span className="px-2 text-xs text-muted-foreground">
@@ -138,7 +151,7 @@ export function ExamBottomPalette({
                     {showSectionSep && (
                       <span
                         data-slot="palette-section-separator"
-                        className="mx-0.5 h-4 w-px shrink-0 bg-border"
+                        className="mx-0.5 h-3.5 w-px shrink-0 bg-border sm:h-4"
                         aria-hidden
                       />
                     )}
@@ -148,20 +161,20 @@ export function ExamBottomPalette({
                       aria-current={isActiveQuestion ? "true" : undefined}
                       title={`Câu ${qNum}`}
                       className={cn(
-                        "relative flex min-h-11 min-w-9 shrink-0 items-center justify-center rounded-md font-mono text-xs font-bold tabular-nums transition-all md:min-h-8 md:size-8",
+                        "relative flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md px-1.5 font-mono text-[11px] font-bold tabular-nums transition-all sm:size-8 sm:px-0 sm:text-xs",
                         isAnswered
                           ? "bg-primary text-primary-foreground"
-                          : "border border-border bg-card text-foreground hover:bg-muted",
-                        isActiveQuestion
-                          ? "ring-2 ring-[var(--warning)] ring-offset-2"
                           : isCurrentSec
-                            ? "ring-2 ring-primary ring-offset-1"
-                            : "opacity-80"
+                            ? "border border-primary/45 bg-card text-foreground hover:bg-muted"
+                            : "border border-border bg-card text-foreground hover:bg-muted",
+                        isActiveQuestion
+                          ? "ring-2 ring-[var(--warning)] ring-offset-1"
+                          : !isCurrentSec && "opacity-65"
                       )}
                     >
                       {qNum}
                       {isFlag && (
-                        <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-[var(--warning)] ring-1 ring-background" />
+                        <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-[var(--warning)] ring-1 ring-background sm:-top-1 sm:-right-1 sm:size-2.5" />
                       )}
                     </button>
                   </React.Fragment>
@@ -190,7 +203,7 @@ export function ExamBottomPalette({
           size="sm"
           disabled={activeSectionIndex === 0}
           onClick={onPrevSection}
-          className="min-h-11 gap-1 rounded-md text-xs md:min-h-8 md:h-8"
+          className="size-7 gap-1 rounded-md p-0 text-xs sm:h-8 sm:w-auto sm:px-2.5"
           aria-label="Phần trước"
           title="Phần trước (Phím [)"
         >
@@ -202,7 +215,7 @@ export function ExamBottomPalette({
           size="sm"
           disabled={activeSectionIndex >= totalSections - 1}
           onClick={onNextSection}
-          className="min-h-11 gap-1 rounded-md text-xs md:min-h-8 md:h-8"
+          className="size-7 gap-1 rounded-md p-0 text-xs sm:h-8 sm:w-auto sm:px-2.5"
           aria-label="Phần tiếp theo"
           title="Phần tiếp theo (Phím ])"
         >

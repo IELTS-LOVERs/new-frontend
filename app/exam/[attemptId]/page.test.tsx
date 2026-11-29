@@ -585,7 +585,7 @@ describe("ExamEnginePage (/exam/[attemptId])", () => {
       useExamSessionStore.getState().setUIProseSize("l")
     })
     expect(root.className).toContain("exam-theme-dark")
-    expect(root.style.getPropertyValue("--exam-prose-size")).toBe("19px")
+    expect(root.style.getPropertyValue("--exam-prose-size")).toBe("21px")
 
     act(() => {
       useExamSessionStore.getState().setUITheme("cream")
