@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { BandConversion, BandThreshold } from "@/lib/api/types"
 
 type SkillTab = "listening" | "reading"
@@ -166,28 +167,17 @@ export function BandConversionDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex shrink-0 items-center gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant={tab === "listening" ? "default" : "outline"}
-            onClick={() => setTab("listening")}
-          >
-            Listening
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={tab === "reading" ? "default" : "outline"}
-            onClick={() => setTab("reading")}
-          >
-            Reading
-          </Button>
+        <div className="flex shrink-0 items-center justify-between gap-2">
+          <Tabs value={tab} onValueChange={(v) => setTab(v as SkillTab)}>
+            <TabsList>
+              <TabsTrigger value="listening">Listening</TabsTrigger>
+              <TabsTrigger value="reading">Reading</TabsTrigger>
+            </TabsList>
+          </Tabs>
           <Button
             type="button"
             size="sm"
             variant="ghost"
-            className="ml-auto"
             onClick={resetToAuto}
             disabled={!defaults}
           >
@@ -195,7 +185,7 @@ export function BandConversionDialog({
           </Button>
         </div>
 
-        <div className="min-h-0 flex-auto overflow-y-auto rounded-xl border border-border">
+        <div className="min-h-0 flex-auto overflow-y-auto rounded-lg border border-border">
           <div className="grid grid-cols-[1fr_1fr_40px] gap-2 border-b border-border bg-muted/40 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             <span>Band</span>
             <span>Điểm raw tối thiểu</span>
@@ -220,7 +210,7 @@ export function BandConversionDialog({
                   onChange={(e) =>
                     updateRow(index, { band: Number(e.target.value) })
                   }
-                  className="h-8 font-mono text-sm"
+                  className="h-8 font-mono text-sm tabular-nums"
                 />
                 <Input
                   type="number"
@@ -231,7 +221,7 @@ export function BandConversionDialog({
                   onChange={(e) =>
                     updateRow(index, { minRaw: Number(e.target.value) })
                   }
-                  className="h-8 font-mono text-sm"
+                  className="h-8 font-mono text-sm tabular-nums"
                 />
                 <Button
                   type="button"

@@ -52,12 +52,12 @@ export function ErrorBoundaryCard({
   return (
     <Card className={cn("w-full max-w-md border-border bg-surface", className)}>
       <CardHeader className="mb-0 flex-col items-start gap-3">
-        <div className="flex size-11 items-center justify-center rounded-xl bg-[var(--danger-bg)] text-[var(--danger)]">
-          <IconAlertTriangle size={22} aria-hidden />
+        <div className="flex size-10 items-center justify-center rounded-lg border border-[var(--error-border)] bg-[var(--danger-bg)] text-[var(--danger)]">
+          <IconAlertTriangle size={20} aria-hidden />
         </div>
         <div className="flex flex-col gap-1.5">
           <CardTitle className="text-lg">{title}</CardTitle>
-          <CardDescription className="text-foreground/80 leading-relaxed">
+          <CardDescription className="leading-relaxed text-foreground/80">
             {message}
           </CardDescription>
           {digest && (

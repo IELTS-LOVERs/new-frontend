@@ -1,0 +1,160 @@
+/* ===== EXAM ROOM WHITE ISOLATION & CREAM CONTRAST OVERRIDES ===== */
+/* Mirrors Proposal C Refined light tokens from app/styles/tokens.css so
+ * selecting "Trắng" or "Giấy dịu mắt" inside /exam/[attemptId] overrides
+ * global <html class="dark"> / .force-dark on both the exam root and Radix Portals.
+ */
+.exam-theme-white,
+.dark .exam-theme-white,
+.force-dark .exam-theme-white {
+    color-scheme: light;
+
+    --bg-workspace: #f8f9fb;
+    --bg-sidebar: #f2f4f7;
+    --bg-surface: #ffffff;
+    --bg-subtle: #eef1f6;
+
+    --border-subtle: #dce2ec;
+    --border-strong: #7e8898;
+
+    --text-primary: #11161f;
+    --text-secondary: #3f495a;
+    --text-muted: #5a6577;
+
+    --primary: #1749b8;
+    --primary-hover: #133e9e;
+    --primary-foreground: #ffffff;
+    --primary-soft: #ecf2fd;
+    --primary-light: rgba(23, 73, 184, 0.08);
+
+    --brand-accent: #b83b14;
+    --brand-accent-soft: #fdf0eb;
+    --brand-accent-foreground: #ffffff;
+
+    --brand-navy: #243042;
+    --brand-navy-deep: #11161f;
+    --brand-brass: #8c4d07;
+    --brand-brass-gold: #d8b07e;
+    --brand-brass-light: #fef7e6;
+
+    --background: var(--bg-workspace);
+    --surface: var(--bg-surface);
+    --card: var(--bg-surface);
+    --card-foreground: var(--text-primary);
+    --popover: var(--bg-surface);
+    --popover-foreground: var(--text-primary);
+    --surface-overlay: var(--bg-surface);
+    --foreground: var(--text-primary);
+
+    --muted: var(--bg-subtle);
+    --muted-foreground: var(--text-muted);
+
+    --secondary: #eef1f6;
+    --secondary-hover: #e3e8f0;
+    --secondary-foreground: var(--text-primary);
+
+    --accent: #eef1f6;
+    --accent-foreground: var(--text-primary);
+
+    --border: var(--border-subtle);
+    --input: var(--border-strong);
+    --ring: var(--primary);
+    --ring-focus: rgba(23, 73, 184, 0.16);
+    --border-focus: var(--primary);
+
+    --item-hover: #eef1f6;
+    --surface-hover: #f2f4f7;
+    --background-hover: #eef1f6;
+    --button-hover-surface: #eef1f6;
+    --button-hover-page: #e5eaf2;
+    --button-hover: var(--button-hover-page);
+
+    --elevation-card: 0 1px 2px 0 rgb(17 22 31 / 0.04);
+    --elevation-card-hover: 0 2px 6px -1px rgb(17 22 31 / 0.06), 0 1px 2px 0 rgb(17 22 31 / 0.04);
+    --elevation-popover: 0 4px 16px -2px rgb(17 22 31 / 0.10), 0 2px 6px -2px rgb(17 22 31 / 0.05);
+    --elevation-modal: 0 12px 32px -4px rgb(17 22 31 / 0.16), 0 4px 12px -4px rgb(17 22 31 / 0.06);
+
+    --success: #146c43;
+    --success-bg: #eaf7f0;
+    --success-border: #a6dfc0;
+
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --danger-bg-hover: #fee2e2;
+    --error: #b91c1c;
+    --error-ring: rgb(185 28 28 / 0.14);
+    --error-text: #b91c1c;
+    --error-bg: #fef2f2;
+    --error-border: #fca5a5;
+    --error-strong: #991b1b;
+    --destructive: #b91c1c;
+    --destructive-foreground: #ffffff;
+
+    --pending: #8c4d07;
+    --pending-bg: #fef7e6;
+    --pending-border: #f2ce84;
+
+    --overdue: #b83b14;
+    --overdue-bg: #fdf0eb;
+    --overdue-border: #f6b6a1;
+    --warning: #b83b14;
+    --warning-bg: #fdf0eb;
+    --warning-border: #f6b6a1;
+
+    --info: #1749b8;
+    --info-bg: #ecf2fd;
+    --info-border: #a9c4f8;
+
+    --neutral: #5a6577;
+    --neutral-bg: #eef1f6;
+    --neutral-border: #dce2ec;
+
+    --chart-listening: #1749b8;
+    --chart-reading: #0f766e;
+    --chart-writing: #b83b14;
+    --chart-speaking: #9a6700;
+    --chart-overall: #3f495a;
+
+    --chart-fill: var(--primary);
+    --chart-1: var(--chart-listening);
+    --chart-2: var(--chart-reading);
+    --chart-3: var(--chart-writing);
+    --chart-4: var(--chart-speaking);
+    --chart-5: var(--chart-overall);
+
+    --brand-green: var(--success);
+    --brand-green-hover: #0f5635;
+    --brand-green-light: var(--success-bg);
+    --brand-green-border: var(--success-border);
+    --brand-orange: var(--warning);
+    --brand-orange-hover: #962f0f;
+    --brand-orange-light: var(--warning-bg);
+
+    --bg: var(--background);
+    --ink: var(--foreground);
+    --action: var(--primary);
+    --action-ink: var(--primary-foreground);
+    --line: var(--border);
+    --line-strong: var(--border-strong);
+
+    --exam-mark-bg: #fef08a;
+    --exam-mark-fg: #11161f;
+}
+
+.exam-theme-cream,
+.dark .exam-theme-cream,
+.force-dark .exam-theme-cream {
+    color-scheme: light;
+    --destructive: #b91c1c;
+    --destructive-foreground: #ffffff;
+    --danger-bg-hover: #fee2e2;
+    --error-ring: rgb(185 28 28 / 0.14);
+    --error-text: #b91c1c;
+    --error-strong: #991b1b;
+    --neutral: #59606d;
+    --neutral-bg: #f2ece0;
+    --neutral-border: #e5dec9;
+    --elevation-card: 0 1px 2px 0 rgb(17 22 31 / 0.04);
+    --elevation-card-hover: 0 2px 6px -1px rgb(17 22 31 / 0.06), 0 1px 2px 0 rgb(17 22 31 / 0.04);
+    --elevation-popover: 0 4px 16px -2px rgb(17 22 31 / 0.10), 0 2px 6px -2px rgb(17 22 31 / 0.05);
+    --elevation-modal: 0 12px 32px -4px rgb(17 22 31 / 0.16), 0 4px 12px -4px rgb(17 22 31 / 0.06);
+}

@@ -174,11 +174,11 @@ export function CollectionFormDialog({
                     htmlFor="col-is-premium"
                     className="cursor-pointer text-xs font-semibold"
                   >
-                    Bộ đề Premium (chỉ tài khoản Premium)
+                    Bộ đề Nâng cao (chỉ tài khoản Nâng cao)
                   </Label>
                   <p className="text-[11px] text-muted-foreground">
                     Nếu bật, toàn bộ đề thi trong bộ đề (hoặc quyển con của nó)
-                    chỉ học viên Premium mới có thể tự luyện tập.
+                    chỉ học viên tài khoản Nâng cao mới có thể tự luyện tập.
                   </p>
                 </div>
               </div>

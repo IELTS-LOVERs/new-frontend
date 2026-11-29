@@ -2,32 +2,23 @@
 
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
 import {
-  IconAlertTriangle,
-  IconCircleCheck,
   IconMusic,
   IconPhoto,
   IconPlus,
   IconTrash,
 } from "@tabler/icons-react"
-import { cn } from "@/lib/utils"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import type { BuilderExam } from "@/lib/api/types"
 import type { Issue } from "@/features/exams/lib/exam-issues"
+import { ExamScoringSettings } from "./exam-scoring-settings"
+import { ExamValidationIssuesCard } from "./exam-validation-issues-card"
 
 export interface ExamSettingsPanelProps {
   exam: BuilderExam
@@ -63,25 +54,26 @@ export function ExamSettingsPanel({
   onSelectSection,
 }: ExamSettingsPanelProps) {
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <Card className="border-border">
         <CardHeader className="border-b border-border pb-3">
           <CardTitle className="font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
             Cài đặt đề
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3 p-4">
-          <div className="space-y-1.5">
+        <CardContent className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
             <Label className="text-xs">Thời lượng (phút)</Label>
             <Input
               type="number"
               value={exam.durationMinutes}
               disabled={examReadonly}
               onChange={(e) => onUpdateExam({ durationMinutes: Number(e.target.value) })}
-              className="h-9 font-mono text-sm"
+              className="h-9 font-sans text-sm tabular-nums"
             />
           </div>
-          <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/20 p-3">
+
+          <div className="flex items-start gap-2.5 border-t border-border pt-3">
             <Checkbox
               id="disable-text-selection"
               checked={exam.disableTextSelection === true}
@@ -91,7 +83,7 @@ export function ExamSettingsPanel({
               disabled={examReadonly}
               className="mt-0.5"
             />
-            <div className="space-y-0.5">
+            <div className="flex flex-col gap-0.5">
               <Label htmlFor="disable-text-selection" className="cursor-pointer text-xs">
                 Chặn sao chép văn bản
               </Label>
@@ -101,8 +93,9 @@ export function ExamSettingsPanel({
               </p>
             </div>
           </div>
+
           {ENABLE_PREMIUM_TIERS && (
-            <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/20 p-3">
+            <div className="flex items-start gap-2.5 border-t border-border pt-3">
               <Checkbox
                 id="exam-is-premium"
                 checked={exam.isPremium === true}
@@ -112,20 +105,21 @@ export function ExamSettingsPanel({
                 disabled={examReadonly}
                 className="mt-0.5"
               />
-              <div className="space-y-0.5">
+              <div className="flex flex-col gap-0.5">
                 <Label htmlFor="exam-is-premium" className="cursor-pointer text-xs">
-                  Đề Premium (chỉ tài khoản Premium)
+                  Đề Nâng cao (chỉ tài khoản Nâng cao)
                 </Label>
                 <p className="text-[11px] leading-snug text-muted-foreground">
-                  Học viên Free sẽ thấy nhãn PRO và cần nâng cấp khi chọn đề này ở danh mục
-                  luyện tập (bài tập giao vẫn mở bình thường).
+                  Học viên tài khoản Cơ bản sẽ thấy nhãn nâng cao và cần nâng cấp khi chọn đề
+                  này ở danh mục luyện tập (bài tập giao vẫn mở bình thường).
                 </p>
               </div>
             </div>
           )}
+
           {exam.sections.some((s) => s.skill === "listening") && (
-            <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
-              <div className="space-y-0.5">
+            <div className="flex flex-col gap-2 border-t border-border pt-3">
+              <div className="flex flex-col gap-0.5">
                 <Label className="text-xs font-semibold">
                   Audio chung cho toàn bộ bài Listening (phát liên tục 4 Part)
                 </Label>
@@ -135,7 +129,7 @@ export function ExamSettingsPanel({
                 </p>
               </div>
               {exam.listeningAudioMediaId || exam.listeningAudio?.url ? (
-                <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2">
+                <div className="flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2">
                   <IconMusic size={15} className="shrink-0 text-primary" />
                   <span className="min-w-0 flex-1 truncate text-xs font-medium">
                     {exam.listeningAudio?.originalName ||
@@ -155,7 +149,7 @@ export function ExamSettingsPanel({
                     }
                     title="Gỡ audio chung"
                   >
-                    <IconTrash size={14} />
+                    <IconTrash />
                   </Button>
                 </div>
               ) : (
@@ -164,132 +158,24 @@ export function ExamSettingsPanel({
                   variant="outline"
                   size="sm"
                   disabled={examReadonly}
-                  className="gap-1.5 text-xs"
+                  className="text-xs"
                   onClick={onOpenSharedAudioPicker}
                 >
-                  <IconPlus size={13} /> Chọn audio chung từ thư viện
+                  <IconPlus data-icon="inline-start" aria-hidden />
+                  Chọn audio chung từ thư viện
                 </Button>
               )}
             </div>
           )}
-          {exam.kind === "practice" ? (
-            <p className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground">
-              Bài luyện tập luôn hiển thị số câu đúng / sai / bỏ trống và không quy đổi sang
-              band IELTS.
-            </p>
-          ) : (
-            <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="scoring-mode-select" className="text-xs">
-                  Cách hiển thị điểm
-                </Label>
-                <Select
-                  value={exam.scoringMode ?? "band"}
-                  disabled={examReadonly}
-                  onValueChange={(value) => {
-                    const scoringMode = value as "band" | "raw"
-                    onUpdateExam({
-                      scoringMode,
-                      bandConversion:
-                        scoringMode === "band"
-                          ? exam.bandConversion ?? {
-                              mode: "auto",
-                              readingType: "academic",
-                            }
-                          : undefined,
-                    })
-                  }}
-                >
-                  <SelectTrigger id="scoring-mode-select" className="w-full text-sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectItem value="raw">Không quy đổi — tính điểm thô</SelectItem>
-                      <SelectItem value="band">Quy đổi sang band IELTS</SelectItem>
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </div>
 
-              {(exam.scoringMode ?? "band") === "band" && (
-                <>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="band-conversion-mode-select" className="text-xs">
-                      Bảng quy đổi
-                    </Label>
-                    <Select
-                      value={exam.bandConversion?.mode ?? "auto"}
-                      disabled={examReadonly}
-                      onValueChange={(value) => {
-                        const mode = value as "auto" | "custom"
-                        onUpdateExam({
-                          bandConversion: {
-                            mode,
-                            readingType: exam.bandConversion?.readingType ?? "academic",
-                            listeningThresholds: exam.bandConversion?.listeningThresholds,
-                            readingThresholds: exam.bandConversion?.readingThresholds,
-                          },
-                        })
-                      }}
-                    >
-                      <SelectTrigger id="band-conversion-mode-select" className="w-full text-sm">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectItem value="auto">Tự động — bảng chuẩn của app</SelectItem>
-                          <SelectItem value="custom">Tùy chỉnh — giáo viên tự nhập</SelectItem>
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </div>
+          <ExamScoringSettings
+            exam={exam}
+            examReadonly={examReadonly}
+            onUpdateExam={onUpdateExam}
+            onOpenBandDialog={onOpenBandDialog}
+          />
 
-                  {(exam.bandConversion?.mode ?? "auto") === "auto" ? (
-                    <div className="space-y-1.5">
-                      <Label htmlFor="reading-type-select" className="text-xs">
-                        Bảng quy đổi Reading
-                      </Label>
-                      <Select
-                        value={exam.bandConversion?.readingType ?? "academic"}
-                        disabled={examReadonly}
-                        onValueChange={(value) =>
-                          onUpdateExam({
-                            bandConversion: {
-                              mode: "auto",
-                              readingType: value as "academic" | "general",
-                            },
-                          })
-                        }
-                      >
-                        <SelectTrigger id="reading-type-select" className="w-full text-sm">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectGroup>
-                            <SelectItem value="academic">Reading Học thuật (Academic)</SelectItem>
-                            <SelectItem value="general">Reading Tổng quát (General)</SelectItem>
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="w-full"
-                      disabled={examReadonly}
-                      onClick={onOpenBandDialog}
-                    >
-                      Cấu hình bảng Listening / Reading
-                    </Button>
-                  )}
-                </>
-              )}
-            </div>
-          )}
-          <div className="space-y-1.5">
+          <div className="flex flex-col gap-1.5">
             <Label className="text-xs">Mở lúc</Label>
             <Input
               type="datetime-local"
@@ -299,7 +185,7 @@ export function ExamSettingsPanel({
               className="h-9 text-sm"
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="flex flex-col gap-1.5">
             <Label className="text-xs">Đóng lúc</Label>
             <Input
               type="datetime-local"
@@ -309,7 +195,7 @@ export function ExamSettingsPanel({
               className="h-9 text-sm"
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="flex flex-col gap-1.5">
             <Label className="text-xs">Mô tả</Label>
             <Textarea
               value={exam.description ?? ""}
@@ -320,8 +206,9 @@ export function ExamSettingsPanel({
             />
           </div>
 
-          {/* Banner / Ảnh bìa đề thi */}
-          <div className="space-y-1.5 border-t border-border/60 pt-2">
+          <Separator />
+
+          <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
               <Label className="text-xs">Ảnh bìa / Banner đề thi</Label>
               {exam.bannerUrl && !examReadonly && (
@@ -351,10 +238,11 @@ export function ExamSettingsPanel({
                       type="button"
                       size="sm"
                       variant="secondary"
-                      className="h-7 gap-1 text-xs font-semibold shadow-md"
+                      className="h-7 text-xs font-semibold shadow-md"
                       onClick={onOpenBannerPicker}
                     >
-                      <IconPhoto size={13} /> Thay đổi
+                      <IconPhoto data-icon="inline-start" aria-hidden />
+                      Thay đổi
                     </Button>
                   </div>
                 )}
@@ -376,47 +264,12 @@ export function ExamSettingsPanel({
         </CardContent>
       </Card>
 
-      <Card className="border-border">
-        <CardHeader className="border-b border-border pb-3">
-          <CardTitle className="flex items-center justify-between font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            Kiểm tra hợp lệ
-            <Badge variant={errors.length ? "destructive" : warnings.length ? "outline" : "default"}>
-              {errors.length
-                ? `${errors.length} lỗi`
-                : warnings.length
-                  ? `${warnings.length} cảnh báo`
-                  : "Hợp lệ"}
-            </Badge>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 p-4">
-          {issues.length === 0 ? (
-            <div className="flex items-center gap-2 rounded-lg bg-primary/10 px-3 py-2.5 text-xs font-medium text-primary">
-              <IconCircleCheck size={15} />
-              Đề đã sẵn sàng xuất bản!
-            </div>
-          ) : (
-            issues.map((issue, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() =>
-                  issue.sectionIndex !== undefined && onSelectSection(issue.sectionIndex)
-                }
-                className={cn(
-                  "flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left text-xs transition-colors",
-                  issue.level === "error"
-                    ? "bg-destructive/10 text-destructive"
-                    : "bg-[var(--warning-bg)] text-[var(--warning)]"
-                )}
-              >
-                <IconAlertTriangle size={13} className="mt-0.5 shrink-0" />
-                <span>{issue.message}</span>
-              </button>
-            ))
-          )}
-        </CardContent>
-      </Card>
+      <ExamValidationIssuesCard
+        issues={issues}
+        errors={errors}
+        warnings={warnings}
+        onSelectSection={onSelectSection}
+      />
     </div>
   )
 }

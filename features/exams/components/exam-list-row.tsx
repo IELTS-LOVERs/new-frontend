@@ -15,7 +15,7 @@ import {
 } from "@tabler/icons-react"
 import { toast } from "sonner"
 import { AttemptsCell } from "@/components/shared/attempts-cell"
-import { EditExamButton } from "@/components/shared/edit-exam-button"
+import { SkillBadges } from "@/components/shared/skill-badges"
 import { ExamStatusBadge } from "@/components/shared/status-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -30,27 +30,9 @@ import {
 import { TableCell, TableRow } from "@/components/ui/table"
 import { useCloseExamMutation, useReopenExamMutation } from "@/hooks/use-exams"
 import { formatApiError } from "@/lib/api/error-messages"
-import type { ExamListItem, SkillType } from "@/lib/api/types"
-import { SKILL_LABEL, formatDateShort } from "@/lib/format"
+import type { ExamListItem } from "@/lib/api/types"
+import { formatDateShort } from "@/lib/format"
 import { cn } from "@/lib/utils"
-
-function SkillsCell({ skills }: { skills?: SkillType[] }) {
-  if (!skills || skills.length === 0) {
-    return <span className="text-xs text-muted-foreground">—</span>
-  }
-  return (
-    <div className="flex flex-wrap gap-1">
-      {skills.map((s) => (
-        <span
-          key={s}
-          className="inline-flex items-center rounded-md border border-border bg-muted/40 px-1.5 py-0 text-[10px] font-normal text-muted-foreground"
-        >
-          {SKILL_LABEL[s]}
-        </span>
-      ))}
-    </div>
-  )
-}
 
 export interface ExamListRowProps {
   exam: ExamListItem
@@ -106,7 +88,7 @@ export function ExamListRow({
       onClick={onToggleSelect}
     >
       <TableCell
-        className="w-10 px-3 text-center"
+        className="w-9 px-2 text-center sm:w-10 sm:px-3"
         onClick={(e) => e.stopPropagation()}
       >
         <Checkbox
@@ -115,79 +97,78 @@ export function ExamListRow({
           aria-label={`Chọn đề thi ${exam.title}`}
         />
       </TableCell>
-      <TableCell className="font-medium text-foreground">
-        <div className="flex flex-wrap items-center gap-2">
+      <TableCell className="min-w-0 whitespace-normal font-medium text-foreground">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <Link
             href={`/teacher/exams/${exam.id}`}
             onClick={(e) => e.stopPropagation()}
-            className="hover:text-primary hover:underline"
+            className="line-clamp-2 hover:text-primary hover:underline sm:line-clamp-none"
           >
             {exam.title}
           </Link>
           {exam.kind === "practice" && (
-            <Badge variant="secondary" className="text-[10px] font-medium">
+            <Badge variant="categoryPurple" className="text-[10px] font-medium">
               Luyện tập
             </Badge>
           )}
         </div>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground sm:hidden">
+          <ExamStatusBadge status={exam.status} />
+          <span className="tabular-nums">{exam.durationMinutes} phút</span>
+          <SkillBadges skills={exam.skills} />
+        </div>
       </TableCell>
-      <TableCell>
-        <SkillsCell skills={exam.skills} />
+      <TableCell className="hidden md:table-cell">
+        <SkillBadges skills={exam.skills} />
       </TableCell>
-      <TableCell className="font-mono text-xs text-muted-foreground">
+      <TableCell className="hidden font-sans text-xs text-muted-foreground tabular-nums lg:table-cell">
         {exam.durationMinutes} phút
       </TableCell>
-      <TableCell>
+      <TableCell className="hidden sm:table-cell">
         <ExamStatusBadge status={exam.status} />
       </TableCell>
-      <TableCell className="text-xs text-muted-foreground">
+      <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">
         <AttemptsCell
           attemptsCount={exam.attemptsCount ?? 0}
           activeAttemptsCount={exam.activeAttemptsCount ?? 0}
         />
       </TableCell>
-      <TableCell className="text-xs text-muted-foreground">
+      <TableCell className="hidden font-sans text-xs text-muted-foreground tabular-nums xl:table-cell">
         {formatDateShort(exam.createdAt)}
       </TableCell>
-      <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-end gap-2">
-          {exam.status === "draft" && (
-            <Button size="sm" className="h-8 text-xs font-semibold" asChild>
-              <Link href={`/teacher/exams/${exam.id}/edit`}>
-                <IconPencil size={13} className="mr-1" />
-                Tiếp tục soạn
-              </Link>
-            </Button>
-          )}
-          {(exam.status === "published" || exam.status === "closed") && (
-            <EditExamButton
-              examId={exam.id}
-              status={exam.status}
-              variant={exam.status === "closed" ? "default" : "outline"}
-              size="sm"
-              className="h-8 text-xs font-semibold"
-            />
-          )}
-          {exam.status === "published" && exam.kind !== "practice" && (
-            <Button
-              size="sm"
-              className="h-8 text-xs font-semibold"
-              onClick={onAssign}
-            >
-              <IconChecklist size={13} className="mr-1" />
-              Giao bài
-            </Button>
-          )}
-          {exam.status === "closed" && (
+      <TableCell className="px-2 text-right sm:px-3" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-end gap-1">
+          {exam.status === "draft" ? (
             <Button
               size="sm"
               variant="outline"
-              className="h-8 text-xs font-semibold"
+              className="h-7 border-primary/25 bg-primary-soft/60 px-2.5 text-xs font-medium text-primary hover:bg-primary-soft hover:text-primary"
               asChild
             >
-              <Link href={`/teacher/exams/${exam.id}?tab=analytics`}>
-                <IconChartBar size={13} className="mr-1" />
-                Thống kê
+              <Link href={`/teacher/exams/${exam.id}/edit`}>
+                <IconPencil size={13} className="mr-1" aria-hidden />
+                Sửa đề
+              </Link>
+            </Button>
+          ) : exam.status === "published" && exam.kind !== "practice" ? (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 border-primary/25 bg-primary-soft/60 px-2.5 text-xs font-medium text-primary hover:bg-primary-soft hover:text-primary"
+              onClick={onAssign}
+            >
+              <IconChecklist size={13} className="mr-1" aria-hidden />
+              Giao lớp
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 px-2.5 text-xs text-muted-foreground hover:text-foreground"
+              asChild
+            >
+              <Link href={`/teacher/exams/${exam.id}/edit`}>
+                Sửa đề
               </Link>
             </Button>
           )}
@@ -211,7 +192,7 @@ export function ExamListRow({
                   </DropdownMenuItem>
                   {exam.kind === "practice" && (
                     <DropdownMenuItem asChild>
-                      <Link href="/teacher/collections">
+                      <Link href="/teacher/materials/exams?tab=collections">
                         <IconFolders size={15} /> Xếp vào Bộ đề
                       </Link>
                     </DropdownMenuItem>
@@ -224,6 +205,13 @@ export function ExamListRow({
               )}
               {exam.status === "published" && (
                 <>
+                  {exam.kind !== "practice" && (
+                    <DropdownMenuItem asChild>
+                      <Link href={`/teacher/exams/${exam.id}/edit`}>
+                        <IconPencil size={15} /> Sửa đề
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem asChild>
                     <Link href={`/teacher/exams/${exam.id}`}>
                       <IconEye size={15} /> Xem chi tiết
@@ -244,7 +232,7 @@ export function ExamListRow({
                   </DropdownMenuItem>
                   {exam.kind === "practice" && (
                     <DropdownMenuItem asChild>
-                      <Link href="/teacher/collections">
+                      <Link href="/teacher/materials/exams?tab=collections">
                         <IconFolders size={15} /> Xếp vào Bộ đề
                       </Link>
                     </DropdownMenuItem>
@@ -283,7 +271,7 @@ export function ExamListRow({
                   </DropdownMenuItem>
                   {exam.kind === "practice" && (
                     <DropdownMenuItem asChild>
-                      <Link href="/teacher/collections">
+                      <Link href="/teacher/materials/exams?tab=collections">
                         <IconFolders size={15} /> Xếp vào Bộ đề
                       </Link>
                     </DropdownMenuItem>

@@ -6,6 +6,7 @@ import {
   getPracticeCatalogApi,
   getPracticeHeatmapApi,
   getClassWeeklyReportApi,
+  getIndividualWeeklyReportApi,
   updateExamResourcesApi,
   updateExamCurriculumApi,
   type PracticeCatalogParams,
@@ -23,6 +24,7 @@ export function usePracticeCatalogQuery(
     queryFn: () => getPracticeCatalogApi(params),
     enabled,
     staleTime: 5 * 60 * 1000,
+    placeholderData: (prev) => prev,
   })
 }
 
@@ -47,6 +49,20 @@ export function useClassWeeklyReportQuery(
     queryKey: queryKeys.practice.weeklyReport(classId, params),
     queryFn: () => getClassWeeklyReportApi(classId, params),
     enabled: Boolean(classId) && enabled,
+    staleTime: 30_000,
+  })
+}
+
+export function useIndividualWeeklyReportQuery(
+  classId: string,
+  studentId: string,
+  params: WeeklyReportParams = {},
+  enabled = true
+) {
+  return useQuery({
+    queryKey: queryKeys.practice.individualWeeklyReport(classId, studentId, params),
+    queryFn: () => getIndividualWeeklyReportApi(classId, studentId, params),
+    enabled: Boolean(classId && studentId) && enabled,
     staleTime: 30_000,
   })
 }

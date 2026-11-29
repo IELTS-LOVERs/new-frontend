@@ -150,7 +150,7 @@ export function ExamResourcesDialog({
           if (mutation.isPending) e.preventDefault()
         }}
       >
-        <form onSubmit={handleSave} className="space-y-5">
+        <form onSubmit={handleSave} className="flex flex-col gap-5">
           <DialogHeader>
             <DialogTitle className="font-heading text-base font-semibold">
               Học liệu sau nộp bài
@@ -161,9 +161,9 @@ export function ExamResourcesDialog({
           </DialogHeader>
 
           {/* Links & Video */}
-          <div className="space-y-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-medium flex items-center gap-1.5">
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1.5">
+              <Label className="flex items-center gap-1.5 text-xs font-medium">
                 <IconVideo size={14} className="text-primary" />
                 <span>Link Video giải chi tiết (YouTube / Vimeo)</span>
               </Label>
@@ -176,8 +176,8 @@ export function ExamResourcesDialog({
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label className="text-xs font-medium flex items-center gap-1.5">
+            <div className="flex flex-col gap-1.5">
+              <Label className="flex items-center gap-1.5 text-xs font-medium">
                 <IconFile size={14} className="text-primary" />
                 <span>Link Tài liệu đáp án chi tiết (PDF / Google Drive)</span>
               </Label>
@@ -190,14 +190,14 @@ export function ExamResourcesDialog({
               />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label className="text-xs font-medium">Ghi chú & Lời giải thích tổng quát</Label>
               <Textarea
                 rows={3}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Nhập lưu ý các bẫy thường gặp hoặc phân tích bài đọc..."
-                className="text-xs resize-none"
+                className="resize-none text-xs"
               />
             </div>
           </div>
@@ -205,12 +205,13 @@ export function ExamResourcesDialog({
           <Separator />
 
           {/* Vocabulary items editor */}
-          <div className="space-y-3">
+          <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <IconBook size={16} className="text-primary" />
                 <h3 className="text-xs font-semibold text-foreground">
-                  Danh sách từ vựng trọng tâm ({vocabList.length})
+                  Danh sách từ vựng trọng tâm (
+                  <span className="font-mono tabular-nums">{vocabList.length}</span>)
                 </h3>
               </div>
               <Button
@@ -218,23 +219,23 @@ export function ExamResourcesDialog({
                 variant="outline"
                 size="sm"
                 onClick={handleAddVocab}
-                className="gap-1 text-xs h-7"
+                className="h-7 text-xs"
               >
-                <IconPlus size={13} />
+                <IconPlus data-icon="inline-start" aria-hidden />
                 <span>Thêm từ</span>
               </Button>
             </div>
 
             {vocabList.length === 0 ? (
-              <p className="text-[11px] text-muted-foreground italic py-2 text-center">
+              <p className="py-2 text-center text-[11px] italic text-muted-foreground">
                 Chưa có từ vựng nào. Bấm &quot;Thêm từ&quot; để tạo danh sách từ mới cho bài này.
               </p>
             ) : (
-              <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+              <div className="flex max-h-60 flex-col gap-2.5 overflow-y-auto pr-1">
                 {vocabList.map((item, idx) => (
                   <div
                     key={idx}
-                    className="p-3 rounded-lg border border-border bg-muted/20 space-y-2 text-xs relative"
+                    className="relative flex flex-col gap-2 rounded-lg border border-border bg-muted/20 p-3 text-xs"
                   >
                     <div className="grid grid-cols-2 gap-2">
                       <Input
@@ -271,11 +272,12 @@ export function ExamResourcesDialog({
                     <Button
                       type="button"
                       variant="ghost"
-                      size="icon"
+                      size="icon-sm"
                       onClick={() => handleRemoveVocab(idx)}
-                      className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-destructive/10 hover:bg-destructive/20 text-destructive"
+                      aria-label="Xóa từ vựng"
+                      className="absolute -top-2 -right-2 size-6 min-h-6 rounded-md bg-destructive/10 text-destructive hover:bg-destructive/20"
                     >
-                      <IconTrash size={13} />
+                      <IconTrash />
                     </Button>
                   </div>
                 ))}

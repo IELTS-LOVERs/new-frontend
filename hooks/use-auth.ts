@@ -84,9 +84,13 @@ export function useUpdateMeMutation() {
   const { setUser } = useAuthStore()
   return useMutation({
     mutationFn: (payload: Parameters<typeof updateMeApi>[0]) => updateMeApi(payload),
-    onSuccess: (user: User) => {
+    onSuccess: (user: User, payload) => {
       setUser(user)
       queryClient.setQueryData(queryKeys.auth.me, user)
+      if (payload.targetBand !== undefined || payload.examDate !== undefined) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.student() })
+        queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all })
+      }
     },
   })
 }

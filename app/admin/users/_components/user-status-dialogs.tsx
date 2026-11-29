@@ -10,13 +10,21 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import type { User } from "@/lib/api/types"
+
+export interface RevokeTargetUser {
+  id: string
+  fullName: string
+  email?: string | null
+}
 
 export interface UserActionDialogProps {
-  user: User | null
+  user: RevokeTargetUser | null
   isPending: boolean
   onClose: () => void
   onConfirm: () => void
+  title?: string
+  confirmLabel?: string
+  pendingLabel?: string
 }
 
 export function SuspendUserDialog({
@@ -65,6 +73,9 @@ export function RevokeSessionsDialog({
   isPending,
   onClose,
   onConfirm,
+  title = "Đăng xuất mọi thiết bị?",
+  confirmLabel = "Đăng xuất mọi thiết bị",
+  pendingLabel = "Đang đăng xuất...",
 }: UserActionDialogProps) {
   return (
     <AlertDialog open={!!user} onOpenChange={(v) => !v && !isPending && onClose()}>
@@ -75,7 +86,7 @@ export function RevokeSessionsDialog({
       >
         <AlertDialogHeader>
           <AlertDialogTitle className="font-heading text-lg font-bold">
-            Đăng xuất mọi thiết bị?
+            {title}
           </AlertDialogTitle>
           <AlertDialogDescription className="text-xs">
             <span className="font-semibold text-foreground">{user?.fullName}</span>
@@ -87,13 +98,14 @@ export function RevokeSessionsDialog({
           <AlertDialogCancel disabled={isPending}>Hủy</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
+            data-testid="confirm-revoke-sessions-btn"
             disabled={isPending}
             onClick={(e) => {
               e.preventDefault()
               onConfirm()
             }}
           >
-            {isPending ? "Đang đăng xuất..." : "Đăng xuất mọi thiết bị"}
+            {isPending ? pendingLabel : confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

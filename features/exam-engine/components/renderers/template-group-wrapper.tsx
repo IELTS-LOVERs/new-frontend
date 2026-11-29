@@ -10,7 +10,7 @@ export function TemplateGroupWrapper({
   highlightable = false,
   wordLimitText,
   optionsPool,
-  containerClassName = "space-y-4 rounded-xl border border-border bg-card p-5",
+  containerClassName = "space-y-4 rounded-lg border border-border bg-card p-4",
   children,
 }: {
   group: CandidateQuestionGroup

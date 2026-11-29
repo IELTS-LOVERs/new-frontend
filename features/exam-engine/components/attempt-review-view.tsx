@@ -13,9 +13,10 @@ import {
   IconMinus,
 } from "@tabler/icons-react"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import { formatBand } from "@/lib/format"
+import { isAttemptScoreHidden } from "@/lib/score-format"
 import type {
   AttemptResult,
   AttemptResultDetail,
@@ -86,7 +87,7 @@ export function AttemptReviewView({
   if (sections.length === 0) {
     return (
       <Card className="border-border">
-        <CardContent className="p-8 text-center text-sm text-muted-foreground">
+        <CardContent className="text-center text-sm text-muted-foreground">
           Đề thi không có dữ liệu chi tiết để hiển thị.
         </CardContent>
       </Card>
@@ -97,12 +98,14 @@ export function AttemptReviewView({
   const currentSection = sections[safeIndex]
   const sharedAudio = review.exam.listeningAudio ?? null
   const sectionAudio = currentSection.media?.find((m) => m.type === "audio") ?? null
+  const scoreHidden = !review.showScore || isAttemptScoreHidden(result)
+  const showScore = !scoreHidden
 
   return (
     <div className="space-y-4">
-      {!review.showScore && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs">
-          <IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-700 dark:text-amber-400" />
+      {scoreHidden && (
+        <div className="flex items-start gap-2.5 rounded-lg border border-[var(--warning-border)] bg-[var(--warning-bg)] p-3.5 text-xs">
+          <IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-[var(--warning)]" />
           <p className="text-foreground/90">
             Giáo viên đã tắt chế độ hiện đáp án sau khi nộp bài. Bạn vẫn có thể xem lại
             đề thi và câu trả lời mình đã chọn.
@@ -111,14 +114,14 @@ export function AttemptReviewView({
       )}
 
       {/* Section switcher */}
-      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-muted/40 p-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-muted/40 p-1.5">
         {sections.map((sec, idx) => (
           <button
             key={sec.id || `${sec.skill}-${sec.part}-${idx}`}
             type="button"
             onClick={() => setActiveIndex(idx)}
             className={cn(
-              "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+              "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
               safeIndex === idx
                 ? "bg-card text-foreground shadow-2xs ring-1 ring-border"
                 : "text-muted-foreground hover:text-foreground"
@@ -133,7 +136,7 @@ export function AttemptReviewView({
       {currentSection.skill === "listening" && (
         <div className="space-y-3">
           {(sharedAudio?.url || sectionAudio?.url) && (
-            <div className="overflow-hidden rounded-xl border border-border bg-card">
+            <div className="overflow-hidden rounded-lg border border-border bg-card">
               <SharedListeningAudioBar
                 audioMedia={sharedAudio?.url ? sharedAudio : sectionAudio}
                 audioMode="practice"
@@ -147,8 +150,8 @@ export function AttemptReviewView({
             </div>
           )}
 
-          {currentSection.transcript && (
-            <details className="group rounded-xl border border-border bg-card">
+          {showScore && currentSection.transcript && (
+            <details className="group rounded-lg border border-border bg-card">
               <summary className="flex cursor-pointer items-center justify-between gap-2 px-4 py-3 text-xs font-semibold text-foreground select-none hover:bg-muted/30">
                 <span className="flex items-center gap-2">
                   <IconHeadphones size={15} className="text-primary" />
@@ -173,7 +176,7 @@ export function AttemptReviewView({
           section={currentSection}
           answersMap={answersMap}
           result={result}
-          showScore={review.showScore}
+          showScore={showScore}
         />
       ) : currentSection.skill === "reading" ? (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
@@ -185,7 +188,7 @@ export function AttemptReviewView({
                 {currentSection.title}
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4 p-5">
+            <CardContent className="space-y-4">
               {currentSection.instructionsDoc ? (
                 <RichDocView
                   doc={currentSection.instructionsDoc}
@@ -221,7 +224,7 @@ export function AttemptReviewView({
                 group={group}
                 answersMap={answersMap}
                 detailByQid={detailByQid}
-                showScore={review.showScore}
+                showScore={showScore}
               />
             ))}
           </div>
@@ -229,7 +232,7 @@ export function AttemptReviewView({
       ) : (
         <div className="space-y-5">
           <Card className="border-border bg-card">
-            <CardContent className="space-y-2 p-4">
+            <CardContent className="space-y-2">
               <h2 className="font-heading text-sm font-bold text-foreground">
                 {currentSection.title}
               </h2>
@@ -253,7 +256,7 @@ export function AttemptReviewView({
               group={group}
               answersMap={answersMap}
               detailByQid={detailByQid}
-              showScore={review.showScore}
+              showScore={showScore}
             />
           ))}
         </div>
@@ -274,7 +277,7 @@ function ReviewGroupCard({
   showScore: boolean
 }) {
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-card p-4">
+    <div className="space-y-3 rounded-lg border border-border bg-card p-4">
       {/* Real exam layout rendered read-only with the student's saved answers */}
       <div className="pointer-events-none select-text opacity-95">
         <GroupRenderer
@@ -407,7 +410,7 @@ function WritingSectionReview({
                 (detectedTask === "both" ? "Writing" : `Writing Task ${detectedTask}`)}
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4 p-5">
+          <CardContent className="space-y-4">
             {section.instructionsDoc ? (
               <RichDocView doc={section.instructionsDoc} className="text-sm leading-relaxed" />
             ) : section.instructions ? (
@@ -450,15 +453,17 @@ function WritingSectionReview({
             const words = countWords(text)
             return (
               <Card key={q.id} className="border-border bg-card">
-                <CardHeader className="flex flex-row items-center justify-between border-b border-border pb-3">
+                <CardHeader className="items-center border-b border-border pb-3">
                   <CardTitle className="font-heading text-sm font-bold">
                     Bài viết đã nộp
                   </CardTitle>
-                  <Badge variant="outline" className="font-mono text-[11px]">
-                    {words} từ
-                  </Badge>
+                  <CardAction>
+                    <Badge variant="outline" className="font-mono text-[11px]">
+                      {words} từ
+                    </Badge>
+                  </CardAction>
                 </CardHeader>
-                <CardContent className="p-5">
+                <CardContent>
                   {text.trim() ? (
                     <div className="whitespace-pre-wrap text-sm leading-relaxed text-foreground exam-prose">
                       {text}
@@ -476,7 +481,7 @@ function WritingSectionReview({
           {showScore ? (
             review ? (
               <Card className="border-primary/25 bg-primary/5">
-                <CardContent className="space-y-2 p-4 text-xs">
+                <CardContent className="space-y-2 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-1.5 font-semibold text-foreground">
                       <IconAward size={15} className="text-primary" />
@@ -500,15 +505,15 @@ function WritingSectionReview({
                 </CardContent>
               </Card>
             ) : (
-              <div className="flex items-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 p-3.5 text-xs text-muted-foreground">
-                <IconClock size={15} className="text-amber-700 dark:text-amber-400" />
+              <div className="flex items-center gap-2 rounded-lg border border-dashed border-border bg-muted/20 p-3.5 text-xs text-muted-foreground">
+                <IconClock size={15} className="text-[var(--warning)]" />
                 Bài viết đang chờ giáo viên chấm điểm.
               </div>
             )
           ) : null}
 
-          {sampleAnswers.length > 0 && (
-            <details className="group rounded-xl border border-border bg-card">
+          {showScore && sampleAnswers.length > 0 && (
+            <details className="group rounded-lg border border-border bg-card">
               <summary className="flex cursor-pointer items-center justify-between gap-2 px-4 py-3 text-xs font-semibold text-foreground select-none hover:bg-muted/30">
                 <span>Xem bài mẫu tham khảo</span>
                 <IconChevronDown

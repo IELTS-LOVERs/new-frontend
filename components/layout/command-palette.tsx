@@ -1,15 +1,10 @@
 "use client"
 
 import * as React from "react"
+import { useTheme } from "next-themes"
 import { useRouter } from "next/navigation"
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
-import {
+  IconAlertTriangle,
   IconAward,
   IconBook,
   IconChartBar,
@@ -18,59 +13,165 @@ import {
   IconFolders,
   IconLayoutDashboard,
   IconListDetails,
+  IconMoon,
   IconPencil,
-  IconPhoto,
   IconPlus,
   IconSchool,
-  IconSearch,
   IconSettings,
   IconShield,
   IconSparkles,
+  IconSun,
   IconUser,
   IconUsers,
   type TablerIcon,
 } from "@tabler/icons-react"
-import { cn } from "@/lib/utils"
-import { removeAccents } from "@/lib/format"
-import { useAuthStore } from "@/stores/auth.store"
+import {
+  Command,
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandShortcut,
+} from "@/components/ui/command"
+import { Kbd } from "@/components/ui/kbd"
 import { useClassesQuery } from "@/hooks/use-classes"
 import { useExamsQuery } from "@/hooks/use-exams"
+import { removeAccents } from "@/lib/format"
+import { useAuthStore } from "@/stores/auth.store"
 
-interface CommandItem {
+interface CommandEntry {
   id: string
   label: string
   group: string
-  href: string
+  href?: string
+  onRun?: () => void
   icon: TablerIcon
   keywords?: string
 }
 
-const STUDENT_PAGES: CommandItem[] = [
-  { id: "s-home", label: "Tổng quan", group: "Điều hướng", href: "/student", icon: IconLayoutDashboard },
-  { id: "s-classes", label: "Lớp học", group: "Điều hướng", href: "/student/classes", icon: IconSchool },
-  { id: "s-practice", label: "Luyện tập", group: "Điều hướng", href: "/student/practice", icon: IconBook },
-  { id: "s-exams", label: "Đề thi", group: "Điều hướng", href: "/student/exams", icon: IconPencil },
-  { id: "s-results", label: "Kết quả", group: "Điều hướng", href: "/student/results", icon: IconAward },
-  { id: "s-progress", label: "Tiến độ", group: "Điều hướng", href: "/student/progress", icon: IconChartBar },
-  { id: "s-profile", label: "Hồ sơ", group: "Điều hướng", href: "/student/profile", icon: IconUser },
+const STUDENT_PAGES: CommandEntry[] = [
+  {
+    id: "s-home",
+    label: "Tổng quan",
+    group: "Điều hướng",
+    href: "/student",
+    icon: IconLayoutDashboard,
+  },
+  {
+    id: "s-exams",
+    label: "Bài thi & Bài giao",
+    group: "Điều hướng",
+    href: "/student/exams",
+    icon: IconPencil,
+    keywords: "bai thi bai giao assignment de thi",
+  },
+  {
+    id: "s-practice",
+    label: "Luyện tập",
+    group: "Điều hướng",
+    href: "/student/practice",
+    icon: IconBook,
+    keywords: "kho tu luyen practice",
+  },
+  {
+    id: "s-progress",
+    label: "Tiến độ & Kết quả",
+    group: "Điều hướng",
+    href: "/student/progress",
+    icon: IconChartBar,
+    keywords: "tien do ket qua progress results",
+  },
+  {
+    id: "s-classes",
+    label: "Lớp học",
+    group: "Điều hướng",
+    href: "/student/classes",
+    icon: IconSchool,
+    keywords: "lop hoc classes",
+  },
+  {
+    id: "s-profile",
+    label: "Hồ sơ & Mục tiêu",
+    group: "Điều hướng",
+    href: "/student/profile",
+    icon: IconUser,
+    keywords: "ho so muc tieu profile",
+  },
 ]
 
-const TEACHER_PAGES: CommandItem[] = [
-  { id: "t-home", label: "Tổng quan", group: "Điều hướng", href: "/teacher", icon: IconLayoutDashboard },
-  { id: "t-analytics", label: "Thống kê & Phân tích", group: "Điều hướng", href: "/teacher/analytics", icon: IconChartBar },
-  { id: "t-classes", label: "Lớp học", group: "Điều hướng", href: "/teacher/classes", icon: IconSchool },
-  { id: "t-students", label: "Học viên", group: "Điều hướng", href: "/teacher/students", icon: IconUsers },
-  { id: "t-assign", label: "Giao bài", group: "Điều hướng", href: "/teacher/assignments", icon: IconChecklist },
-  { id: "t-submissions", label: "Bài nộp & Chấm điểm", group: "Điều hướng", href: "/teacher/submissions", icon: IconAward },
-  { id: "t-questions", label: "Ngân hàng câu hỏi", group: "Điều hướng", href: "/teacher/questions", icon: IconListDetails },
-  { id: "t-exams", label: "Kho đề thi", group: "Điều hướng", href: "/teacher/exams", icon: IconPencil },
-  { id: "t-practice", label: "Luyện tập", group: "Điều hướng", href: "/teacher/practices", icon: IconBook },
-  { id: "t-collections", label: "Bộ đề", group: "Điều hướng", href: "/teacher/collections", icon: IconFolders, keywords: "bo de collections" },
-  { id: "t-media", label: "Kho tệp", group: "Điều hướng", href: "/teacher/media", icon: IconPhoto, keywords: "media thu vien tep anh audio" },
-  { id: "t-settings", label: "Cài đặt", group: "Điều hướng", href: "/teacher/settings", icon: IconSettings },
+const TEACHER_PAGES: CommandEntry[] = [
+  {
+    id: "t-home",
+    label: "Tổng quan",
+    group: "Điều hướng",
+    href: "/teacher",
+    icon: IconLayoutDashboard,
+  },
+  {
+    id: "t-analytics",
+    label: "Thống kê & Phân tích",
+    group: "Điều hướng",
+    href: "/teacher/analytics",
+    icon: IconChartBar,
+  },
+  {
+    id: "t-classes",
+    label: "Lớp học",
+    group: "Điều hướng",
+    href: "/teacher/classes",
+    icon: IconSchool,
+  },
+  {
+    id: "t-students",
+    label: "Học viên",
+    group: "Điều hướng",
+    href: "/teacher/students",
+    icon: IconUsers,
+  },
+  {
+    id: "t-assign",
+    label: "Giao bài",
+    group: "Điều hướng",
+    href: "/teacher/assignments",
+    icon: IconChecklist,
+  },
+  {
+    id: "t-submissions",
+    label: "Bài nộp & Chấm điểm",
+    group: "Điều hướng",
+    href: "/teacher/submissions",
+    icon: IconAward,
+    keywords: "cham diem grading",
+  },
+  {
+    id: "t-materials-exams",
+    label: "Đề thi & Bộ đề",
+    group: "Điều hướng",
+    href: "/teacher/materials/exams",
+    icon: IconFolders,
+    keywords: "de thi thu bai luyen tap bo de mock practice collections",
+  },
+  {
+    id: "t-materials-bank",
+    label: "Ngân hàng & Kho tệp",
+    group: "Điều hướng",
+    href: "/teacher/materials/bank",
+    icon: IconListDetails,
+    keywords: "ngan hang cau hoi kho tep thu vien media anh audio questions",
+  },
+  {
+    id: "t-settings",
+    label: "Cài đặt & Hồ sơ",
+    group: "Điều hướng",
+    href: "/teacher/settings",
+    icon: IconSettings,
+    keywords: "cai dat ho so settings",
+  },
 ]
 
-const ADMIN_PAGES: CommandItem[] = [
+const ADMIN_PAGES: CommandEntry[] = [
   {
     id: "a-home",
     label: "Tổng quan hệ thống",
@@ -85,16 +186,68 @@ const ADMIN_PAGES: CommandItem[] = [
     group: "Quản trị",
     href: "/admin/users",
     icon: IconShield,
-    keywords: "admin users nguoi dung",
+    keywords: "admin users nguoi dung duyet tai khoan",
+  },
+  {
+    id: "a-monitoring",
+    label: "Giám sát & Chống gian lận",
+    group: "Quản trị",
+    href: "/admin/monitoring",
+    icon: IconAlertTriangle,
+    keywords: "admin monitoring giam sat chong gian lan anti cheat",
+  },
+  {
+    id: "a-settings",
+    label: "Cài đặt tài khoản",
+    group: "Quản trị",
+    href: "/admin/settings",
+    icon: IconSettings,
+    keywords: "cai dat ho so settings",
   },
 ]
 
-const QUICK_ACTIONS: CommandItem[] = [
-  { id: "a-exam", label: "Tạo đề thi mới", group: "Hành động nhanh", href: "/teacher/exams/new", icon: IconPlus },
-  { id: "a-question", label: "Tạo câu hỏi mới", group: "Hành động nhanh", href: "/teacher/questions?open=new", icon: IconSparkles },
-  { id: "a-assign", label: "Giao bài", group: "Hành động nhanh", href: "/teacher/assignments?action=assign", icon: IconChecklist },
-  { id: "a-grade", label: "Chấm bài tiếp theo", group: "Hành động nhanh", href: "/teacher/submissions", icon: IconFilePencil },
+const QUICK_ACTIONS: CommandEntry[] = [
+  {
+    id: "qa-exam",
+    label: "Tạo đề thi mới",
+    group: "Hành động nhanh",
+    href: "/teacher/exams/new",
+    icon: IconPlus,
+  },
+  {
+    id: "qa-question",
+    label: "Tạo câu hỏi mới",
+    group: "Hành động nhanh",
+    href: "/teacher/materials/bank?tab=questions&open=new",
+    icon: IconSparkles,
+  },
+  {
+    id: "qa-assign",
+    label: "Giao bài",
+    group: "Hành động nhanh",
+    href: "/teacher/assignments?action=assign",
+    icon: IconChecklist,
+  },
+  {
+    id: "qa-grade",
+    label: "Chấm bài tiếp theo",
+    group: "Hành động nhanh",
+    href: "/teacher/submissions",
+    icon: IconFilePencil,
+  },
 ]
+
+function accentInsensitiveFilter(
+  value: string,
+  search: string,
+  keywords?: string[]
+): number {
+  const q = removeAccents(search.trim())
+  if (!q) return 1
+  if (removeAccents(value).includes(q)) return 1
+  if (keywords?.some((kw) => removeAccents(kw).includes(q))) return 1
+  return 0
+}
 
 export function CommandPalette({
   open,
@@ -106,12 +259,13 @@ export function CommandPalette({
   isTeacher: boolean
 }) {
   const router = useRouter()
+  const { resolvedTheme, setTheme } = useTheme()
   const user = useAuthStore((s) => s.user)
   const [query, setQuery] = React.useState("")
-  const [activeIndex, setActiveIndex] = React.useState(0)
 
   const isAdmin = user?.role === "admin"
-  const canAccessTeacherTools = isAdmin || (isTeacher && user?.role === "teacher")
+  const canAccessTeacherTools = isTeacher && (isAdmin || user?.role === "teacher")
+  const isDark = resolvedTheme === "dark"
 
   const classesQuery = useClassesQuery(open && canAccessTeacherTools)
   const examsQuery = useExamsQuery({ limit: 50 }, open && canAccessTeacherTools)
@@ -119,7 +273,7 @@ export function CommandPalette({
   const realClasses = React.useMemo(() => classesQuery.data ?? [], [classesQuery.data])
   const realExams = React.useMemo(() => examsQuery.data?.items ?? [], [examsQuery.data])
 
-  const classItems: CommandItem[] = React.useMemo(
+  const classItems: CommandEntry[] = React.useMemo(
     () =>
       realClasses.map((c) => ({
         id: `class-${c.id}`,
@@ -132,7 +286,7 @@ export function CommandPalette({
     [realClasses]
   )
 
-  const examItems: CommandItem[] = React.useMemo(
+  const examItems: CommandEntry[] = React.useMemo(
     () =>
       realExams.map((e) => ({
         id: `exam-${e.id}`,
@@ -145,135 +299,107 @@ export function CommandPalette({
     [realExams]
   )
 
+  const themeAction: CommandEntry = React.useMemo(
+    () => ({
+      id: "theme-toggle",
+      label: "Chuyển giao diện Sáng / Tối",
+      group: "Giao diện",
+      icon: isDark ? IconSun : IconMoon,
+      keywords: "sang toi dark light theme giao dien",
+      onRun: () => setTheme(isDark ? "light" : "dark"),
+    }),
+    [isDark, setTheme]
+  )
+
   const allItems = React.useMemo(() => {
-    if (isAdmin) {
-      return [...ADMIN_PAGES, ...QUICK_ACTIONS, ...TEACHER_PAGES, ...classItems, ...examItems]
-    }
+    if (isAdmin && !isTeacher) return [...ADMIN_PAGES, themeAction]
     if (canAccessTeacherTools) {
-      return [...QUICK_ACTIONS, ...TEACHER_PAGES, ...classItems, ...examItems]
+      return [
+        ...(isAdmin ? ADMIN_PAGES : []),
+        ...QUICK_ACTIONS,
+        ...TEACHER_PAGES,
+        ...classItems,
+        ...examItems,
+        themeAction,
+      ]
     }
-    return STUDENT_PAGES
-  }, [isAdmin, canAccessTeacherTools, classItems, examItems])
+    return [...STUDENT_PAGES, themeAction]
+  }, [isAdmin, isTeacher, canAccessTeacherTools, classItems, examItems, themeAction])
 
-  const filtered = React.useMemo(() => {
-    const q = removeAccents(query.trim())
-    if (!q) return allItems
-    return allItems.filter(
-      (item) =>
-        removeAccents(item.label).includes(q) ||
-        (item.keywords ? removeAccents(item.keywords).includes(q) : false)
-    )
-  }, [allItems, query])
-
-  // Reset state when opening/closing
   const [prevOpen, setPrevOpen] = React.useState(open)
   if (open !== prevOpen) {
     setPrevOpen(open)
     if (open) {
       setQuery("")
-      setActiveIndex(0)
     }
   }
 
-  const [prevQuery, setPrevQuery] = React.useState(query)
-  if (query !== prevQuery) {
-    setPrevQuery(query)
-    setActiveIndex(0)
-  }
-
   const groups = React.useMemo(() => {
-    const map = new Map<string, CommandItem[]>()
-    filtered.forEach((item) => {
+    const map = new Map<string, CommandEntry[]>()
+    allItems.forEach((item) => {
       const arr = map.get(item.group) ?? []
       arr.push(item)
       map.set(item.group, arr)
     })
     return Array.from(map.entries())
-  }, [filtered])
+  }, [allItems])
 
-  const flat = groups.flatMap(([, items]) => items)
-  const clampedIndex = flat.length === 0 ? 0 : Math.min(activeIndex, flat.length - 1)
-
-  const run = (item: CommandItem) => {
+  const run = (item: CommandEntry) => {
     onOpenChange(false)
-    router.push(item.href)
-  }
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowDown") {
-      e.preventDefault()
-      setActiveIndex(flat.length === 0 ? 0 : Math.min(flat.length - 1, clampedIndex + 1))
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault()
-      setActiveIndex(flat.length === 0 ? 0 : Math.max(0, clampedIndex - 1))
-    } else if (e.key === "Enter") {
-      e.preventDefault()
-      const item = flat[clampedIndex]
-      if (item) run(item)
+    if (item.onRun) {
+      item.onRun()
+      return
+    }
+    if (item.href) {
+      router.push(item.href)
     }
   }
 
-  let runningIndex = -1
-
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        showCloseButton={false}
-        className="gap-0 overflow-hidden p-0 sm:max-w-lg"
-      >
-        <DialogTitle className="sr-only">Bảng lệnh nhanh</DialogTitle>
-        <div className="flex items-center gap-3 border-b border-border px-4">
-          <IconSearch size={17} className="text-muted-foreground" />
-          <Input
-            autoFocus
+    <CommandDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Bảng lệnh nhanh"
+      description="Tìm trang, lớp học, đề thi hoặc hành động nhanh"
+    >
+      <Command filter={accentInsensitiveFilter} loop>
+        <div className="relative">
+          <CommandInput
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={handleKeyDown}
+            onValueChange={setQuery}
             placeholder="Tìm trang, lớp, đề thi hoặc hành động..."
-            className="h-12 border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
+            className="pr-12"
           />
-          <Badge variant="outline" className="font-mono text-[10px]">ESC</Badge>
+          <Kbd className="pointer-events-none absolute right-3.5 top-3.5 font-mono text-[10px]">
+            ESC
+          </Kbd>
         </div>
 
-        <div className="max-h-80 overflow-y-auto p-2">
-          {flat.length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">
-              Không tìm thấy kết quả cho “{query}”.
-            </p>
-          ) : (
-            groups.map(([group, items]) => (
-              <div key={group} className="mb-1">
-                <p className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  {group}
-                </p>
-                {items.map((item) => {
-                  runningIndex += 1
-                  const isActive = runningIndex === clampedIndex
-                  const index = runningIndex
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onMouseEnter={() => setActiveIndex(index)}
-                      onClick={() => run(item)}
-                      className={cn(
-                        "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors",
-                        isActive ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted"
-                      )}
-                    >
-                      <item.icon size={17} className={isActive ? "text-primary" : "text-muted-foreground"} />
-                      <span className="flex-1 truncate">{item.label}</span>
-                      {isActive && (
-                        <Badge variant="outline" className="font-mono text-[10px]">↵</Badge>
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-            ))
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
+        <CommandList>
+          <CommandEmpty>
+            Không tìm thấy kết quả cho “{query}”.
+          </CommandEmpty>
+
+          {groups.map(([group, items]) => (
+            <CommandGroup key={group} heading={group}>
+              {items.map((item) => (
+                <CommandItem
+                  key={item.id}
+                  value={`${item.id}::${item.label}`}
+                  keywords={[item.label, ...(item.keywords ? [item.keywords] : [])]}
+                  onSelect={() => run(item)}
+                >
+                  <item.icon />
+                  <span className="flex-1 truncate">{item.label}</span>
+                  <CommandShortcut className="opacity-0 group-data-selected/command-item:opacity-100">
+                    <Kbd>↵</Kbd>
+                  </CommandShortcut>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ))}
+        </CommandList>
+      </Command>
+    </CommandDialog>
   )
 }

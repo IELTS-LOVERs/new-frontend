@@ -1,0 +1,263 @@
+import * as React from "react"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import {
+  WritingSection,
+  serializeWritingParagraphs,
+  splitWritingParagraphs,
+} from "./writing-section"
+import type { CandidateSection } from "@/lib/api/types"
+
+const mockIsMobile = vi.fn(() => false)
+
+vi.mock("@/hooks/use-mobile", () => ({
+  useIsMobile: () => mockIsMobile(),
+}))
+
+const writingSection: CandidateSection = {
+  id: "sec-w",
+  skill: "writing",
+  part: 1,
+  title: "Writing",
+  questionGroups: [
+    {
+      id: "grp-w1",
+      groupType: "writing_task_1",
+      instructions: "Summarise the information.",
+      config: {},
+      questions: [
+        {
+          id: "q-w1",
+          questionNumber: 1,
+          prompt: "Chart prompt",
+        },
+      ],
+    },
+    {
+      id: "grp-w2",
+      groupType: "writing_task_2",
+      instructions: "Write an essay.",
+      config: {},
+      questions: [
+        {
+          id: "q-w2",
+          questionNumber: 2,
+          prompt: "Essay prompt",
+        },
+      ],
+    },
+  ],
+}
+
+describe("splitWritingParagraphs / serializeWritingParagraphs", () => {
+  it("tách đúng 4 đoạn và không cắt mất đoạn thứ 5+", () => {
+    expect(splitWritingParagraphs("")).toEqual(["", "", "", ""])
+    expect(splitWritingParagraphs("\n\n\n")).toEqual(["", "", "", ""])
+    expect(splitWritingParagraphs("\n\n\nIntro\n\nBody\n\n")).toEqual([
+      "Intro",
+      "Body",
+      "",
+      "",
+    ])
+    expect(
+      splitWritingParagraphs("Intro\n\nBody 1\n\nBody 2\n\nBody 3\n\nConclusion")
+    ).toEqual(["Intro", "Body 1", "Body 2", "Body 3\n\nConclusion"])
+  })
+
+  it("ghép sạch các đoạn đã nhập với \\n\\n", () => {
+    expect(
+      serializeWritingParagraphs(["Intro", "", "Body 2", "Conclusion"])
+    ).toBe("Intro\n\nBody 2\n\nConclusion")
+  })
+})
+
+describe("WritingSection", () => {
+  afterEach(() => {
+    cleanup()
+    mockIsMobile.mockReturnValue(false)
+  })
+
+  it("hiển thị nhãn chuẩn tiếng Việt/IELTS 'Writing Task 1' / 'Writing Task 2' và hỗ trợ Khung 4 đoạn ở practice mode", () => {
+    function Harness() {
+      const [answers, setAnswers] = React.useState<
+        Record<string, { value: string; updatedAt: number; dirty: boolean }>
+      >({
+        "q-w1": {
+          value: "Para 1\n\nPara 2 words\n\nPara 3\n\nPara 4\n\nPara 5 extra",
+          updatedAt: 1,
+          dirty: true,
+        },
+      })
+      return (
+        <WritingSection
+          section={writingSection}
+          answers={answers}
+          writingTask="task1"
+          onSwitchTask={vi.fn()}
+          onAnswer={(qid, value) =>
+            setAnswers((prev) => ({
+              ...prev,
+              [qid]: { value, updatedAt: Date.now(), dirty: true },
+            }))
+          }
+          examKind="practice"
+        />
+      )
+    }
+
+    render(<Harness />)
+
+    expect(screen.getByRole("button", { name: "Writing Task 1" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Writing Task 2" })).toBeTruthy()
+    expect(screen.queryByText(/Report|Essay/)).toBeNull()
+
+    // Chuyển sang Khung 4 đoạn
+    fireEvent.click(screen.getByRole("radio", { name: "Khung 4 đoạn" }))
+
+    const slot1 = screen.getByLabelText("1. Mở bài") as HTMLTextAreaElement
+    const slot2 = screen.getByLabelText(
+      "2. Tổng quan / Thân bài 1"
+    ) as HTMLTextAreaElement
+    const slot3 = screen.getByLabelText("3. Thân bài 2") as HTMLTextAreaElement
+    const slot4 = screen.getByLabelText("4. Kết luận") as HTMLTextAreaElement
+
+    expect(slot1.value).toBe("Para 1")
+    expect(slot2.value).toBe("Para 2 words")
+    expect(slot3.value).toBe("Para 3")
+    expect(slot4.value).toBe("Para 4\n\nPara 5 extra")
+
+    fireEvent.change(slot1, { target: { value: "Updated intro here" } })
+    expect(screen.getByText("13 từ")).toBeTruthy()
+  })
+
+  it("ẩn công tắc Khung 4 đoạn khi ở chế độ thi mock", () => {
+    render(
+      <WritingSection
+        section={writingSection}
+        answers={{}}
+        writingTask="task1"
+        onSwitchTask={vi.fn()}
+        onAnswer={vi.fn()}
+        examKind="mock"
+      />
+    )
+
+    expect(screen.queryByRole("radio", { name: "Khung 4 đoạn" })).toBeNull()
+  })
+
+  it("hiển thị segmented tab Đề bài | Bài viết trên mobile (< md)", () => {
+    mockIsMobile.mockReturnValue(true)
+
+    render(
+      <WritingSection
+        section={writingSection}
+        answers={{}}
+        writingTask="task1"
+        onSwitchTask={vi.fn()}
+        onAnswer={vi.fn()}
+        examKind="practice"
+      />
+    )
+
+    expect(screen.getByText("Chart prompt")).toBeTruthy()
+    expect(
+      screen.queryByPlaceholderText(/Bắt đầu gõ bài viết Task 1/)
+    ).toBeNull()
+
+    fireEvent.click(screen.getByRole("radio", { name: "Bài viết" }))
+    expect(
+      screen.getByPlaceholderText(/Bắt đầu gõ bài viết Task 1/)
+    ).toBeTruthy()
+  })
+
+  it("bảo toàn vị trí ô trống giữa trong Khung 4 đoạn qua vòng lặp đổi chế độ và đổi Task", () => {
+    function RoundTripHarness() {
+      const [task, setTask] = React.useState<"task1" | "task2">("task1")
+      const [answers, setAnswers] = React.useState<
+        Record<string, { value: string; updatedAt: number; dirty: boolean }>
+      >({})
+      return (
+        <WritingSection
+          section={writingSection}
+          answers={answers}
+          writingTask={task}
+          onSwitchTask={setTask}
+          onAnswer={(qid, value) =>
+            setAnswers((prev) => ({
+              ...prev,
+              [qid]: { value, updatedAt: Date.now(), dirty: true },
+            }))
+          }
+          examKind="practice"
+        />
+      )
+    }
+
+    render(<RoundTripHarness />)
+
+    fireEvent.click(screen.getByRole("radio", { name: "Khung 4 đoạn" }))
+    fireEvent.change(screen.getByLabelText("1. Mở bài"), {
+      target: { value: "Intro" },
+    })
+    fireEvent.change(screen.getByLabelText("4. Kết luận"), {
+      target: { value: "Conclusion" },
+    })
+
+    // Vòng lặp Khung 4 đoạn -> Viết tự do -> Khung 4 đoạn (không sửa ở Viết tự do)
+    fireEvent.click(screen.getByRole("radio", { name: "Viết tự do" }))
+    const freeTextarea = screen.getByPlaceholderText(
+      /Bắt đầu gõ bài viết Task 1/
+    ) as HTMLTextAreaElement
+    expect(freeTextarea.value).toBe("Intro\n\nConclusion")
+
+    fireEvent.click(screen.getByRole("radio", { name: "Khung 4 đoạn" }))
+    expect((screen.getByLabelText("1. Mở bài") as HTMLTextAreaElement).value).toBe(
+      "Intro"
+    )
+    expect(
+      (screen.getByLabelText("2. Tổng quan / Thân bài 1") as HTMLTextAreaElement)
+        .value
+    ).toBe("")
+    expect((screen.getByLabelText("3. Thân bài 2") as HTMLTextAreaElement).value).toBe(
+      ""
+    )
+    expect((screen.getByLabelText("4. Kết luận") as HTMLTextAreaElement).value).toBe(
+      "Conclusion"
+    )
+
+    // Đổi sang Task 2 rồi quay lại Task 1 -> slot 4 vẫn giữ nguyên
+    fireEvent.click(screen.getByRole("button", { name: "Writing Task 2" }))
+    fireEvent.change(screen.getByLabelText("1. Mở bài"), {
+      target: { value: "Task 2 intro" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Writing Task 1" }))
+    expect((screen.getByLabelText("1. Mở bài") as HTMLTextAreaElement).value).toBe(
+      "Intro"
+    )
+    expect(
+      (screen.getByLabelText("2. Tổng quan / Thân bài 1") as HTMLTextAreaElement)
+        .value
+    ).toBe("")
+    expect((screen.getByLabelText("4. Kết luận") as HTMLTextAreaElement).value).toBe(
+      "Conclusion"
+    )
+
+    // Nếu sửa nội dung ở Viết tự do -> quay lại Khung 4 đoạn phải tách lại theo nội dung mới
+    fireEvent.click(screen.getByRole("radio", { name: "Viết tự do" }))
+    fireEvent.change(
+      screen.getByPlaceholderText(/Bắt đầu gõ bài viết Task 1/),
+      { target: { value: "\n\n\nIntro\n\nBody\n\nConclusion" } }
+    )
+    fireEvent.click(screen.getByRole("radio", { name: "Khung 4 đoạn" }))
+    expect((screen.getByLabelText("1. Mở bài") as HTMLTextAreaElement).value).toBe(
+      "Intro"
+    )
+    expect(
+      (screen.getByLabelText("2. Tổng quan / Thân bài 1") as HTMLTextAreaElement)
+        .value
+    ).toBe("Body")
+    expect((screen.getByLabelText("3. Thân bài 2") as HTMLTextAreaElement).value).toBe(
+      "Conclusion"
+    )
+  })
+})

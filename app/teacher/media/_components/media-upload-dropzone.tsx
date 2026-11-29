@@ -32,9 +32,9 @@ export function MediaUploadDropzone({
           e.preventDefault()
           onFilesSelected(e.dataTransfer.files)
         }}
-        className="group flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border bg-muted/20 px-6 py-7 text-center transition-all hover:border-primary/50 hover:bg-primary/5"
+        className="group flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border bg-muted/20 px-6 py-7 text-center transition-all hover:border-primary/50 hover:bg-primary/5"
       >
-        <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform group-hover:scale-105">
+        <span className="flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform group-hover:scale-105">
           <IconUpload size={22} />
         </span>
         <div className="space-y-0.5">

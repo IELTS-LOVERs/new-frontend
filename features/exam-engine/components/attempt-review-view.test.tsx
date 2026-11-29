@@ -126,6 +126,7 @@ describe("AttemptReviewView", () => {
     const result: AttemptResult = {
       attemptId: "att-both",
       status: "submitted",
+      showScore: true,
       scores: {},
       details: [],
     }
@@ -144,5 +145,181 @@ describe("AttemptReviewView", () => {
     expect(screen.getByText("Passage body")).toBeTruthy()
     const stickyCard = container.querySelector(".lg\\:top-18")
     expect(stickyCard).toBeTruthy()
+  })
+
+  it("ẩn đáp án, giải thích, transcript, bài mẫu và nhận xét Writing khi isAttemptScoreHidden(result) === true dù review.showScore === true", () => {
+    const review: AttemptReviewResponse = {
+      attemptId: "att-hidden",
+      status: "submitted",
+      showScore: true,
+      exam: {
+        id: "exam-hidden",
+        title: "Hidden Score Test",
+        durationMinutes: 60,
+        sections: [
+          {
+            id: "sec-l",
+            skill: "listening",
+            part: 1,
+            title: "Listening 1",
+            transcript: "SECRET_TRANSCRIPT_LEAK",
+            questionGroups: [
+              {
+                id: "grp-l1",
+                groupType: "short_answer",
+                instructions: "Listen and answer.",
+                config: {},
+                questions: [
+                  { id: "q-l1", questionNumber: 1, prompt: "Listening Q1" },
+                ],
+              },
+            ],
+          },
+          {
+            id: "sec-r",
+            skill: "reading",
+            part: 1,
+            title: "Reading 1",
+            passageText: "Passage content",
+            questionGroups: [
+              {
+                id: "grp-r1",
+                groupType: "short_answer",
+                instructions: "Answer the question.",
+                config: {},
+                questions: [
+                  { id: "q-r1", questionNumber: 2, prompt: "Question 2" },
+                ],
+              },
+            ],
+          },
+          {
+            id: "sec-w",
+            skill: "writing",
+            part: 1,
+            title: "Writing 1",
+            questionGroups: [
+              {
+                id: "grp-w1",
+                groupType: "writing_task_1",
+                instructions: "Write report.",
+                config: { sampleAnswer: "SECRET_SAMPLE_ANSWER_LEAK" },
+                questions: [
+                  { id: "q-w1", questionNumber: 3, prompt: "Chart prompt" },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      answers: [
+        { questionId: "q-l1", value: "my listening answer" },
+        { questionId: "q-r1", value: "my answer" },
+        { questionId: "q-w1", value: "my essay" },
+      ],
+    }
+
+    const result: AttemptResult = {
+      attemptId: "att-hidden",
+      status: "submitted",
+      showScore: false,
+      scores: { overallBand: 7.5 },
+      writingReview: {
+        id: "rev-hidden",
+        attemptId: "att-hidden",
+        overallWritingScore: 7.0,
+        generalFeedback: "Secret feedback",
+        createdAt: "2026-11-25T10:00:00Z",
+        updatedAt: "2026-11-25T10:00:00Z",
+      },
+      details: [
+        {
+          questionId: "q-r1",
+          skill: "reading",
+          studentAnswer: "my answer",
+          acceptedAnswers: ["TRUE_KEY"],
+          isCorrect: false,
+          explanation: "Secret explanation",
+        },
+      ],
+    }
+
+    render(<AttemptReviewView review={review} result={result} attemptId="att-hidden" />)
+
+    expect(
+      screen.getByText(/Giáo viên đã tắt chế độ hiện đáp án sau khi nộp bài/)
+    ).toBeTruthy()
+    expect(screen.queryByText("Xem Transcript bài nghe")).toBeNull()
+    expect(screen.queryByText("SECRET_TRANSCRIPT_LEAK")).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: "Reading P1" }))
+    expect(screen.queryByText("Đáp án & giải thích")).toBeNull()
+    expect(screen.queryByText("TRUE_KEY")).toBeNull()
+    expect(screen.queryByText("Secret explanation")).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: "Writing Task 1" }))
+    expect(screen.getByText("my essay")).toBeTruthy()
+    expect(screen.queryByText("Secret feedback")).toBeNull()
+    expect(screen.queryByText(/Nhận xét của giáo viên/)).toBeNull()
+    expect(screen.queryByText("Xem bài mẫu tham khảo")).toBeNull()
+    expect(screen.queryByText("SECRET_SAMPLE_ANSWER_LEAK")).toBeNull()
+  })
+
+  it("ẩn transcript và sampleAnswer khi review.showScore === false", () => {
+    const review: AttemptReviewResponse = {
+      attemptId: "att-rev-hidden",
+      status: "submitted",
+      showScore: false,
+      exam: {
+        id: "exam-rev-hidden",
+        title: "Review ShowScore False",
+        durationMinutes: 60,
+        sections: [
+          {
+            id: "sec-l",
+            skill: "listening",
+            part: 1,
+            title: "Listening 1",
+            transcript: "HIDDEN_TRANSCRIPT",
+            questionGroups: [],
+          },
+          {
+            id: "sec-w",
+            skill: "writing",
+            part: 1,
+            title: "Writing 1",
+            questionGroups: [
+              {
+                id: "grp-w1",
+                groupType: "writing_task_1",
+                instructions: "Write report.",
+                config: { sampleAnswer: "HIDDEN_SAMPLE_ANSWER" },
+                questions: [
+                  { id: "q-w1", questionNumber: 1, prompt: "Chart prompt" },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      answers: [{ questionId: "q-w1", value: "student draft" }],
+    }
+
+    const result: AttemptResult = {
+      attemptId: "att-rev-hidden",
+      status: "submitted",
+      scores: {},
+      details: [],
+    }
+
+    render(<AttemptReviewView review={review} result={result} attemptId="att-rev-hidden" />)
+
+    expect(screen.queryByText("Xem Transcript bài nghe")).toBeNull()
+    expect(screen.queryByText("HIDDEN_TRANSCRIPT")).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: "Writing Task 1" }))
+    expect(screen.getByText("student draft")).toBeTruthy()
+    expect(screen.queryByText("Xem bài mẫu tham khảo")).toBeNull()
+    expect(screen.queryByText("HIDDEN_SAMPLE_ANSWER")).toBeNull()
   })
 })

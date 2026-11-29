@@ -5,7 +5,7 @@ import { Slot } from "radix-ui"
 import { IconLoader2 } from "@tabler/icons-react"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-xl border border-transparent bg-clip-padding text-sm font-medium transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background select-none active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:not-aria-busy:opacity-50 aria-busy:cursor-progress [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-medium transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background select-none active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:not-aria-busy:opacity-50 aria-busy:cursor-progress [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -23,12 +23,12 @@ const buttonVariants = cva(
           "text-primary underline-offset-4 hover:underline p-0 h-auto min-h-0",
       },
       size: {
-        default: "min-h-10 h-10 gap-2 px-4 py-2 text-sm",
-        sm: "min-h-8 h-8 gap-1.5 px-3 text-xs rounded-lg [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "min-h-11 h-11 gap-2.5 px-5 text-base rounded-xl",
-        icon: "size-10 min-h-10 p-0",
-        "icon-sm": "size-8 min-h-8 p-0 rounded-lg [&_svg:not([class*='size-'])]:size-3.5",
-        "icon-lg": "size-11 min-h-11 p-0",
+        default: "min-h-10 h-10 md:min-h-9 md:h-9 gap-2 px-3.5 text-sm rounded-md",
+        sm: "min-h-8 h-8 gap-1.5 px-2.5 text-xs rounded-md [&_svg:not([class*='size-'])]:size-3.5",
+        lg: "min-h-10 h-10 gap-2 px-4 text-sm rounded-md",
+        icon: "size-10 min-h-10 md:size-9 md:min-h-9 p-0 rounded-md",
+        "icon-sm": "size-8 min-h-8 p-0 rounded-md [&_svg:not([class*='size-'])]:size-3.5",
+        "icon-lg": "size-10 min-h-10 p-0 rounded-md",
       },
     },
     defaultVariants: {
@@ -83,7 +83,7 @@ function Button({
     >
       {isLoading ? (
         <>
-          <IconLoader2 className="animate-spin text-current" aria-hidden />
+          <IconLoader2 data-icon="inline-start" className="animate-spin text-current" aria-hidden />
           {children}
         </>
       ) : (

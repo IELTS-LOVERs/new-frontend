@@ -3,6 +3,7 @@
 import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -13,7 +14,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { IconCheck, IconRefresh, IconSearch } from "@tabler/icons-react"
+import { IconRefresh, IconSearch } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 import { formatApiError } from "@/lib/api/error-messages"
 import { useQuestionsQuery } from "@/hooks/use-questions"
@@ -67,14 +68,20 @@ export function BankGroupSheet({
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent className="w-full sm:max-w-2xl">
         <SheetHeader>
-          <SheetTitle className="font-heading text-lg font-bold">Thêm nhóm câu hỏi từ ngân hàng</SheetTitle>
+          <SheetTitle className="font-heading text-lg font-bold">
+            Thêm nhóm câu hỏi từ ngân hàng
+          </SheetTitle>
           <SheetDescription className="text-xs">
-            Đã lọc theo {section && SKILL_LABEL[section.skill]} · Part {section?.part}. Nhóm được chèn dưới dạng bản sao và đánh số lại.
+            Đã lọc theo {section && SKILL_LABEL[section.skill]} · Part {section?.part}. Nhóm được
+            chèn dưới dạng bản sao và đánh số lại.
           </SheetDescription>
         </SheetHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-3 px-6 pb-6">
           <div className="relative">
-            <IconSearch size={15} className="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
+            <IconSearch
+              size={15}
+              className="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+            />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -83,9 +90,9 @@ export function BankGroupSheet({
             />
           </div>
           <ScrollArea className="min-h-48 flex-1">
-            <div className="space-y-2 pr-2">
+            <div className="flex flex-col gap-2 pr-2">
               {bankQuery.isLoading ? (
-                <div className="space-y-2 py-2">
+                <div className="flex flex-col gap-2 py-2">
                   {Array.from({ length: 5 }).map((_, i) => (
                     <Skeleton key={i} className="h-14 w-full" />
                   ))}
@@ -98,10 +105,11 @@ export function BankGroupSheet({
                   <Button
                     variant="outline"
                     size="sm"
-                    className="gap-1.5 text-xs"
+                    className="text-xs"
                     onClick={() => bankQuery.refetch()}
                   >
-                    <IconRefresh size={13} /> Thử lại
+                    <IconRefresh data-icon="inline-start" aria-hidden />
+                    Thử lại
                   </Button>
                 </div>
               ) : candidates.length === 0 ? (
@@ -112,29 +120,24 @@ export function BankGroupSheet({
                 candidates.map((g) => {
                   const checked = selected.includes(g.id)
                   return (
-                    <button
+                    <label
                       key={g.id}
-                      type="button"
-                      onClick={() => toggle(g.id)}
                       className={cn(
-                        "flex w-full items-start gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors",
+                        "flex w-full cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors",
                         checked ? "border-primary bg-primary/5" : "border-border hover:bg-muted"
                       )}
                     >
-                      <span
-                        className={cn(
-                          "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border",
-                          checked ? "border-primary bg-primary text-primary-foreground" : "border-border"
-                        )}
-                      >
-                        {checked && <IconCheck size={11} />}
-                      </span>
+                      <Checkbox
+                        checked={checked}
+                        onCheckedChange={() => toggle(g.id)}
+                        className="mt-0.5"
+                      />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
                           <Badge variant="outline" className="text-[10px] font-semibold">
                             {QUESTION_GROUP_TYPE_LABEL[g.groupType] || g.groupType}
                           </Badge>
-                          <span className="text-[11px] text-muted-foreground">
+                          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
                             {g.questions.length} câu · Part {g.part}
                           </span>
                         </span>
@@ -142,14 +145,16 @@ export function BankGroupSheet({
                           {g.instructions || g.questions[0]?.prompt || "—"}
                         </span>
                       </span>
-                    </button>
+                    </label>
                   )
                 })
               )}
             </div>
           </ScrollArea>
           <div className="flex items-center justify-between border-t border-border pt-3">
-            <span className="text-xs text-muted-foreground">Đã chọn {selected.length} nhóm</span>
+            <span className="font-mono text-xs text-muted-foreground tabular-nums">
+              Đã chọn {selected.length} nhóm
+            </span>
             <Button
               disabled={selected.length === 0}
               onClick={handleAdd}

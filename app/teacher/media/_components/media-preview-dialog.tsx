@@ -37,8 +37,8 @@ export function MediaPreviewDialog({
           </DialogTitle>
         </DialogHeader>
         {preview && (
-          <div className="space-y-4">
-            <div className="overflow-hidden rounded-xl border border-border bg-muted/40 p-2 flex items-center justify-center min-h-48">
+          <div className="flex flex-col gap-4">
+            <div className="flex min-h-48 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40 p-2">
               {showFallback ? (
                 <div className="flex flex-col items-center justify-center gap-2 py-8 text-muted-foreground">
                   <IconPhoto size={28} />

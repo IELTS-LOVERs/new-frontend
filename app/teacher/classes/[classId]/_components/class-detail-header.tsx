@@ -9,7 +9,7 @@ import {
   IconLink,
   IconUserPlus,
 } from "@tabler/icons-react"
-import { PageHeader } from "@/components/shared/page-header"
+import { WorkspaceHeader } from "@/components/layout/workspace-header"
 import { Button } from "@/components/ui/button"
 import type { ClassDetail } from "@/lib/api/types"
 
@@ -31,72 +31,61 @@ export function ClassDetailHeader({
   onOpenAssignClass,
 }: ClassDetailHeaderProps) {
   return (
-    <PageHeader
+    <WorkspaceHeader
       breadcrumbs={[
         { label: "Lớp học", href: "/teacher/classes" },
         { label: klass.name },
       ]}
       title={
-        <span className="flex flex-wrap items-center gap-3">
-          {klass.name}
+        <span className="inline-flex flex-wrap items-center gap-2.5">
+          <span className="truncate">{klass.name}</span>
           <button
             type="button"
             onClick={onCopyCode}
-            className="flex items-center gap-1.5 rounded-xl border border-border bg-muted/40 px-2.5 py-1 font-mono text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-bg-subtle px-2 py-0.5 font-mono text-xs font-semibold text-foreground tabular-nums transition-colors hover:bg-muted"
             title="Bấm để sao chép mã lớp"
           >
-            {klass.code}
-            <IconCopy size={13} className="text-muted-foreground" />
+            <span>{klass.code}</span>
+            <IconCopy size={13} className="text-muted-foreground" aria-hidden />
           </button>
         </span>
       }
       description={klass.description}
       actions={
-        <>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5 text-xs font-medium"
-            asChild
-          >
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button variant="outline" size="sm" asChild>
             <Link href={`/teacher/classes/${klass.id}/reports`}>
-              <IconCalendar size={14} /> Báo cáo tuần
+              <IconCalendar data-icon="inline-start" aria-hidden />
+              <span>Báo cáo tuần</span>
             </Link>
           </Button>
           <Button
             variant="outline"
             size="sm"
-            className="gap-1.5 text-xs font-medium"
             onClick={onExportCsv}
             title="Tải bảng điểm của lớp học định dạng CSV"
           >
-            <IconFileDownload size={14} /> Xuất bảng điểm CSV
+            <IconFileDownload data-icon="inline-start" aria-hidden />
+            <span>Xuất bảng điểm CSV</span>
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5 text-xs font-medium"
-            onClick={onCopyInvite}
-          >
-            <IconLink size={14} /> Sao chép lời mời
+          <Button variant="outline" size="sm" onClick={onCopyInvite}>
+            <IconLink data-icon="inline-start" aria-hidden />
+            <span>Sao chép lời mời</span>
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5 text-xs font-medium"
-            onClick={onOpenAddStudents}
-          >
-            <IconUserPlus size={14} /> Thêm học sinh
+          <Button variant="outline" size="sm" onClick={onOpenAddStudents}>
+            <IconUserPlus data-icon="inline-start" aria-hidden />
+            <span>Thêm học sinh</span>
           </Button>
           <Button
             variant="default"
             size="sm"
-            className="gap-1.5 font-semibold text-xs"
+            className="font-semibold"
             onClick={onOpenAssignClass}
           >
-            <IconChecklist size={14} /> Giao bài cho lớp
+            <IconChecklist data-icon="inline-start" aria-hidden />
+            <span>Giao bài cho lớp</span>
           </Button>
-        </>
+        </div>
       }
     />
   )

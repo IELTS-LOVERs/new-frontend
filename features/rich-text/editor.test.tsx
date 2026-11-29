@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
 import { RichTextEditor } from "./editor"
 
@@ -69,5 +69,29 @@ describe("RichTextEditor", () => {
     expect(
       container.querySelector('[role="toolbar"] button[aria-label="Canh phải"]')
     ).not.toBeNull()
+  })
+
+  it("does not emit onChange on mount or blur when no user edit occurred", async () => {
+    const onChange = vi.fn()
+    const { container } = render(
+      <RichTextEditor
+        legacyText={"Centre name: [1]\nMonthly fee (£): [2]"}
+        onChange={onChange}
+      />
+    )
+
+    await waitFor(() => {
+      expect(container.querySelector(".ProseMirror")).not.toBeNull()
+    })
+
+    const prose = container.querySelector(".ProseMirror") as HTMLElement
+    fireEvent.focus(prose)
+    fireEvent.blur(prose)
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400))
+    })
+
+    expect(onChange).not.toHaveBeenCalled()
   })
 })

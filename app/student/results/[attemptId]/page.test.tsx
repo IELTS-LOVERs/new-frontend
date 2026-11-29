@@ -7,7 +7,15 @@ const mockUseAttemptResultQuery = vi.fn()
 const mockUseAttemptReviewQuery = vi.fn()
 const mockUseMyAttemptsQuery = vi.fn()
 const mockUseExamDetailQuery = vi.fn()
+const mockToastSuccess = vi.fn()
 let mockViewMode = "review"
+let mockJustSubmitted = ""
+
+vi.mock("sonner", () => ({
+  toast: {
+    success: (...args: unknown[]) => mockToastSuccess(...args),
+  },
+}))
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ attemptId: "att-1" }),
@@ -25,6 +33,7 @@ vi.mock("nuqs", () => ({
   },
   useQueryState: (key: string, parser: { defaultValue: string }) => {
     if (key === "view") return [mockViewMode, vi.fn()]
+    if (key === "justSubmitted") return [mockJustSubmitted, vi.fn()]
     return [parser.defaultValue, vi.fn()]
   },
 }))
@@ -78,7 +87,9 @@ beforeEach(() => {
   mockUseAttemptReviewQuery.mockReset()
   mockUseMyAttemptsQuery.mockReset()
   mockUseExamDetailQuery.mockReset()
+  mockToastSuccess.mockReset()
   mockViewMode = "review"
+  mockJustSubmitted = ""
 
   mockUseAttemptReviewQuery.mockReturnValue({
     isLoading: false,
@@ -226,7 +237,7 @@ describe("StudentResultDetailPage", () => {
     expect(progressLinks[0].getAttribute("href")).toBe("/student/progress")
 
     const allResultsLink = screen.getByRole("link", { name: "Tất cả kết quả" })
-    expect(allResultsLink.getAttribute("href")).toBe("/student/results")
+    expect(allResultsLink.getAttribute("href")).toBe("/student/progress?tab=history")
   })
 
   it("hides raw score cards and writing queue notice when showScore=false on raw mock exam", () => {
@@ -488,5 +499,95 @@ describe("StudentResultDetailPage", () => {
       screen.queryByText("Giáo viên chưa công bố điểm cho bài này")
     ).toBeNull()
     expect(screen.queryByText("Chờ chấm Writing")).toBeNull()
+  })
+
+  it("renders confirmation banner and fires toast once when ?justSubmitted=1", () => {
+    mockJustSubmitted = "1"
+    mockUseAttemptResultQuery.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: baseResult,
+      refetch: vi.fn(),
+    })
+    mockUseExamDetailQuery.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: undefined,
+      refetch: vi.fn(),
+    })
+
+    render(<StudentResultDetailPage />)
+
+    expect(screen.getByText("Đã nộp bài thi thành công!")).toBeTruthy()
+    expect(mockToastSuccess).toHaveBeenCalledTimes(1)
+    expect(mockToastSuccess).toHaveBeenCalledWith("Đã nộp bài thi thành công!")
+  })
+
+  it("renders ResultMistakeMatrix when showScore=true and hides both MistakeMatrix and Resources when showScore=false", () => {
+    mockUseAttemptResultQuery.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: {
+        ...baseResult,
+        showScore: true,
+        details: [
+          {
+            questionId: "q1",
+            questionNumber: 1,
+            skill: "reading",
+            groupType: "true_false_not_given",
+            prompt: "Q1",
+            studentAnswer: "FALSE",
+            acceptedAnswers: ["TRUE"],
+            isCorrect: false,
+          },
+        ],
+      },
+      refetch: vi.fn(),
+    })
+    mockUseExamDetailQuery.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: undefined,
+      refetch: vi.fn(),
+    })
+
+    const { rerender } = render(<StudentResultDetailPage />)
+    expect(screen.getByText("Ma trận lỗi sai theo dạng câu hỏi")).toBeTruthy()
+    expect(screen.getByText("Sai nhiều nhất")).toBeTruthy()
+
+    mockUseAttemptResultQuery.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: {
+        ...baseResult,
+        showScore: false,
+        scores: {},
+        resourcesLocked: true,
+        postSubmissionResources: {
+          solutionNotes: "Secret answer explanation",
+          vocabularyItems: [{ word: "secret", meaning: "bí mật" }],
+        },
+        details: [
+          {
+            questionId: "q1",
+            questionNumber: 1,
+            skill: "reading",
+            groupType: "true_false_not_given",
+            prompt: "Q1",
+            studentAnswer: "FALSE",
+            acceptedAnswers: [],
+            isCorrect: false,
+          },
+        ],
+      },
+      refetch: vi.fn(),
+    })
+
+    rerender(<StudentResultDetailPage />)
+    expect(screen.queryByText("Ma trận lỗi sai theo dạng câu hỏi")).toBeNull()
+    expect(screen.queryByText("Sai nhiều nhất")).toBeNull()
+    expect(screen.queryByText("Secret answer explanation")).toBeNull()
+    expect(screen.queryByText(/Tài khoản Nâng cao/)).toBeNull()
   })
 })

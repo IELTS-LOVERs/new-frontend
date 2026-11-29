@@ -6,10 +6,12 @@ import {
   getMyAssignmentsApi,
   getTeacherAssignmentsApi,
   createAssignmentApi,
+  bulkCreateAssignmentsApi,
   getAssignmentDetailApi,
   updateAssignmentApi,
   deleteAssignmentApi,
   getAssignmentProgressApi,
+  type BulkCreateAssignmentPayload,
   type CreateAssignmentPayload,
   type ListAssignmentsParams,
   type MyAssignmentsParams,
@@ -56,6 +58,17 @@ export function useCreateAssignmentMutation() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (payload: CreateAssignmentPayload) => createAssignmentApi(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["assignments"] })
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] })
+    },
+  })
+}
+
+export function useBulkCreateAssignmentMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: BulkCreateAssignmentPayload) => bulkCreateAssignmentsApi(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["assignments"] })
       queryClient.invalidateQueries({ queryKey: ["dashboard"] })

@@ -15,6 +15,10 @@ interface SidebarState {
   isCollapsed: boolean
   toggleSidebar: () => void
   setCollapsed: (collapsed: boolean) => void
+  commandPaletteOpen: boolean
+  setCommandPaletteOpen: (open: boolean) => void
+  openCommandPalette: () => void
+  toggleCommandPalette: () => void
 }
 
 export const useSidebarStore = create<SidebarState>((set) => ({
@@ -29,4 +33,9 @@ export const useSidebarStore = create<SidebarState>((set) => ({
     persistSidebarCollapsed(collapsed)
     set({ isCollapsed: collapsed })
   },
+  commandPaletteOpen: false,
+  setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
+  openCommandPalette: () => set({ commandPaletteOpen: true }),
+  toggleCommandPalette: () =>
+    set((state) => ({ commandPaletteOpen: !state.commandPaletteOpen })),
 }))

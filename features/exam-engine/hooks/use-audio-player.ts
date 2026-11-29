@@ -51,7 +51,7 @@ const DEFAULT_VOLUME = 0.8
  * Tốc độ phát cho phép ở chế độ luyện tập. Thi thật luôn 1× (giống phòng thi
  * máy), nên chế độ `exam` bỏ qua hoàn toàn các giá trị này.
  */
-export const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2] as const
+export const PLAYBACK_RATES = [0.8, 0.9, 1, 1.1, 1.2, 1.4] as const
 
 const RATE_STORAGE_KEY = "ielts:audio-rate"
 

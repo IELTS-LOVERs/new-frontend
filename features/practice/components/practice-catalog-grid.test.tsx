@@ -3,6 +3,12 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { PracticeCatalogGrid } from "./practice-catalog-grid"
 
+vi.mock("next/link", () => ({
+  default: ({ href, children }: { href: string; children: React.ReactNode }) => (
+    <a href={href}>{children}</a>
+  ),
+}))
+
 afterEach(() => {
   cleanup()
 })
@@ -58,5 +64,40 @@ describe("PracticeCatalogGrid", () => {
   it("uses Skeleton placeholders when loading", () => {
     const { container } = render(<PracticeCatalogGrid {...baseProps} isLoading />)
     expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0)
+  })
+
+  it("renders horizontal Writing Card-Rows and triggers onStartPractice", () => {
+    const onStartPractice = vi.fn()
+    const writingItem = {
+      examId: "w-1",
+      title: "Line Graph: Renewable Energy",
+      durationMinutes: 20,
+      questionCount: 0,
+      kind: "practice" as const,
+      skills: ["writing" as const],
+      sections: [{ skill: "writing" as const, part: 1 }],
+      questionTypes: ["writing_task_1"],
+      curriculum: { collectionName: "Cambridge 19" },
+      progress: { status: "not_started" as const },
+    }
+
+    const { container } = render(
+      <PracticeCatalogGrid
+        {...baseProps}
+        activeSkill="writing"
+        displayItems={[writingItem]}
+        sortedDisplayItems={[writingItem]}
+        onStartPractice={onStartPractice}
+      />
+    )
+
+    expect(
+      container.querySelector('[data-slot="practice-writing-row"]')
+    ).toBeTruthy()
+    expect(screen.getByText("Line Graph: Renewable Energy")).toBeTruthy()
+    expect(screen.getByText("Cambridge 19")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: "Luyện ngay" }))
+    expect(onStartPractice).toHaveBeenCalledWith(writingItem)
   })
 })

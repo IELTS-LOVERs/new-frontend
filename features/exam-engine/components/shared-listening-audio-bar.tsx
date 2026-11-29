@@ -24,6 +24,7 @@ import {
 } from "@/features/exam-engine/hooks/use-audio-player"
 import { formatDuration } from "@/lib/format"
 import type { MediaItem } from "@/lib/api/types"
+import { getExamThemeClass, useExamSessionStore } from "@/stores/exam-session.store"
 
 export interface SharedListeningAudioBarProps {
   audioMedia: MediaItem | null | undefined
@@ -53,6 +54,8 @@ export function SharedListeningAudioBar({
   className,
 }: SharedListeningAudioBarProps) {
   const isPractice = audioMode === "practice"
+  const uiTheme = useExamSessionStore((s) => s.ui.theme)
+  const themeClass = getExamThemeClass(uiTheme)
   const resolvedScope = audioScope
     ? scopeSuffix
       ? `${audioScope}${scopeSuffix}`
@@ -77,18 +80,53 @@ export function SharedListeningAudioBar({
         className
       )}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
         {isPractice && (
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex flex-wrap shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => audio.seek(audio.position - 5)}
+              disabled={audio.error !== null}
+              aria-label="Tua lùi 5 giây"
+              title="Tua lùi 5 giây"
+              className="flex min-h-11 items-center justify-center rounded-md border border-border bg-surface px-2.5 font-mono text-xs font-semibold tabular-nums text-foreground transition-colors hover:bg-muted disabled:opacity-40 md:min-h-8 md:px-2"
+            >
+              -5s
+            </button>
+
             <button
               type="button"
               onClick={audio.togglePlay}
               disabled={audio.error !== null}
               aria-label={audio.isPlaying ? "Tạm dừng" : "Phát"}
               title={audio.isPlaying ? "Tạm dừng" : "Phát"}
-              className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
+              className="flex size-11 items-center justify-center rounded-md bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40 md:size-9"
             >
               {audio.isPlaying ? <IconPlayerPause size={18} /> : <IconPlayerPlay size={18} />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => audio.seek(audio.position + 5)}
+              disabled={audio.error !== null}
+              aria-label="Tua tới 5 giây"
+              title="Tua tới 5 giây"
+              className="flex min-h-11 items-center justify-center rounded-md border border-border bg-surface px-2.5 font-mono text-xs font-semibold tabular-nums text-foreground transition-colors hover:bg-muted disabled:opacity-40 md:min-h-8 md:px-2"
+            >
+              +5s
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                audio.seek(audio.position < 10 ? 10 : audio.position + 10)
+              }
+              disabled={audio.error !== null}
+              aria-label="Skip Intro"
+              title="Bỏ qua phần mở đầu (+10s)"
+              className="flex min-h-11 shrink-0 items-center justify-center rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-40 md:min-h-8 md:px-2"
+            >
+              Skip Intro
             </button>
 
             <Select
@@ -101,7 +139,7 @@ export function SharedListeningAudioBar({
                 aria-label="Tốc độ phát"
                 title="Tốc độ phát"
                 className={cn(
-                  "h-7! bg-surface px-2 font-mono text-[11px] font-semibold",
+                  "h-11! rounded-md bg-surface px-2 font-mono text-[11px] font-semibold tabular-nums md:h-8!",
                   audio.rate === 1
                     ? "text-muted-foreground"
                     : "border-primary/50 text-primary"
@@ -109,13 +147,13 @@ export function SharedListeningAudioBar({
               >
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className={themeClass}>
                 <SelectGroup>
                   {PLAYBACK_RATES.map((value) => (
                     <SelectItem
                       key={value}
                       value={String(value)}
-                      className="font-mono text-xs"
+                      className="font-mono text-xs tabular-nums"
                     >
                       {value}×
                     </SelectItem>
@@ -127,7 +165,7 @@ export function SharedListeningAudioBar({
         )}
 
         <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
+          <div className="flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums text-muted-foreground">
             <span className="flex min-w-0 items-center gap-1.5">
               <span
                 className={cn(
@@ -190,7 +228,7 @@ export function SharedListeningAudioBar({
             onClick={audio.toggleMute}
             aria-label={audio.isMuted ? "Bật âm thanh" : "Tắt tiếng"}
             title={audio.isMuted ? "Bật âm thanh" : "Tắt tiếng"}
-            className="flex size-8 items-center justify-center rounded-full transition-colors hover:bg-muted hover:text-foreground"
+            className="flex size-8 items-center justify-center rounded-md transition-colors hover:bg-muted hover:text-foreground"
           >
             {audio.isMuted || !audio.volumeControlSupported ? (
               <IconVolumeOff size={16} className={audio.isMuted ? "text-destructive" : ""} />

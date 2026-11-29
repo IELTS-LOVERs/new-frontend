@@ -310,6 +310,20 @@ export function toUpdatePayload(exam: BuilderExam | CandidateExam, openAt: strin
   }
 }
 
+export function computeExamNumbering(sections?: BuilderSection[]): Map<string, number> {
+  const map = new Map<string, number>()
+  const counters: Record<string, number> = { listening: 0, reading: 0, writing: 0 }
+  sections?.forEach((sec) => {
+    for (const group of sec.questionGroups ?? []) {
+      for (const q of group.questions) {
+        counters[sec.skill] += 1
+        map.set(q.id, counters[sec.skill])
+      }
+    }
+  })
+  return map
+}
+
 export function toLocalInputValue(iso?: string | null): string {
   if (!iso) return ""
   const d = new Date(iso)

@@ -47,7 +47,7 @@ export function useJoinClassMutation() {
 export function useCreateClassMutation() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (payload: { name: string; description?: string }) => createClassApi(payload),
+    mutationFn: (payload: Parameters<typeof createClassApi>[0]) => createClassApi(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.classes.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
@@ -58,7 +58,7 @@ export function useCreateClassMutation() {
 export function useUpdateClassMutation(id: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (payload: { name?: string; description?: string }) => updateClassApi(id, payload),
+    mutationFn: (payload: Parameters<typeof updateClassApi>[1]) => updateClassApi(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.classes.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })

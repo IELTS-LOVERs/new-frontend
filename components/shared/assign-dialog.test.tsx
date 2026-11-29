@@ -9,6 +9,7 @@ import { useClassesQuery, useClassDetailQuery } from "@/hooks/use-classes"
 
 const mockPush = vi.fn()
 const mockMutateAsync = vi.fn()
+const mockBulkMutateAsync = vi.fn()
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
@@ -34,6 +35,10 @@ vi.mock("@/hooks/use-classes", () => ({
 vi.mock("@/hooks/use-assignments", () => ({
   useCreateAssignmentMutation: () => ({
     mutateAsync: mockMutateAsync,
+    isPending: false,
+  }),
+  useBulkCreateAssignmentMutation: () => ({
+    mutateAsync: mockBulkMutateAsync,
     isPending: false,
   }),
 }))
@@ -71,6 +76,7 @@ vi.mock("@/components/ui/select", () => ({
   SelectTrigger: () => null,
   SelectValue: () => null,
   SelectContent: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  SelectGroup: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   SelectItem: ({
     value,
     children,
@@ -81,13 +87,13 @@ vi.mock("@/components/ui/select", () => ({
 }))
 
 const mockExams = [
-  { id: "e1", title: "IELTS Mock 01", status: "published", kind: "mock" },
-  { id: "e2", title: "IELTS Mock 02", status: "published", kind: "mock" },
+  { id: "e1", title: "IELTS Mock 01", status: "published", kind: "mock", durationMinutes: 60, sectionsCount: 3 },
+  { id: "e2", title: "IELTS Mock 02", status: "published", kind: "mock", durationMinutes: 60, sectionsCount: 3 },
 ]
 
 const mockClasses = [
-  { id: "c1", name: "IELTS 7.0", studentsCount: 3 },
-  { id: "c2", name: "IELTS 6.5", studentsCount: 5 },
+  { id: "c1", name: "IELTS 7.0", code: "CLS01", studentsCount: 3 },
+  { id: "c2", name: "IELTS 6.5", code: "CLS02", studentsCount: 5 },
 ]
 
 const mockRoster = [
@@ -99,6 +105,8 @@ const mockRoster = [
 describe("AssignDialog", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockMutateAsync.mockReset()
+    mockBulkMutateAsync.mockReset()
     vi.mocked(useExamsQuery).mockReturnValue({
       isLoading: false,
       data: { items: mockExams },
@@ -121,12 +129,11 @@ describe("AssignDialog", () => {
     render(<AssignDialog open onOpenChange={vi.fn()} />)
     expect(useExamsQuery).toHaveBeenCalledWith({
       status: "published",
-      kind: "mock",
       limit: 100,
     })
   })
 
-  it("tự chọn đề và lớp đầu tiên sau khi query tải xong dù dialog mở trước khi có dữ liệu", async () => {
+  it("tự chọn đề và lớp đầu tiên sau khi query tải xong và gọi createAssignmentApi khi chọn 1 lớp", async () => {
     vi.mocked(useExamsQuery).mockReturnValue({
       isLoading: true,
       data: undefined,
@@ -153,7 +160,11 @@ describe("AssignDialog", () => {
 
     const selects = screen.getAllByRole("combobox") as HTMLSelectElement[]
     expect(selects[0].value).toBe("e1")
-    expect(selects[1].value).toBe("c1")
+
+    const class1Checkbox = screen.getByRole("checkbox", { name: /IELTS 7\.0/ })
+    const class2Checkbox = screen.getByRole("checkbox", { name: /IELTS 6\.5/ })
+    expect(class1Checkbox.getAttribute("aria-checked")).toBe("true")
+    expect(class2Checkbox.getAttribute("aria-checked")).toBe("false")
 
     fireEvent.click(screen.getByRole("button", { name: /Giao bài/ }))
 
@@ -165,7 +176,53 @@ describe("AssignDialog", () => {
         })
       )
     )
+    expect(mockBulkMutateAsync).not.toHaveBeenCalled()
     expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it("gọi bulkCreateAssignmentsApi (POST /api/assignments/bulk) 1 lần duy nhất khi chọn nhiều lớp", async () => {
+    mockBulkMutateAsync.mockResolvedValueOnce({
+      createdCount: 2,
+      assignments: [{ id: "a1" }, { id: "a2" }],
+    })
+    const onOpenChange = vi.fn()
+    render(<AssignDialog open onOpenChange={onOpenChange} />)
+
+    const class2Checkbox = screen.getByRole("checkbox", { name: /IELTS 6\.5/ })
+    fireEvent.click(class2Checkbox)
+
+    expect(class2Checkbox.getAttribute("aria-checked")).toBe("true")
+    expect(screen.getByText("2 lớp")).toBeTruthy()
+    expect(screen.getAllByText(/8 học sinh/).length).toBeGreaterThan(0)
+
+    fireEvent.click(screen.getByRole("button", { name: /Giao bài/ }))
+
+    await waitFor(() =>
+      expect(mockBulkMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          examId: "e1",
+          classIds: ["c1", "c2"],
+          maxAttempts: 1,
+          shuffleQuestions: false,
+          showScoreAfterSubmit: true,
+        })
+      )
+    )
+    expect(mockMutateAsync).not.toHaveBeenCalled()
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it("báo lỗi validation khi bỏ chọn toàn bộ lớp học", async () => {
+    render(<AssignDialog open onOpenChange={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /IELTS 7\.0/ }))
+    fireEvent.click(screen.getByRole("button", { name: /Giao bài/ }))
+
+    expect(vi.mocked(toast.error)).toHaveBeenCalledWith(
+      "Vui lòng chọn ít nhất một lớp học"
+    )
+    expect(mockMutateAsync).not.toHaveBeenCalled()
+    expect(mockBulkMutateAsync).not.toHaveBeenCalled()
   })
 
   it("báo lỗi validation và không gọi API khi bỏ trống hạn nộp ở chế độ có hạn", async () => {
@@ -190,7 +247,7 @@ describe("AssignDialog", () => {
     const onOpenChange = vi.fn()
     render(<AssignDialog open onOpenChange={onOpenChange} />)
 
-    fireEvent.click(screen.getByRole("button", { name: "Học sinh cụ thể" }))
+    fireEvent.click(screen.getByRole("radio", { name: "Học sinh cụ thể" }))
     fireEvent.click(screen.getByRole("button", { name: "Chọn tất cả" }))
     fireEvent.click(screen.getByRole("button", { name: /Giao bài/ }))
 
@@ -209,7 +266,7 @@ describe("AssignDialog", () => {
     const onOpenChange = vi.fn()
     render(<AssignDialog open onOpenChange={onOpenChange} />)
 
-    fireEvent.click(screen.getByRole("button", { name: "Học sinh cụ thể" }))
+    fireEvent.click(screen.getByRole("radio", { name: "Học sinh cụ thể" }))
     fireEvent.click(screen.getByRole("button", { name: "Chọn tất cả" }))
     fireEvent.click(screen.getByRole("button", { name: /Giao bài/ }))
 

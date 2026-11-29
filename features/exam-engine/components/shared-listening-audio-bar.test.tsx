@@ -9,7 +9,7 @@ import {
 import type { MediaItem } from "@/lib/api/types"
 
 vi.mock("@/features/exam-engine/hooks/use-audio-player", () => ({
-  PLAYBACK_RATES: [0.5, 0.75, 1, 1.25, 1.5, 2] as const,
+  PLAYBACK_RATES: [0.8, 0.9, 1, 1.1, 1.2, 1.4] as const,
   useExamAudioPlayer: vi.fn(),
 }))
 
@@ -96,15 +96,40 @@ describe("SharedListeningAudioBar", () => {
     fireEvent.click(playBtn)
     expect(stub.togglePlay).toHaveBeenCalledTimes(1)
 
+    fireEvent.click(screen.getByRole("button", { name: "Tua lùi 5 giây" }))
+    expect(stub.seek).toHaveBeenCalledWith(7)
+
+    fireEvent.click(screen.getByRole("button", { name: "Tua tới 5 giây" }))
+    expect(stub.seek).toHaveBeenCalledWith(17)
+
+    fireEvent.click(screen.getByRole("button", { name: "Skip Intro" }))
+    expect(stub.seek).toHaveBeenCalledWith(22)
+
     const rateSelect = screen.getByRole("combobox", { name: "Tốc độ phát" })
     fireEvent.keyDown(rateSelect, { key: "ArrowDown" })
     expect(screen.getAllByRole("option")).toHaveLength(PLAYBACK_RATES.length)
-    fireEvent.click(screen.getByRole("option", { name: "1.5×" }))
-    expect(stub.setRate).toHaveBeenCalledWith(1.5)
+    fireEvent.click(screen.getByRole("option", { name: "1.4×" }))
+    expect(stub.setRate).toHaveBeenCalledWith(1.4)
 
     const seekInput = screen.getByRole("slider", { name: "Tua audio" })
     fireEvent.change(seekInput, { target: { value: "45" } })
     expect(stub.seek).toHaveBeenCalledWith(45)
+  })
+
+  it("chế độ practice: Skip Intro nhảy thẳng tới 10s khi position < 10", () => {
+    const stub = createPlayerStub({ position: 3 })
+    vi.mocked(useExamAudioPlayer).mockReturnValue(stub)
+
+    render(
+      <SharedListeningAudioBar
+        audioMedia={audioMedia}
+        audioMode="practice"
+        audioScope="attempt-1"
+      />
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: "Skip Intro" }))
+    expect(stub.seek).toHaveBeenCalledWith(10)
   })
 
   it("chế độ exam: ẩn nút điều khiển practice, dùng autoplay, tôn trọng scopeSuffix='' và fallbackTitle tùy chỉnh", () => {
@@ -130,6 +155,9 @@ describe("SharedListeningAudioBar", () => {
 
     expect(screen.getByText("Part 1 audio")).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Phát" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Tua lùi 5 giây" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Tua tới 5 giây" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Skip Intro" })).toBeNull()
     expect(screen.queryByRole("combobox", { name: "Tốc độ phát" })).toBeNull()
     expect(screen.queryByRole("slider", { name: "Tua audio" })).toBeNull()
     expect(container.querySelector(".bg-\\[var\\(--success\\)\\]")).toBeTruthy()

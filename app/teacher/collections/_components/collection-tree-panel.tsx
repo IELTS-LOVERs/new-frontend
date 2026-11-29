@@ -155,10 +155,10 @@ export function CollectionTreePanel({
                     <span className="truncate">{root.name}</span>
                     {ENABLE_PREMIUM_TIERS && root.isPremium && (
                       <Badge
-                        variant={isSelected ? "secondary" : "outline"}
-                        className="px-1 py-0 text-[9px] font-bold"
+                        variant={isSelected ? "secondary" : "categoryBlue"}
+                        className="px-1 py-0 text-[9px] font-semibold"
                       >
-                        PRO
+                        Nâng cao
                       </Badge>
                     )}
                   </div>
@@ -244,11 +244,11 @@ export function CollectionTreePanel({
                             {ENABLE_PREMIUM_TIERS && child.isPremium && (
                               <Badge
                                 variant={
-                                  isChildSelected ? "secondary" : "outline"
+                                  isChildSelected ? "secondary" : "categoryBlue"
                                 }
-                                className="px-1 py-0 text-[9px] font-bold"
+                                className="px-1 py-0 text-[9px] font-semibold"
                               >
-                                PRO
+                                Nâng cao
                               </Badge>
                             )}
                           </div>

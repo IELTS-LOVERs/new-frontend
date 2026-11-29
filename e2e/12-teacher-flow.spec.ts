@@ -4,6 +4,7 @@ import { apiPost, loginViaApi } from "./support/api"
 import {
   assertNoHorizontalOverflow,
   assertResponsiveAtBothViewports,
+  assertSingleWorkspaceHeader,
   attachPageMonitors,
   DESKTOP_VIEWPORT,
 } from "./support/assertions"
@@ -17,7 +18,7 @@ function uid(prefix: string): string {
 }
 
 test.describe("Flow 12 — Teacher Authoring, Management & Sequential Grading", () => {
-  test("ngân hàng câu hỏi: tạo RichDoc + plain-text fallback, sửa, nhân bản", async ({
+  test("ngân hàng câu hỏi: redirect /teacher/questions → /teacher/materials/bank?tab=questions + tạo RichDoc, sửa, nhân bản", async ({
     page,
   }) => {
     const monitor = attachPageMonitors(page)
@@ -25,9 +26,16 @@ test.describe("Flow 12 — Teacher Authoring, Management & Sequential Grading", 
     await loginAs(page, "teacher")
 
     await page.goto("/teacher/questions")
-    await expect(page.getByRole("heading", { name: "Ngân hàng câu hỏi" })).toBeVisible({
+    await expect(page).toHaveURL(/\/teacher\/materials\/bank\?.*tab=questions/, {
       timeout: 20_000,
     })
+    await expect(page.getByRole("heading", { name: "Ngân hàng & Kho tệp" })).toBeVisible({
+      timeout: 20_000,
+    })
+    await expect(page.getByRole("tab", { name: /Ngân hàng câu hỏi/ })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    )
 
     // Tạo nhóm câu hỏi Reading (True / False / Not Given)
     await page.getByRole("button", { name: "Tạo nhóm câu hỏi" }).first().click()
@@ -69,7 +77,7 @@ test.describe("Flow 12 — Teacher Authoring, Management & Sequential Grading", 
     await expect(page.getByText("Đã nhân bản nhóm câu hỏi")).toBeVisible({ timeout: 15_000 })
     await expect(page.locator("tr", { hasText: instrText })).toHaveCount(2, { timeout: 15_000 })
 
-    await assertNoHorizontalOverflow(page, "/teacher/questions [1440x900]")
+    await assertNoHorizontalOverflow(page, "/teacher/materials/bank?tab=questions [1440x900]")
     monitor.assertClean()
   })
 
@@ -166,7 +174,7 @@ test.describe("Flow 12 — Teacher Authoring, Management & Sequential Grading", 
     monitor.assertClean()
   })
 
-  test("collections, classes (?action=create + reports), assignments (?action=assign + [id]), analytics, settings", async ({
+  test("collections, classes (?action=create + reports), assignments (?action=assign + [id]), analytics KPI tabs, settings", async ({
     page,
   }) => {
     const monitor = attachPageMonitors(page)
@@ -193,10 +201,15 @@ test.describe("Flow 12 — Teacher Authoring, Management & Sequential Grading", 
       })
     })
 
-    // 2. Tạo bộ đề gốc + bộ đề con trong /teacher/collections
+    // 2. Tạo bộ đề gốc + bộ đề con trong /teacher/collections → /teacher/materials/exams?tab=collections
     const rootColName = `E2E Collection ${uid("col")}`
     const childColName = `Child ${uid("sub")}`
     await page.goto("/teacher/collections")
+    await expect(page).toHaveURL(/\/teacher\/materials\/exams\?.*tab=collections/, {
+      timeout: 15_000,
+    })
+    await expect(page.getByRole("heading", { name: "Đề thi & Bộ đề" })).toBeVisible()
+
     await page.getByRole("button", { name: "Bộ đề gốc", exact: true }).click()
     const colDialog = page.getByRole("dialog")
     await colDialog.locator("#col-name").fill(rootColName)
@@ -213,26 +226,48 @@ test.describe("Flow 12 — Teacher Authoring, Management & Sequential Grading", 
     await expect(page.getByText("Tạo bộ đề thành công").last()).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText(childColName).first()).toBeVisible()
 
-    // 3. Giao bài via ?action=assign deep-link → mở trang tiến độ [id]
+    // 3. Giao bài via ?action=assign deep-link → chọn Checkbox lớp mới → mở trang tiến độ [id]
     await page.goto("/teacher/assignments?action=assign")
     const assignDialog = page.getByRole("dialog")
     await expect(assignDialog.getByRole("heading", { name: "Giao bài cho học sinh" })).toBeVisible({
       timeout: 15_000,
     })
-    // Chọn lớp vừa tạo ở combobox thứ 2
-    await assignDialog.getByRole("combobox").nth(1).click()
-    await page.getByRole("option", { name: new RegExp(className) }).click()
+    // Chờ cả danh sách đề thi và danh sách lớp tải xong trước khi đếm/bỏ chọn lớp mặc định.
+    const classCheckboxes = assignDialog.locator('button[role="checkbox"][id^="assign-class-"]')
+    await expect(assignDialog.locator("#assign-exam-select")).toBeVisible({ timeout: 15_000 })
+    await expect(assignDialog.locator("#assign-exam-select")).not.toHaveText("Chọn đề thi đã xuất bản")
+    await expect(classCheckboxes.first()).toBeVisible({ timeout: 15_000 })
+    const cbCount = await classCheckboxes.count()
+    for (let i = 0; i < cbCount; i++) {
+      const cb = classCheckboxes.nth(i)
+      if (await cb.isChecked()) await cb.uncheck()
+    }
+    const targetClassCb = assignDialog.getByRole("checkbox", { name: new RegExp(className) })
+    await targetClassCb.check()
+    await expect(targetClassCb).toBeChecked()
+
     await assignDialog.getByRole("button", { name: "Giao bài", exact: true }).click()
     await expect(page.getByText("Đã giao bài!", { exact: true })).toBeVisible({ timeout: 15_000 })
     await page.getByRole("button", { name: "Xem tiến độ" }).click()
     await page.waitForURL(/\/teacher\/assignments\/[0-9a-fA-F]{24}$/, { timeout: 20_000 })
     await expect(page.getByText(className).first()).toBeVisible({ timeout: 15_000 })
 
-    // 4. Analytics & Settings responsive sweep
+    // 4. Analytics (welded KPI header tabs, zero duplicate StatCard row) & Settings responsive sweep
     await assertResponsiveAtBothViewports(page, "/teacher/analytics", async () => {
-      await expect(page.getByRole("heading", { name: "Thống kê chuyên sâu" })).toBeVisible({
+      await expect(page.getByRole("heading", { name: "Phân tích kết quả" })).toBeVisible({
         timeout: 20_000,
       })
+      await assertSingleWorkspaceHeader(page, "/teacher/analytics")
+      const trendChart = page.locator('[data-slot="area-trend-chart"]')
+      if (await trendChart.isVisible().catch(() => false)) {
+        await expect(page.locator('[data-slot="stat-card"]')).toHaveCount(0)
+        const kpiTabs = trendChart.getByRole("tablist", { name: "Chọn chỉ số biểu đồ" })
+        for (const tabLabel of ["Listening", "Reading", "Writing", "Band tổng TB"]) {
+          const tab = kpiTabs.getByRole("tab", { name: new RegExp(tabLabel) })
+          await tab.click()
+          await expect(tab).toHaveAttribute("aria-selected", "true")
+        }
+      }
     })
     await assertResponsiveAtBothViewports(page, "/teacher/settings", async () => {
       await expect(page.getByRole("heading", { name: "Cài đặt tài khoản" })).toBeVisible({
@@ -240,6 +275,106 @@ test.describe("Flow 12 — Teacher Authoring, Management & Sequential Grading", 
       })
     })
 
+    monitor.assertClean()
+  })
+
+  test("6 Teacher query-preserving redirects, 2 Materials Hubs, zero TeacherAuthoringNav & 4 Submissions tabs", async ({
+    page,
+  }) => {
+    const monitor = attachPageMonitors(page)
+    await page.setViewportSize(DESKTOP_VIEWPORT)
+    await loginAs(page, "teacher")
+
+    // TeacherSidebar tách Học liệu thành 2 mục, không còn TeacherAuthoringNav.
+    const nav = page.getByRole("navigation", { name: "Điều hướng giáo viên" })
+    await expect(nav.getByRole("link", { name: "Đề thi & Bộ đề" })).toBeVisible()
+    await expect(nav.getByRole("link", { name: "Ngân hàng & Kho tệp" })).toBeVisible()
+    await expect(page.locator('[data-slot="teacher-authoring-nav"]')).toHaveCount(0)
+
+    // 6 redirects bảo toàn query params sang 2 canonical Hubs.
+    const redirects: Array<{
+      from: string
+      expectedPath: RegExp
+      expectedQuery: Record<string, string>
+      expectedH1: string
+      expectedTab: RegExp
+    }> = [
+      {
+        from: "/teacher/exams?status=published&skill=reading&page=2",
+        expectedPath: /\/teacher\/materials\/exams\?/,
+        expectedQuery: { status: "published", skill: "reading", page: "2", tab: "mock" },
+        expectedH1: "Đề thi & Bộ đề",
+        expectedTab: /Đề thi thử/,
+      },
+      {
+        from: "/teacher/practices?skill=listening&status=draft",
+        expectedPath: /\/teacher\/materials\/exams\?/,
+        expectedQuery: { skill: "listening", status: "draft", tab: "practice" },
+        expectedH1: "Đề thi & Bộ đề",
+        expectedTab: /Bài luyện tập/,
+      },
+      {
+        from: "/teacher/collections?search=Cam",
+        expectedPath: /\/teacher\/materials\/exams\?/,
+        expectedQuery: { search: "Cam", tab: "collections" },
+        expectedH1: "Đề thi & Bộ đề",
+        expectedTab: /Cây bộ đề/,
+      },
+      {
+        from: "/teacher/collections/650000000000000000000001?view=tree",
+        expectedPath: /\/teacher\/materials\/exams\?/,
+        expectedQuery: {
+          view: "tree",
+          tab: "collections",
+          c: "650000000000000000000001",
+        },
+        expectedH1: "Đề thi & Bộ đề",
+        expectedTab: /Cây bộ đề/,
+      },
+      {
+        from: "/teacher/questions?skill=reading&q=climate",
+        expectedPath: /\/teacher\/materials\/bank\?/,
+        expectedQuery: { skill: "reading", q: "climate", tab: "questions" },
+        expectedH1: "Ngân hàng & Kho tệp",
+        expectedTab: /Ngân hàng câu hỏi/,
+      },
+      {
+        from: "/teacher/media?type=image&page=1",
+        expectedPath: /\/teacher\/materials\/bank\?/,
+        expectedQuery: { type: "image", page: "1", tab: "media" },
+        expectedH1: "Ngân hàng & Kho tệp",
+        expectedTab: /Kho âm thanh & ảnh/,
+      },
+    ]
+
+    for (const r of redirects) {
+      await page.goto(r.from)
+      await expect(page).toHaveURL(r.expectedPath, { timeout: 15_000 })
+      const url = new URL(page.url())
+      for (const [k, v] of Object.entries(r.expectedQuery)) {
+        expect(url.searchParams.get(k), `${r.from} thiếu param ${k}`).toBe(v)
+      }
+      await expect(page.getByRole("heading", { name: r.expectedH1 })).toBeVisible({
+        timeout: 15_000,
+      })
+      await expect(page.getByRole("tab", { name: r.expectedTab })).toHaveAttribute(
+        "aria-selected",
+        "true"
+      )
+      await assertSingleWorkspaceHeader(page, r.from)
+    }
+
+    // /teacher/submissions: kiểm tra đủ 4 tab (Tất cả, Chờ chấm Writing, Đã chấm, Cần kiểm tra).
+    await page.goto("/teacher/submissions")
+    await expect(page.getByRole("heading", { name: "Bài nộp & Chấm điểm" })).toBeVisible({
+      timeout: 20_000,
+    })
+    for (const label of [/^Tất cả/, /^Chờ chấm Writing/, /^Đã chấm/, /^Cần kiểm tra/]) {
+      const tab = page.getByRole("tab", { name: label })
+      await tab.click()
+      await expect(tab).toHaveAttribute("aria-selected", "true")
+    }
+    await assertNoHorizontalOverflow(page, "/teacher/submissions [1440x900]")
     monitor.assertClean()
   })
 
@@ -315,7 +450,7 @@ test.describe("Flow 12 — Teacher Authoring, Management & Sequential Grading", 
     // Bước 2: Chấm tiếp Task 2 = 7.5 → (6.0 + 7.5 * 2) / 3 = 7.0
     await teacherPage.getByRole("button", { name: "7.5", exact: true }).last().click()
     await teacherPage.getByPlaceholder(/Task Response, Cohesion/).fill("Task 2 lập luận chặt chẽ.")
-    await teacherPage.getByRole("button", { name: /Hoàn tất & Lưu đánh giá/ }).first().click()
+    await teacherPage.getByRole("button", { name: /Lưu & Chuyển bài kế/ }).first().click()
     confirm = teacherPage.getByRole("dialog")
     await confirm.getByRole("button", { name: "Xác nhận lưu điểm" }).click()
     await expect(teacherPage.getByText(/Writing Band chính thức: 7\.0/)).toBeVisible({

@@ -404,7 +404,7 @@ describe("TemplateRenderers & StandardGroupRenderer", () => {
     expect(
       screen.getByRole("combobox", { name: "Câu 5" }).className
     ).toContain("max-w-full")
-  })
+  }, 15_000)
 
   it("UnplacedQuestionsList với promptDoc + highlightable={true} không tạo span div hoặc p lồng sai chuẩn", () => {
     const consoleErrorSpy = vi

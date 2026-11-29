@@ -39,6 +39,7 @@ describe("ExamBottomPalette", () => {
     )
 
     expect(screen.getByText("1/3")).toBeTruthy()
+    expect(document.querySelectorAll('[data-slot="palette-section-separator"]')).toHaveLength(1)
     const q1Btn = screen.getByRole("button", { name: "1" })
     expect(q1Btn.getAttribute("aria-current")).toBe("true")
 
@@ -90,5 +91,38 @@ describe("ExamBottomPalette", () => {
         }) as HTMLButtonElement
       ).disabled
     ).toBe(true)
+  })
+
+  it("hỗ trợ lọc Tất cả | Chưa làm | Đánh dấu", () => {
+    render(
+      <ExamBottomPalette
+        allQuestions={questions}
+        answers={{
+          q1: { value: "ans", updatedAt: 1, dirty: false },
+        }}
+        flagged={{ q2: true }}
+        answeredCount={1}
+        totalQuestions={3}
+        activeSectionIndex={0}
+        totalSections={2}
+        activeQuestionId={null}
+        onJumpToQuestion={vi.fn()}
+        onPrevSection={vi.fn()}
+        onNextSection={vi.fn()}
+      />
+    )
+
+    fireEvent.click(screen.getByRole("radio", { name: "Chưa làm" }))
+    expect(screen.queryByRole("button", { name: "1" })).toBeNull()
+    expect(screen.getByRole("button", { name: "2" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "3" })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("radio", { name: "Đánh dấu" }))
+    expect(screen.queryByRole("button", { name: "1" })).toBeNull()
+    expect(screen.getByRole("button", { name: "2" })).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "3" })).toBeNull()
+
+    fireEvent.click(screen.getByRole("radio", { name: "Tất cả" }))
+    expect(screen.getByRole("button", { name: "1" })).toBeTruthy()
   })
 })

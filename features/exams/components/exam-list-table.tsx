@@ -1,7 +1,6 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Table,
@@ -49,54 +48,52 @@ export function ExamListTable({
 }: ExamListTableProps) {
   return (
     <>
-      <Card className="border-border">
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-10 px-3 text-center">
-                  <Checkbox
-                    checked={
-                      allSelected
-                        ? true
-                        : someSelected
-                          ? "indeterminate"
-                          : false
-                    }
-                    onCheckedChange={onToggleAll}
-                    aria-label="Chọn tất cả đề thi trên trang"
-                  />
-                </TableHead>
-                <TableHead>Tên đề thi</TableHead>
-                <TableHead>Kỹ năng</TableHead>
-                <TableHead className="font-mono">Thời lượng</TableHead>
-                <TableHead>Trạng thái</TableHead>
-                <TableHead>Lượt làm</TableHead>
-                <TableHead>Ngày tạo</TableHead>
-                <TableHead className="text-right">Hành động</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((ex) => (
-                <ExamListRow
-                  key={ex.id}
-                  exam={ex}
-                  isSelected={selectedIds.has(ex.id)}
-                  isAdmin={isAdmin}
-                  onToggleSelect={() => onToggleOne(ex.id)}
-                  onAssign={() => onAssign(ex.id)}
-                  onDelete={() => onDelete(ex)}
-                  onClone={() => onClone(ex.id)}
+      <div className="overflow-hidden rounded-lg border border-border bg-surface">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-9 px-2 text-center sm:w-10 sm:px-3">
+                <Checkbox
+                  checked={
+                    allSelected
+                      ? true
+                      : someSelected
+                        ? "indeterminate"
+                        : false
+                  }
+                  onCheckedChange={onToggleAll}
+                  aria-label="Chọn tất cả đề thi trên trang"
                 />
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+              </TableHead>
+              <TableHead>Tên đề thi</TableHead>
+              <TableHead className="hidden md:table-cell">Kỹ năng</TableHead>
+              <TableHead className="hidden lg:table-cell">Thời lượng</TableHead>
+              <TableHead className="hidden sm:table-cell">Trạng thái</TableHead>
+              <TableHead className="hidden lg:table-cell">Lượt làm</TableHead>
+              <TableHead className="hidden xl:table-cell">Ngày tạo</TableHead>
+              <TableHead className="px-2 text-right sm:px-3">Hành động</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.map((ex) => (
+              <ExamListRow
+                key={ex.id}
+                exam={ex}
+                isSelected={selectedIds.has(ex.id)}
+                isAdmin={isAdmin}
+                onToggleSelect={() => onToggleOne(ex.id)}
+                onAssign={() => onAssign(ex.id)}
+                onDelete={() => onDelete(ex)}
+                onClone={() => onClone(ex.id)}
+              />
+            ))}
+          </TableBody>
+        </Table>
+      </div>
 
       {meta && totalPages > 1 && (
         <div className="flex items-center justify-between">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs tabular-nums text-muted-foreground">
             Trang {meta.page}/{totalPages} · {meta.total} đề thi
           </p>
           <div className="flex gap-2">

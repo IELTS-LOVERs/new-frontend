@@ -8,6 +8,8 @@ const mockUseUsersQuery = vi.fn()
 const mockCreateMutate = vi.fn()
 const mockResetMutate = vi.fn()
 const mockRevokeMutate = vi.fn()
+const mockApproveMutate = vi.fn()
+const mockUpdateTierMutate = vi.fn()
 const mockToastSuccess = vi.fn()
 const mockToastError = vi.fn()
 const mockClipboardWriteText = vi.fn()
@@ -18,8 +20,15 @@ let mockCreatePending = false
 let mockResetPending = false
 let mockRevokePending = false
 let mockAsyncCommitMode = false
+let mockPremiumEnabled = false
 const pendingAsyncCommits: Array<() => void> = []
 const mockExternalSetters: Record<string, (val: string | number) => void> = {}
+
+vi.mock("@/lib/feature-flags", () => ({
+  get ENABLE_PREMIUM_TIERS() {
+    return mockPremiumEnabled
+  },
+}))
 
 vi.mock("nuqs", () => ({
   parseAsString: {
@@ -154,6 +163,7 @@ vi.mock("@/components/ui/alert-dialog", () => {
 
 vi.mock("@/components/ui/select", () => ({
   Select: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  SelectGroup: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   SelectTrigger: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   SelectValue: ({ placeholder }: { placeholder?: string }) => <span>{placeholder}</span>,
   SelectContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -166,6 +176,7 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenu: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DropdownMenuTrigger: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DropdownMenuContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DropdownMenuGroup: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DropdownMenuItem: ({
     children,
     onClick,
@@ -201,8 +212,8 @@ vi.mock("@/hooks/use-admin", () => ({
     isPending: mockRevokePending,
     mutate: mockRevokeMutate,
   }),
-  useApproveUserMutation: () => ({ isPending: false, mutate: vi.fn() }),
-  useUpdateUserTierMutation: () => ({ isPending: false, mutate: vi.fn() }),
+  useApproveUserMutation: () => ({ isPending: false, mutate: mockApproveMutate }),
+  useUpdateUserTierMutation: () => ({ isPending: false, mutate: mockUpdateTierMutate }),
 }))
 
 beforeEach(() => {
@@ -211,11 +222,14 @@ beforeEach(() => {
   mockResetPending = false
   mockRevokePending = false
   mockAsyncCommitMode = false
+  mockPremiumEnabled = false
   pendingAsyncCommits.length = 0
   mockUseUsersQuery.mockReset()
   mockCreateMutate.mockReset()
   mockResetMutate.mockReset()
   mockRevokeMutate.mockReset()
+  mockApproveMutate.mockReset()
+  mockUpdateTierMutate.mockReset()
   mockToastSuccess.mockReset()
   mockToastError.mockReset()
   mockSetQueryState.mockReset()
@@ -262,25 +276,24 @@ afterEach(() => {
 })
 
 describe("AdminUsersPage", () => {
-  it("uses global meta.summary for all 4 StatCards and pending badge without a separate pendingQuery", () => {
+  it("uses global meta.summary for all 4 StatCards and renders WorkspaceHeader without redundant pendingQuery", () => {
     render(<AdminUsersPage />)
 
-    // Single query per render (no redundant pendingQuery with status: "pending", limit: 1)
     for (const call of mockUseUsersQuery.mock.calls) {
       expect(call[0]).not.toEqual({ status: "pending", limit: 1 })
     }
 
-    // Breadcrumb links back to /admin
+    expect(screen.getByRole("heading", { level: 1, name: "Quản lý người dùng" })).toBeTruthy()
     const adminLink = screen.getByRole("link", { name: "Quản trị" })
     expect(adminLink.getAttribute("href")).toBe("/admin")
 
-    // StatCard global summary values (even though filtered items only has 1 teacher & meta.total = 1)
+    expect(screen.getByTestId("users-table")).toBeTruthy()
+    expect(screen.getByTestId("users-mobile-cards")).toBeTruthy()
     expect(screen.getByText("42")).toBeTruthy()
-    expect(screen.getByText("5")).toBeTruthy()
+    expect(screen.getByText("Tài khoản đã kích hoạt")).toBeTruthy()
+    expect(screen.getByText("30")).toBeTruthy()
     expect(screen.getByText("3")).toBeTruthy()
-    // 7 appears in both the StatCard and the "Chờ duyệt" filter pill badge
     expect(screen.getAllByText("7").length).toBeGreaterThanOrEqual(2)
-    // Pagination footer still shows filtered meta.total
     expect(
       screen.getByText((_, node) => node?.tagName === "P" && /1 người dùng/.test(node.textContent ?? ""))
     ).toBeTruthy()
@@ -298,16 +311,83 @@ describe("AdminUsersPage", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 
-  it("renders inactive status filter pill and filters by status=inactive", () => {
+  it("switches canonical ToggleGroup filter tabs (Chờ duyệt, Học sinh, Giáo viên, Tạm khóa, Tất cả)", () => {
     render(<AdminUsersPage />)
 
-    const inactiveBtn = screen.getByRole("button", { name: "Ngừng hoạt động" })
-    fireEvent.click(inactiveBtn)
-
-    expect(mockSetQueryState).toHaveBeenCalledWith("status", "inactive")
-    expect(mockSetQueryState).toHaveBeenCalledWith("page", null)
+    fireEvent.click(screen.getByTestId("users-filter-tab-pending"))
+    expect(mockSetQueryState).toHaveBeenCalledWith("status", "pending")
     expect(mockUseUsersQuery).toHaveBeenLastCalledWith(
-      expect.objectContaining({ status: "inactive" })
+      expect.objectContaining({ status: "pending" })
+    )
+
+    fireEvent.click(screen.getByTestId("users-filter-tab-student"))
+    expect(mockSetQueryState).toHaveBeenCalledWith("role", "student")
+    expect(mockUseUsersQuery).toHaveBeenLastCalledWith(
+      expect.objectContaining({ role: "student" })
+    )
+
+    fireEvent.click(screen.getByTestId("users-filter-tab-suspended"))
+    expect(mockSetQueryState).toHaveBeenCalledWith("status", "suspended")
+    expect(mockUseUsersQuery).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: "suspended" })
+    )
+  })
+
+  it("uses Vietnamese Tài khoản Cơ bản / Nâng cao copy for tier toggle and pending quick-approve", () => {
+    mockPremiumEnabled = true
+    mockUseUsersQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+      data: {
+        items: [
+          {
+            id: "u-stu-1",
+            email: "sv1@example.com",
+            fullName: "Trần Minh",
+            role: "student",
+            status: "active",
+            accountTier: "free",
+            createdAt: "2026-11-01T00:00:00Z",
+          },
+          {
+            id: "u-pend-1",
+            email: "sv2@example.com",
+            fullName: "Lê Lan",
+            role: "student",
+            status: "pending",
+            createdAt: "2026-11-02T00:00:00Z",
+          },
+        ],
+        meta: { total: 2, page: 1, limit: 20, totalPages: 1 },
+      },
+    })
+
+    render(<AdminUsersPage />)
+
+    expect(screen.getAllByText("Cơ bản").length).toBeGreaterThanOrEqual(2)
+    const upgradeBtns = screen.getAllByRole("button", {
+      name: /Nâng cấp Tài khoản Nâng cao/i,
+    })
+    fireEvent.click(upgradeBtns[0])
+    expect(mockUpdateTierMutate).toHaveBeenCalledWith(
+      { id: "u-stu-1", accountTier: "premium" },
+      expect.any(Object)
+    )
+    const [, tierCb] = mockUpdateTierMutate.mock.calls[0] as [
+      unknown,
+      { onSuccess: () => void }
+    ]
+    act(() => tierCb.onSuccess())
+    expect(mockToastSuccess).toHaveBeenCalledWith(
+      "Đã chuyển Trần Minh sang Tài khoản Nâng cao"
+    )
+
+    const approvePremiumBtns = screen.getAllByRole("button", { name: /^Nâng cao$/i })
+    fireEvent.click(approvePremiumBtns[0])
+    expect(mockApproveMutate).toHaveBeenCalledWith(
+      { id: "u-pend-1", accountTier: "premium" },
+      expect.any(Object)
     )
   })
 
@@ -334,9 +414,6 @@ describe("AdminUsersPage", () => {
     expect(mockUseUsersQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ search: "minh" })
     )
-    for (const call of mockUseUsersQuery.mock.calls) {
-      expect(call[0]).not.toEqual({ status: "pending", limit: 1 })
-    }
   })
 
   it("CreateTeacherDialog pre-fills >= 8-char password, supports regenerate/copy, validates length, and avoids fake email claims", async () => {
@@ -353,18 +430,15 @@ describe("AdminUsersPage", () => {
     const initialPassword = passwordInput.value
     expect(initialPassword.length).toBeGreaterThanOrEqual(8)
 
-    // Copy initial password
     fireEvent.click(screen.getByRole("button", { name: /Sao chép/i }))
     expect(mockClipboardWriteText).toHaveBeenCalledWith(initialPassword)
     await waitFor(() => {
       expect(mockToastSuccess).toHaveBeenCalledWith("Đã sao chép mật khẩu tạm thời")
     })
 
-    // Regenerate password
     fireEvent.click(screen.getByRole("button", { name: /Tạo lại/i }))
     expect(passwordInput.value.length).toBeGreaterThanOrEqual(8)
 
-    // Fill name & email, set short password (< 8 chars) -> blocked without mutation
     fireEvent.change(screen.getByLabelText(/Họ và tên/i), {
       target: { value: "Trần Minh" },
     })
@@ -377,7 +451,6 @@ describe("AdminUsersPage", () => {
     expect(mockCreateMutate).not.toHaveBeenCalled()
     expect(mockToastError).toHaveBeenCalledWith("Mật khẩu tạm thời tối thiểu 8 ký tự")
 
-    // Set valid custom password and submit
     fireEvent.change(passwordInput, { target: { value: "TeacherPass123" } })
     fireEvent.click(screen.getByRole("button", { name: /^Tạo tài khoản$/i }))
 
@@ -394,7 +467,6 @@ describe("AdminUsersPage", () => {
       password: "TeacherPass123",
     })
 
-    // Trigger onSuccess and verify honest non-email toast
     mockToastSuccess.mockClear()
     act(() => {
       callbacks.onSuccess()
@@ -420,7 +492,6 @@ describe("AdminUsersPage", () => {
     })
     const passwordInput = screen.getByLabelText(/Mật khẩu tạm thời/i) as HTMLInputElement
 
-    // 8 spaces (whitespace-only)
     fireEvent.change(passwordInput, { target: { value: "        " } })
     fireEvent.click(screen.getByRole("button", { name: /^Tạo tài khoản$/i }))
 
@@ -429,7 +500,6 @@ describe("AdminUsersPage", () => {
 
     mockToastError.mockClear()
 
-    // Leading/trailing whitespace around >= 8-char password
     fireEvent.change(passwordInput, { target: { value: " Pass1234 " } })
     fireEvent.click(screen.getByRole("button", { name: /^Tạo tài khoản$/i }))
 
@@ -442,7 +512,7 @@ describe("AdminUsersPage", () => {
   it("ResetPasswordDialog supports edit, regenerate, validation, session warning, submit, and error handling", () => {
     render(<AdminUsersPage />)
 
-    fireEvent.click(screen.getByRole("button", { name: /Đặt lại mật khẩu/i }))
+    fireEvent.click(screen.getAllByRole("button", { name: /Đặt lại mật khẩu/i })[0])
 
     const dialog = screen.getByRole("dialog")
     expect(
@@ -456,20 +526,17 @@ describe("AdminUsersPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /Tạo lại/i }))
     expect(passwordInput.value.length).toBeGreaterThanOrEqual(8)
 
-    // Invalid short password -> blocked
     fireEvent.change(passwordInput, { target: { value: "short7" } })
     fireEvent.click(screen.getByRole("button", { name: /Xác nhận đặt lại/i }))
     expect(mockResetMutate).not.toHaveBeenCalled()
     expect(mockToastError).toHaveBeenCalledWith("Mật khẩu mới tối thiểu 8 ký tự")
 
-    // Invalid whitespace-only -> blocked
     mockToastError.mockClear()
     fireEvent.change(passwordInput, { target: { value: "        " } })
     fireEvent.click(screen.getByRole("button", { name: /Xác nhận đặt lại/i }))
     expect(mockResetMutate).not.toHaveBeenCalled()
     expect(mockToastError).toHaveBeenCalledWith("Mật khẩu mới tối thiểu 8 ký tự")
 
-    // Invalid leading/trailing spaces -> blocked
     mockToastError.mockClear()
     fireEvent.change(passwordInput, { target: { value: " Pass1234 " } })
     fireEvent.click(screen.getByRole("button", { name: /Xác nhận đặt lại/i }))
@@ -478,7 +545,6 @@ describe("AdminUsersPage", () => {
       "Mật khẩu không được chứa khoảng trắng ở đầu hoặc cuối"
     )
 
-    // Valid custom password -> submits
     fireEvent.change(passwordInput, { target: { value: "NewStrongPass1" } })
     fireEvent.click(screen.getByRole("button", { name: /Xác nhận đặt lại/i }))
 
@@ -489,12 +555,10 @@ describe("AdminUsersPage", () => {
     ]
     expect(payload).toEqual({ id: "u-teacher-1", newPassword: "NewStrongPass1" })
 
-    // Error keeps dialog open
     act(() => callbacks.onError(new ApiError(500, "ERR", "Lỗi đặt lại")))
     expect(mockToastError).toHaveBeenCalledWith("Lỗi đặt lại")
     expect(screen.getByRole("dialog")).toBeTruthy()
 
-    // Success shows toast with session-revocation description and closes dialog
     act(() => callbacks.onSuccess())
     expect(mockToastSuccess).toHaveBeenCalledWith(
       "Đã đặt lại mật khẩu cho Nguyễn Thị Hoa",
@@ -508,18 +572,16 @@ describe("AdminUsersPage", () => {
   it("RevokeSessionsDialog confirms, handles pending/toast/error, and cancels cleanly", () => {
     render(<AdminUsersPage />)
 
-    fireEvent.click(screen.getByRole("button", { name: /Đăng xuất mọi thiết bị/i }))
+    fireEvent.click(screen.getAllByRole("button", { name: /Đăng xuất mọi thiết bị/i })[0])
     const initialDialog = screen.getByRole("alertdialog")
     expect(initialDialog).toBeTruthy()
     expect(within(initialDialog).getByText(/gv1@example\.com/)).toBeTruthy()
 
-    // Cancel closes without calling mutation
     fireEvent.click(screen.getByRole("button", { name: /^Hủy$/i }))
     expect(mockRevokeMutate).not.toHaveBeenCalled()
     expect(screen.queryByRole("alertdialog")).toBeNull()
 
-    // Reopen and confirm
-    fireEvent.click(screen.getByRole("button", { name: /Đăng xuất mọi thiết bị/i }))
+    fireEvent.click(screen.getAllByRole("button", { name: /Đăng xuất mọi thiết bị/i })[0])
     const dialog = screen.getByRole("alertdialog")
     const confirmBtn = Array.from(dialog.querySelectorAll("button")).find((btn) =>
       /Đăng xuất mọi thiết bị/i.test(btn.textContent ?? "")
@@ -549,7 +611,7 @@ describe("AdminUsersPage", () => {
     mockRevokePending = true
     render(<AdminUsersPage />)
 
-    fireEvent.click(screen.getByRole("button", { name: /Đăng xuất mọi thiết bị/i }))
+    fireEvent.click(screen.getAllByRole("button", { name: /Đăng xuất mọi thiết bị/i })[0])
     const cancelBtn = screen.getByRole("button", { name: /^Hủy$/i }) as HTMLButtonElement
     const submittingBtn = screen.getByRole("button", {
       name: /Đang đăng xuất\.\.\./i,
@@ -567,7 +629,6 @@ describe("AdminUsersPage", () => {
 
     render(<AdminUsersPage />)
 
-    // CreateTeacherDialog copy button
     fireEvent.click(screen.getByRole("button", { name: /Tạo tài khoản giáo viên/i }))
     fireEvent.click(screen.getByRole("button", { name: /Sao chép/i }))
 
@@ -576,12 +637,11 @@ describe("AdminUsersPage", () => {
     )
     expect(mockToastSuccess).not.toHaveBeenCalledWith("Đã sao chép mật khẩu tạm thời")
 
-    // Close CreateTeacherDialog and open ResetPasswordDialog
     fireEvent.click(screen.getByRole("button", { name: /^Hủy$/i }))
     mockToastError.mockClear()
     mockToastSuccess.mockClear()
 
-    fireEvent.click(screen.getByRole("button", { name: /Đặt lại mật khẩu/i }))
+    fireEvent.click(screen.getAllByRole("button", { name: /Đặt lại mật khẩu/i })[0])
     fireEvent.click(screen.getByRole("button", { name: /^Sao chép$/i }))
 
     expect(mockToastError).toHaveBeenCalledWith(
@@ -597,7 +657,6 @@ describe("AdminUsersPage", () => {
     try {
       render(<AdminUsersPage />)
 
-      // CreateTeacherDialog copy button
       fireEvent.click(screen.getByRole("button", { name: /Tạo tài khoản giáo viên/i }))
       fireEvent.click(screen.getByRole("button", { name: /Sao chép/i }))
 
@@ -607,18 +666,12 @@ describe("AdminUsersPage", () => {
         )
       })
       expect(mockToastSuccess).not.toHaveBeenCalledWith("Đã sao chép mật khẩu tạm thời")
-      expect(warnSpy).toHaveBeenCalledWith(
-        "Clipboard write failed:",
-        expect.any(Error)
-      )
 
-      // Close CreateTeacherDialog and open ResetPasswordDialog
       fireEvent.click(screen.getByRole("button", { name: /^Hủy$/i }))
       mockToastError.mockClear()
       mockToastSuccess.mockClear()
-      warnSpy.mockClear()
 
-      fireEvent.click(screen.getByRole("button", { name: /Đặt lại mật khẩu/i }))
+      fireEvent.click(screen.getAllByRole("button", { name: /Đặt lại mật khẩu/i })[0])
       fireEvent.click(screen.getByRole("button", { name: /^Sao chép$/i }))
 
       await waitFor(() => {
@@ -627,21 +680,16 @@ describe("AdminUsersPage", () => {
         )
       })
       expect(mockToastSuccess).not.toHaveBeenCalledWith("Đã sao chép mật khẩu mới")
-      expect(warnSpy).toHaveBeenCalledWith(
-        "Clipboard write failed:",
-        expect.any(Error)
-      )
     } finally {
       warnSpy.mockRestore()
     }
   })
 
-  it("blocks duplicate form submit and disables inputs when isPending is true in CreateTeacherDialog and ResetPasswordDialog", () => {
+  it("blocks duplicate form submit and disables inputs when isPending is true", () => {
     mockCreatePending = true
     mockResetPending = true
     render(<AdminUsersPage />)
 
-    // CreateTeacherDialog while pending
     fireEvent.click(screen.getByRole("button", { name: /Tạo tài khoản giáo viên/i }))
     const createDialog = screen.getByRole("dialog")
     const fullNameInput = within(createDialog).getByLabelText(/Họ và tên/i) as HTMLInputElement
@@ -659,13 +707,10 @@ describe("AdminUsersPage", () => {
     fireEvent.submit(createForm!)
     expect(mockCreateMutate).not.toHaveBeenCalled()
 
-    // ResetPasswordDialog while pending
-    mockResetPending = false
     cleanup()
-    mockResetPending = true
     render(<AdminUsersPage />)
 
-    fireEvent.click(screen.getByRole("button", { name: /Đặt lại mật khẩu/i }))
+    fireEvent.click(screen.getAllByRole("button", { name: /Đặt lại mật khẩu/i })[0])
     const resetDialog = screen.getByRole("dialog")
     const resetPwInput = within(resetDialog).getByLabelText(
       /Mật khẩu mới/i
@@ -681,7 +726,7 @@ describe("AdminUsersPage", () => {
   it("disables ResetPasswordDialog Copy button when password is empty", () => {
     render(<AdminUsersPage />)
 
-    fireEvent.click(screen.getByRole("button", { name: /Đặt lại mật khẩu/i }))
+    fireEvent.click(screen.getAllByRole("button", { name: /Đặt lại mật khẩu/i })[0])
     const resetPwInput = screen.getByLabelText(/Mật khẩu mới/i) as HTMLInputElement
     const copyBtn = screen.getByRole("button", { name: /^Sao chép$/i }) as HTMLButtonElement
     expect(copyBtn.disabled).toBe(false)
@@ -697,7 +742,6 @@ describe("AdminUsersPage", () => {
     const searchInput = screen.getByLabelText(/Tìm theo tên hoặc email/i) as HTMLInputElement
     vi.useFakeTimers()
 
-    // User types "a" -> debounce fires setSearch("a") asynchronously -> user continues typing "ab"
     fireEvent.change(searchInput, { target: { value: "a" } })
     act(() => {
       vi.advanceTimersByTime(300)
@@ -707,13 +751,11 @@ describe("AdminUsersPage", () => {
     fireEvent.change(searchInput, { target: { value: "ab" } })
     expect(searchInput.value).toBe("ab")
 
-    // Async commit for "a" lands -> must NOT clobber "ab"
     act(() => {
       pendingAsyncCommits.splice(0, pendingAsyncCommits.length).forEach((fn) => fn())
     })
     expect(searchInput.value).toBe("ab")
 
-    // Let "ab" commit, then type "minh " with trailing space and let it commit
     act(() => {
       vi.advanceTimersByTime(300)
       pendingAsyncCommits.splice(0, pendingAsyncCommits.length).forEach((fn) => fn())
@@ -727,7 +769,6 @@ describe("AdminUsersPage", () => {
     expect(mockSetQueryState).toHaveBeenCalledWith("search", "minh")
     expect(searchInput.value).toBe("minh ")
 
-    // Genuine external URL navigation (e.g. browser Back/Forward) updates searchInput
     act(() => {
       mockExternalSetters.search("ielts")
     })

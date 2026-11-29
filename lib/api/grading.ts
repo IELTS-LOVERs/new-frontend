@@ -1,11 +1,27 @@
 import { apiClient } from "./client"
-import type { PendingWritingSubmission, AttemptGradingView } from "./types"
+import type {
+  AttemptGradingView,
+  PendingGradingParams,
+  PendingWritingSubmission,
+  WritingTask1Criteria,
+  WritingTask2Criteria,
+} from "./types"
 
-export async function getPendingGradingApi(): Promise<{
+export async function getPendingGradingApi(params: PendingGradingParams = {}): Promise<{
   items: PendingWritingSubmission[]
   totalPending: number
 }> {
-  const { data, meta } = await apiClient<PendingWritingSubmission[]>("/api/grading/pending")
+  const search = new URLSearchParams()
+  if (params.page) search.set("page", String(params.page))
+  if (params.limit) search.set("limit", String(params.limit))
+  if (params.classId) search.set("classId", params.classId)
+  if (params.examId) search.set("examId", params.examId)
+  if (params.search) search.set("search", params.search)
+  if (params.suspicious) search.set("suspicious", params.suspicious)
+  const qs = search.toString()
+  const { data, meta } = await apiClient<PendingWritingSubmission[]>(
+    `/api/grading/pending${qs ? `?${qs}` : ""}`
+  )
   return { items: data, totalPending: (meta as { totalPending?: number } | undefined)?.totalPending ?? data.length }
 }
 
@@ -23,8 +39,9 @@ export async function getAttemptGradingViewApi(attemptId: string): Promise<Attem
 
 export interface GradeWritingPayload {
   attemptId: string
-  task1?: { score: number; comment?: string }
-  task2?: { score: number; comment?: string }
+  task1?: { score: number; comment?: string; criteria?: WritingTask1Criteria }
+  task2?: { score: number; comment?: string; criteria?: WritingTask2Criteria }
+  errorTags?: string[]
   generalFeedback?: string
 }
 
@@ -34,7 +51,8 @@ export interface GradeWritingResult {
   task1Score?: number
   task2Score?: number
   overallWritingScore: number
-  attemptOverallBand: number
+  attemptOverallBand: number | null
+  nextPendingAttemptId?: string | null
 }
 
 export async function gradeWritingApi(payload: GradeWritingPayload): Promise<GradeWritingResult> {

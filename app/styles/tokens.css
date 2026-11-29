@@ -2,110 +2,187 @@
 .force-light {
     color-scheme: light;
 
-    /* ===== BẢN SẮC THẬT IELTSLOVERs (OXFORD SLATE-NAVY + COBALT ACTION + ACADEMIC BRASS) ===== */
-    --primary: #1644b8;
-    --primary-hover: #123796;
+    /* ===== PROPOSAL C REFINED: SAPPHIRE STUDIO & WARM IVORY (LIGHT) ===== */
+    --bg-workspace: #f2f4f7;
+    --bg-sidebar: #f2f4f7;
+    --bg-surface: #ffffff;
+    --bg-subtle: #f8fafc;
+
+    --border-subtle: #eaecf0;
+    --border-strong: #7e8898;
+
+    --text-primary: #11161f;
+    --text-secondary: #3f495a;
+    --text-muted: #5a6577;
+
+    /* ===== PRIMARY & BRAND ACCENT (ZERO VIOLET / ZERO PURPLE) ===== */
+    --primary: #1749b8;
+    --primary-hover: #133e9e;
     --primary-foreground: #ffffff;
-    --primary-light: rgba(22, 68, 184, 0.08);
+    --primary-soft: #ecf2fd;
+    --primary-light: rgba(23, 73, 184, 0.08);
 
-    --brand-navy: #2e3947;
-    --brand-navy-deep: #222c38;
-    --brand-brass: #7d521b;
+    --brand-accent: #b83b14;
+    --brand-accent-soft: #fdf0eb;
+    --brand-accent-foreground: #ffffff;
+
+    --brand-navy: #243042;
+    --brand-navy-deep: #11161f;
+    --brand-brass: #8c4d07;
     --brand-brass-gold: #d8b07e;
-    --brand-brass-light: #fdf8ef;
+    --brand-brass-light: #fef7e6;
 
-    /* ===== NỀN & BỀ MẶT SÁNG (93%+ TRUNG TÍNH SẠCH) ===== */
-    --background: #ffffff;
-    --surface: #ffffff;
-    --card: #ffffff;
-    --card-foreground: #11161d;
-    --popover: #ffffff;
-    --popover-foreground: #11161d;
-    --surface-overlay: #ffffff;
-    --foreground: #11161d;
+    /* ===== SHADCN / TAILWIND SEMANTIC MAPPINGS ===== */
+    --background: var(--bg-workspace);
+    --surface: var(--bg-surface);
+    --card: var(--bg-surface);
+    --card-foreground: var(--text-primary);
+    --popover: var(--bg-surface);
+    --popover-foreground: var(--text-primary);
+    --surface-overlay: var(--bg-surface);
+    --foreground: var(--text-primary);
 
-    --muted: #f6f7f9;
-    --muted-foreground: #525d6c;
+    --muted: var(--bg-subtle);
+    --muted-foreground: var(--text-muted);
 
-    --secondary: #eef1f5;
-    --secondary-hover: #e3e7ee;
-    --secondary-foreground: #11161d;
+    --secondary: #eef1f6;
+    --secondary-hover: #e3e8f0;
+    --secondary-foreground: var(--text-primary);
 
-    --accent: #eef1f5;
-    --accent-foreground: #11161d;
+    /* Neutral hover accent for shadcn Menu/Select items (brand accent stays in --brand-accent) */
+    --accent: #eef1f6;
+    --accent-foreground: var(--text-primary);
 
-    /* ===== VIỀN HAIRLINE & FOCUS (>= 3:1 CONTROL CONTRAST) ===== */
-    --border: #d9dee7;
-    --border-strong: #8893a2;
-    --input: #8893a2;
-    --ring: #1644b8;
-    --ring-focus: rgba(22, 68, 184, 0.16);
-    --border-focus: #1644b8;
+    /* ===== HAIRLINE & FOCUS (>= 3:1 CONTROL CONTRAST) ===== */
+    --border: var(--border-subtle);
+    --input: var(--border-strong);
+    --ring: var(--primary);
+    --ring-focus: rgba(23, 73, 184, 0.16);
+    --border-focus: var(--primary);
 
-    /* ===== LỚP PHỦ & RÊ BỀ MẶT ===== */
-    --item-hover: #f3f5f8;
-    --surface-hover: #f6f7f9;
-    --background-hover: #f3f5f8;
-    --button-hover-surface: #eef1f5;
-    --button-hover-page: #e5e9f0;
+    /* ===== HOVER SURFACES ===== */
+    --item-hover: #f2f4f7;
+    --surface-hover: #f2f4f7;
+    --background-hover: #eef1f6;
+    --button-hover-surface: #eef1f6;
+    --button-hover-page: #e5eaf2;
     --button-hover: var(--button-hover-page);
 
-    /* ===== BÓNG LỚP NỔI (PHẲNG KHI NGHỈ, CHỈ NỔI POPOVER/MODAL) ===== */
-    --elevation-popover: 0 8px 20px -4px rgb(17 22 29 / 0.08), 0 2px 6px -2px rgb(17 22 29 / 0.05);
-    --elevation-modal: 0 20px 32px -8px rgb(17 22 29 / 0.12), 0 4px 12px -4px rgb(17 22 29 / 0.06);
+    /* ===== ELEVATION (SUBTLE CARD MICRO-SHADOW, FLOATING POPOVER/MODAL) ===== */
+    --elevation-card: 0 1px 2px 0 rgb(17 22 31 / 0.04);
+    --elevation-card-hover: 0 2px 6px -1px rgb(17 22 31 / 0.06), 0 1px 2px 0 rgb(17 22 31 / 0.04);
+    --elevation-popover: 0 4px 16px -2px rgb(17 22 31 / 0.10), 0 2px 6px -2px rgb(17 22 31 / 0.05);
+    --elevation-modal: 0 12px 32px -4px rgb(17 22 31 / 0.16), 0 4px 12px -4px rgb(17 22 31 / 0.06);
 
-    /* ===== MÀU MANG NGHĨA (WCAG AA+) ===== */
-    --danger: #b91c1c;
-    --danger-bg: rgb(185 28 28 / 0.08);
-    --danger-bg-hover: rgb(185 28 28 / 0.14);
+    /* Category chips and status indicators */
+    --cat-blue: #b9d7ff;
+    --cat-blue-foreground: #11397A;
+    --cat-cyan: #9ae2f4;
+    --cat-cyan-foreground: #0B4F63;
+    --cat-gray: #e2e2e2;
+    --cat-gray-foreground: #333C4A;
+    --cat-green: #bce0bb;
+    --cat-green-foreground: #14532D;
+    --cat-orange: #ffc7a1;
+    --cat-orange-foreground: #7C2D12;
+    --cat-pink: #ffc0d7;
+    --cat-pink-foreground: #831843;
+    --cat-purple: #f7d5ff;
+    --cat-purple-foreground: #581C87;
+    --cat-red: #ffc4be;
+    --cat-red-foreground: #7F1D1D;
+    --cat-teal: #a9e2d6;
+    --cat-teal-foreground: #114E47;
+    --cat-yellow: #fae19e;
+    --cat-yellow-foreground: #6B4400;
 
-    --error: #b91c1c;
+    --status-success: #198100;
+    --status-success-muted: #bce0bb;
+    --status-success-foreground: #145900;
+    --status-error: #c9303a;
+    --status-error-muted: #ffc4be;
+    --status-error-foreground: #8F1D26;
+    --status-warning: #ffce2f;
+    --status-warning-muted: #fae19e;
+    --status-warning-foreground: #7A4F00;
+
+    /* ===== 5 SEMANTIC STATUS TRIADS (WCAG AA+) ===== */
+    /* 1. Đúng / Đạt / Đã chấm */
+    --success: var(--status-success-foreground);
+    --success-bg: var(--status-success-muted);
+    --success-border: var(--status-success);
+
+    /* 2. Sai / Lỗi / Vi phạm */
+    --danger: var(--status-error-foreground);
+    --danger-bg: var(--status-error-muted);
+    --danger-bg-hover: #fee2e2;
+    --error: var(--status-error-foreground);
     --error-ring: rgb(185 28 28 / 0.14);
-    --error-text: #b91c1c;
-    --error-bg: #fef2f2;
-    --error-border: #fca5a5;
+    --error-text: var(--status-error-foreground);
+    --error-bg: var(--status-error-muted);
+    --error-border: var(--status-error);
     --error-strong: #991b1b;
-
     --destructive: var(--danger);
     --destructive-foreground: #ffffff;
 
-    --success: #157347;
-    --success-bg: #edf7f1;
+    /* 3. Chờ chấm Writing / Chờ duyệt */
+    --pending: var(--status-warning-foreground);
+    --pending-bg: var(--status-warning-muted);
+    --pending-border: var(--status-warning);
 
-    --warning: #b45309;
-    --warning-bg: #fef7ec;
+    /* 4. Quá hạn / Cảnh báo */
+    --overdue: var(--status-error-foreground);
+    --overdue-bg: var(--status-error-muted);
+    --overdue-border: var(--status-error);
+    --warning: var(--status-warning-foreground);
+    --warning-bg: var(--status-warning-muted);
+    --warning-border: var(--status-warning);
 
-    --neutral: #525d6c;
-    --neutral-bg: #f3f5f8;
+    /* 5. Đang làm / Thông tin */
+    --info: #1749b8;
+    --info-bg: #ecf2fd;
+    --info-border: #a9c4f8;
 
-    /* ===== BIỂU ĐỒ & TIẾN ĐỘ (ZERO VIOLET) ===== */
+    --neutral: #5a6577;
+    --neutral-bg: #eef1f6;
+    --neutral-border: #dce2ec;
+
+    /* ===== 4-SKILL IELTS CHARTS (COLORBLIND-SAFE, ZERO VIOLET) ===== */
+    --chart-listening: #1749b8;
+    --chart-reading: #0f766e;
+    --chart-writing: #b83b14;
+    --chart-speaking: #9a6700;
+    --chart-overall: #3f495a;
+
     --chart-fill: var(--primary);
-    --chart-1: #1644b8;
-    --chart-2: #157347;
-    --chart-3: #9a651f;
-    --chart-4: #2e3947;
-    --chart-5: #b45309;
+    --chart-1: var(--chart-listening);
+    --chart-2: var(--chart-reading);
+    --chart-3: var(--chart-writing);
+    --chart-4: var(--chart-speaking);
+    --chart-5: var(--chart-overall);
 
     /* ===== SIDEBAR ===== */
-    --sidebar: #ffffff;
-    --sidebar-foreground: #11161d;
+    --sidebar: var(--bg-sidebar);
+    --sidebar-foreground: var(--text-primary);
     --sidebar-primary: var(--primary);
     --sidebar-primary-foreground: var(--primary-foreground);
-    --sidebar-accent: #f3f5f8;
-    --sidebar-accent-foreground: #11161d;
-    --sidebar-border: #d9dee7;
+    --sidebar-accent: #e5e9f0;
+    --sidebar-accent-foreground: var(--text-primary);
+    --sidebar-border: var(--border-subtle);
     --sidebar-ring: var(--ring-focus);
+    --sidebar-active-bg: #eaf1fe;
+    --sidebar-active-border: rgba(23, 73, 184, 0.14);
 
-    /* ===== MÀU SẮC LUYỆN TẬP & PHÒNG THI (TƯƠNG THÍCH NGƯỢC) ===== */
-    --brand-green: #157347;
-    --brand-green-hover: #115c38;
-    --brand-green-light: #edf7f1;
-    --brand-green-border: #a3d9bc;
-    --brand-orange: #b45309;
-    --brand-orange-hover: #92400e;
-    --brand-orange-light: #fef7ec;
+    /* ===== LEGACY COMPATIBILITY ALIASES ===== */
+    --brand-green: var(--success);
+    --brand-green-hover: #0f5635;
+    --brand-green-light: var(--success-bg);
+    --brand-green-border: var(--success-border);
+    --brand-orange: var(--warning);
+    --brand-orange-hover: #962f0f;
+    --brand-orange-light: var(--warning-bg);
 
-    /* ===== HỆ THỐNG DESIGN TOKENS TASTE SKILL (CẦU NỐI CHO PUBLIC & DESIGN SYSTEM) ===== */
+    /* ===== TASTE SKILL BRIDGE TOKENS ===== */
     --bg: var(--background);
     --ink: var(--foreground);
     --action: var(--primary);
@@ -136,116 +213,265 @@
     --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     --m-ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
 
-    /* ===== BO GÓC MẶC ĐỊNH (12px) ===== */
-    --radius: 0.75rem;
+    /* ===== CRISP RADIUS SCALE (4px / 6px / 8px / 10–12px, BAN PILLS) ===== */
+    --radius: 0.5rem;
+    --exam-mark-bg: #fef08a;
+    --exam-mark-fg: #11161f;
 }
 
 .dark,
 .force-dark {
     color-scheme: dark;
 
-    /* ===== MÀU NHẤN & BẢN SẮC NỀN TỐI ===== */
-    --primary: #6096ff;
-    --primary-hover: #82adff;
-    --primary-foreground: #0b0e14;
-    --primary-light: rgba(96, 150, 255, 0.14);
+    /* ===== PROPOSAL C REFINED (DARK MODE) ===== */
+    --bg-workspace: #0b0f17;
+    --bg-sidebar: #0b0f17;
+    --bg-surface: #151b26;
+    --bg-subtle: #192130;
+
+    --border-subtle: #232c3d;
+    --border-strong: #5d697d;
+
+    --text-primary: #f0f4fa;
+    --text-secondary: #bfc8d8;
+    --text-muted: #8f9bb0;
+
+    --primary: #6b9fff;
+    --primary-hover: #8cb5ff;
+    --primary-foreground: #081226;
+    --primary-soft: #13223d;
+    --primary-light: rgba(107, 159, 255, 0.14);
+
+    --brand-accent: #fb8964;
+    --brand-accent-soft: #2e1912;
+    --brand-accent-foreground: #240d06;
 
     --brand-navy: #d7e0ec;
-    --brand-navy-deep: #f3f5f8;
-    --brand-brass: #e2be8f;
-    --brand-brass-gold: #d8b07e;
-    --brand-brass-light: rgba(226, 190, 143, 0.14);
+    --brand-navy-deep: #f0f4fa;
+    --brand-brass: #fbbf24;
+    --brand-brass-gold: #e2be8f;
+    --brand-brass-light: rgba(251, 191, 36, 0.14);
 
-    /* ===== NỀN & BỀ MẶT NỀN TỐI ===== */
-    --background: #0b0e14;
-    --surface: #121721;
-    --card: #121721;
-    --card-foreground: #f3f5f8;
-    --popover: #171e2b;
-    --popover-foreground: #f3f5f8;
-    --surface-overlay: #171e2b;
-    --foreground: #f3f5f8;
+    --background: var(--bg-workspace);
+    --surface: var(--bg-surface);
+    --card: var(--bg-surface);
+    --card-foreground: var(--text-primary);
+    --popover: #192130;
+    --popover-foreground: var(--text-primary);
+    --surface-overlay: #192130;
+    --foreground: var(--text-primary);
 
-    --muted: #171e2b;
-    --muted-foreground: #9aa5b5;
+    --muted: var(--bg-subtle);
+    --muted-foreground: var(--text-muted);
 
     --secondary: rgba(255, 255, 255, 0.08);
     --secondary-hover: rgba(255, 255, 255, 0.14);
-    --secondary-foreground: #f3f5f8;
+    --secondary-foreground: var(--text-primary);
 
     --accent: rgba(255, 255, 255, 0.08);
-    --accent-foreground: #f3f5f8;
+    --accent-foreground: var(--text-primary);
 
-    /* ===== VIỀN & FOCUS NỀN TỐI (>= 3:1 CONTROL) ===== */
-    --border: #232b38;
-    --border-strong: #5e6a7d;
-    --input: #5e6a7d;
-    --ring: #6096ff;
-    --ring-focus: rgba(96, 150, 255, 0.2);
-    --border-focus: #6096ff;
+    --border: var(--border-subtle);
+    --input: var(--border-strong);
+    --ring: var(--primary);
+    --ring-focus: rgba(107, 159, 255, 0.22);
+    --border-focus: var(--primary);
 
-    /* ===== LỚP PHỦ & RÊ NỀN TỐI ===== */
     --item-hover: rgba(255, 255, 255, 0.06);
-    --surface-hover: #171e2b;
-    --background-hover: #121721;
+    --surface-hover: #1e2635;
+    --background-hover: #151b26;
     --button-hover-surface: rgba(255, 255, 255, 0.09);
     --button-hover-page: rgba(255, 255, 255, 0.09);
     --button-hover: var(--button-hover-page);
 
-    /* ===== BÓNG LỚP NỔI NỀN TỐI ===== */
+    --elevation-card: 0 1px 2px 0 rgb(0 0 0 / 0.35), inset 0 1px 0 0 rgb(255 255 255 / 0.03);
+    --elevation-card-hover: 0 4px 12px -2px rgb(0 0 0 / 0.45), inset 0 1px 0 0 rgb(255 255 255 / 0.05);
     --elevation-popover: 0 10px 20px -4px rgb(0 0 0 / 0.55), 0 4px 8px -4px rgb(0 0 0 / 0.45);
     --elevation-modal: 0 20px 32px -6px rgb(0 0 0 / 0.65), 0 8px 12px -6px rgb(0 0 0 / 0.55);
 
-    /* ===== MÀU MANG NGHĨA NỀN TỐI ===== */
-    --danger: #f87171;
-    --danger-bg: rgb(248 113 113 / 0.12);
-    --danger-bg-hover: rgb(248 113 113 / 0.18);
+    /* Category chips and status indicators */
+    --cat-blue: rgba(185, 215, 255, 0.16);
+    --cat-blue-foreground: #b9d7ff;
+    --cat-cyan: rgba(154, 226, 244, 0.15);
+    --cat-cyan-foreground: #9ae2f4;
+    --cat-gray: rgba(226, 226, 226, 0.12);
+    --cat-gray-foreground: #d7dde6;
+    --cat-green: rgba(188, 224, 187, 0.15);
+    --cat-green-foreground: #bce0bb;
+    --cat-orange: rgba(255, 199, 161, 0.16);
+    --cat-orange-foreground: #ffc7a1;
+    --cat-pink: rgba(255, 192, 215, 0.15);
+    --cat-pink-foreground: #ffc0d7;
+    --cat-purple: rgba(247, 213, 255, 0.15);
+    --cat-purple-foreground: #f7d5ff;
+    --cat-red: rgba(255, 196, 190, 0.16);
+    --cat-red-foreground: #ffc4be;
+    --cat-teal: rgba(169, 226, 214, 0.15);
+    --cat-teal-foreground: #a9e2d6;
+    --cat-yellow: rgba(250, 225, 158, 0.16);
+    --cat-yellow-foreground: #fae19e;
 
-    --error: #f87171;
-    --error-ring: rgb(248 113 113 / 0.18);
-    --error-text: #fca5a5;
-    --error-bg: rgb(248 113 113 / 0.12);
-    --error-border: rgb(248 113 113 / 0.35);
-    --error-strong: #fca5a5;
+    --status-success-muted: rgba(25, 129, 0, 0.22);
+    --status-success-foreground: #7CE068;
+    --status-error-muted: rgba(201, 48, 58, 0.22);
+    --status-error-foreground: #FF9AA2;
+    --status-warning-muted: rgba(255, 206, 47, 0.18);
+    --status-warning-foreground: #FFD859;
 
-    --destructive: var(--danger);
-    --destructive-foreground: #0b0e14;
+    /* ===== 5 SEMANTIC STATUS TRIADS (DARK) ===== */
+    --success: var(--status-success-foreground);
+    --success-bg: var(--status-success-muted);
+    --success-border: var(--status-success);
 
-    --success: #34d399;
-    --success-bg: rgb(52 211 153 / 0.14);
+    --danger: var(--status-error-foreground);
+    --danger-bg: var(--status-error-muted);
+    --danger-bg-hover: #3f1d21;
+    --error: var(--status-error-foreground);
+    --error-ring: rgb(252 165 165 / 0.2);
+    --error-text: var(--status-error-foreground);
+    --error-bg: var(--status-error-muted);
+    --error-border: var(--status-error);
+    --error-strong: #fecaca;
+    --destructive: #f87171;
+    --destructive-foreground: #081226;
 
-    --warning: #fbbf24;
-    --warning-bg: rgb(251 191 36 / 0.14);
+    --pending: var(--status-warning-foreground);
+    --pending-bg: var(--status-warning-muted);
+    --pending-border: var(--status-warning);
 
-    --neutral: #9aa5b5;
-    --neutral-bg: rgb(154 165 181 / 0.14);
+    --overdue: var(--status-error-foreground);
+    --overdue-bg: var(--status-error-muted);
+    --overdue-border: var(--status-error);
+    --warning: var(--status-warning-foreground);
+    --warning-bg: var(--status-warning-muted);
+    --warning-border: var(--status-warning);
 
-    /* ===== BIỂU ĐỒ NỀN TỐI ===== */
+    --info: #6b9fff;
+    --info-bg: #13223d;
+    --info-border: #254580;
+
+    --neutral: #8f9bb0;
+    --neutral-bg: #1e2635;
+    --neutral-border: #2f3a4f;
+
+    /* ===== 4-SKILL IELTS CHARTS (DARK) ===== */
+    --chart-listening: #6b9fff;
+    --chart-reading: #2dd4bf;
+    --chart-writing: #fb8964;
+    --chart-speaking: #fbbf24;
+    --chart-overall: #cbd5e1;
+
     --chart-fill: color-mix(in srgb, var(--primary) 75%, transparent);
-    --chart-1: #6096ff;
-    --chart-2: #34d399;
-    --chart-3: #e2be8f;
-    --chart-4: #94a3b8;
-    --chart-5: #fbbf24;
+    --chart-1: var(--chart-listening);
+    --chart-2: var(--chart-reading);
+    --chart-3: var(--chart-writing);
+    --chart-4: var(--chart-speaking);
+    --chart-5: var(--chart-overall);
 
-    /* ===== MÀU SẮC LUYỆN TẬP NỀN TỐI ===== */
-    --brand-green: #34d399;
-    --brand-green-hover: #10b981;
-    --brand-green-light: rgba(52, 211, 153, 0.14);
-    --brand-green-border: rgba(52, 211, 153, 0.32);
-    --brand-orange: #fbbf24;
-    --brand-orange-hover: #f59e0b;
-    --brand-orange-light: rgba(251, 191, 36, 0.14);
-
-    /* ===== SIDEBAR NỀN TỐI ===== */
-    --sidebar: #121721;
-    --sidebar-foreground: #f3f5f8;
+    --sidebar: var(--bg-sidebar);
+    --sidebar-foreground: var(--text-primary);
     --sidebar-primary: var(--primary);
     --sidebar-primary-foreground: var(--primary-foreground);
     --sidebar-accent: rgba(255, 255, 255, 0.06);
-    --sidebar-accent-foreground: #f3f5f8;
-    --sidebar-border: #232b38;
+    --sidebar-accent-foreground: var(--text-primary);
+    --sidebar-border: var(--border-subtle);
     --sidebar-ring: var(--ring-focus);
+    --sidebar-active-bg: rgba(107, 159, 255, 0.14);
+    --sidebar-active-border: rgba(107, 159, 255, 0.22);
+
+    --brand-green: var(--success);
+    --brand-green-hover: #22c55e;
+    --brand-green-light: var(--success-bg);
+    --brand-green-border: var(--success-border);
+    --brand-orange: var(--warning);
+    --brand-orange-hover: #f97316;
+    --brand-orange-light: var(--warning-bg);
+
+    --bg: var(--background);
+    --ink: var(--foreground);
+    --action: var(--primary);
+    --action-ink: var(--primary-foreground);
+    --line: var(--border);
+    --line-strong: var(--border-strong);
+    --exam-mark-bg: #5c4813;
+    --exam-mark-fg: #fef3c7;
+}
+
+/* ===== EXAM EYE-COMFORT CREAM (/exam/[attemptId]) ===== */
+.exam-theme-cream,
+.dark .exam-theme-cream,
+.force-dark .exam-theme-cream {
+    color-scheme: light;
+    --bg-workspace: #faf6ee;
+    --bg-sidebar: #f2ece0;
+    --bg-surface: #fffdf8;
+    --bg-subtle: #f2ece0;
+
+    --border-subtle: #e5dec9;
+    --border-strong: #81868f;
+
+    --text-primary: #1f242d;
+    --text-secondary: #404754;
+    --text-muted: #59606d;
+
+    --primary: #1749b8;
+    --primary-hover: #133e9e;
+    --primary-foreground: #ffffff;
+    --primary-soft: #ecf2fd;
+    --primary-light: rgba(23, 73, 184, 0.08);
+
+    --brand-accent: #b83b14;
+    --brand-accent-soft: #fbe48b;
+    --brand-accent-foreground: #1f242d;
+
+    --background: var(--bg-workspace);
+    --surface: var(--bg-surface);
+    --card: var(--bg-surface);
+    --card-foreground: var(--text-primary);
+    --popover: var(--bg-surface);
+    --popover-foreground: var(--text-primary);
+    --surface-overlay: var(--bg-surface);
+    --foreground: var(--text-primary);
+
+    --secondary: #ebe3d3;
+    --secondary-hover: #e2d8c5;
+    --secondary-foreground: var(--text-primary);
+    --muted: var(--bg-subtle);
+    --muted-foreground: var(--text-muted);
+    --accent: #ebe3d3;
+    --accent-foreground: var(--text-primary);
+
+    --border: var(--border-subtle);
+    --input: var(--border-strong);
+    --ring: var(--primary);
+    --border-focus: var(--primary);
+    --item-hover: #f2ece0;
+    --surface-hover: #f2ece0;
+    --background-hover: #ebe3d3;
+
+    --success: #146c43;
+    --success-bg: #eaf7f0;
+    --success-border: #a6dfc0;
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --error: #b91c1c;
+    --error-bg: #fef2f2;
+    --error-border: #fca5a5;
+    --pending: #8c4d07;
+    --pending-bg: #fef7e6;
+    --pending-border: #f2ce84;
+    --overdue: #b83b14;
+    --overdue-bg: #fdf0eb;
+    --overdue-border: #f6b6a1;
+    --warning: #b83b14;
+    --warning-bg: #fdf0eb;
+    --warning-border: #f6b6a1;
+    --info: #1749b8;
+    --info-bg: #ecf2fd;
+    --info-border: #a9c4f8;
+
+    --exam-mark-bg: #fbe48b;
+    --exam-mark-fg: #1f242d;
 
     --bg: var(--background);
     --ink: var(--foreground);
@@ -255,33 +481,100 @@
     --line-strong: var(--border-strong);
 }
 
-.exam-theme-cream,
-.dark .exam-theme-cream,
-.force-dark .exam-theme-cream {
-    color-scheme: light;
-    --background: #faf8f5;
-    --surface: #ffffff;
-    --card: #ffffff;
-    --card-foreground: #2d2a26;
-    --popover: #ffffff;
-    --popover-foreground: #2d2a26;
-    --surface-overlay: #ffffff;
-    --foreground: #2d2a26;
-    --secondary: #efeae0;
-    --secondary-hover: #e6dfd2;
-    --secondary-foreground: #2d2a26;
-    --muted: #f3efe7;
-    --muted-foreground: #645f57;
-    --accent: #eae3d5;
-    --accent-foreground: #2d2a26;
-    --border: #e4dfd6;
-    --border-strong: #8b8378;
-    --input: #8b8378;
-    --item-hover: #f3efe7;
-    --surface-hover: #f3efe7;
-    --background-hover: #efeae0;
+/* ===== EXAM EYE-COMFORT DARK (/exam/[attemptId] — overrides .force-light) ===== */
+.exam-theme-dark,
+.force-light .exam-theme-dark {
+    color-scheme: dark;
+    --bg-workspace: #111621;
+    --bg-sidebar: #10141c;
+    --bg-surface: #182030;
+    --bg-subtle: #1e2635;
+
+    --border-subtle: #232c3d;
+    --border-strong: #667389;
+
+    --text-primary: #f0f4fa;
+    --text-secondary: #bfc8d8;
+    --text-muted: #8f9bb0;
+
+    --primary: #6b9fff;
+    --primary-hover: #8cb5ff;
+    --primary-foreground: #081226;
+    --primary-soft: #13223d;
+    --primary-light: rgba(107, 159, 255, 0.14);
+
+    --brand-accent: #fb8964;
+    --brand-accent-soft: #5c4813;
+    --brand-accent-foreground: #fef3c7;
+
+    --background: var(--bg-workspace);
+    --surface: var(--bg-surface);
+    --card: var(--bg-surface);
+    --card-foreground: var(--text-primary);
+    --popover: #192130;
+    --popover-foreground: var(--text-primary);
+    --surface-overlay: #192130;
+    --foreground: var(--text-primary);
+
+    --secondary: rgba(255, 255, 255, 0.08);
+    --secondary-hover: rgba(255, 255, 255, 0.14);
+    --secondary-foreground: var(--text-primary);
+    --muted: var(--bg-subtle);
+    --muted-foreground: var(--text-muted);
+    --accent: rgba(255, 255, 255, 0.08);
+    --accent-foreground: var(--text-primary);
+
+    --border: var(--border-subtle);
+    --input: var(--border-strong);
+    --ring: var(--primary);
+    --border-focus: var(--primary);
+    --item-hover: rgba(255, 255, 255, 0.06);
+    --surface-hover: #1e2635;
+    --background-hover: #151b26;
+
+    --success: #4ade80;
+    --success-bg: #102a1c;
+    --success-border: #21593a;
+    --danger: #fca5a5;
+    --danger-bg: #2e1518;
+    --error: #fca5a5;
+    --error-bg: #2e1518;
+    --error-border: #6e272e;
+    --destructive: #f87171;
+    --destructive-foreground: #081226;
+    --pending: #fbbf24;
+    --pending-bg: #2b210e;
+    --pending-border: #6b5119;
+    --overdue: #fb8964;
+    --overdue-bg: #2e1912;
+    --overdue-border: #6e3825;
+    --warning: #fb8964;
+    --warning-bg: #2e1912;
+    --warning-border: #6e3825;
+    --info: #6b9fff;
+    --info-bg: #13223d;
+    --info-border: #254580;
+
+    --chart-listening: #6b9fff;
+    --chart-reading: #2dd4bf;
+    --chart-writing: #fb8964;
+    --chart-speaking: #fbbf24;
+    --chart-overall: #cbd5e1;
+
+    --chart-fill: color-mix(in srgb, var(--primary) 75%, transparent);
+    --chart-1: var(--chart-listening);
+    --chart-2: var(--chart-reading);
+    --chart-3: var(--chart-writing);
+    --chart-4: var(--chart-speaking);
+    --chart-5: var(--chart-overall);
+
+    --exam-mark-bg: #5c4813;
+    --exam-mark-fg: #fef3c7;
+
     --bg: var(--background);
     --ink: var(--foreground);
+    --action: var(--primary);
+    --action-ink: var(--primary-foreground);
     --line: var(--border);
     --line-strong: var(--border-strong);
 }
@@ -311,11 +604,23 @@
     --font-serif: var(--font-newsreader), Georgia, serif;
     --font-mono: var(--font-mono);
 
+    --color-bg-workspace: var(--bg-workspace);
+    --color-bg-sidebar: var(--bg-sidebar);
+    --color-bg-surface: var(--bg-surface);
+    --color-bg-subtle: var(--bg-subtle);
+    --color-text-primary: var(--text-primary);
+    --color-text-secondary: var(--text-secondary);
+    --color-text-muted: var(--text-muted);
+
     --color-primary: var(--primary);
     --color-primary-hover: var(--primary-hover);
     --color-primary-foreground: var(--primary-foreground);
+    --color-primary-soft: var(--primary-soft);
     --color-primary-light: var(--primary-light);
 
+    --color-brand-accent: var(--brand-accent);
+    --color-brand-accent-soft: var(--brand-accent-soft);
+    --color-brand-accent-foreground: var(--brand-accent-foreground);
     --color-brand-navy: var(--brand-navy);
     --color-brand-brass: var(--brand-brass);
     --color-brand-brass-gold: var(--brand-brass-gold);
@@ -344,6 +649,49 @@
     --color-destructive-foreground: var(--destructive-foreground);
     --color-button-hover: var(--button-hover);
 
+    --color-cat-blue: var(--cat-blue);
+    --color-cat-blue-foreground: var(--cat-blue-foreground);
+    --color-cat-cyan: var(--cat-cyan);
+    --color-cat-cyan-foreground: var(--cat-cyan-foreground);
+    --color-cat-gray: var(--cat-gray);
+    --color-cat-gray-foreground: var(--cat-gray-foreground);
+    --color-cat-green: var(--cat-green);
+    --color-cat-green-foreground: var(--cat-green-foreground);
+    --color-cat-orange: var(--cat-orange);
+    --color-cat-orange-foreground: var(--cat-orange-foreground);
+    --color-cat-pink: var(--cat-pink);
+    --color-cat-pink-foreground: var(--cat-pink-foreground);
+    --color-cat-purple: var(--cat-purple);
+    --color-cat-purple-foreground: var(--cat-purple-foreground);
+    --color-cat-red: var(--cat-red);
+    --color-cat-red-foreground: var(--cat-red-foreground);
+    --color-cat-teal: var(--cat-teal);
+    --color-cat-teal-foreground: var(--cat-teal-foreground);
+    --color-cat-yellow: var(--cat-yellow);
+    --color-cat-yellow-foreground: var(--cat-yellow-foreground);
+    --color-status-success: var(--status-success);
+    --color-status-success-muted: var(--status-success-muted);
+    --color-status-success-foreground: var(--status-success-foreground);
+    --color-status-error: var(--status-error);
+    --color-status-error-muted: var(--status-error-muted);
+    --color-status-error-foreground: var(--status-error-foreground);
+    --color-status-warning: var(--status-warning);
+    --color-status-warning-muted: var(--status-warning-muted);
+    --color-status-warning-foreground: var(--status-warning-foreground);
+
+    --color-success: var(--success);
+    --color-success-bg: var(--success-bg);
+    --color-success-border: var(--success-border);
+    --color-pending: var(--pending);
+    --color-pending-bg: var(--pending-bg);
+    --color-pending-border: var(--pending-border);
+    --color-overdue: var(--overdue);
+    --color-overdue-bg: var(--overdue-bg);
+    --color-overdue-border: var(--overdue-border);
+    --color-info: var(--info);
+    --color-info-bg: var(--info-bg);
+    --color-info-border: var(--info-border);
+
     --color-card: var(--card);
     --color-card-foreground: var(--card-foreground);
     --color-popover: var(--popover);
@@ -358,6 +706,11 @@
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
 
+    --color-chart-listening: var(--chart-listening);
+    --color-chart-reading: var(--chart-reading);
+    --color-chart-writing: var(--chart-writing);
+    --color-chart-speaking: var(--chart-speaking);
+    --color-chart-overall: var(--chart-overall);
     --color-chart-fill: var(--chart-fill);
     --color-chart-1: var(--chart-1);
     --color-chart-2: var(--chart-2);
@@ -368,13 +721,15 @@
     --border-color-focus: var(--border-focus);
     --ring-color-focus: var(--ring-focus);
 
+    --shadow-card: var(--elevation-card);
+    --shadow-card-hover: var(--elevation-card-hover);
     --shadow-popover: var(--elevation-popover);
     --shadow-modal: var(--elevation-modal);
 
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.33);
-    --radius-2xl: calc(var(--radius) * 1.66);
-    --radius-3xl: calc(var(--radius) * 2.2);
+    /* Crisp radius scale: 4px / 6px / 8px / 10px / 12px (zero --radius-3xl) */
+    --radius-sm: 0.25rem;
+    --radius-md: 0.375rem;
+    --radius-lg: 0.5rem;
+    --radius-xl: 0.625rem;
+    --radius-2xl: 0.75rem;
 }

@@ -14,7 +14,7 @@ export const ERROR_CODE_VI_MAP: Record<string, string> = {
   REFRESH_TOKEN_INVALID: "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
 
   // ===== Access & HTTP Generic (6) =====
-  PREMIUM_REQUIRED: "Tính năng này chỉ dành cho tài khoản Premium.",
+  PREMIUM_REQUIRED: "Tính năng này chỉ dành cho tài khoản Nâng cao.",
   FORBIDDEN: "Bạn không có quyền thực hiện thao tác này.",
   NOT_FOUND: "Không tìm thấy dữ liệu yêu cầu.",
   CONFLICT: "Dữ liệu bị xung đột. Vui lòng tải lại trang và thử lại.",

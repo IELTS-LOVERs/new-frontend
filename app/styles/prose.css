@@ -1,6 +1,7 @@
 /* ─── Rich text (TipTap editor + student renderer) ───────────────────────── */
 .exam-prose {
     font-family: var(--font-newsreader), var(--font-serif), Georgia, serif;
+    font-size: var(--exam-prose-size, 1rem);
     line-height: 1.8;
     overflow-wrap: anywhere;
 }
@@ -70,9 +71,9 @@
 
 .exam-prose mark {
     border-radius: 0.2rem;
-    background-color: rgb(253 224 71 / 0.55);
+    background-color: var(--exam-mark-bg);
     padding: 0 0.15rem;
-    color: inherit;
+    color: var(--exam-mark-fg);
 }
 
 .exam-prose code {
@@ -123,8 +124,10 @@
 .exam-highlight-note::after {
     content: "Ghi chú";
     margin-left: 0.25rem;
+    margin-right: 0.25rem;
     border-radius: 0.2rem;
-    background-color: rgb(251 191 36 / 0.45);
+    background-color: var(--exam-mark-bg);
+    color: var(--exam-mark-fg);
     padding: 0 0.2rem;
     font-size: 10px;
     font-weight: 700;

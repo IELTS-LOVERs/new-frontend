@@ -13,10 +13,10 @@ import {
 } from "@tabler/icons-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -35,6 +35,7 @@ export interface ClassListViewProps {
   classes: ClassSummary[]
   copiedCode: string | null
   onCopyCode: (code: string) => void
+  onAssign: (cls: ClassSummary) => void
   onEdit: (cls: ClassSummary) => void
   onDelete: (cls: ClassSummary) => void
 }
@@ -43,19 +44,20 @@ export function ClassListTable({
   classes,
   copiedCode,
   onCopyCode,
+  onAssign,
   onEdit,
   onDelete,
 }: ClassListViewProps) {
   return (
-    <Card className="border-border hidden md:block overflow-hidden">
+    <div className="hidden overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--elevation-card)] md:block">
       <Table>
-        <TableHeader className="bg-muted/30">
+        <TableHeader>
           <TableRow>
-            <TableHead className="min-w-[280px]">Lớp học</TableHead>
-            <TableHead className="w-[170px]">Mã mời</TableHead>
-            <TableHead className="w-[120px] text-right">Sĩ số</TableHead>
-            <TableHead className="w-[140px] text-center">Đợt giao bài</TableHead>
-            <TableHead className="w-[140px] text-center">Trạng thái</TableHead>
+            <TableHead className="min-w-[260px]">Lớp học</TableHead>
+            <TableHead className="w-[160px]">Mã mời</TableHead>
+            <TableHead className="w-[110px] text-right">Sĩ số</TableHead>
+            <TableHead className="w-[130px] text-center">Đợt giao bài</TableHead>
+            <TableHead className="w-[130px] text-center">Trạng thái</TableHead>
             <TableHead className="w-[190px] text-right">Thao tác</TableHead>
           </TableRow>
         </TableHeader>
@@ -65,20 +67,20 @@ export function ClassListTable({
             const isCopied = copiedCode === c.code
 
             return (
-              <TableRow key={c.id} className="hover:bg-muted/20 transition-colors">
+              <TableRow key={c.id}>
                 <TableCell>
                   <div className="flex items-center gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                      <IconSchool size={18} />
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+                      <IconSchool size={16} aria-hidden />
                     </span>
-                    <div className="min-w-0 space-y-0.5">
+                    <div className="min-w-0 flex flex-col gap-0.5">
                       <Link
                         href={`/teacher/classes/${c.id}`}
-                        className="font-heading text-sm font-semibold text-foreground hover:text-primary transition-colors block truncate"
+                        className="block truncate font-heading text-sm font-semibold text-foreground transition-colors hover:text-primary"
                       >
                         {c.name}
                       </Link>
-                      <p className="text-xs text-muted-foreground truncate max-w-sm">
+                      <p className="max-w-sm truncate text-xs text-muted-foreground">
                         {c.description || "Chưa có mô tả chi tiết."}
                       </p>
                     </div>
@@ -89,31 +91,36 @@ export function ClassListTable({
                   <button
                     type="button"
                     onClick={() => onCopyCode(c.code)}
-                    className="group inline-flex items-center gap-2 rounded-md border border-border bg-muted/40 hover:bg-muted px-2.5 py-1 text-xs font-mono font-bold text-foreground transition-colors"
+                    className="group inline-flex items-center gap-1.5 rounded-md border border-border bg-bg-subtle px-2.5 py-1 font-mono text-xs font-semibold text-foreground tabular-nums transition-colors hover:bg-muted"
                     title="Bấm để sao chép mã mời"
                   >
                     <span>{c.code}</span>
                     {isCopied ? (
-                      <IconCircleCheck size={13} className="text-[var(--success)]" />
+                      <IconCircleCheck
+                        size={13}
+                        className="text-[var(--success)]"
+                        aria-hidden
+                      />
                     ) : (
                       <IconCopy
                         size={13}
                         className="text-muted-foreground group-hover:text-foreground"
+                        aria-hidden
                       />
                     )}
                   </button>
                 </TableCell>
 
-                <TableCell className="text-right">
-                  <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
-                    {c.studentsCount}
+                <TableCell className="text-right font-mono text-sm font-semibold text-foreground tabular-nums">
+                  {c.studentsCount}
+                  <span className="ml-1 font-sans text-xs font-normal text-muted-foreground">
+                    hs
                   </span>
-                  <span className="text-xs text-muted-foreground ml-1">hs</span>
                 </TableCell>
 
-                <TableCell className="text-center">
+                <TableCell className="text-center tabular-nums">
                   {assignmentCount > 0 ? (
-                    <Badge variant="secondary" className="font-mono text-xs">
+                    <Badge variant="secondary" className="font-mono text-xs tabular-nums">
                       {assignmentCount} đợt
                     </Badge>
                   ) : (
@@ -129,60 +136,69 @@ export function ClassListTable({
 
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-1.5">
-                    <Button variant="outline" size="sm" className="h-8 px-2.5 text-xs" asChild>
+                    <Button variant="outline" size="sm" asChild>
                       <Link href={`/teacher/classes/${c.id}`}>Chi tiết</Link>
                     </Button>
-                    <Button size="sm" className="h-8 px-2.5 text-xs font-semibold" asChild>
-                      <Link href={`/teacher/assignments?action=assign&classId=${c.id}`}>
-                        Giao bài
-                      </Link>
+                    <Button
+                      type="button"
+                      variant="default"
+                      size="sm"
+                      className="font-semibold"
+                      onClick={() => onAssign(c)}
+                    >
+                      Giao bài
                     </Button>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button
                           variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+                          size="icon-sm"
+                          className="text-muted-foreground hover:text-foreground"
+                          aria-label="Thao tác"
                         >
-                          <IconDots size={15} />
-                          <span className="sr-only">Thao tác</span>
+                          <IconDots aria-hidden />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-48">
-                        <DropdownMenuItem
-                          onClick={() => onCopyCode(c.code)}
-                          className="gap-2 text-xs"
-                        >
-                          <IconCopy size={14} />
-                          Sao chép mã lớp
-                        </DropdownMenuItem>
-                        <DropdownMenuItem asChild className="gap-2 text-xs">
-                          <Link href={`/teacher/classes/${c.id}?tab=analytics`}>
-                            <IconChartBar size={14} />
-                            Xem bảng điểm & tiến độ
-                          </Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem asChild className="gap-2 text-xs">
-                          <Link href={`/teacher/classes/${c.id}/reports`}>
-                            <IconCalendar size={14} />
-                            Báo cáo tuần
-                          </Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => onEdit(c)}
-                          className="gap-2 text-xs"
-                        >
-                          <IconEdit size={14} />
-                          Đổi tên / mô tả
-                        </DropdownMenuItem>
+                        <DropdownMenuGroup>
+                          <DropdownMenuItem
+                            onClick={() => onCopyCode(c.code)}
+                            className="text-xs"
+                          >
+                            <IconCopy aria-hidden />
+                            Sao chép mã lớp
+                          </DropdownMenuItem>
+                          <DropdownMenuItem asChild className="text-xs">
+                            <Link href={`/teacher/classes/${c.id}?tab=analytics`}>
+                              <IconChartBar aria-hidden />
+                              Xem bảng điểm & tiến độ
+                            </Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem asChild className="text-xs">
+                            <Link href={`/teacher/classes/${c.id}/reports`}>
+                              <IconCalendar aria-hidden />
+                              Báo cáo tuần
+                            </Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => onEdit(c)}
+                            className="text-xs"
+                          >
+                            <IconEdit aria-hidden />
+                            Đổi tên / mô tả
+                          </DropdownMenuItem>
+                        </DropdownMenuGroup>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          onClick={() => onDelete(c)}
-                          className="gap-2 text-xs text-destructive focus:text-destructive"
-                        >
-                          <IconTrash size={14} />
-                          Xóa lớp học
-                        </DropdownMenuItem>
+                        <DropdownMenuGroup>
+                          <DropdownMenuItem
+                            onClick={() => onDelete(c)}
+                            variant="destructive"
+                            className="text-xs"
+                          >
+                            <IconTrash aria-hidden />
+                            Xóa lớp học
+                          </DropdownMenuItem>
+                        </DropdownMenuGroup>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
@@ -192,6 +208,6 @@ export function ClassListTable({
           })}
         </TableBody>
       </Table>
-    </Card>
+    </div>
   )
 }

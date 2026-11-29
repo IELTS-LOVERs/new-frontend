@@ -33,7 +33,7 @@ export function MatchingInfoRenderer({
   const lastLabel = paragraphLabels[paragraphLabels.length - 1]
 
   return (
-    <div className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+    <div className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
       <div className="space-y-1">
         <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           {formatQuestionRange(group.questions)}
@@ -95,9 +95,9 @@ export function MatchingInfoRenderer({
                         type="button"
                         onClick={() => onToggleFlag(q.id)}
                         className={cn(
-                          "mt-0.5 shrink-0 transition-colors",
+                          "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md transition-colors md:size-auto",
                           isFlagged
-                            ? "text-amber-500"
+                            ? "text-[var(--warning)]"
                             : "text-muted-foreground/30 hover:text-muted-foreground"
                         )}
                         title="Đánh dấu câu này"

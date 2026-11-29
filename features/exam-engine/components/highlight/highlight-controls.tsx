@@ -1,12 +1,19 @@
 "use client"
 
-import { IconNote, IconTrash } from "@tabler/icons-react"
+import { IconTrash } from "@tabler/icons-react"
+import { NotebookPen } from "kubai-icons-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useHighlights } from "./highlight-context"
 
 /** Header controls: "Ghi chú (n)" tab button + "Xóa highlight (n)" button. */
-export function HighlightControls({ className }: { className?: string }) {
+export function HighlightControls({
+  className,
+  hideNotesOnMobile = false,
+}: {
+  className?: string
+  hideNotesOnMobile?: boolean
+}) {
   const api = useHighlights()
   if (!api || api.disabled) return null
 
@@ -19,24 +26,24 @@ export function HighlightControls({ className }: { className?: string }) {
         size="sm"
         variant="outline"
         onClick={api.openNotes}
+        aria-label={totalNotes > 0 ? `Ghi chú (${totalNotes})` : "Ghi chú"}
         className={cn(
-          "h-7 gap-1.5 px-2.5 text-xs transition-colors",
+          "min-h-11 gap-1.5 rounded-lg px-2.5 text-xs transition-colors md:min-h-7 md:h-7",
+          hideNotesOnMobile && "hidden md:inline-flex",
           totalNotes > 0
-            ? "border-amber-400/80 bg-amber-50 font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-500/50 dark:bg-amber-950/40 dark:text-amber-200"
+            ? "border-primary/30 bg-primary-soft/60 font-medium text-primary hover:bg-primary-soft"
             : "text-foreground"
         )}
       >
-        <IconNote
-          size={14}
-          className={
-            totalNotes > 0
-              ? "text-amber-700 dark:text-amber-300"
-              : "text-muted-foreground"
-          }
+        <NotebookPen
+          variant="color"
+          color={totalNotes > 0 ? "#1749B8" : "#B83B14"}
+          className="size-3.5 shrink-0"
+          aria-hidden
         />
         <span>Ghi chú</span>
         {totalNotes > 0 && (
-          <span className="py-0.2 rounded-full bg-amber-200 px-1.5 font-mono text-[10px] font-bold text-amber-900 dark:bg-amber-400/30 dark:text-amber-100">
+          <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[10px] font-semibold tabular-nums text-primary-foreground">
             {totalNotes}
           </span>
         )}
@@ -45,11 +52,11 @@ export function HighlightControls({ className }: { className?: string }) {
       {totalHighlights > 0 && (
         <Button
           size="sm"
-          variant="outline"
+          variant="ghost"
           onClick={api.clearSection}
-          className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-destructive"
+          className="min-h-11 gap-1.5 rounded-lg px-2 text-xs tabular-nums text-muted-foreground hover:bg-destructive/10 hover:text-destructive md:min-h-7 md:h-7"
         >
-          <IconTrash size={13} />
+          <IconTrash size={13} aria-hidden />
           <span>Xóa highlight ({totalHighlights})</span>
         </Button>
       )}

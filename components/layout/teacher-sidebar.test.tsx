@@ -1,5 +1,5 @@
 import * as React from "react"
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TeacherSidebarContent } from "./teacher-sidebar"
 import { useAuthStore } from "@/stores/auth.store"
@@ -7,6 +7,7 @@ import { useSidebarStore } from "@/stores/sidebar.store"
 import type { User } from "@/lib/api/types"
 
 let mockPathname = "/teacher"
+const mockUsePendingGradingQuery = vi.fn()
 
 vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
@@ -36,10 +37,15 @@ vi.mock("@/hooks/use-auth", () => ({
   useLogoutMutation: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 
+vi.mock("@/hooks/use-grading", () => ({
+  usePendingGradingQuery: (...args: unknown[]) => mockUsePendingGradingQuery(...args),
+}))
+
 vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenu: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DropdownMenuTrigger: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DropdownMenuContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DropdownMenuGroup: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DropdownMenuItem: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DropdownMenuSeparator: () => <hr />,
 }))
@@ -70,6 +76,11 @@ beforeEach(() => {
   localStorage.clear()
   useAuthStore.getState().logout()
   useSidebarStore.getState().setCollapsed(false)
+  useSidebarStore.getState().setCommandPaletteOpen(false)
+  mockUsePendingGradingQuery.mockReset()
+  mockUsePendingGradingQuery.mockReturnValue({
+    data: { items: [], totalPending: 0 },
+  })
 })
 
 afterEach(() => {
@@ -77,7 +88,7 @@ afterEach(() => {
 })
 
 describe("TeacherSidebarContent", () => {
-  it("renders reorganized workflow navGroups in Vietnamese order including analytics and collections", () => {
+  it("renders 4 workflow navGroups with Học liệu split into 2 canonical items", () => {
     useAuthStore.getState().setAuth(makeUser("teacher"), "token-t")
     render(<TeacherSidebarContent />)
 
@@ -86,7 +97,7 @@ describe("TeacherSidebarContent", () => {
       "Tổng quan & Phân tích",
       "Lớp học & Học viên",
       "Giao bài & Chấm điểm",
-      "Học liệu & Đề thi",
+      "Học liệu",
     ]
 
     let lastPos = -1
@@ -99,89 +110,115 @@ describe("TeacherSidebarContent", () => {
 
     expect(screen.queryByText("Dashboard")).toBeNull()
     expect(screen.getByText("Tổng quan").closest("a")?.getAttribute("href")).toBe("/teacher")
-    expect(screen.getByText("Thống kê & Phân tích").closest("a")?.getAttribute("href")).toBe("/teacher/analytics")
+    expect(screen.getByText("Thống kê & Phân tích").closest("a")?.getAttribute("href")).toBe(
+      "/teacher/analytics"
+    )
     expect(screen.getByText("Lớp học").closest("a")?.getAttribute("href")).toBe("/teacher/classes")
     expect(screen.getByText("Học viên").closest("a")?.getAttribute("href")).toBe("/teacher/students")
-    expect(screen.getByText("Giao bài").closest("a")?.getAttribute("href")).toBe("/teacher/assignments")
-    expect(screen.getByText("Bài nộp & Chấm điểm").closest("a")?.getAttribute("href")).toBe("/teacher/submissions")
-    expect(screen.getByText("Ngân hàng câu hỏi").closest("a")?.getAttribute("href")).toBe("/teacher/questions")
-    expect(screen.getByText("Kho đề thi").closest("a")?.getAttribute("href")).toBe("/teacher/exams")
-    expect(screen.getByText("Luyện tập").closest("a")?.getAttribute("href")).toBe("/teacher/practices")
-    expect(screen.getByText("Bộ đề").closest("a")?.getAttribute("href")).toBe("/teacher/collections")
-    expect(screen.getByText("Kho tệp").closest("a")?.getAttribute("href")).toBe("/teacher/media")
+    expect(screen.getByText("Giao bài").closest("a")?.getAttribute("href")).toBe(
+      "/teacher/assignments"
+    )
+    expect(screen.getByText("Bài nộp & Chấm điểm").closest("a")?.getAttribute("href")).toBe(
+      "/teacher/submissions"
+    )
+    expect(screen.getByText("Đề thi & Bộ đề").closest("a")?.getAttribute("href")).toBe(
+      "/teacher/materials/exams"
+    )
+    expect(screen.getByText("Ngân hàng & Kho tệp").closest("a")?.getAttribute("href")).toBe(
+      "/teacher/materials/bank"
+    )
   })
 
-  it("renders quick-create Vietnamese labels without English suffixes and preserves deep-links", () => {
+  it("renders quick-create Vietnamese labels and points Câu hỏi mới to the new materials bank hub", () => {
     useAuthStore.getState().setAuth(makeUser("teacher"), "token-t")
     render(<TeacherSidebarContent />)
 
-    expect(screen.queryByText(/\(Exam\)/i)).toBeNull()
-    expect(screen.queryByText(/\(Question\)/i)).toBeNull()
-    expect(screen.queryByText(/\(Class\)/i)).toBeNull()
-    expect(screen.queryByText(/\(Assign\)/i)).toBeNull()
+    const quickCreateBtn = screen.getByRole("button", { name: "Tạo mới nhanh" })
+    expect(quickCreateBtn.getAttribute("data-variant")).toBe("outline")
+    expect(quickCreateBtn.getAttribute("data-size")).toBe("icon-sm")
 
-    expect(screen.getByText("Đề thi mới").closest("a")?.getAttribute("href")).toBe("/teacher/exams/new")
-    expect(screen.getByText("Câu hỏi mới").closest("a")?.getAttribute("href")).toBe("/teacher/questions?open=new")
-    expect(screen.getByText("Lớp học mới").closest("a")?.getAttribute("href")).toBe("/teacher/classes?action=create")
-    expect(screen.getByText("Giao bài tập").closest("a")?.getAttribute("href")).toBe("/teacher/assignments?action=assign")
+    expect(screen.getByText("Đề thi mới").closest("a")?.getAttribute("href")).toBe(
+      "/teacher/exams/new"
+    )
+    expect(screen.getByText("Câu hỏi mới").closest("a")?.getAttribute("href")).toBe(
+      "/teacher/materials/bank?tab=questions&open=new"
+    )
+    expect(screen.getByText("Lớp học mới").closest("a")?.getAttribute("href")).toBe(
+      "/teacher/classes?action=create"
+    )
+    expect(screen.getByText("Giao bài tập").closest("a")?.getAttribute("href")).toBe(
+      "/teacher/assignments?action=assign"
+    )
   })
 
-  it("hides Admin section for teachers even on admin paths and shows teacher footer subtitle", () => {
-    mockPathname = "/admin/users"
-    useAuthStore.getState().setAuth(makeUser("teacher"), "token-t")
+  it("never renders Admin section inside TeacherSidebar even when logged in as admin", () => {
+    mockPathname = "/teacher/materials/exams"
+    useAuthStore.getState().setAuth(makeUser("admin"), "token-a")
     render(<TeacherSidebarContent />)
 
     expect(screen.queryByText("Quản trị")).toBeNull()
+    expect(screen.queryByText("Quản trị hệ thống")).toBeNull()
     expect(screen.queryByText("Tổng quan hệ thống")).toBeNull()
-    expect(screen.getByText("Giáo viên phụ trách")).toBeTruthy()
-  })
-
-  it("renders Admin section for admins on teacher routes and shows admin footer subtitle", () => {
-    mockPathname = "/teacher/exams"
-    useAuthStore.getState().setAuth(makeUser("admin"), "token-a")
-    render(<TeacherSidebarContent />)
-
-    expect(screen.getByText("Quản trị")).toBeTruthy()
-    expect(screen.getByText("Tổng quan hệ thống").closest("a")?.getAttribute("href")).toBe("/admin")
-    expect(screen.getByText("Người dùng").closest("a")?.getAttribute("href")).toBe("/admin/users")
+    expect(screen.queryByText("Quản lý người dùng")).toBeNull()
     expect(screen.getByText("Quản trị viên")).toBeTruthy()
   })
 
-  it("applies exact matching on /teacher and /admin, and prefix matching on /admin/users and /teacher/grading", () => {
-    useAuthStore.getState().setAuth(makeUser("admin"), "token-a")
+  it("renders tabular-nums pendingGradingCount badge on Bài nộp & Chấm điểm", () => {
+    useAuthStore.getState().setAuth(makeUser("teacher"), "token-t")
+    mockUsePendingGradingQuery.mockReturnValue({
+      data: { items: [], totalPending: 14 },
+    })
 
-    mockPathname = "/teacher/analytics"
+    render(<TeacherSidebarContent />)
+
+    const submissionsLink = screen.getByText("Bài nộp & Chấm điểm").closest("a")
+    expect(submissionsLink?.textContent).toContain("14")
+    const badge = submissionsLink?.querySelector('[data-slot="badge"]')
+    expect(badge?.className).toContain("tabular-nums")
+  })
+
+  it("activates Materials items across both new and legacy route prefixes", () => {
+    useAuthStore.getState().setAuth(makeUser("teacher"), "token-t")
+
+    mockPathname = "/teacher/collections/col-1"
     const { rerender } = render(<TeacherSidebarContent />)
-    expect(screen.getByText("Thống kê & Phân tích").closest("a")?.className).toContain("bg-secondary")
-    expect(screen.getByText("Tổng quan").closest("a")?.className).not.toContain("bg-secondary")
+    expect(screen.getByText("Đề thi & Bộ đề").closest("a")?.className).toContain("bg-surface")
+    expect(screen.getByText("Ngân hàng & Kho tệp").closest("a")?.className).not.toContain(
+      "bg-surface"
+    )
+
+    mockPathname = "/teacher/media"
+    rerender(<TeacherSidebarContent />)
+    expect(screen.getByText("Ngân hàng & Kho tệp").closest("a")?.className).toContain("bg-surface")
 
     mockPathname = "/teacher/grading/attempt-1"
     rerender(<TeacherSidebarContent />)
-    expect(screen.getByText("Bài nộp & Chấm điểm").closest("a")?.className).toContain("bg-secondary")
-
-    mockPathname = "/admin"
-    rerender(<TeacherSidebarContent />)
-    expect(screen.getByText("Tổng quan hệ thống").closest("a")?.className).toContain("bg-secondary")
-    expect(screen.getByText("Người dùng").closest("a")?.className).not.toContain("bg-secondary")
-
-    mockPathname = "/admin/students/stu-1/progress"
-    rerender(<TeacherSidebarContent />)
-    expect(screen.getByText("Người dùng").closest("a")?.className).toContain("bg-secondary")
-    expect(screen.getByText("Tổng quan hệ thống").closest("a")?.className).not.toContain("bg-secondary")
+    expect(screen.getByText("Bài nộp & Chấm điểm").closest("a")?.className).toContain("bg-surface")
   })
 
-  it("renders collapsed tooltips and aria-labels for admin and teacher items", () => {
-    mockPathname = "/admin/users"
-    useAuthStore.getState().setAuth(makeUser("admin"), "token-a")
+  it("opens CommandPalette from the pinned Tìm kiếm… ⌘K button", () => {
+    useAuthStore.getState().setAuth(makeUser("teacher"), "token-t")
+    render(<TeacherSidebarContent />)
+
+    const searchBtn = screen.getByRole("button", { name: "Tìm kiếm nhanh (⌘K)" })
+    expect(searchBtn.textContent).toContain("Tìm kiếm…")
+    expect(searchBtn.textContent).toContain("⌘K")
+
+    fireEvent.click(searchBtn)
+    expect(useSidebarStore.getState().commandPaletteOpen).toBe(true)
+  })
+
+  it("renders collapsed tooltips and aria-labels for teacher items", () => {
+    useAuthStore.getState().setAuth(makeUser("teacher"), "token-t")
     useSidebarStore.getState().setCollapsed(true)
 
     render(<TeacherSidebarContent />)
 
-    expect(screen.queryByText("Quản trị")).toBeNull()
+    expect(screen.queryByText("Tổng quan & Phân tích")).toBeNull()
     expect(screen.getByRole("button", { name: "Mở rộng thanh điều hướng (Ctrl+B)" })).toBeTruthy()
-    expect(screen.getByRole("link", { name: "Tổng quan hệ thống" })).toBeTruthy()
-    expect(screen.getByRole("link", { name: "Người dùng" })).toBeTruthy()
-    expect(screen.getByRole("link", { name: "Thống kê & Phân tích" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Tìm kiếm nhanh (⌘K)" })).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Đề thi & Bộ đề" })).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Ngân hàng & Kho tệp" })).toBeTruthy()
   })
 
   it("hides collapse toggle button and forces expanded layout when isMobile is true", () => {
@@ -192,5 +229,6 @@ describe("TeacherSidebarContent", () => {
 
     expect(screen.queryByRole("button", { name: /thanh điều hướng/i })).toBeNull()
     expect(screen.getByText("Tổng quan & Phân tích")).toBeTruthy()
+    expect(screen.getByText("Học liệu")).toBeTruthy()
   })
 })

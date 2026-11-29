@@ -65,7 +65,7 @@ export function ResetPasswordDialog({
       >
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
           <DialogHeader>
-            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <IconKey size={24} aria-hidden />
             </div>
             <DialogTitle className="text-center font-heading text-lg font-bold">

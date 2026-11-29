@@ -8,11 +8,19 @@ import {
   gradeWritingApi,
   type GradeWritingPayload,
 } from "@/lib/api/grading"
+import type { PendingGradingParams } from "@/lib/api/types"
 
-export function usePendingGradingQuery(enabled = true) {
+export function usePendingGradingQuery(
+  paramsOrEnabled: PendingGradingParams | boolean = {},
+  enabledArg = true
+) {
+  const params: PendingGradingParams =
+    typeof paramsOrEnabled === "boolean" ? {} : paramsOrEnabled
+  const enabled = typeof paramsOrEnabled === "boolean" ? paramsOrEnabled : enabledArg
+
   return useQuery({
-    queryKey: queryKeys.grading.pending(),
-    queryFn: getPendingGradingApi,
+    queryKey: queryKeys.grading.pending(params),
+    queryFn: () => getPendingGradingApi(params),
     enabled,
     staleTime: 30_000,
     refetchOnWindowFocus: true,
@@ -33,7 +41,7 @@ export function useGradeWritingMutation() {
   return useMutation({
     mutationFn: (payload: GradeWritingPayload) => gradeWritingApi(payload),
     onSuccess: (_data, payload) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.grading.pending() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.grading.pendingAll })
       queryClient.invalidateQueries({ queryKey: queryKeys.grading.detail(payload.attemptId) })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
       queryClient.invalidateQueries({ queryKey: queryKeys.attempts.result(payload.attemptId) })

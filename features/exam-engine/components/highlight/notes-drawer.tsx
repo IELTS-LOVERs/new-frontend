@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { IconEye, IconNote, IconPencil, IconTrash } from "@tabler/icons-react"
+import { IconEye, IconPencil, IconTrash } from "@tabler/icons-react"
+import { NotebookPen } from "kubai-icons-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -12,7 +13,9 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { Textarea } from "@/components/ui/textarea"
+import { cn } from "@/lib/utils"
 import type { ExamHighlightItem } from "@/features/exam-engine/lib/highlight"
+import { getExamThemeClass, useExamSessionStore } from "@/stores/exam-session.store"
 
 export function NotesDrawer({
   open,
@@ -29,18 +32,31 @@ export function NotesDrawer({
   onUpdate: (id: string, note: string) => void
   onDelete: (id: string) => void
 }) {
+  const uiTheme = useExamSessionStore((s) => s.ui.theme)
+  const themeClass = getExamThemeClass(uiTheme)
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="flex w-full flex-col p-0 sm:max-w-md">
-        <SheetHeader className="space-y-1 border-b border-border p-6 pb-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="flex size-8 items-center justify-center rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
-                <IconNote size={18} />
+      <SheetContent
+        side="right"
+        className={cn("flex w-full flex-col p-0 sm:max-w-md", themeClass)}
+      >
+        <SheetHeader className="space-y-1 border-b border-border px-5 py-4">
+          <div className="flex items-center justify-between gap-2 pr-8">
+            <div className="flex items-center gap-2.5">
+              <div className="flex size-8 items-center justify-center rounded-lg border border-border bg-bg-subtle">
+                <NotebookPen
+                  variant="color"
+                  color="#B83B14"
+                  className="size-4.5 shrink-0"
+                  aria-hidden
+                />
               </div>
-              <SheetTitle className="text-base font-bold">Ghi chú của bạn</SheetTitle>
+              <SheetTitle className="text-base font-semibold">
+                Ghi chú của bạn
+              </SheetTitle>
             </div>
-            <Badge variant="outline" className="font-mono text-xs">
+            <Badge variant="outline" className="font-mono text-[11px] tabular-nums">
               {notes.length} ghi chú
             </Badge>
           </div>
@@ -49,13 +65,20 @@ export function NotesDrawer({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex-1 space-y-3 overflow-y-auto p-4 sm:p-6">
+        <div className="flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
           {notes.length === 0 ? (
-            <div className="flex h-64 flex-col items-center justify-center p-4 text-center">
-              <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-                <IconNote size={24} />
+            <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-bg-subtle/40 p-6 text-center">
+              <div className="mb-3 flex size-11 items-center justify-center rounded-xl border border-border bg-surface">
+                <NotebookPen
+                  variant="color"
+                  color="#B83B14"
+                  className="size-5"
+                  aria-hidden
+                />
               </div>
-              <p className="text-sm font-semibold text-foreground">Chưa có ghi chú nào</p>
+              <p className="text-sm font-semibold text-foreground">
+                Chưa có ghi chú nào
+              </p>
               <p className="mt-1 max-w-xs text-xs leading-relaxed text-muted-foreground">
                 Bôi đen bất kỳ đoạn văn bản nào trên bài đọc hoặc câu hỏi, sau đó chọn{" "}
                 <strong>Ghi chú</strong> để thêm ghi chú.
@@ -95,31 +118,35 @@ export function NoteDrawerCard({
   const [isEditing, setIsEditing] = React.useState(false)
   const [draft, setDraft] = React.useState(item.note ?? "")
 
-  const locationLabel =
+  const locationMeta =
     item.targetId === "passage"
-      ? "Bài đọc"
+      ? { label: "Bài đọc", variant: "categoryTeal" as const }
       : item.targetId.startsWith("q-")
-        ? "Câu hỏi"
+        ? { label: "Câu hỏi", variant: "categoryBlue" as const }
         : item.targetId.startsWith("opt-")
-          ? "Lựa chọn đáp án"
-          : "Nội dung"
+          ? { label: "Lựa chọn đáp án", variant: "categoryGray" as const }
+          : { label: "Nội dung", variant: "categoryGray" as const }
+
+  const trimmedExcerpt = item.text.trim()
+  const excerpt =
+    trimmedExcerpt.length > 140
+      ? `${trimmedExcerpt.slice(0, 140)}…`
+      : trimmedExcerpt
 
   return (
-    <div className="space-y-2.5 rounded-xl border border-border bg-card p-3.5 shadow-2xs transition-all hover:border-amber-400/40">
-      <div className="flex items-center justify-between">
-        <span className="rounded bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
-          {locationLabel}
-        </span>
-        <div className="flex items-center gap-1">
+    <article className="space-y-2.5 rounded-xl border border-border bg-card p-3.5 shadow-[var(--elevation-card)] transition-colors hover:border-border-strong">
+      <div className="flex items-center justify-between gap-2">
+        <Badge variant={locationMeta.variant}>{locationMeta.label}</Badge>
+        <div className="flex items-center gap-0.5">
           <Button
             type="button"
             variant="ghost"
             size="sm"
             onClick={onFocus}
-            className="h-6 gap-1 px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+            className="h-7 gap-1 px-2 text-[11px] text-muted-foreground hover:text-foreground"
             title="Cuộn tới vị trí trên bài"
           >
-            <IconEye size={13} />
+            <IconEye size={13} aria-hidden />
             <span>Xem</span>
           </Button>
           <Button
@@ -127,10 +154,10 @@ export function NoteDrawerCard({
             variant="ghost"
             size="sm"
             onClick={() => setIsEditing((v) => !v)}
-            className="h-6 gap-1 px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+            className="h-7 gap-1 px-2 text-[11px] text-muted-foreground hover:text-foreground"
             title="Chỉnh sửa ghi chú"
           >
-            <IconPencil size={13} />
+            <IconPencil size={13} aria-hidden />
             <span>Sửa</span>
           </Button>
           <Button
@@ -138,57 +165,74 @@ export function NoteDrawerCard({
             variant="ghost"
             size="sm"
             onClick={onDelete}
-            className="h-6 px-1.5 text-[11px] text-destructive hover:text-destructive"
+            aria-label="Xóa ghi chú"
+            className="h-7 px-2 text-[11px] text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
             title="Xóa highlight và ghi chú"
           >
-            <IconTrash size={13} />
+            <IconTrash size={13} aria-hidden />
           </Button>
         </div>
       </div>
 
-      <p className="rounded-md border-l-2 border-amber-400 bg-amber-50/60 p-2 text-xs italic leading-snug text-stone-800 dark:bg-amber-400/10 dark:text-amber-100">
-        “{item.text.length > 140 ? `${item.text.slice(0, 140)}…` : item.text}”
-      </p>
+      <button
+        type="button"
+        onClick={onFocus}
+        className="block w-full rounded-lg border border-amber-500/20 bg-amber-500/8 px-3 py-2 text-left text-xs italic leading-relaxed text-text-secondary transition-colors hover:border-amber-500/35 hover:bg-amber-500/12"
+      >
+        “{excerpt}”
+      </button>
 
       {isEditing ? (
-        <div className="space-y-2 pt-1">
+        <div className="space-y-2 pt-0.5">
           <Textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            className="min-h-16 resize-none text-xs"
+            onKeyDown={(e) => {
+              if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                e.preventDefault()
+                onUpdate(draft)
+                setIsEditing(false)
+              } else if (e.key === "Escape") {
+                e.preventDefault()
+                setDraft(item.note ?? "")
+                setIsEditing(false)
+              }
+            }}
+            className="min-h-16 resize-none rounded-lg text-xs leading-relaxed"
             autoFocus
           />
           <div className="flex items-center justify-end gap-1.5">
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="sm"
               onClick={() => {
                 setDraft(item.note ?? "")
                 setIsEditing(false)
               }}
-              className="h-6 px-2 text-xs"
+              className="h-7 px-2.5 text-xs"
             >
               Hủy
             </Button>
             <Button
               type="button"
+              variant="default"
               size="sm"
               onClick={() => {
                 onUpdate(draft)
                 setIsEditing(false)
               }}
-              className="h-6 px-2 text-xs font-semibold"
+              className="h-7 px-3 text-xs font-semibold"
             >
               Lưu
             </Button>
           </div>
         </div>
       ) : (
-        <p className="whitespace-pre-wrap text-xs font-medium leading-relaxed text-foreground">
+        <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-foreground">
           {item.note}
         </p>
       )}
-    </div>
+    </article>
   )
 }

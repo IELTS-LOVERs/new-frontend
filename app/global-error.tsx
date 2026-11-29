@@ -40,8 +40,8 @@ export default function GlobalError({
           alignItems: "center",
           justifyContent: "center",
           padding: "24px",
-          backgroundColor: "#ffffff",
-          color: "#11161d",
+          backgroundColor: "#f8f9fb",
+          color: "#11161f",
           fontFamily:
             'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
         }}
@@ -50,9 +50,10 @@ export default function GlobalError({
           style={{
             width: "100%",
             maxWidth: "440px",
-            borderRadius: "16px",
-            border: "1px solid #d9dee7",
+            borderRadius: "8px",
+            border: "1px solid #dce2ec",
             backgroundColor: "#ffffff",
+            boxShadow: "0 1px 2px 0 rgb(17 22 31 / 0.04)",
             padding: "24px",
           }}
         >
@@ -62,7 +63,7 @@ export default function GlobalError({
               fontSize: "20px",
               fontWeight: 600,
               lineHeight: 1.3,
-              color: "#11161d",
+              color: "#11161f",
             }}
           >
             Ứng dụng gặp sự cố
@@ -72,7 +73,7 @@ export default function GlobalError({
               margin: "0 0 16px 0",
               fontSize: "14px",
               lineHeight: 1.6,
-              color: "#525d6c",
+              color: "#5a6577",
             }}
           >
             {message}
@@ -83,7 +84,8 @@ export default function GlobalError({
                 margin: "0 0 16px 0",
                 fontSize: "12px",
                 fontFamily: "monospace",
-                color: "#525d6c",
+                fontVariantNumeric: "tabular-nums",
+                color: "#5a6577",
               }}
             >
               Mã lỗi: {digest}
@@ -94,11 +96,11 @@ export default function GlobalError({
               type="button"
               onClick={() => (retry ?? reset)()}
               style={{
-                minHeight: "40px",
-                padding: "0 16px",
-                borderRadius: "12px",
-                border: "1px solid #1644b8",
-                backgroundColor: "#1644b8",
+                minHeight: "36px",
+                padding: "0 14px",
+                borderRadius: "6px",
+                border: "1px solid #1749b8",
+                backgroundColor: "#1749b8",
                 color: "#ffffff",
                 fontSize: "14px",
                 fontWeight: 500,
@@ -113,12 +115,12 @@ export default function GlobalError({
               style={{
                 display: "inline-flex",
                 alignItems: "center",
-                minHeight: "40px",
-                padding: "0 16px",
-                borderRadius: "12px",
-                border: "1px solid #8893a2",
+                minHeight: "36px",
+                padding: "0 14px",
+                borderRadius: "6px",
+                border: "1px solid #7e8898",
                 backgroundColor: "#ffffff",
-                color: "#11161d",
+                color: "#11161f",
                 fontSize: "14px",
                 fontWeight: 500,
                 textDecoration: "none",

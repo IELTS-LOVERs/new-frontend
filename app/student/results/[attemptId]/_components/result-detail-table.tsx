@@ -2,10 +2,10 @@
 
 import { IconCircleCheck, IconCircleX } from "@tabler/icons-react"
 import { Badge } from "@/components/ui/badge"
-import { QUESTION_GROUP_TYPE_LABEL } from "@/lib/format"
 import { RichText } from "@/features/exam-engine/components/rich-text"
-import { cn } from "@/lib/utils"
 import type { SkillType } from "@/lib/api/types"
+import { QUESTION_GROUP_TYPE_LABEL } from "@/lib/format"
+import { cn } from "@/lib/utils"
 import {
   FILTERS,
   TABS,
@@ -37,7 +37,8 @@ export function ResultDetailTable({
 }: ResultDetailTableProps) {
   const currentRows = rowsBySkill[currentTab]
   const effectiveFilter =
-    isScoreHidden && (filter === "correct" || filter === "wrong")
+    isScoreHidden &&
+    (filter === "correct" || filter === "wrong" || filter === "wrong_or_blank")
       ? "all"
       : filter
   const filteredRows = applyResultFilter(currentRows, effectiveFilter)
@@ -46,7 +47,7 @@ export function ResultDetailTable({
     : FILTERS
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3">
       <div>
         <h2 className="font-heading text-base font-semibold text-foreground">
           {isScoreHidden
@@ -61,7 +62,7 @@ export function ResultDetailTable({
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-1 rounded-xl bg-muted/60 p-1 w-fit">
+      <div className="flex w-fit flex-wrap items-center gap-1 rounded-lg border border-border bg-bg-subtle p-1">
         {TABS.map((t) => {
           const rows = rowsBySkill[t.id]
           if (t.id === "writing" && !hasWritingSection && rows.length === 0) {
@@ -73,9 +74,9 @@ export function ResultDetailTable({
               type="button"
               onClick={() => onSelectTab(t.id)}
               className={cn(
-                "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+                "rounded-md px-3 py-1.5 text-xs font-medium transition-colors tabular-nums",
                 currentTab === t.id
-                  ? "bg-background text-foreground font-semibold border border-border"
+                  ? "border border-border bg-surface font-semibold text-foreground shadow-2xs"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -94,10 +95,10 @@ export function ResultDetailTable({
               type="button"
               onClick={() => onSelectFilter(f.value === "all" ? null : f.value)}
               className={cn(
-                "rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors",
+                "rounded-md border px-3 py-1.5 text-xs font-medium transition-colors tabular-nums",
                 effectiveFilter === f.value
                   ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border text-muted-foreground hover:text-foreground"
+                  : "border-border bg-surface text-muted-foreground hover:text-foreground"
               )}
             >
               {f.label}
@@ -108,7 +109,7 @@ export function ResultDetailTable({
       )}
 
       {/* Question rows */}
-      <div className="rounded-xl border border-border divide-y divide-border bg-card overflow-hidden">
+      <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--elevation-card)]">
         {filteredRows.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">
             Không có câu hỏi nào ở mục này.
@@ -124,18 +125,15 @@ export function ResultDetailTable({
             return (
               <div
                 key={row.questionId}
-                className="p-4 sm:p-5 space-y-2 hover:bg-muted/20 transition-colors"
+                className="flex flex-col gap-2 p-4 transition-colors hover:bg-item-hover/50"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2 min-w-0">
-                    <span className="font-mono font-semibold text-xs sm:text-sm text-foreground shrink-0">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <span className="shrink-0 text-xs font-semibold tracking-[-0.03em] text-foreground tabular-nums sm:text-sm">
                       Câu {row.order}
                     </span>
                     {row.groupType && (
-                      <Badge
-                        variant="outline"
-                        className="text-[10px] font-medium border-border/80"
-                      >
+                      <Badge variant="outline" className="text-[11px] font-medium">
                         {QUESTION_GROUP_TYPE_LABEL[
                           row.groupType as keyof typeof QUESTION_GROUP_TYPE_LABEL
                         ] ?? row.groupType}
@@ -143,40 +141,37 @@ export function ResultDetailTable({
                     )}
                     {isScoreHidden ? (
                       isBlank ? (
-                        <Badge variant="secondary" withDot className="text-[11px]">
+                        <Badge variant="secondary" withDot>
                           Bỏ trống
                         </Badge>
                       ) : (
-                        <Badge
-                          variant="outline"
-                          className="text-[11px] text-muted-foreground"
-                        >
+                        <Badge variant="outline" className="text-muted-foreground">
                           Đã ẩn kết quả
                         </Badge>
                       )
                     ) : isWritingRow ? (
-                      <Badge variant="secondary" withDot className="text-[11px]">
+                      <Badge variant="secondary" withDot>
                         Giáo viên chấm
                       </Badge>
                     ) : isBlank ? (
-                      <Badge variant="secondary" withDot className="text-[11px]">
+                      <Badge variant="secondary" withDot>
                         Bỏ trống
                       </Badge>
                     ) : isCorrect ? (
-                      <Badge variant="success" withDot className="text-[11px]">
-                        <IconCircleCheck size={11} className="mr-0.5" />
+                      <Badge variant="success" withDot>
+                        <IconCircleCheck aria-hidden />
                         Chính xác
                       </Badge>
                     ) : (
-                      <Badge variant="destructive" withDot className="text-[11px]">
-                        <IconCircleX size={11} className="mr-0.5" />
+                      <Badge variant="destructive" withDot>
+                        <IconCircleX aria-hidden />
                         Chưa chính xác
                       </Badge>
                     )}
                   </div>
                 </div>
 
-                {/* F1-35: RichText may emit block elements — keep <div> wrapper, never <p> */}
+                {/* RichText may emit block elements — keep <div> wrapper, never <p> */}
                 {row.groupInstructions && (
                   <div className="text-[11px] font-medium text-muted-foreground italic">
                     <RichText text={row.groupInstructions} />
@@ -184,7 +179,7 @@ export function ResultDetailTable({
                 )}
 
                 {row.prompt && row.prompt !== row.questionId && (
-                  <div className="text-xs sm:text-sm text-foreground leading-relaxed">
+                  <div className="text-xs leading-relaxed text-foreground sm:text-sm">
                     <RichText text={row.prompt} />
                   </div>
                 )}
@@ -192,7 +187,7 @@ export function ResultDetailTable({
                 {d && !isWritingRow && (
                   <div
                     className={cn(
-                      "grid grid-cols-1 gap-2 text-xs pt-0.5",
+                      "grid grid-cols-1 gap-2 pt-0.5 text-xs",
                       !isScoreHidden && "sm:grid-cols-2"
                     )}
                   >
@@ -202,7 +197,7 @@ export function ResultDetailTable({
                       </span>
                       <span
                         className={cn(
-                          "font-mono font-medium",
+                          "font-medium",
                           isBlank
                             ? "text-muted-foreground"
                             : isScoreHidden
@@ -220,7 +215,7 @@ export function ResultDetailTable({
                         <span className="text-muted-foreground">
                           Đáp án chấp nhận:{" "}
                         </span>
-                        <span className="font-mono font-medium text-[var(--success)]">
+                        <span className="font-medium text-[var(--success)]">
                           {d.acceptedAnswers.length > 0
                             ? d.acceptedAnswers.join(" / ")
                             : "—"}
@@ -231,7 +226,7 @@ export function ResultDetailTable({
                 )}
 
                 {!isScoreHidden && d?.explanation && (
-                  <div className="rounded-lg bg-muted/40 p-2.5 text-xs text-muted-foreground mt-1.5">
+                  <div className="mt-1 rounded-md border border-border bg-bg-subtle/60 p-2.5 text-xs text-muted-foreground">
                     <span className="font-medium text-foreground">
                       Giải thích:{" "}
                     </span>

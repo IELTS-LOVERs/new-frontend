@@ -62,6 +62,7 @@ export function useRejectUserMutation() {
       rejectUserApi(id, reason),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["users"] })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.admin() })
     },
   })
 }
@@ -96,6 +97,7 @@ export function useDeleteUserMutation() {
       queryClient.invalidateQueries({ queryKey: ["users"] })
       queryClient.invalidateQueries({ queryKey: queryKeys.classes.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.admin() })
     },
   })
 }

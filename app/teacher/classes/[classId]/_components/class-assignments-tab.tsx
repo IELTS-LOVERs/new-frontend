@@ -6,8 +6,8 @@ import { EmptyState } from "@/components/shared/empty-state"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
-import { SKILL_LABEL, formatDateShort } from "@/lib/format"
 import type { AssignmentSummary } from "@/lib/api/types"
+import { SKILL_LABEL, formatDateShort } from "@/lib/format"
 
 export interface ClassAssignmentsTabProps {
   assignments: AssignmentSummary[]
@@ -22,11 +22,11 @@ export function ClassAssignmentsTab({
 }: ClassAssignmentsTabProps) {
   if (isLoading) {
     return (
-      <>
-        <Skeleton className="h-20 w-full" />
-        <Skeleton className="h-20 w-full" />
-        <Skeleton className="h-20 w-full" />
-      </>
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-20 w-full rounded-lg" />
+        <Skeleton className="h-20 w-full rounded-lg" />
+        <Skeleton className="h-20 w-full rounded-lg" />
+      </div>
     )
   }
 
@@ -37,8 +37,9 @@ export function ClassAssignmentsTab({
         title="Chưa có bài tập nào"
         description="Giao bài thi đầu tiên cho lớp học này."
         action={
-          <Button className="gap-2" onClick={onOpenAssign}>
-            <IconChecklist size={16} /> Giao bài ngay
+          <Button variant="default" size="sm" onClick={onOpenAssign}>
+            <IconChecklist data-icon="inline-start" aria-hidden />
+            <span>Giao bài ngay</span>
           </Button>
         }
       />
@@ -46,17 +47,16 @@ export function ClassAssignmentsTab({
   }
 
   return (
-    <>
+    <div className="flex flex-col gap-3">
       {assignments.map((a) => {
-        // G3: GET /assignments không có stats → ẩn cột tiến độ khi không có dữ liệu
         const hasStats = a.stats && a.stats.assigned > 0
         const pct = hasStats ? Math.round((a.stats.submitted / a.stats.assigned) * 100) : 0
         return (
           <div
             key={a.id}
-            className="rounded-xl border border-border bg-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-muted/20 transition-colors"
+            className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-4 shadow-[var(--elevation-card)] transition-colors hover:bg-item-hover md:flex-row md:items-center"
           >
-            <div className="min-w-0 space-y-1">
+            <div className="min-w-0 flex flex-col gap-1">
               <p className="font-medium text-sm text-foreground">{a.examTitle}</p>
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <span>{a.skills?.map((s) => SKILL_LABEL[s]).join(" · ")}</span>
@@ -67,10 +67,10 @@ export function ClassAssignmentsTab({
               </div>
             </div>
             <div className="flex items-center gap-5">
-              <div className="w-36 space-y-1">
+              <div className="flex w-36 flex-col gap-1">
                 <div className="flex justify-between text-[11px] text-muted-foreground">
                   <span>Đã nộp</span>
-                  <span className="font-mono">
+                  <span className="font-mono tabular-nums">
                     {hasStats ? `${a.stats.submitted}/${a.stats.assigned}` : "—"}
                   </span>
                 </div>
@@ -78,18 +78,18 @@ export function ClassAssignmentsTab({
                   <Progress value={pct} className="h-1.5" />
                 ) : (
                   <div
-                    className="h-1.5 rounded-full bg-muted"
+                    className="h-1.5 rounded-sm bg-muted"
                     title="Chưa có thống kê tiến độ"
                   />
                 )}
               </div>
-              <Button variant="outline" size="sm" className="h-8 text-xs font-medium" asChild>
+              <Button variant="outline" size="sm" asChild>
                 <Link href={`/teacher/assignments/${a.id}`}>Xem tiến độ</Link>
               </Button>
             </div>
           </div>
         )
       })}
-    </>
+    </div>
   )
 }

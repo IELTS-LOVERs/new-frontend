@@ -112,6 +112,33 @@ describe("getClassAnalyticsApi", () => {
 })
 
 describe("getExamAnalyticsApi", () => {
+  it("giữ mẫu số, đáp án nhiễu và chỉ số D khi lọc theo lớp", async () => {
+    const item = {
+      questionId: "q1",
+      prompt: "Điền một từ vào chỗ trống.",
+      skill: "listening",
+      part: 1,
+      accuracy: 0.25,
+      accuracyPct: 25,
+      totalSubmitted: 8,
+      blankCount: 4,
+      blankRatePct: 50,
+      wrongRatePct: 75,
+      acceptedAnswer: "river",
+      topWrongAnswer: { value: "road", count: 2, pct: 25 },
+      discriminationIndex: -0.5,
+    }
+    mockClient.mockResolvedValueOnce({
+      data: { totalSubmittedAttempts: 8, hardestQuestions: [item], allQuestionsAnalysis: [item] },
+    })
+
+    const result = await getExamAnalyticsApi("e1", "class-a")
+
+    expect(mockClient).toHaveBeenLastCalledWith("/api/analytics/exams/e1?classId=class-a")
+    expect(result.attemptCount).toBe(8)
+    expect(result.hardestQuestions[0]).toMatchObject({ ...item, accuracy: 25 })
+    expect(result.allQuestionsAnalysis?.[0]).toMatchObject({ ...item, accuracy: 25 })
+  })
   it("đổi accuracy 0..1 sang percent và band number sang string", async () => {
     mockClient.mockResolvedValueOnce({
       data: {

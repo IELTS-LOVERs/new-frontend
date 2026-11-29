@@ -1,18 +1,18 @@
 import { test, expect } from "@playwright/test"
 import { apiGet, apiPatch, apiPost, loginViaApi, registerStudentViaApi } from "./support/api"
-import { openAs, submitAttempt } from "./support/exam"
+import { DESKTOP_VIEWPORT } from "./support/assertions"
+import { openAs, startExamViaDialog, submitAttempt } from "./support/exam"
 
 /**
  * Flow 10 — Luyện tập Writing đầu-cuối (giáo viên chấm, không chấm tự động).
  *
  * 1. Giáo viên tạo bài luyện tập Writing (kind=practice) và xuất bản.
- * 2. Học sinh thấy bài trong tab Writing của /student/practice (badge Task),
- *    vào phòng chờ thấy "Số bài viết" + ghi chú giáo viên chấm, làm bài & nộp.
- * 3. Trang kết quả KHÔNG hiện 0/0 câu đúng mà hiện trạng thái "chờ giáo viên chấm".
- * 4. Bài nộp xuất hiện trong "Chờ chấm Writing"; giáo viên chấm; HS thấy điểm.
- *
- * Lưu ý: bài luyện tập được làm TỰ DO (không giao qua assignment — BE trả
- * PRACTICE_NOT_ASSIGNABLE), nên test bắt đầu bài từ phòng chờ của practice.
+ * 2. Học sinh lọc tab Writing (`role="radio"`), mở `PracticeHistoryDrawer`,
+ *    kiểm tra lobby `/exam/start/practice/[id]` (`/\d+ bài viết/`),
+ *    mở `<StartExamDialog />` từ nút `"Luyện ngay"`, dùng `Khung 4 đoạn` (serialize `\n\n`), & nộp.
+ * 3. Trang `/student/results/[attemptId]?justSubmitted=1` hiển thị banner &
+ *    trạng thái `"Bài Writing đang chờ giáo viên chấm"`, KHÔNG hiện 0/0.
+ * 4. Bài nộp xuất hiện trong `"Chờ chấm Writing"`; giáo viên chấm bằng `"Lưu & Chuyển bài kế"`; HS thấy điểm.
  */
 
 const TEACHER = { email: "teacher@ielts.com", password: "Teacher@123" } as const
@@ -71,59 +71,101 @@ async function setupWritingPractice(request: Parameters<typeof apiGet>[0]) {
 }
 
 test.describe("Flow 10 — Luyện tập Writing (giáo viên chấm)", () => {
-  test("HS vào tab Writing, làm & nộp; kết quả không hiện 0/0; GV chấm", async ({
+  test("HS lọc Writing, mở StartExamDialog, Khung 4 đoạn, nộp; kết quả không 0/0; GV chấm", async ({
     page,
     request,
   }) => {
     const scenario = await setupWritingPractice(request)
+    await page.setViewportSize(DESKTOP_VIEWPORT)
 
-    // ── 1. Học sinh thấy bài trong tab Writing ───────────────────────────
+    // ── 1. Học sinh mở /student/practice, chọn radio "Writing", lọc & mở Lịch sử ──
     await openAs(page, scenario.student, "/student/practice")
-    await page.getByRole("button", { name: "Writing", exact: true }).first().click()
+    await page.getByRole("radio", { name: "Writing", exact: true }).click()
 
-    const card = page.getByText(scenario.examTitle, { exact: false }).first()
-    await expect(card).toBeVisible({ timeout: 30_000 })
-    // Badge Task 2 thay vì Part/Passage.
-    await expect(page.getByText("Task 2", { exact: true }).first()).toBeVisible()
+    // Kiểm tra bộ lọc search & PracticeHistoryDrawer.
+    await page.getByPlaceholder("Tìm đề luyện tập...").fill(scenario.examTitle)
+    const row = page.locator('[data-slot="practice-writing-row"]', {
+      hasText: scenario.examTitle,
+    }).first()
+    await expect(row).toBeVisible({ timeout: 30_000 })
+    await expect(row.getByText("Task 2", { exact: true })).toBeVisible()
 
-    // ── 2. Phòng chờ: hiện đúng kỹ năng + số bài viết + ghi chú chấm ────
+    // Kiểm tra PracticeHistoryDrawer mở từ "Lịch sử luyện tập".
+    await page.getByRole("button", { name: "Lịch sử luyện tập" }).click()
+    const historySheet = page.getByRole("dialog")
+    await expect(historySheet.getByText("Lịch sử luyện tập · Writing")).toBeVisible()
+    await expect(historySheet.getByRole("link", { name: /Xem toàn bộ lịch sử/ })).toHaveAttribute(
+      "href",
+      "/student/progress?tab=history"
+    )
+    await page.keyboard.press("Escape")
+
+    // ── 2. Kiểm tra deep-link lobby hiển thị đúng cấu trúc /\d+ bài viết/ ──
     await page.goto(`/exam/start/practice/${scenario.examId}`)
     await expect(page.getByText("Writing", { exact: true }).first()).toBeVisible({
       timeout: 30_000,
     })
-    await expect(page.getByText("Số bài viết")).toBeVisible()
+    await expect(page.getByText(/\d+\s+bài viết/)).toBeVisible()
     await expect(page.getByText(/được giáo viên chấm/i)).toBeVisible()
 
-    await page.getByRole("button", { name: "Bắt đầu luyện tập" }).click()
-    await page.waitForURL(/\/exam\/[0-9a-f]{24}/, { timeout: 30_000 })
-    const attemptId = page.url().match(/\/exam\/([0-9a-f]{24})/)![1]
+    // Quay lại /student/practice để test mở <StartExamDialog /> tại chỗ từ "Luyện ngay".
+    await page.goto("/student/practice")
+    await page.getByRole("radio", { name: "Writing", exact: true }).click()
+    await page.getByPlaceholder("Tìm đề luyện tập...").fill(scenario.examTitle)
+    await expect(row).toBeVisible({ timeout: 20_000 })
 
+    const attemptId = await startExamViaDialog(page, row.getByRole("button", { name: "Luyện ngay" }))
+
+    // ── 3. Trong chế độ practice: kiểm tra toggle Khung 4 đoạn nối đoạn bằng \n\n ──
+    await expect(page.getByText(/E2E_WRITING_PROMPT/)).toBeVisible({ timeout: 45_000 })
+    const modeGroup = page.getByRole("radiogroup", { name: "Chế độ viết" })
+    await expect(modeGroup).toBeVisible()
+    await modeGroup.getByRole("radio", { name: "Khung 4 đoạn", exact: true }).click()
+
+    await page
+      .getByPlaceholder(/Nhập nội dung mở bài/)
+      .fill("Technology has changed the way people interact.")
+    await page
+      .getByPlaceholder(/Nhập nội dung tổng quan/)
+      .fill("On the one hand, it connects distant families.")
+    await page
+      .getByPlaceholder(/Nhập nội dung thân bài 2/)
+      .fill("On the other hand, excessive screen time can isolate individuals.")
+    await page
+      .getByPlaceholder(/Nhập nội dung kết luận/)
+      .fill("In conclusion, balanced usage is essential.")
+
+    // Chuyển lại Viết tự do để kiểm chứng serialize "\n\n".
+    await modeGroup.getByRole("radio", { name: "Viết tự do", exact: true }).click()
     const editor = page.getByPlaceholder(/Bắt đầu gõ bài viết/)
-    await expect(editor).toBeVisible({ timeout: 45_000 })
-    await expect(page.getByText(/E2E_WRITING_PROMPT/)).toBeVisible()
-    await editor.fill(
-      "Technology has changed the way people interact. " +
-        "On the one hand, it connects distant families; on the other, it can isolate individuals."
+    await expect(editor).toHaveValue(
+      "Technology has changed the way people interact.\n\n" +
+        "On the one hand, it connects distant families.\n\n" +
+        "On the other hand, excessive screen time can isolate individuals.\n\n" +
+        "In conclusion, balanced usage is essential."
     )
-    await submitAttempt(page)
-    await expect(
-      page.getByRole("heading", { name: /Bạn đã (nộp bài thành công|hoàn thành bài luyện tập)/ })
-    ).toBeVisible()
-    // Bài luyện tập chỉ có Writing: không hiện 0/0 câu đúng, thay bằng "Số bài viết".
-    await expect(page.getByText("Số bài viết")).toBeVisible()
-    await expect(page.getByText("Số câu đúng")).toHaveCount(0)
-    await expect(page.getByText(/Writing sẽ được giáo viên chấm/)).toBeVisible()
+    await expect(page.getByText("Đã lưu", { exact: true })).toBeVisible({ timeout: 20_000 })
 
-    // ── 3. Kết quả: không 0/0, hiện trạng thái chờ giáo viên chấm ────────
-    await page.goto(`/student/results/${attemptId}`)
-    await expect(page.getByText(/Bài Writing đang chờ giáo viên chấm/)).toBeVisible({
+    // Nộp bài → /student/results/[attemptId]?justSubmitted=1.
+    await submitAttempt(page)
+    expect(page.url()).toContain(`/student/results/${attemptId}`)
+    await expect(page.locator('[data-slot="just-submitted-banner"]')).toContainText(
+      "Đã nộp bài thi thành công!"
+    )
+
+    // ── 4. Kết quả: không 0/0, hiện trạng thái chờ giáo viên chấm ────────
+    await expect(page.getByText("Bài Writing đang chờ giáo viên chấm")).toBeVisible({
       timeout: 30_000,
     })
+    await expect(page.getByText("Phần thi Writing đang trong hàng đợi chấm điểm")).toBeVisible()
     await expect(page.getByText("SỐ CÂU ĐÚNG")).toHaveCount(0)
     await expect(page.getByText("0/0")).toHaveCount(0)
+
+    // Mở Bảng chi tiết đáp án để kiểm tra badge "Giáo viên chấm".
+    await page.getByRole("button", { name: "Bảng chi tiết đáp án" }).click()
     await expect(page.getByText("Giáo viên chấm").first()).toBeVisible()
 
-    // ── 4. Bài nộp nằm trong "Chờ chấm Writing" ───────────────────────────
+    // ── 5. Bài nộp nằm trong "Chờ chấm Writing" ───────────────────────────
     // Hàng đợi chấm là teacher-scoped → phải gọi bằng session giáo viên.
     const queue = await apiGet<Array<{ attemptId: string }>>(
       request,
@@ -144,13 +186,13 @@ test.describe("Flow 10 — Luyện tập Writing (giáo viên chấm)", () => {
     await expect(bandSeven).toHaveCount(1)
     await bandSeven.first().click()
     await page.getByPlaceholder(/Task Response, Cohesion/).fill("Nhận xét Task 2 E2E.")
-    await page.getByRole("button", { name: /Hoàn tất & Lưu đánh giá/ }).click()
+    await page.getByRole("button", { name: /Lưu & Chuyển bài kế/ }).first().click()
     const dialog = page.getByRole("dialog")
     await expect(dialog.getByText("Xác nhận lưu điểm?")).toBeVisible()
     await dialog.getByRole("button", { name: "Xác nhận lưu điểm" }).click()
     await expect(page.getByText(/Đã lưu điểm cho/)).toBeVisible({ timeout: 20_000 })
 
-    // ── 5. HS thấy điểm đã chấm ───────────────────────────────────────────
+    // ── 6. HS thấy điểm đã chấm ───────────────────────────────────────────
     await openAs(page, scenario.student, `/student/results/${attemptId}`)
     await expect(page.getByText(/Bài Writing đã được giáo viên chấm/)).toBeVisible({
       timeout: 30_000,
@@ -158,21 +200,24 @@ test.describe("Flow 10 — Luyện tập Writing (giáo viên chấm)", () => {
     await expect(page.getByText("Nhận xét Task 2 E2E.").first()).toBeVisible()
   })
 
-  test("catalog Writing chỉ trả bài Writing và chứa bài vừa xuất bản", async ({ request }) => {
+  test("catalog Writing hỗ trợ lọc skill, questionType và status", async ({ request }) => {
     const scenario = await setupWritingPractice(request)
 
     const catalog = await apiGet<{
-      items: Array<{ title: string; skills: string[] }>
+      items: Array<{ title: string; skills: string[]; progress: { status: string } }>
     }>(
       request,
-      "/api/practice/catalog?skill=writing",
+      "/api/practice/catalog?skill=writing&status=not_started",
       scenario.student.token
     )
     const items = catalog.items
 
     expect(items.length).toBeGreaterThan(0)
-    // Mọi bài trả về cho tab Writing phải thực sự có skill writing.
-    for (const item of items) expect(item.skills).toContain("writing")
+    // Mọi bài trả về cho tab Writing phải thực sự có skill writing & chưa làm.
+    for (const item of items) {
+      expect(item.skills).toContain("writing")
+      expect(item.progress.status).toBe("not_started")
+    }
     expect(items.some((i) => i.title === scenario.examTitle)).toBe(true)
   })
 })

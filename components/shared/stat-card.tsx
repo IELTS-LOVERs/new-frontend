@@ -22,31 +22,33 @@ export function StatCard({
 }: StatCardProps) {
   return (
     <Card
+      padding="compact"
       className={cn(
         "border-border bg-card transition-colors",
         className
       )}
     >
-      <CardContent className="p-4 sm:p-5 space-y-2">
-        <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+      <CardContent className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
           <span className="truncate">{label}</span>
           {Icon && (
             <Icon
               size={15}
-              className={accent ? "text-primary" : "text-muted-foreground/80"}
+              className={accent ? "shrink-0 text-primary" : "shrink-0 text-muted-foreground/80"}
             />
           )}
         </div>
         <div
+          data-slot="stat-value"
           className={cn(
-            "font-mono text-2xl font-semibold tracking-tight tabular-nums",
+            "font-sans text-2xl leading-tight font-semibold tracking-[-0.03em] tabular-nums",
             accent ? "text-primary" : "text-foreground"
           )}
         >
           {value}
         </div>
         {hint && (
-          <p className="text-xs text-muted-foreground leading-tight">
+          <p className="text-xs leading-tight text-muted-foreground">
             {hint}
           </p>
         )}

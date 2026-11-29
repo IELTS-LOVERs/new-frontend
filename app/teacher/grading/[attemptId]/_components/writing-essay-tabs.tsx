@@ -2,7 +2,14 @@
 
 import { IconAlertTriangle, IconCircleCheck } from "@tabler/icons-react"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { MediaImages } from "@/features/exam-engine/components/exam-media"
 import { RichText } from "@/features/exam-engine/components/rich-text"
@@ -39,18 +46,18 @@ function WritingTaskPanel({
   }
 
   return (
-    <>
-      <Card className="border-border bg-muted/20">
-        <CardHeader className="p-4 pb-2">
-          <CardTitle className="text-xs font-semibold text-primary uppercase tracking-wider font-mono">
+    <div className="flex flex-col gap-4">
+      <Card padding="default" className="bg-muted/20">
+        <CardHeader className="mb-2">
+          <CardTitle className="font-mono text-xs font-semibold tracking-wider text-primary uppercase">
             Đề bài Task {taskNumber}
           </CardTitle>
         </CardHeader>
-        <CardContent className="p-4 pt-0 text-xs leading-relaxed text-foreground/90 font-medium">
+        <CardContent className="text-sm leading-relaxed font-medium text-foreground/90">
           {taskData.promptDoc ? (
             <RichDocView
               doc={taskData.promptDoc}
-              className="text-xs leading-relaxed text-foreground/90 font-medium"
+              className="text-sm leading-relaxed font-medium text-foreground/90"
             />
           ) : (
             <div className="whitespace-pre-line">
@@ -61,9 +68,9 @@ function WritingTaskPanel({
         </CardContent>
       </Card>
 
-      <Card className="border-border bg-card">
-        <CardHeader className="flex flex-row items-center justify-between p-5 border-b border-border">
-          <div className="space-y-0.5">
+      <Card padding="default">
+        <CardHeader className="border-b border-border pb-3">
+          <div className="flex flex-col gap-0.5">
             <CardTitle className="font-heading text-sm font-bold">
               Bài viết của học sinh
             </CardTitle>
@@ -71,31 +78,27 @@ function WritingTaskPanel({
               Bài làm đã nộp của {studentName}
             </CardDescription>
           </div>
-          {taskData.wordCount >= minWords ? (
-            <Badge
-              variant="outline"
-              className="gap-1 font-mono text-[var(--success)] bg-[var(--success-bg)] border-[var(--success)]/20 text-xs"
-            >
-              <IconCircleCheck size={12} />
-              <span>{taskData.wordCount} từ (Đủ số từ)</span>
-            </Badge>
-          ) : (
-            <Badge
-              variant="outline"
-              className="gap-1 font-mono text-[var(--warning)] bg-[var(--warning-bg)] border-[var(--warning)]/20 text-xs"
-            >
-              <IconAlertTriangle size={12} />
-              <span>{taskData.wordCount} từ (Dưới {minWords} từ)</span>
-            </Badge>
-          )}
+          <CardAction>
+            {taskData.wordCount >= minWords ? (
+              <Badge variant="success" className="gap-1 font-mono text-xs font-normal tabular-nums">
+                <IconCircleCheck className="size-3" aria-hidden />
+                <span>{taskData.wordCount} từ (Đủ số từ)</span>
+              </Badge>
+            ) : (
+              <Badge variant="warning" className="gap-1 font-mono text-xs font-normal tabular-nums">
+                <IconAlertTriangle className="size-3" aria-hidden />
+                <span>{taskData.wordCount} từ (Dưới {minWords} từ)</span>
+              </Badge>
+            )}
+          </CardAction>
         </CardHeader>
-        <CardContent className="p-6">
-          <div className="font-serif text-sm leading-[1.8] text-foreground whitespace-pre-line select-text">
+        <CardContent>
+          <div className="exam-prose whitespace-pre-line select-text text-foreground">
             {taskData.studentContent}
           </div>
         </CardContent>
       </Card>
-    </>
+    </div>
   )
 }
 
@@ -107,51 +110,49 @@ export function WritingEssayTabs({
   task2Data,
 }: WritingEssayTabsProps) {
   return (
-    <div className="lg:col-span-7 space-y-4">
-      <Tabs
-        value={activeTask}
-        onValueChange={(v) => onActiveTaskChange(v as "task1" | "task2")}
-        className="w-full"
-      >
-        <div className="flex items-center justify-between border-b border-border pb-2">
-          <TabsList className="bg-muted/50 p-1">
-            <TabsTrigger value="task1" className="gap-2 text-xs" disabled={!task1Data}>
-              <span>Task 1 (Biểu đồ / Thư)</span>
-              <Badge variant="secondary" className="font-mono text-[10px] h-4 px-1">
-                {task1Data?.wordCount ?? 0} từ
-              </Badge>
-            </TabsTrigger>
-            <TabsTrigger value="task2" className="gap-2 text-xs" disabled={!task2Data}>
-              <span>Task 2 (Bài luận)</span>
-              <Badge variant="secondary" className="font-mono text-[10px] h-4 px-1">
-                {task2Data?.wordCount ?? 0} từ
-              </Badge>
-            </TabsTrigger>
-          </TabsList>
+    <Tabs
+      value={activeTask}
+      onValueChange={(v) => onActiveTaskChange(v as "task1" | "task2")}
+      className="flex w-full flex-col gap-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
+        <TabsList className="bg-muted/50 p-1">
+          <TabsTrigger value="task1" className="gap-2 text-xs" disabled={!task1Data}>
+            <span>Task 1 (Biểu đồ / Thư)</span>
+            <Badge variant="secondary" className="h-4 px-1.5 font-mono text-[10px] tabular-nums">
+              {task1Data?.wordCount ?? 0} từ
+            </Badge>
+          </TabsTrigger>
+          <TabsTrigger value="task2" className="gap-2 text-xs" disabled={!task2Data}>
+            <span>Task 2 (Bài luận)</span>
+            <Badge variant="secondary" className="h-4 px-1.5 font-mono text-[10px] tabular-nums">
+              {task2Data?.wordCount ?? 0} từ
+            </Badge>
+          </TabsTrigger>
+        </TabsList>
 
-          <span className="text-xs text-muted-foreground font-mono">
-            {activeTask === "task1" ? "Yêu cầu ≥ 150 từ" : "Yêu cầu ≥ 250 từ"}
-          </span>
-        </div>
+        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+          {activeTask === "task1" ? "Yêu cầu ≥ 150 từ" : "Yêu cầu ≥ 250 từ"}
+        </span>
+      </div>
 
-        <TabsContent value="task1" className="space-y-4 mt-4">
-          <WritingTaskPanel
-            taskNumber={1}
-            minWords={150}
-            studentName={studentName}
-            taskData={task1Data}
-          />
-        </TabsContent>
+      <TabsContent value="task1" className="mt-0">
+        <WritingTaskPanel
+          taskNumber={1}
+          minWords={150}
+          studentName={studentName}
+          taskData={task1Data}
+        />
+      </TabsContent>
 
-        <TabsContent value="task2" className="space-y-4 mt-4">
-          <WritingTaskPanel
-            taskNumber={2}
-            minWords={250}
-            studentName={studentName}
-            taskData={task2Data}
-          />
-        </TabsContent>
-      </Tabs>
-    </div>
+      <TabsContent value="task2" className="mt-0">
+        <WritingTaskPanel
+          taskNumber={2}
+          minWords={250}
+          studentName={studentName}
+          taskData={task2Data}
+        />
+      </TabsContent>
+    </Tabs>
   )
 }

@@ -58,6 +58,7 @@ export function useCreateExamMutation() {
       queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.materialsSummary() })
     },
   })
 }
@@ -72,6 +73,7 @@ export function useUpdateExamMutation(id: string) {
       queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.materialsSummary() })
     },
   })
 }
@@ -86,6 +88,7 @@ export function useUpdateExamMetadataMutation(id: string) {
       queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.materialsSummary() })
     },
   })
 }
@@ -101,6 +104,7 @@ export function useDeleteExamMutation() {
       queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.materialsSummary() })
     },
   })
 }
@@ -115,6 +119,7 @@ export function useCloneExamMutation() {
       queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.materialsSummary() })
     },
   })
 }
@@ -129,6 +134,7 @@ export function usePublishExamMutation(id: string) {
       queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.materialsSummary() })
     },
   })
 }
@@ -143,6 +149,7 @@ export function useUnpublishExamMutation(id: string) {
       queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.materialsSummary() })
     },
   })
 }
@@ -157,6 +164,7 @@ export function useCloseExamMutation(id: string) {
       queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.materialsSummary() })
     },
   })
 }
@@ -171,6 +179,7 @@ export function useReopenExamMutation(id: string) {
       queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.materialsSummary() })
     },
   })
 }
@@ -185,6 +194,7 @@ export function useConvertExamToDraftMutation(id: string) {
       queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.materialsSummary() })
     },
   })
 }

@@ -47,7 +47,7 @@ export function ExamImage({
     return (
       <div
         className={cn(
-          "flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/30 p-5 text-center",
+          "flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 p-5 text-center",
           className
         )}
       >
@@ -121,7 +121,7 @@ export function MediaImages({
           key={m.id}
           src={m.url}
           alt={m.originalName || "Hình ảnh minh hoạ"}
-          className="w-full rounded-xl border border-border"
+          className="w-full rounded-lg border border-border"
         />
       ))}
     </div>

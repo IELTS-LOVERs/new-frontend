@@ -1,5 +1,5 @@
 import { apiClient } from "./client"
-import type { ClassDetail, ClassSummary } from "./types"
+import type { ClassDetail, ClassMetadata, ClassSummary } from "./types"
 
 export interface JoinClassResponse {
   classId: string
@@ -25,7 +25,7 @@ export async function joinClassApi(code: string): Promise<JoinClassResponse> {
   return data
 }
 
-export async function createClassApi(payload: {
+export async function createClassApi(payload: ClassMetadata & {
   name: string
   description?: string
 }): Promise<ClassSummary & { teacherId: string }> {
@@ -38,7 +38,7 @@ export async function createClassApi(payload: {
 
 export async function updateClassApi(
   id: string,
-  payload: { name?: string; description?: string }
+  payload: ClassMetadata & { name?: string; description?: string }
 ): Promise<ClassSummary> {
   const { data } = await apiClient<ClassSummary>(`/api/classes/${id}`, {
     method: "PATCH",

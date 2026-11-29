@@ -230,7 +230,9 @@ describe("ExamEnginePage (/exam/[attemptId])", () => {
     fireEvent.click(screen.getByRole("button", { name: "Xác nhận nộp" }))
 
     await waitFor(() =>
-      expect(mockReplace).toHaveBeenCalledWith("/exam/attempt-1/submitted")
+      expect(mockReplace).toHaveBeenCalledWith(
+        "/student/results/attempt-1?justSubmitted=1"
+      )
     )
     expect(clearAttemptSnapshot).toHaveBeenCalledWith("attempt-1")
     expect(useExamSessionStore.getState().phase).toBe("finished")
@@ -265,7 +267,9 @@ describe("ExamEnginePage (/exam/[attemptId])", () => {
     })
 
     await waitFor(() =>
-      expect(mockReplace).toHaveBeenCalledWith("/exam/attempt-1/submitted")
+      expect(mockReplace).toHaveBeenCalledWith(
+        "/student/results/attempt-1?justSubmitted=1"
+      )
     )
     expect(useExamSessionStore.getState().phase).toBe("finished")
   })
@@ -343,7 +347,9 @@ describe("ExamEnginePage (/exam/[attemptId])", () => {
       fireEvent.click(screen.getByRole("button", { name: "Xác nhận nộp" }))
 
       await waitFor(() =>
-        expect(mockReplace).toHaveBeenCalledWith("/exam/attempt-1/submitted")
+        expect(mockReplace).toHaveBeenCalledWith(
+          "/student/results/attempt-1?justSubmitted=1"
+        )
       )
       expect(warnSpy).toHaveBeenCalledWith(
         "[exam-terminal] exitFullscreen failed:",
@@ -520,5 +526,72 @@ describe("ExamEnginePage (/exam/[attemptId])", () => {
       expect(screen.getByTestId("reading-section")).toBeTruthy()
     )
     expect(getAttemptRecoveryApi).toHaveBeenCalledTimes(2)
+  })
+
+  it("nộp bài thủ công thành công: hiển thị toast, xóa IDB, redirect sang /student/results/attempt-1?justSubmitted=1", async () => {
+    vi.mocked(getAttemptRecoveryApi).mockResolvedValue({
+      attemptId: "attempt-1",
+      status: "in_progress",
+      remainingSeconds: 600,
+      answers: [],
+      exam: sampleExam,
+      revision: 1,
+    })
+    mockSubmitMutateAsync.mockResolvedValue({ attemptId: "attempt-1" })
+
+    render(<ExamEnginePage />)
+
+    await waitFor(() =>
+      expect(screen.getByTestId("reading-section")).toBeTruthy()
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: "Nộp bài" }))
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận nộp" }))
+
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith(
+        "/student/results/attempt-1?justSubmitted=1"
+      )
+    )
+    expect(toast.success).toHaveBeenCalledWith("Đã nộp bài thi thành công!")
+    expect(clearAttemptSnapshot).toHaveBeenCalledWith("attempt-1")
+    expect(useExamSessionStore.getState().phase).toBe("finished")
+  })
+
+  it("gắn exam-theme-cream / exam-theme-dark và --exam-prose-size (S/M/L) lên [data-exam-overlay-root], không dùng CSS zoom", async () => {
+    vi.mocked(getAttemptRecoveryApi).mockResolvedValue({
+      attemptId: "attempt-1",
+      status: "in_progress",
+      remainingSeconds: 600,
+      answers: [],
+      exam: sampleExam,
+      revision: 1,
+    })
+
+    const { container } = render(<ExamEnginePage />)
+
+    await waitFor(() =>
+      expect(screen.getByTestId("reading-section")).toBeTruthy()
+    )
+
+    const root = container.querySelector("[data-exam-overlay-root]") as HTMLElement
+    const main = container.querySelector("main") as HTMLElement
+    expect(root).toBeTruthy()
+    expect(main.style.zoom).toBe("")
+    expect(root.style.getPropertyValue("--exam-prose-size")).toBe("17px")
+
+    act(() => {
+      useExamSessionStore.getState().setUITheme("dark")
+      useExamSessionStore.getState().setUIProseSize("l")
+    })
+    expect(root.className).toContain("exam-theme-dark")
+    expect(root.style.getPropertyValue("--exam-prose-size")).toBe("19px")
+
+    act(() => {
+      useExamSessionStore.getState().setUITheme("cream")
+      useExamSessionStore.getState().setUIProseSize("s")
+    })
+    expect(root.className).toContain("exam-theme-cream")
+    expect(root.style.getPropertyValue("--exam-prose-size")).toBe("15px")
   })
 })

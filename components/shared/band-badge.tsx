@@ -15,7 +15,7 @@ export function BandBadge({ value, skill, size = "md", className }: BandBadgePro
   return (
     <span
       className={cn(
-        "inline-flex items-center justify-center rounded-lg border font-mono font-bold tabular-nums",
+        "inline-flex items-center justify-center rounded-lg border font-sans font-semibold tracking-[-0.03em] tabular-nums",
         size === "sm" ? "h-6 min-w-11 px-1.5 text-xs" : "h-8 min-w-14 px-2 text-sm",
         hasValue
           ? "border-primary/20 bg-primary/10 text-primary"

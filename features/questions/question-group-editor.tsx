@@ -91,20 +91,20 @@ function QuestionGroupEditorInner({
   const qRangeText = formatGroupQuestionRange(group.questions, numbering)
 
   return (
-    <div className="rounded-xl border border-border bg-card shadow-xs transition-all">
+    <div className="rounded-lg border border-border bg-surface transition-all">
       {/* Group Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-3.5 py-2.5">
         <div className="flex items-center gap-2">
           <Badge
-            variant="outline"
-            className="border-primary/30 bg-primary/5 text-xs font-bold text-primary"
+            variant="categoryBlue"
+            className="text-xs font-semibold"
           >
             {QUESTION_GROUP_TYPE_LABEL[group.groupType] || group.groupType}
           </Badge>
-          <span className="font-mono text-xs font-semibold text-muted-foreground">
+          <span className="font-sans text-xs font-semibold tabular-nums text-muted-foreground">
             {qRangeText}
           </span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-[11px] tabular-nums text-muted-foreground">
             ({group.questions.length} câu)
           </span>
         </div>
@@ -144,9 +144,9 @@ function QuestionGroupEditorInner({
         </div>
       </div>
 
-      <div className="space-y-3.5 p-3.5">
+      <div className="flex flex-col gap-3.5 p-3.5">
         {/* Instructions */}
-        <div className="space-y-1.5">
+        <div className="flex flex-col gap-1.5">
           <Label className="text-xs font-medium text-foreground">
             Hướng dẫn làm bài
           </Label>

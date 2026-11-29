@@ -45,6 +45,9 @@ export function HighlightLayer({
   sectionIndex,
   items: propItems,
   onItemsChange,
+  notesOpen: propNotesOpen,
+  onNotesOpenChange,
+  onFocusHighlightItem,
   disabled = false,
   children,
   className,
@@ -52,6 +55,9 @@ export function HighlightLayer({
   sectionIndex: number
   items?: ExamHighlightItem[]
   onItemsChange?: (items: ExamHighlightItem[]) => void
+  notesOpen?: boolean
+  onNotesOpenChange?: (open: boolean) => void
+  onFocusHighlightItem?: (item: ExamHighlightItem) => void
   disabled?: boolean
   children: React.ReactNode
   className?: string
@@ -73,7 +79,24 @@ export function HighlightLayer({
 
   const [tooltip, setTooltip] = React.useState<TooltipState | null>(null)
   const [editor, setEditor] = React.useState<EditorState | null>(null)
-  const [isNotesOpen, setIsNotesOpen] = React.useState(false)
+  const [internalNotesOpen, setInternalNotesOpen] = React.useState(false)
+  const isNotesControlled = propNotesOpen !== undefined
+  const isNotesOpen = isNotesControlled ? propNotesOpen : internalNotesOpen
+  const onNotesOpenChangeRef = React.useRef(onNotesOpenChange)
+  const onFocusHighlightItemRef = React.useRef(onFocusHighlightItem)
+  React.useLayoutEffect(() => {
+    onNotesOpenChangeRef.current = onNotesOpenChange
+  }, [onNotesOpenChange])
+  React.useLayoutEffect(() => {
+    onFocusHighlightItemRef.current = onFocusHighlightItem
+  }, [onFocusHighlightItem])
+  const setIsNotesOpen = React.useCallback(
+    (open: boolean) => {
+      if (!isNotesControlled) setInternalNotesOpen(open)
+      onNotesOpenChangeRef.current?.(open)
+    },
+    [isNotesControlled]
+  )
   const [portalTarget, setPortalTarget] = React.useState<HTMLElement | null>(null)
 
   React.useEffect(() => {
@@ -163,25 +186,37 @@ export function HighlightLayer({
     setItems((prev) => prev.filter((i) => i.sectionIndex !== sectionIndex))
   }, [sectionIndex, setItems])
 
+  const [pendingFocusId, setPendingFocusId] = React.useState<string | null>(null)
+
   const focusHighlight = React.useCallback((id: string) => {
-    const mark = document.querySelector<HTMLElement>(`[${HL_ITEM_ATTR}="${id}"]`)
-    if (!mark) return
-    mark.scrollIntoView({ behavior: "smooth", block: "center" })
-    flashHighlightElement(mark)
     const item = itemsRef.current.find((i) => i.id === id)
-    if (!item) return
-    const rect = mark.getBoundingClientRect()
-    setEditor({
-      item,
-      style: {
-        left: Math.max(
-          8,
-          Math.min(rect.left, (window.innerWidth || 1440) - POPOVER_WIDTH - 16)
-        ),
-        top: rect.bottom + 8,
-      },
-    })
+    if (item) {
+      onFocusHighlightItemRef.current?.(item)
+    }
+    const mark = document.querySelector<HTMLElement>(`[${HL_ITEM_ATTR}="${id}"]`)
+    if (mark) {
+      mark.scrollIntoView?.({ behavior: "smooth", block: "center" })
+      flashHighlightElement(mark, 1200)
+      setPendingFocusId(null)
+      return
+    }
+    setPendingFocusId(id)
   }, [])
+
+  React.useEffect(() => {
+    if (!pendingFocusId) return
+    const raf = window.requestAnimationFrame(() => {
+      const mark = document.querySelector<HTMLElement>(
+        `[${HL_ITEM_ATTR}="${pendingFocusId}"]`
+      )
+      if (mark) {
+        mark.scrollIntoView?.({ behavior: "smooth", block: "center" })
+        flashHighlightElement(mark, 1200)
+      }
+      setPendingFocusId(null)
+    })
+    return () => window.cancelAnimationFrame(raf)
+  }, [pendingFocusId])
 
   // ─── Selection → floating tooltip ─────────────────────────────────────────
   React.useEffect(() => {

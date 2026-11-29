@@ -1,21 +1,17 @@
-import type {
-  AntiCheatEvent,
-  ClassSummary,
-  TeacherDashboardStats,
-} from "@/lib/api/types"
-import type { UsersSummary } from "@/lib/api/users"
+import type { AdminDashboardStats } from "@/lib/api/dashboard"
+import type { AntiCheatEvent, TeacherDashboardStats } from "@/lib/api/types"
 import { formatBand } from "@/lib/format"
 
 export const ANTI_CHEAT_EVENT_LABEL: Record<AntiCheatEvent["type"], string> = {
   TAB_SWITCH: "Rời tab",
-  WINDOW_BLUR: "Mất focus",
+  WINDOW_BLUR: "Mất tiêu điểm",
   FULLSCREEN_EXIT: "Thoát toàn màn hình",
   RELOAD: "Tải lại trang",
   COPY: "Sao chép",
   PASTE: "Dán nội dung",
   CUT: "Cắt nội dung",
   CONTEXT_MENU: "Chuột phải",
-  INTERRUPTION: "Mất kết nối",
+  INTERRUPTION: "Gián đoạn",
 }
 
 export interface FormattedEventCount {
@@ -43,57 +39,35 @@ export function formatEventBreakdown(
     }))
 }
 
-export interface AdminOverviewKpis {
+export interface AdminDashboardKpis {
   totalUsers: number
-  studentCount: number
-  teacherCount: number
-  adminCount: number
-  pendingCount: number
-  suspendedCount: number
+  studentsCount: number
+  teachersCount: number
+  activeUsersCount: number
+  pendingUsersCount: number
   totalClasses: number
   totalStudents: number
-  totalExams: number
   pendingGradingCount: number
   averageScoreText: string
-  suspiciousCount: number
+  suspiciousAttemptsCount: number
 }
 
-export function computeAdminOverviewKpis(params: {
-  summary?: UsersSummary
-  pendingTotal?: number
-  pendingItemsLength: number
-  dashboard?: TeacherDashboardStats
-  classes?: ClassSummary[]
-  examsTotal?: number
-  examsItemsLength: number
-  suspiciousCount: number
-}): AdminOverviewKpis {
-  const {
-    summary,
-    pendingTotal,
-    pendingItemsLength,
-    dashboard,
-    classes,
-    examsTotal,
-    examsItemsLength,
-    suspiciousCount,
-  } = params
-
-  const averageScore = dashboard?.averageScore as number | null | undefined
+export function computeAdminDashboardKpis(
+  stats?: AdminDashboardStats
+): AdminDashboardKpis {
+  const averageScore = stats?.averageScore as number | null | undefined
 
   return {
-    totalUsers: summary?.total ?? 0,
-    studentCount: summary?.byRole?.student ?? 0,
-    teacherCount: summary?.byRole?.teacher ?? 0,
-    adminCount: summary?.byRole?.admin ?? 0,
-    pendingCount: summary?.byStatus?.pending ?? pendingTotal ?? pendingItemsLength,
-    suspendedCount: summary?.byStatus?.suspended ?? 0,
-    totalClasses: classes?.length ?? dashboard?.totalClasses ?? 0,
-    totalStudents: dashboard?.totalStudents ?? 0,
-    totalExams: examsTotal ?? examsItemsLength,
-    pendingGradingCount: dashboard?.pendingGradingCount ?? 0,
+    totalUsers: stats?.totalUsers ?? 0,
+    studentsCount: stats?.studentsCount ?? 0,
+    teachersCount: stats?.teachersCount ?? 0,
+    activeUsersCount: stats?.activeUsersCount ?? 0,
+    pendingUsersCount: stats?.pendingUsersCount ?? 0,
+    totalClasses: stats?.totalClasses ?? 0,
+    totalStudents: stats?.totalStudents ?? 0,
+    pendingGradingCount: stats?.pendingGradingCount ?? 0,
     averageScoreText: formatBand(averageScore),
-    suspiciousCount,
+    suspiciousAttemptsCount: stats?.suspiciousAttemptsCount ?? 0,
   }
 }
 

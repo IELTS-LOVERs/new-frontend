@@ -1,4 +1,5 @@
 import type { SkillType } from "./common"
+import type { ClassAnalyticsIntelligence, ExamAnalyticsIntelligence, ExamItemAnalysisRow, StudentProgressIntelligence } from "./product-intelligence"
 
 export interface ClassStudentAnalyticsRow {
   student: {
@@ -13,7 +14,7 @@ export interface ClassStudentAnalyticsRow {
   overall: number | null
 }
 
-export interface ClassAnalytics {
+export interface ClassAnalytics extends ClassAnalyticsIntelligence {
   classId: string
   className: string
   studentsCount: number
@@ -27,24 +28,17 @@ export interface ClassAnalytics {
   students: ClassStudentAnalyticsRow[]
 }
 
-export interface ExamAnalytics {
+export interface ExamAnalytics extends ExamAnalyticsIntelligence {
   examId: string
   examTitle: string
   attemptCount: number
   averageBand: number
   bandDistribution: Array<{ band: string; count: number }>
   sectionAccuracy: Array<{ label: string; skill: SkillType; accuracy: number }>
-  hardestQuestions: Array<{
-    questionId: string
-    prompt: string
-    skill: SkillType
-    part: number
-    accuracy: number
-    acceptedAnswer?: string
-  }>
+  hardestQuestions: ExamItemAnalysisRow[]
 }
 
-export interface StudentProgressAnalytics {
+export interface StudentProgressAnalytics extends StudentProgressIntelligence {
   studentId: string
   student: {
     id: string
@@ -63,7 +57,9 @@ export interface StudentProgressAnalytics {
     attemptId: string
     examId: string
     examTitle: string
-    submittedAt: string
+    submittedAt: string | null
+    durationSeconds?: number
+    isScoreHiddenFromStudent?: boolean
     listening?: number | null
     reading?: number | null
     writing?: number | null

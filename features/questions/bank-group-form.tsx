@@ -15,35 +15,24 @@ import {
 } from "@/components/ui/select"
 import { toast } from "sonner"
 import { createClientId } from "@/lib/utils"
-import {
-  QUESTION_GROUP_TYPE_LABEL,
-  SKILL_LABEL,
-  defaultGroupConfig,
-  defaultGroupInstructions,
-} from "@/lib/format"
+import { QUESTION_GROUP_TYPE_LABEL, SKILL_LABEL } from "@/lib/format"
 import { QuestionGroupEditor } from "./question-group-editor"
 import { QuestionTypePickerDialog } from "./question-type-picker-dialog"
 import { RichTextFormatBar } from "@/features/exam-engine/components/rich-text-format-bar"
 import type {
   BankQuestionGroup,
   CandidateSection,
-  QuestionGroupConfig,
   QuestionGroupType,
-  QuestionItem,
-  RichDoc,
   SkillType,
 } from "@/lib/api/types"
 import type { CreateBankGroupPayload } from "@/lib/api/questions"
-
-/** Internal shape required by QuestionGroupEditor (adds questionNumber). */
-interface EditorGroup {
-  id: string
-  groupType: QuestionGroupType
-  instructions: string
-  instructionsDoc?: RichDoc | null
-  config: QuestionGroupConfig
-  questions: QuestionItem[]
-}
+import {
+  buildBankGroupPayload,
+  emptyEditorGroup,
+  ensureBankGroupQuestionCount,
+  toEditorGroup,
+  type EditorGroup,
+} from "./bank-group-helpers"
 
 export interface BankGroupFormProps {
   initial?: BankQuestionGroup | null
@@ -51,48 +40,6 @@ export interface BankGroupFormProps {
   lockedPart?: number
   submitLabel?: string
   onSave: (payload: CreateBankGroupPayload) => void
-}
-
-function toEditorGroup(group: BankQuestionGroup): EditorGroup {
-  return {
-    id: group.id,
-    groupType: group.groupType,
-    instructions: group.instructions ?? "",
-    instructionsDoc: group.instructionsDoc ?? null,
-    config: (group.config ?? {}) as QuestionGroupConfig,
-    questions: (group.questions ?? []).map((q, index) => ({
-      id: q.id,
-      questionNumber: index + 1,
-      prompt: q.prompt ?? "",
-      promptDoc: q.promptDoc ?? null,
-      acceptedAnswers: q.acceptedAnswers ?? [],
-      points: q.points ?? 1,
-      explanation: q.explanation ?? undefined,
-      mediaIds: q.mediaIds ?? [],
-    })),
-  }
-}
-
-function emptyGroup(groupType: QuestionGroupType): EditorGroup {
-  const config = defaultGroupConfig(groupType) as QuestionGroupConfig
-  // "Choose TWO letters" gets one answer box per correct letter (Q9, Q10…).
-  const seededCount =
-    groupType === "multiple_choice_multiple"
-      ? Math.max(2, Number((config as { maxSelections?: number }).maxSelections) || 2)
-      : 0
-  return {
-    id: createClientId("bank"),
-    groupType,
-    instructions: defaultGroupInstructions(groupType),
-    config,
-    questions: Array.from({ length: seededCount }, (_, index) => ({
-      id: createClientId("bank-q"),
-      questionNumber: index + 1,
-      prompt: "",
-      points: 1,
-      acceptedAnswers: [],
-    })),
-  }
 }
 
 export function BankGroupForm({
@@ -119,7 +66,7 @@ export function BankGroupForm({
   }, [group])
 
   const selectGroupType = (groupType: QuestionGroupType) => {
-    setGroup(emptyGroup(groupType))
+    setGroup(emptyEditorGroup(groupType))
     setPickerOpen(false)
   }
 
@@ -132,22 +79,7 @@ export function BankGroupForm({
       toast.error("Nhóm câu hỏi phải có ít nhất 1 câu.")
       return
     }
-    onSave({
-      skill,
-      part,
-      groupType: group.groupType,
-      instructions: group.instructions ?? "",
-      instructionsDoc: group.instructionsDoc ?? undefined,
-      config: group.config ?? {},
-      questions: group.questions.map((q) => ({
-        prompt: q.prompt ?? "",
-        promptDoc: q.promptDoc ?? undefined,
-        acceptedAnswers: q.acceptedAnswers ?? [],
-        points: q.points ?? 1,
-        explanation: q.explanation ?? undefined,
-        mediaIds: q.mediaIds ?? [],
-      })),
-    })
+    onSave(buildBankGroupPayload(skill, part, group))
   }
 
   const pickerSection = {
@@ -158,10 +90,9 @@ export function BankGroupForm({
   } as CandidateSection
 
   return (
-    <div ref={formRef} className="space-y-4">
-      {/* Skill & Part */}
+    <div ref={formRef} className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
+        <div className="flex flex-col gap-1.5">
           <Label className="text-xs">Kỹ năng</Label>
           <Select
             value={skill}
@@ -185,7 +116,7 @@ export function BankGroupForm({
             </SelectContent>
           </Select>
         </div>
-        <div className="space-y-1.5">
+        <div className="flex flex-col gap-1.5">
           <Label className="text-xs">Part / Task</Label>
           <Select
             value={String(part)}
@@ -207,8 +138,7 @@ export function BankGroupForm({
         </div>
       </div>
 
-      {/* Group type */}
-      <div className="space-y-2">
+      <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <Label className="text-xs">Dạng nhóm câu hỏi</Label>
           {group && (
@@ -239,99 +169,59 @@ export function BankGroupForm({
         )}
       </div>
 
-      {/* Editor */}
       {group && (
         <>
           <div className="flex justify-end">
             <RichTextFormatBar containerRef={formRef} />
           </div>
           <QuestionGroupEditor
-          group={group}
-          examReadonly={false}
-          numbering={numbering}
-          onUpdateGroup={(patch) => setGroup((prev) => (prev ? { ...prev, ...patch } : prev))}
-          onRemoveGroup={() => setGroup(null)}
-          onAddQuestion={() =>
-            setGroup((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    questions: [
-                      ...prev.questions,
-                      {
-                        id: createClientId("bank-q"),
-                        questionNumber: prev.questions.length + 1,
-                        prompt: "",
-                        points: 1,
-                        acceptedAnswers: [],
-                      },
-                    ],
-                  }
-                : prev
-            )
-          }
-          onRemoveQuestion={(qId) =>
-            setGroup((prev) =>
-              prev ? { ...prev, questions: prev.questions.filter((q) => q.id !== qId) } : prev
-            )
-          }
-          onEnsureQuestionCount={(count) =>
-            setGroup((prev) => {
-              if (!prev) return prev
-              const target = Math.max(1, Math.min(10, Math.round(count)))
-              if (prev.questions.length === target) return prev
-              if (prev.questions.length > target) {
-                const dropped = prev.questions.slice(target)
-                if (dropped.some((q) => (q.acceptedAnswers ?? []).length > 0)) {
-                  return prev
-                }
-                return { ...prev, questions: prev.questions.slice(0, target) }
-              }
-              const questions = [
-                ...prev.questions,
-                ...Array.from(
-                  { length: target - prev.questions.length },
-                  (_, index) => ({
-                    id: createClientId("bank-q"),
-                    questionNumber: prev.questions.length + index + 1,
-                    prompt: "",
-                    points: 1,
-                    acceptedAnswers: [],
-                  })
-                ),
-              ]
-              if (prev.groupType === "multiple_choice_multiple") {
-                // Legacy groups kept both letters on a single box; spread them out.
-                const letters = prev.questions.flatMap(
-                  (question) => question.acceptedAnswers ?? []
-                )
-                return {
-                  ...prev,
-                  questions: questions.map((question, index) => ({
-                    ...question,
-                    acceptedAnswers: letters[index] ? [letters[index]] : [],
-                  })),
-                }
-              }
-              return { ...prev, questions }
-            })
-          }
-          onUpdateQuestion={(qId, patch) =>
-            setGroup((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    questions: prev.questions.map((q) => (q.id === qId ? { ...q, ...patch } : q)),
-                  }
-                : prev
-            )
-          }
-        />
+            group={group}
+            examReadonly={false}
+            numbering={numbering}
+            onUpdateGroup={(patch) => setGroup((prev) => (prev ? { ...prev, ...patch } : prev))}
+            onRemoveGroup={() => setGroup(null)}
+            onAddQuestion={() =>
+              setGroup((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      questions: [
+                        ...prev.questions,
+                        {
+                          id: createClientId("bank-q"),
+                          questionNumber: prev.questions.length + 1,
+                          prompt: "",
+                          points: 1,
+                          acceptedAnswers: [],
+                        },
+                      ],
+                    }
+                  : prev
+              )
+            }
+            onRemoveQuestion={(qId) =>
+              setGroup((prev) =>
+                prev ? { ...prev, questions: prev.questions.filter((q) => q.id !== qId) } : prev
+              )
+            }
+            onEnsureQuestionCount={(count) =>
+              setGroup((prev) => (prev ? ensureBankGroupQuestionCount(prev, count) : prev))
+            }
+            onUpdateQuestion={(qId, patch) =>
+              setGroup((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      questions: prev.questions.map((q) => (q.id === qId ? { ...q, ...patch } : q)),
+                    }
+                  : prev
+              )
+            }
+          />
         </>
       )}
 
-      {/* Footer */}
-      <div className="sticky bottom-0 z-10 mt-4 flex justify-end gap-2 border-t border-border bg-popover/95 px-6 py-3 -mx-6 -mb-6 backdrop-blur-sm">
+      <div className="sticky bottom-0 z-10 -mx-6 mt-4 -mb-6 flex justify-end gap-2 border-t border-border bg-popover/95 px-6 py-3 backdrop-blur-sm">
         <Button
           type="button"
           variant="default"

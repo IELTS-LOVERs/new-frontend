@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test"
 import { ACCOUNTS, disableFullscreenGate } from "./helpers"
-import { apiPatch, apiPost, loginViaApi, registerStudentViaApi } from "./support/api"
+import { apiDelete, apiGet, apiPatch, apiPost, loginViaApi, registerStudentViaApi } from "./support/api"
 import {
   assertNoHorizontalOverflow,
   assertResponsiveAtBothViewports,
+  assertSingleWorkspaceHeader,
   attachPageMonitors,
   DESKTOP_VIEWPORT,
 } from "./support/assertions"
@@ -14,6 +15,18 @@ let seq = 0
 function uid(prefix: string): string {
   seq += 1
   return `${prefix}-${Date.now().toString(36)}-${seq}`
+}
+
+function expectHiddenScores(record: unknown) {
+  expect(record).toMatchObject({ showScore: false })
+  const payload = record as Record<string, unknown>
+  expect(Object.keys((payload.scores as object | null) ?? {})).toEqual([])
+  for (const field of [
+    "rawScore", "percentage", "correctCount", "wrongCount", "blankCount",
+    "nextHalfBandGaps", "sectionBreakdown", "pacingDiagnosis",
+  ]) {
+    expect(payload[field], `Trường điểm bị lộ: ${field}`).toBeUndefined()
+  }
 }
 
 test.describe("Flow 13 — Student Session, Portal & Privacy Invariants", () => {
@@ -75,14 +88,57 @@ test.describe("Flow 13 — Student Session, Portal & Privacy Invariants", () => 
     await contextB.close()
   })
 
-  test("ResumeBanner, cảnh cáo giáo viên, highlight + ghi chú, nộp bài & privacy thành viên lớp", async ({
+  test("Student query-preserving redirects (/assignments & /results) & action-first /student", async ({
     page,
     request,
   }) => {
     const monitor = attachPageMonitors(page)
     await page.setViewportSize(DESKTOP_VIEWPORT)
 
-    // Tạo scenario với Reading RichDoc + plain-text fallback
+    const student = await registerStudentViaApi(
+      request,
+      `${uid("stu-redir")}@e2e.test`,
+      "Student@123",
+      `Redirect Student ${seq}`
+    )
+    await openAs(page, student, "/student")
+
+    // Action-first section nằm ở đầu /student.
+    await assertSingleWorkspaceHeader(page, "/student")
+    await expect(
+      page.locator('section[aria-label="Đang làm dở và bài tập cần nộp"]')
+    ).toBeVisible({ timeout: 20_000 })
+
+    // 1. /student/assignments?... → /student/exams?... (bảo toàn query string)
+    await page.goto("/student/assignments?status=in_progress&classId=cls_1&kind=all")
+    await expect(page).toHaveURL(/\/student\/exams\?/, { timeout: 15_000 })
+    const examsUrl = new URL(page.url())
+    expect(examsUrl.searchParams.get("status")).toBe("in_progress")
+    expect(examsUrl.searchParams.get("classId")).toBe("cls_1")
+    expect(examsUrl.searchParams.get("kind")).toBe("all")
+
+    // 2. /student/results?... → /student/progress?...&tab=history
+    const validExamId = "650000000000000000000001"
+    await page.goto(`/student/results?page=2&status=submitted&examId=${validExamId}`)
+    await expect(page).toHaveURL(/\/student\/progress\?/, { timeout: 15_000 })
+    const progressUrl = new URL(page.url())
+    expect(progressUrl.searchParams.get("page")).toBe("2")
+    expect(progressUrl.searchParams.get("status")).toBe("submitted")
+    expect(progressUrl.searchParams.get("examId")).toBe(validExamId)
+    expect(progressUrl.searchParams.get("tab")).toBe("history")
+    await expect(page.locator('[data-slot="active-url-filters"]')).toBeVisible({ timeout: 15_000 })
+
+    monitor.assertClean()
+  })
+
+  test("ResumeBanner, cảnh cáo giáo viên, highlight + NotesDrawer, MistakeMatrix & privacy thành viên lớp", async ({
+    page,
+    request,
+  }) => {
+    const monitor = attachPageMonitors(page)
+    await page.setViewportSize(DESKTOP_VIEWPORT)
+
+    // Tạo scenario với Reading RichDoc + 2 câu để test cả đúng & bỏ trống trên ResultMistakeMatrix
     const scenario = await createScenario(request, {
       titlePrefix: "E2E Student Portal",
       sections: [
@@ -99,6 +155,13 @@ test.describe("Flow 13 — Student Session, Portal & Privacy Invariants", () => 
               part: 1,
               prompt: "Where did renewable energy expand rapidly?",
               acceptedAnswers: ["coastal municipalities"],
+            },
+            {
+              skill: "reading",
+              type: "short_answer",
+              part: 1,
+              prompt: "During what period did adoption expand?",
+              acceptedAnswers: ["last decade"],
             },
           ],
         },
@@ -136,14 +199,14 @@ test.describe("Flow 13 — Student Session, Portal & Privacy Invariants", () => 
     const bodyText = await page.locator("main").innerText()
     expect(bodyText).not.toContain(classmateEmail)
 
-    // Bắt đầu làm bài -> rời phòng thi -> kiểm tra ResumeBanner trên /student
+    // Bắt đầu làm bài -> rời phòng thi -> kiểm tra ResumeBanner / khối Đang làm dở trên /student
     const attemptId = await startAttemptFromLobby(page, scenario.assignmentId)
     await page.goto("/student")
     await expect(page.getByText("Đang làm dở").first()).toBeVisible({ timeout: 20_000 })
     await page.getByRole("link", { name: "Tiếp tục làm bài" }).first().click()
     await page.waitForURL(new RegExp(`/exam/${attemptId}$`), { timeout: 20_000 })
 
-    // Highlight + Ghi chú trong bài đọc
+    // Highlight + Ghi chú trong bài đọc → kiểm tra nút "Ghi chú (1)" & NotesDrawer "Xem"
     const passageWord = page.getByText(/Renewable energy adoption/).first()
     await expect(passageWord).toBeVisible()
     await page.evaluate(() => {
@@ -163,20 +226,38 @@ test.describe("Flow 13 — Student Session, Portal & Privacy Invariants", () => 
     await page.getByRole("button", { name: "Ghi chú", exact: true }).last().click()
     await page.getByPlaceholder("Nhập ghi chú của bạn...").fill("Từ khoá quan trọng E2E")
     await page.getByRole("button", { name: "Lưu", exact: true }).click()
-    await expect(page.getByRole("button", { name: /Ghi chú\s*1/ })).toBeVisible({ timeout: 10_000 })
 
-    // Nhập đáp án, kiểm tra autosave & đồng hồ, nộp bài
-    await page.getByPlaceholder("Nhập câu trả lời...").fill("coastal municipalities")
+    const notesBtn = page.getByRole("button", { name: /Ghi chú\s*\(1\)/ })
+    await expect(notesBtn).toBeVisible({ timeout: 10_000 })
+    await notesBtn.click()
+    const notesDrawer = page.getByRole("dialog")
+    await expect(notesDrawer.getByText("Ghi chú của bạn")).toBeVisible()
+    await expect(notesDrawer.getByText("Từ khoá quan trọng E2E")).toBeVisible()
+    await notesDrawer.getByRole("button", { name: "Xem", exact: true }).click()
+    await expect(notesDrawer).toHaveCount(0)
+    await expect(page.locator("[data-hl-id]").first()).toBeVisible()
+
+    // Nhập đáp án câu 1 (để câu 2 bỏ trống cho MistakeMatrix), kiểm tra autosave, nộp bài
+    await page.getByPlaceholder("Nhập câu trả lời...").first().fill("coastal municipalities")
     await expect(page.getByText("Đã lưu", { exact: true })).toBeVisible({ timeout: 20_000 })
     await submitAttempt(page)
-    await expect(page.getByRole("heading", { name: /Bạn đã nộp bài thành công/ })).toBeVisible()
 
-    // Vào /student/results/[attemptId]
-    await page.getByRole("link", { name: /Xem kết quả/ }).click()
-    await page.waitForURL(new RegExp(`/student/results/${attemptId}`), { timeout: 20_000 })
+    // Đã tự chuyển sang /student/results/[attemptId]?justSubmitted=1
+    await expect(page).toHaveURL(new RegExp(`/student/results/${attemptId}`), { timeout: 20_000 })
+    await expect(page.locator('[data-slot="just-submitted-banner"]')).toContainText(
+      "Đã nộp bài thi thành công!"
+    )
     await expect(page.getByText("coastal municipalities").first()).toBeVisible({ timeout: 20_000 })
 
-    // Responsive check cho /student/progress & /student/profile & /student/exams & /student/practice
+    // ResultMistakeMatrix + "Chỉ xem câu sai / bỏ trống" (?view=details&filter=wrong_or_blank)
+    const mistakeMatrix = page.locator('[data-slot="result-mistake-matrix"]')
+    await expect(mistakeMatrix).toBeVisible({ timeout: 20_000 })
+    await expect(mistakeMatrix.getByText("Sai nhiều nhất")).toBeVisible()
+    await mistakeMatrix.getByRole("button", { name: "Chỉ xem câu sai / bỏ trống" }).click()
+    await expect(page).toHaveURL(/view=details/)
+    await expect(page).toHaveURL(/filter=wrong_or_blank/)
+
+    // Responsive check cho /student/exams, /student/practice, /student/progress, /student/profile
     for (const route of [
       "/student/exams",
       "/student/practice",
@@ -201,7 +282,7 @@ test.describe("Flow 13 — Student Session, Portal & Privacy Invariants", () => 
 
     const teacher = await loginViaApi(request, ACCOUNTS.teacher.email, ACCOUNTS.teacher.password)
     const suffix = uid("noscore")
-    const exam = await apiPost<{ id: string }>(request, "/api/exams", teacher.token, {
+    const examInput = {
       title: `E2E Hidden Score ${suffix}`,
       description: "Kiểm tra ẩn điểm & đáp án.",
       durationMinutes: 30,
@@ -231,7 +312,8 @@ test.describe("Flow 13 — Student Session, Portal & Privacy Invariants", () => 
           ],
         },
       ],
-    })
+    }
+    const exam = await apiPost<{ id: string }>(request, "/api/exams", teacher.token, examInput)
     await apiPatch(request, `/api/exams/${exam.id}/publish`, teacher.token)
 
     const klass = await apiPost<{ id: string }>(request, "/api/classes", teacher.token, {
@@ -260,14 +342,31 @@ test.describe("Flow 13 — Student Session, Portal & Privacy Invariants", () => 
     await openAs(page, student, "/student")
     const attemptId = await startAttemptFromLobby(page, assignment.id)
     await page.getByPlaceholder("Nhập câu trả lời...").fill("STUDENT_OWN_INPUT")
+    const submitResponse = page.waitForResponse(
+      (response) => response.request().method() === "POST" &&
+        new URL(response.url()).pathname === `/api/attempts/${attemptId}/submit`
+    )
     await submitAttempt(page)
+    expectHiddenScores((await (await submitResponse).json()).data)
 
-    // Trên /submitted: điểm bị ẩn (chỉ hiện "—")
-    await expect(page.getByRole("heading", { name: /Bạn đã nộp bài thành công/ })).toBeVisible()
+    const assignments = await apiGet<Array<{ id: string }>>(request, "/api/assignments/my", student.token)
+    expectHiddenScores(assignments.find(({ id }) => id === assignment.id))
+
+    // 1. Trên /student/results/[attemptId]?justSubmitted=1: ẩn điểm/đáp án ngay sau khi nộp
+    await expect(
+      page.getByText(/Giáo viên chưa công bố điểm cho bài này/).first()
+    ).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator('[data-slot="result-mistake-matrix"]')).toHaveCount(0)
+
+    // 2. Trên deep-link /exam/[attemptId]/submitted: điểm vẫn bị ẩn
+    await page.goto(`/exam/${attemptId}/submitted`)
+    await expect(page.getByRole("heading", { name: /Bạn đã nộp bài thành công/ })).toBeVisible({
+      timeout: 20_000,
+    })
     const submittedText = await page.locator("main").innerText()
     expect(submittedText).not.toContain("SECRET_KEY_42")
 
-    // Trên /student/results/[attemptId]: ẩn cả điểm lẫn đáp án/giải thích
+    // 3. Trên /student/results/[attemptId]: ẩn cả điểm lẫn đáp án/giải thích
     await page.goto(`/student/results/${attemptId}`)
     await expect(
       page.getByText(/Giáo viên chưa công bố điểm cho bài này/).first()
@@ -292,6 +391,59 @@ test.describe("Flow 13 — Student Session, Portal & Privacy Invariants", () => 
     expect(detailsText).not.toContain("Chính xác")
     expect(detailsText).not.toContain("Đáp án chấp nhận")
     expect(detailsText).not.toContain("SECRET_KEY_42")
+
+    const practiceTitle = `E2E Hidden Practice ${suffix}`
+    const practiceExam = await apiPost<{ id: string }>(request, "/api/exams", teacher.token, {
+      ...examInput, title: practiceTitle, kind: "practice", scoringMode: "raw",
+    })
+    await apiPatch(request, `/api/exams/${practiceExam.id}/publish`, teacher.token)
+    const practiceAssignment = await apiPost<{ id: string }>(request, "/api/assignments", teacher.token, {
+      examId: practiceExam.id,
+      allowPractice: true,
+      classId: klass.id,
+      deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      showScoreAfterSubmit: false,
+    })
+    const practiceAttempt = await apiPost<{ attemptId: string }>(request, "/api/attempts", student.token, {
+      examId: practiceExam.id, assignmentId: practiceAssignment.id,
+    })
+    expectHiddenScores(await apiPost(request, `/api/attempts/${practiceAttempt.attemptId}/submit`, student.token))
+
+    await apiDelete(request, `/api/classes/${klass.id}/students/${student.user.id}`, teacher.token)
+    const [history, dashboard, progress, result, catalog] = await Promise.all([
+      apiGet<{ items: Array<{ id: string }> }>(request, "/api/attempts/my", student.token),
+      apiGet<{ averageBand: number | null; recentAttempts: Array<{ id: string }> }>(request, "/api/dashboard/student", student.token),
+      apiGet<{
+        latest: { listening: number | null; reading: number | null; writing: number | null; overall: number | null }
+        points: Array<Record<string, unknown>>
+      }>(request, "/api/analytics/student/progress", student.token),
+      apiGet(request, `/api/attempts/${attemptId}/result`, student.token),
+      apiGet<{ items: Array<{ examId: string; progress: Record<string, unknown> }> }>(request,
+        `/api/practice/catalog?search=${encodeURIComponent(practiceTitle)}`, student.token),
+    ])
+    expectHiddenScores(history.items.find(({ id }) => id === attemptId))
+    expectHiddenScores(dashboard.recentAttempts.find(({ id }) => id === attemptId))
+    expect(dashboard.averageBand).toBeNull()
+    expect(progress.latest).toEqual({ listening: null, reading: null, writing: null, overall: null })
+    expect(progress.points).toHaveLength(2)
+    for (const point of progress.points) {
+      expect(point).toMatchObject({
+        showScore: false,
+        listening: null,
+        reading: null,
+        writing: null,
+        overall: null,
+      })
+      for (const field of ["rawScore", "percentage", "correctCount", "wrongCount", "blankCount", "totalPoints"]) {
+        expect(point[field], `Trường điểm progress bị lộ: ${field}`).toBeUndefined()
+      }
+    }
+    expectHiddenScores(result)
+    const catalogProgress = catalog.items.find(({ examId }) => examId === practiceExam.id)?.progress
+    expect(catalogProgress).toMatchObject({ status: "completed", attemptId: practiceAttempt.attemptId })
+    expectHiddenScores(catalogProgress)
+    expect(catalogProgress?.bestPercentage).toBeUndefined()
+    expect(catalogProgress?.bestRawScore).toBeUndefined()
 
     monitor.assertClean()
   })
@@ -398,8 +550,19 @@ test.describe("Flow 13 — Student Session, Portal & Privacy Invariants", () => 
     await expect(page.getByText("Đã lưu", { exact: true })).toBeVisible({ timeout: 20_000 })
     await submitAttempt(page)
 
-    // 1. /submitted: hiện thông báo ẩn điểm, không hiện 0/2, 0%, Số câu đúng/sai, hay Writing chờ chấm
-    await expect(page.getByRole("heading", { name: /Bạn đã nộp bài thành công/ })).toBeVisible()
+    // 1. Trên /student/results/[attemptId]?justSubmitted=1: thông báo ẩn điểm & ẩn queue Writing
+    await expect(
+      page.getByText(/Giáo viên chưa công bố điểm cho bài này/).first()
+    ).toBeVisible({ timeout: 20_000 })
+    await expect(
+      page.getByText(/Giáo viên đã ẩn điểm số và đáp án sau khi nộp bài/)
+    ).toBeVisible()
+
+    // 2. Deep-link /exam/[attemptId]/submitted: hiện thông báo ẩn điểm, không hiện 0/2, 0%, Số câu đúng/sai, hay Writing chờ chấm
+    await page.goto(`/exam/${attemptId}/submitted`)
+    await expect(page.getByRole("heading", { name: /Bạn đã nộp bài thành công/ })).toBeVisible({
+      timeout: 20_000,
+    })
     await expect(
       page.getByText(/Giáo viên đã ẩn điểm số và đáp án sau khi nộp bài/)
     ).toBeVisible()
@@ -411,7 +574,7 @@ test.describe("Flow 13 — Student Session, Portal & Privacy Invariants", () => 
     expect(submittedText).not.toContain("Writing sẽ được giáo viên chấm")
     expect(submittedText).not.toContain("SECRET_RAW_KEY")
 
-    // 2. /student/results/[attemptId] (?view=review): thông báo ẩn điểm & ẩn queue Writing
+    // 3. /student/results/[attemptId] (?view=review): thông báo ẩn điểm & ẩn queue Writing
     await page.goto(`/student/results/${attemptId}`)
     await expect(
       page.getByText(/Giáo viên chưa công bố điểm cho bài này/).first()
@@ -432,7 +595,7 @@ test.describe("Flow 13 — Student Session, Portal & Privacy Invariants", () => 
     expect(reviewText).not.toContain("SECRET_RAW_EXPLANATION")
     await expect(page.locator('input[value="STUDENT_RAW_INPUT"]')).toBeVisible()
 
-    // 3. Chuyển sang "Bảng chi tiết đáp án" (?view=details): ẩn Đúng/Sai, Chưa chính xác, Đáp án chấp nhận
+    // 4. Chuyển sang "Bảng chi tiết đáp án" (?view=details): ẩn Đúng/Sai, Chưa chính xác, Đáp án chấp nhận
     await page.getByRole("button", { name: "Bảng chi tiết đáp án" }).click()
     await expect(page).toHaveURL(/view=details/)
     await expect(page.getByText("Chi tiết câu trả lời của bạn")).toBeVisible()

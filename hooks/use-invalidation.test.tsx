@@ -18,11 +18,41 @@ import {
   useUpdateExamCurriculumMutation,
   useUpdateExamResourcesMutation,
 } from "./use-practice"
+import {
+  useCreateQuestionMutation,
+  useDeleteQuestionMutation,
+  useUpdateQuestionMutation,
+} from "./use-questions"
+import {
+  useCreateCollectionMutation,
+  useDeleteCollectionMutation,
+} from "./use-collections"
+import {
+  useConfirmMediaMutation,
+  useDeleteMediaMutation,
+} from "./use-media"
+import {
+  useApproveUserMutation,
+  useCreateUserMutation,
+  useDeleteUserMutation,
+  useRejectUserMutation,
+  useUpdateUserStatusMutation,
+} from "./use-admin"
+import {
+  useDeleteUserMutation as useDeleteStudentUserMutation,
+  useRejectUserMutation as useRejectStudentUserMutation,
+} from "./use-students"
+import { useAdminDashboardQuery } from "./use-dashboard"
 import * as authApi from "@/lib/api/auth"
 import * as examsApi from "@/lib/api/exams"
 import * as attemptsApi from "@/lib/api/attempts"
 import * as gradingApi from "@/lib/api/grading"
 import * as practiceApi from "@/lib/api/practice"
+import * as questionsApi from "@/lib/api/questions"
+import * as collectionsApi from "@/lib/api/collections"
+import * as mediaApi from "@/lib/api/media"
+import * as usersApi from "@/lib/api/users"
+import * as dashboardApi from "@/lib/api/dashboard"
 
 const mockReplace = vi.fn()
 
@@ -79,6 +109,54 @@ vi.mock("@/lib/api/practice", () => ({
   getClassWeeklyReportApi: vi.fn(),
   updateExamResourcesApi: vi.fn(),
   updateExamCurriculumApi: vi.fn(),
+}))
+
+vi.mock("@/lib/api/questions", () => ({
+  getQuestionsApi: vi.fn(),
+  getQuestionDetailApi: vi.fn(),
+  createQuestionApi: vi.fn(),
+  updateQuestionApi: vi.fn(),
+  deleteQuestionApi: vi.fn(),
+}))
+
+vi.mock("@/lib/api/collections", () => ({
+  getCollectionsApi: vi.fn(),
+  getCollectionTreeApi: vi.fn(),
+  getCollectionDetailApi: vi.fn(),
+  createCollectionApi: vi.fn(),
+  updateCollectionApi: vi.fn(),
+  deleteCollectionApi: vi.fn(),
+  addExamsToCollectionApi: vi.fn(),
+  reorderExamsInCollectionApi: vi.fn(),
+  removeExamFromCollectionApi: vi.fn(),
+  updateExamInCollectionApi: vi.fn(),
+  moveExamsBetweenCollectionsApi: vi.fn(),
+}))
+
+vi.mock("@/lib/api/media", () => ({
+  getMediaApi: vi.fn(),
+  presignMediaApi: vi.fn(),
+  confirmMediaApi: vi.fn(),
+  deleteMediaApi: vi.fn(),
+}))
+
+vi.mock("@/lib/api/users", () => ({
+  getUsersApi: vi.fn(),
+  createUserApi: vi.fn(),
+  approveUserApi: vi.fn(),
+  rejectUserApi: vi.fn(),
+  updateUserStatusApi: vi.fn(),
+  deleteUserApi: vi.fn(),
+  resetUserPasswordApi: vi.fn(),
+  revokeUserSessionsApi: vi.fn(),
+}))
+
+vi.mock("@/lib/api/dashboard", () => ({
+  getStudentDashboardApi: vi.fn(),
+  getTeacherDashboardApi: vi.fn(),
+  getAdminDashboardApi: vi.fn(),
+  getMaterialsSummaryApi: vi.fn(),
+  getApiHealthApi: vi.fn(),
 }))
 
 function createClientAndWrapper() {
@@ -148,6 +226,7 @@ describe("Query Keys & Hook Invalidations (F1-09 & F2-02)", () => {
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.exams.teacherDetail("e1") })
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.practice.all })
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.collections.all })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.dashboard.materialsSummary() })
 
     invalidateSpy.mockClear()
     const publishHook = renderHook(() => usePublishExamMutation("e1"), { wrapper })
@@ -156,6 +235,7 @@ describe("Query Keys & Hook Invalidations (F1-09 & F2-02)", () => {
     })
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.practice.all })
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.collections.all })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.dashboard.materialsSummary() })
 
     invalidateSpy.mockClear()
     const deleteHook = renderHook(() => useDeleteExamMutation(), { wrapper })
@@ -163,6 +243,7 @@ describe("Query Keys & Hook Invalidations (F1-09 & F2-02)", () => {
       await deleteHook.result.current.mutateAsync({ id: "e1" })
     })
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.collections.all })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.dashboard.materialsSummary() })
 
     invalidateSpy.mockClear()
     const resourcesHook = renderHook(() => useUpdateExamResourcesMutation(), { wrapper })
@@ -250,6 +331,7 @@ describe("Query Keys & Hook Invalidations (F1-09 & F2-02)", () => {
         task1: { score: 7.0 },
       })
     })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.grading.pendingAll })
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.grading.detail("att-1") })
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.attempts.submissionsAll })
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.attempts.review("att-1") })
@@ -299,5 +381,213 @@ describe("Query Keys & Hook Invalidations (F1-09 & F2-02)", () => {
     expect(clearSpy).toHaveBeenCalledTimes(1)
     expect(queryClient.getQueryData(["stale-session-data"])).toBeUndefined()
     expect(mockReplace).toHaveBeenCalledWith("/login")
+  })
+
+  it("các mutation câu hỏi, bộ đề và media invalidate queryKeys.dashboard.materialsSummary()", async () => {
+    const { queryClient, wrapper } = createClientAndWrapper()
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries")
+
+    vi.mocked(questionsApi.createQuestionApi).mockResolvedValueOnce({
+      id: "q1",
+    } as Awaited<ReturnType<typeof questionsApi.createQuestionApi>>)
+    vi.mocked(questionsApi.updateQuestionApi).mockResolvedValueOnce({ id: "q1", message: "ok" })
+    vi.mocked(questionsApi.deleteQuestionApi).mockResolvedValueOnce("ok")
+
+    const createQuestionHook = renderHook(() => useCreateQuestionMutation(), { wrapper })
+    await act(async () => {
+      await createQuestionHook.result.current.mutateAsync({
+        skill: "reading",
+        part: 1,
+        groupType: "multiple_choice_single",
+        instructions: "Read",
+        config: {},
+        questions: [],
+      })
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.questions.all })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.dashboard.materialsSummary() })
+
+    invalidateSpy.mockClear()
+    const updateQuestionHook = renderHook(() => useUpdateQuestionMutation("q1"), { wrapper })
+    await act(async () => {
+      await updateQuestionHook.result.current.mutateAsync({ instructions: "Updated" })
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.questions.all })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.dashboard.materialsSummary() })
+
+    invalidateSpy.mockClear()
+    const deleteQuestionHook = renderHook(() => useDeleteQuestionMutation(), { wrapper })
+    await act(async () => {
+      await deleteQuestionHook.result.current.mutateAsync("q1")
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.questions.all })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.dashboard.materialsSummary() })
+
+    vi.mocked(collectionsApi.createCollectionApi).mockResolvedValueOnce({
+      _id: "c1",
+      name: "Cam 20",
+      orderIndex: 1,
+      examCount: 0,
+      readingCount: 0,
+      listeningCount: 0,
+      writingCount: 0,
+      createdAt: "2026-11-27T00:00:00.000Z",
+      updatedAt: "2026-11-27T00:00:00.000Z",
+    })
+    vi.mocked(collectionsApi.deleteCollectionApi).mockResolvedValueOnce({ id: "c1", message: "ok" })
+
+    invalidateSpy.mockClear()
+    const createCollectionHook = renderHook(() => useCreateCollectionMutation(), { wrapper })
+    await act(async () => {
+      await createCollectionHook.result.current.mutateAsync({ name: "Cam 20" })
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.collections.all })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.dashboard.materialsSummary() })
+
+    invalidateSpy.mockClear()
+    const deleteCollectionHook = renderHook(() => useDeleteCollectionMutation(), { wrapper })
+    await act(async () => {
+      await deleteCollectionHook.result.current.mutateAsync("c1")
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.collections.all })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.dashboard.materialsSummary() })
+
+    vi.mocked(mediaApi.confirmMediaApi).mockResolvedValueOnce({ id: "m1", status: "confirmed" })
+    vi.mocked(mediaApi.deleteMediaApi).mockResolvedValueOnce("ok")
+
+    invalidateSpy.mockClear()
+    const confirmMediaHook = renderHook(() => useConfirmMediaMutation(), { wrapper })
+    await act(async () => {
+      await confirmMediaHook.result.current.mutateAsync("m1")
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.media.all })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.dashboard.materialsSummary() })
+
+    invalidateSpy.mockClear()
+    const deleteMediaHook = renderHook(() => useDeleteMediaMutation(), { wrapper })
+    await act(async () => {
+      await deleteMediaHook.result.current.mutateAsync("m1")
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.media.all })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.dashboard.materialsSummary() })
+  })
+
+  it("các mutation người dùng trong use-admin.ts invalidate queryKeys.users.all và queryKeys.dashboard.admin()", async () => {
+    const { queryClient, wrapper } = createClientAndWrapper()
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries")
+
+    const mockUser = {
+      id: "u-new",
+      email: "gv@test.com",
+      fullName: "Giáo viên",
+      role: "teacher" as const,
+      status: "active" as const,
+    }
+    vi.mocked(usersApi.createUserApi).mockResolvedValueOnce(mockUser)
+    vi.mocked(usersApi.approveUserApi).mockResolvedValueOnce(mockUser)
+    vi.mocked(usersApi.rejectUserApi).mockResolvedValueOnce({ ...mockUser, status: "rejected" })
+    vi.mocked(usersApi.updateUserStatusApi).mockResolvedValueOnce({ ...mockUser, status: "suspended" })
+    vi.mocked(usersApi.deleteUserApi).mockResolvedValueOnce("Đã xoá")
+
+    const createHook = renderHook(() => useCreateUserMutation(), { wrapper })
+    await act(async () => {
+      await createHook.result.current.mutateAsync({
+        email: "gv@test.com",
+        password: "password123",
+        fullName: "Giáo viên",
+      })
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.users.all })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.dashboard.admin() })
+
+    invalidateSpy.mockClear()
+    const approveHook = renderHook(() => useApproveUserMutation(), { wrapper })
+    await act(async () => {
+      await approveHook.result.current.mutateAsync({ id: "u-new", accountTier: "free" })
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.users.all })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.dashboard.admin() })
+
+    invalidateSpy.mockClear()
+    const rejectHook = renderHook(() => useRejectUserMutation(), { wrapper })
+    await act(async () => {
+      await rejectHook.result.current.mutateAsync({ id: "u-new", reason: "Không hợp lệ" })
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.users.all })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.dashboard.admin() })
+
+    invalidateSpy.mockClear()
+    const statusHook = renderHook(() => useUpdateUserStatusMutation(), { wrapper })
+    await act(async () => {
+      await statusHook.result.current.mutateAsync({ id: "u-new", status: "suspended" })
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.users.all })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.dashboard.admin() })
+
+    invalidateSpy.mockClear()
+    const deleteHook = renderHook(() => useDeleteUserMutation(), { wrapper })
+    await act(async () => {
+      await deleteHook.result.current.mutateAsync("u-new")
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.users.all })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.dashboard.admin() })
+  })
+
+  it("useAdminDashboardQuery tải dữ liệu và lưu dưới queryKeys.dashboard.admin()", async () => {
+    const { queryClient, wrapper } = createClientAndWrapper()
+    const stats = {
+      totalClasses: 4,
+      totalStudents: 80,
+      pendingGradingCount: 2,
+      averageScore: 6.5,
+      recentSubmissions: [],
+      totalUsers: 92,
+      pendingUsersCount: 3,
+      activeUsersCount: 88,
+      teachersCount: 10,
+      studentsCount: 80,
+      suspiciousAttemptsCount: 1,
+    }
+    vi.mocked(dashboardApi.getAdminDashboardApi).mockResolvedValueOnce(stats)
+
+    const { result } = renderHook(() => useAdminDashboardQuery(), { wrapper })
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true)
+    })
+
+    expect(queryClient.getQueryData(queryKeys.dashboard.admin())).toEqual(stats)
+  })
+
+  it("useRejectUserMutation và useDeleteUserMutation trong use-students.ts invalidate queryKeys.dashboard.admin()", async () => {
+    const { queryClient, wrapper } = createClientAndWrapper()
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries")
+
+    const mockUser = {
+      id: "u-stu",
+      email: "stu@test.com",
+      fullName: "Học sinh",
+      role: "student" as const,
+      status: "active" as const,
+    }
+    vi.mocked(usersApi.rejectUserApi).mockResolvedValueOnce({ ...mockUser, status: "rejected" })
+    vi.mocked(usersApi.deleteUserApi).mockResolvedValueOnce("Đã xoá")
+
+    const rejectHook = renderHook(() => useRejectStudentUserMutation(), { wrapper })
+    await act(async () => {
+      await rejectHook.result.current.mutateAsync({ id: "u-stu", reason: "Không hợp lệ" })
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["users"] })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.dashboard.admin() })
+
+    invalidateSpy.mockClear()
+    const deleteHook = renderHook(() => useDeleteStudentUserMutation(), { wrapper })
+    await act(async () => {
+      await deleteHook.result.current.mutateAsync("u-stu")
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["users"] })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.classes.all })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.dashboard.teacher() })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.dashboard.admin() })
   })
 })

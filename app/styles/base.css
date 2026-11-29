@@ -20,6 +20,12 @@
     --button-hover: var(--button-hover-page);
 }
 
+/* ===== DUB-STYLE SOFT TINTED SIDEBAR ACTIVE PILL ===== */
+.sidebar-nav-active.bg-surface {
+    background-color: var(--sidebar-active-bg);
+    border-color: var(--sidebar-active-border);
+}
+
 /* ===== THANH CUỘN TỰ ẨN ÁP TOÀN APP (I18) ===== */
 * {
     --scrollbar-thumb: transparent;
@@ -81,11 +87,20 @@
     html {
         @apply font-sans;
     }
+    .font-mono,
+    [data-slot="stat-value"] {
+        font-variant-numeric: tabular-nums;
+    }
     :focus-visible {
         outline: 2px solid var(--action);
         outline-offset: 2px;
         border-radius: 2px;
     }
+}
+
+.tabular-nums-code {
+    font-family: var(--font-mono), monospace;
+    font-variant-numeric: tabular-nums;
 }
 
 /* Chặn iOS Safari tự zoom in font dưới 16px trong input (W6) */

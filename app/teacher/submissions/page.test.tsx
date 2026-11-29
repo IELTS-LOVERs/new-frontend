@@ -148,34 +148,58 @@ describe("TeacherSubmissionsPage (/teacher/submissions)", () => {
     cleanup()
   })
 
-  it("hiển thị 3 tab cùng số lượng và link 1-click tới /teacher/submissions/att-1 & /teacher/grading/att-1", () => {
+  it("hiển thị 4 tab cùng link 1-click tới /teacher/submissions/att-1 & /teacher/grading/att-1", () => {
     render(<TeacherSubmissionsPage />)
 
-    expect(screen.getByRole("tab", { name: /Tất cả bài nộp/i })).toBeTruthy()
+    expect(screen.getByRole("tab", { name: /Tất cả/i })).toBeTruthy()
     expect(screen.getByRole("tab", { name: /Chờ chấm Writing/i })).toBeTruthy()
+    expect(screen.getByRole("tab", { name: /Đã chấm/i })).toBeTruthy()
     expect(screen.getByRole("tab", { name: /Cần kiểm tra/i })).toBeTruthy()
 
     const viewLink = screen.getByRole("link", { name: "Xem bài" })
     expect(viewLink.getAttribute("href")).toBe("/teacher/submissions/att-1")
 
-    const gradeLink = screen.getByRole("link", { name: "Chấm Writing" })
+    const gradeLink = screen.getByRole("link", { name: "Chấm ngay" })
     expect(gradeLink.getAttribute("href")).toBe("/teacher/grading/att-1")
     expect(screen.getByText("Đề thi thử")).toBeTruthy()
+
+    // Không còn hack gọi query với limit: 1
+    for (const call of vi.mocked(useSubmissionsQuery).mock.calls) {
+      expect(call[0]?.limit).toBe(20)
+    }
   })
 
-  it("map ?tab=recent sang 'all' và kích hoạt 'suspicious' khi ?tab=suspicious", () => {
+  it("map ?tab=recent sang 'all', ?tab=pending sang 'pending_writing' và ?tab=graded gửi gradingStatus='graded'", () => {
     queryStore.set("tab", "recent")
     render(<TeacherSubmissionsPage />)
+    expect(screen.getByRole("tab", { name: /Tất cả/i }).getAttribute("data-state")).toBe("active")
 
-    const allTab = screen.getByRole("tab", { name: /Tất cả bài nộp/i })
-    expect(allTab.getAttribute("data-state")).toBe("active")
+    cleanup()
+    queryStore.set("tab", "pending")
+    render(<TeacherSubmissionsPage />)
+    expect(
+      screen.getByRole("tab", { name: /Chờ chấm Writing/i }).getAttribute("data-state")
+    ).toBe("active")
+
+    cleanup()
+    queryStore.set("tab", "graded")
+    render(<TeacherSubmissionsPage />)
+    expect(screen.getByRole("tab", { name: /Đã chấm/i }).getAttribute("data-state")).toBe("active")
+    expect(useSubmissionsQuery).toHaveBeenCalledWith(
+      expect.objectContaining({ gradingStatus: "graded" }),
+      true
+    )
 
     cleanup()
     queryStore.set("tab", "suspicious")
     render(<TeacherSubmissionsPage />)
-
-    const suspTab = screen.getByRole("tab", { name: /Cần kiểm tra/i })
-    expect(suspTab.getAttribute("data-state")).toBe("active")
+    expect(
+      screen.getByRole("tab", { name: /Cần kiểm tra/i }).getAttribute("data-state")
+    ).toBe("active")
+    expect(useSubmissionsQuery).toHaveBeenCalledWith(
+      expect.objectContaining({ suspicious: "true" }),
+      true
+    )
   })
 
   it("truyền URL filters (examId, studentId, search, classId, page) vào useSubmissionsQuery và hiển thị chip xoá được", () => {
@@ -194,7 +218,8 @@ describe("TeacherSubmissionsPage (/teacher/submissions)", () => {
         search: "Nguyen",
         classId: "class-1",
         page: 2,
-      })
+      }),
+      true
     )
 
     expect(screen.getByText(/Đề thi: Cambridge 19 Mock 1/)).toBeTruthy()
@@ -225,9 +250,22 @@ describe("TeacherSubmissionsPage (/teacher/submissions)", () => {
     expect(refetchMock).toHaveBeenCalledTimes(1)
   })
 
-  it("lọc client-side danh sách chờ chấm Writing theo từ khoá tìm kiếm trên tab pending", () => {
-    queryStore.set("tab", "pending")
+  it("truyền filters (classId, examId, search, suspicious) vào usePendingGradingQuery và lọc tab pending_writing", () => {
+    queryStore.set("tab", "pending_writing")
+    queryStore.set("classId", "class-1")
+    queryStore.set("examId", "exam-1")
+    queryStore.set("suspicious", "true")
+
     render(<TeacherSubmissionsPage />)
+
+    expect(usePendingGradingQuery).toHaveBeenCalledWith(
+      expect.objectContaining({
+        classId: "class-1",
+        examId: "exam-1",
+        suspicious: "true",
+      })
+    )
+    expect(useSubmissionsQuery).toHaveBeenCalledWith(expect.anything(), false)
 
     expect(screen.getByText("Nguyen Van A")).toBeTruthy()
     expect(screen.getByText("Tran Thi B")).toBeTruthy()

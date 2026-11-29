@@ -1,6 +1,13 @@
 import type { MediaItem, RichDoc, SkillType } from "./common"
 
 export type ExamKind = "practice" | "mock"
+export type ExamDifficulty = "foundation" | "intermediate" | "advanced"
+
+export interface ExamMetadata {
+  difficulty?: ExamDifficulty
+  targetBandRange?: { min: number; max: number }
+}
+
 export type ExamScoringMode = "band" | "raw"
 export type BandConversionMode = "auto" | "custom"
 export type ReadingTrainingType = "academic" | "general"
@@ -177,7 +184,7 @@ export interface CandidateSection {
   questionGroups?: CandidateQuestionGroup[]
 }
 
-export interface CandidateExam {
+export interface CandidateExam extends ExamMetadata {
   id: string
   title: string
   description?: string | null
@@ -194,7 +201,7 @@ export interface CandidateExam {
   sections: CandidateSection[]
 }
 
-export interface ExamListItem {
+export interface ExamListItem extends ExamMetadata {
   id: string
   title: string
   bannerUrl?: string | null
@@ -221,7 +228,7 @@ export interface ExamListItem {
   contentRevision?: number
 }
 
-export interface ExamSummary {
+export interface ExamSummary extends ExamMetadata {
   id: string
   title: string
   description?: string | null
@@ -283,7 +290,7 @@ export interface BuilderSection {
   questionGroups?: BuilderQuestionGroup[]
 }
 
-export interface BuilderExam {
+export interface BuilderExam extends ExamMetadata {
   id: string
   title: string
   description?: string | null

@@ -1,16 +1,20 @@
 "use client"
 
 import Link from "next/link"
+import { useTheme } from "next-themes"
 import {
   IconDots,
   IconKey,
   IconLogout,
+  IconMoon,
+  IconSun,
   IconUser,
 } from "@tabler/icons-react"
 import { UserAvatar } from "@/components/shared/user-avatar"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -35,22 +39,22 @@ interface SidebarUserFooterProps {
   onNavigate?: () => void
 }
 
-interface UserAccountMenuContentProps {
+export interface UserAccountMenuContentProps {
   fullName?: string
   email?: string
   avatarUrl?: string | null
   profileHref: string
   profileLabel: string
   passwordHref: string
-  side: "right" | "top"
+  side: "right" | "top" | "bottom"
   align: "end" | "start"
-  className: string
+  className?: string
   isLoggingOut: boolean
   onNavigate?: () => void
   onLogout: () => void
 }
 
-function UserAccountMenuContent({
+export function UserAccountMenuContent({
   fullName,
   email,
   avatarUrl,
@@ -64,55 +68,91 @@ function UserAccountMenuContent({
   onNavigate,
   onLogout,
 }: UserAccountMenuContentProps) {
+  const { resolvedTheme, setTheme } = useTheme()
+  const isDark = resolvedTheme === "dark"
+
   return (
     <DropdownMenuContent
       side={side}
       align={align}
-      className={cn("p-1.5 shadow-xl border-border bg-popover", className)}
+      className={cn(
+        "rounded-lg border-border bg-popover p-1.5 shadow-[var(--elevation-popover)]",
+        className
+      )}
     >
-      <div className="flex items-center gap-2.5 p-2 border-b border-border mb-1">
+      <div className="mb-1 flex items-center gap-2.5 border-b border-border p-2">
         <UserAvatar
           fullName={fullName}
           avatarUrl={avatarUrl}
           size="sm"
         />
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="text-xs font-semibold truncate text-foreground">
+          <p className="truncate text-xs font-semibold text-foreground">
             {fullName ?? ""}
           </p>
-          <p className="text-[10px] text-muted-foreground truncate font-mono mt-0.5">
+          <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
             {email ?? ""}
           </p>
         </div>
       </div>
 
-      <DropdownMenuItem asChild className="gap-2 cursor-pointer text-xs" onClick={() => onNavigate?.()}>
-        <Link href={profileHref}>
-          <IconUser size={15} />
-          <span>{profileLabel}</span>
-        </Link>
-      </DropdownMenuItem>
+      <DropdownMenuGroup>
+        <DropdownMenuItem
+          asChild
+          className="cursor-pointer text-xs"
+          onSelect={() => onNavigate?.()}
+        >
+          <Link href={profileHref}>
+            <IconUser />
+            <span>{profileLabel}</span>
+          </Link>
+        </DropdownMenuItem>
 
-      <DropdownMenuItem asChild className="gap-2 cursor-pointer text-xs" onClick={() => onNavigate?.()}>
-        <Link href={passwordHref}>
-          <IconKey size={15} />
-          <span>Đổi mật khẩu</span>
-        </Link>
-      </DropdownMenuItem>
+        <DropdownMenuItem
+          asChild
+          className="cursor-pointer text-xs"
+          onSelect={() => onNavigate?.()}
+        >
+          <Link href={passwordHref}>
+            <IconKey />
+            <span>Đổi mật khẩu</span>
+          </Link>
+        </DropdownMenuItem>
+
+        <DropdownMenuItem
+          onSelect={(event) => {
+            event.preventDefault()
+            setTheme(isDark ? "light" : "dark")
+          }}
+          className="cursor-pointer justify-between text-xs"
+          aria-label="Chuyển giao diện Sáng hoặc Tối"
+        >
+          <span className="flex items-center gap-2">
+            {isDark ? <IconSun /> : <IconMoon />}
+            <span>Giao diện</span>
+          </span>
+          <span className="font-sans text-[11px] font-medium text-muted-foreground">
+            {isDark ? "Tối" : "Sáng"}
+          </span>
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
 
       <DropdownMenuSeparator />
 
-      <DropdownMenuItem
-        onClick={() => {
-          onNavigate?.()
-          onLogout()
-        }}
-        disabled={isLoggingOut}
-        className="gap-2 cursor-pointer text-xs text-destructive focus:text-destructive focus:bg-destructive/10"
-      >
-        <IconLogout size={15} />
-        <span>Đăng xuất</span>
-      </DropdownMenuItem>
+      <DropdownMenuGroup>
+        <DropdownMenuItem
+          variant="destructive"
+          onSelect={() => {
+            onNavigate?.()
+            onLogout()
+          }}
+          disabled={isLoggingOut}
+          className="cursor-pointer text-xs font-medium"
+        >
+          <IconLogout />
+          <span>Đăng xuất</span>
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
     </DropdownMenuContent>
   )
 }
@@ -131,7 +171,7 @@ export function SidebarUserFooter({
   const logoutMutation = useLogoutMutation()
 
   return (
-    <div className={cn("border-t border-border", collapsed ? "p-2" : "p-3")}>
+    <div className={cn("border-t border-border", collapsed ? "p-2" : "p-2.5")}>
       {collapsed ? (
         <DropdownMenu>
           <Tooltip>
@@ -139,11 +179,12 @@ export function SidebarUserFooter({
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
+                  aria-label="Tài khoản và cài đặt"
                   className={cn(
-                    "flex size-9 items-center justify-center rounded-xl transition-all mx-auto",
+                    "mx-auto flex size-9 items-center justify-center rounded-md transition-colors",
                     isProfileActive
                       ? "ring-2 ring-primary"
-                      : "hover:opacity-90"
+                      : "hover:bg-accent"
                   )}
                 >
                   <UserAvatar
@@ -155,7 +196,7 @@ export function SidebarUserFooter({
               </DropdownMenuTrigger>
             </TooltipTrigger>
             <TooltipContent side="right">
-              <p className="font-medium text-xs">{user?.fullName ?? ""}</p>
+              <p className="text-xs font-medium">{user?.fullName ?? ""}</p>
               <p className="text-[10px] text-muted-foreground">{collapsedHint}</p>
             </TooltipContent>
           </Tooltip>
@@ -180,28 +221,28 @@ export function SidebarUserFooter({
             <button
               type="button"
               className={cn(
-                "group flex w-full items-center justify-between gap-2.5 rounded-xl p-2 text-left transition-all hover:bg-muted/70",
+                "group flex w-full items-center justify-between gap-2.5 rounded-md border p-2 text-left transition-colors hover:bg-accent",
                 isProfileActive
-                  ? "bg-secondary text-foreground ring-1 ring-border"
-                  : "bg-muted/40 text-foreground"
+                  ? "border-border bg-surface text-foreground shadow-[var(--elevation-card)]"
+                  : "border-transparent bg-transparent text-foreground"
               )}
             >
-              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <UserAvatar
                   fullName={user?.fullName}
                   avatarUrl={user?.avatarUrl}
                   size="sm"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium truncate leading-tight text-foreground group-hover:text-primary transition-colors">
+                  <p className="truncate text-xs font-medium leading-tight text-foreground transition-colors group-hover:text-primary">
                     {user?.fullName ?? ""}
                   </p>
-                  <p className="text-[11px] text-muted-foreground truncate leading-tight mt-0.5">
+                  <p className="mt-0.5 truncate text-[11px] leading-tight text-muted-foreground tabular-nums">
                     {subtitle}
                   </p>
                 </div>
               </div>
-              <IconDots size={16} className="text-muted-foreground group-hover:text-foreground shrink-0 transition-colors" />
+              <IconDots className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
             </button>
           </DropdownMenuTrigger>
           <UserAccountMenuContent

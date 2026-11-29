@@ -12,10 +12,10 @@ const SKILL_LABEL: Record<SkillType, string> = {
   writing: "Writing",
 }
 
-const SKILL_TONE: Record<SkillType, string> = {
-  listening: "border-transparent bg-[var(--primary-light)] text-primary",
-  reading: "border-transparent bg-[var(--success-bg)] text-[var(--success)]",
-  writing: "border-transparent bg-[var(--brand-brass-light)] text-[var(--brand-brass)]",
+const SKILL_BADGE_VARIANT: Record<SkillType, "categoryBlue" | "categoryTeal" | "categoryOrange"> = {
+  listening: "categoryBlue",
+  reading: "categoryTeal",
+  writing: "categoryOrange",
 }
 
 /**
@@ -47,8 +47,8 @@ export function SkillBadges({
       {ordered.map((skill) => (
         <Badge
           key={skill}
-          variant="outline"
-          className={cn("px-2 py-0.5 text-[11px] font-medium ring-0", SKILL_TONE[skill])}
+          variant={SKILL_BADGE_VARIANT[skill]}
+          className="px-2 py-0.5 text-[11px] font-medium"
         >
           {SKILL_LABEL[skill]}
         </Badge>

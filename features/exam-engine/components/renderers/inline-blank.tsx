@@ -27,6 +27,7 @@ import { SelectableRichDoc } from "@/features/rich-text/selectable"
 import { SelectableHighlightedText } from "@/features/exam-engine/components/highlight-layer"
 import { parseRichText } from "@/features/exam-engine/lib/rich-text"
 import { questionAnchorId } from "@/features/exam-engine/lib/question-nav"
+import { getExamThemeClass, useExamSessionStore } from "@/stores/exam-session.store"
 import type { CandidateQuestionItem } from "@/lib/api/types"
 
 export type { BlankAnswers }
@@ -63,6 +64,8 @@ export function InlineBlank({
   const answer = ctx.answers[q.id]?.value ?? ""
   const isFlag = !!ctx.flagged[q.id]
   const answerLocked = ctx.allowChangeAnswer === false && answer !== ""
+  const uiTheme = useExamSessionStore((s) => s.ui.theme)
+  const themeClass = getExamThemeClass(uiTheme)
   return (
     <span
       id={questionAnchorId(q.id)}
@@ -96,7 +99,7 @@ export function InlineBlank({
           >
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className={themeClass}>
             <SelectGroup>
               <SelectItem value="__clear__">[{q.questionNumber}]</SelectItem>
               {ctx.optionsPool.map((opt) => (
@@ -134,9 +137,9 @@ export function InlineBlank({
         type="button"
         onClick={() => ctx.onToggleFlag(q.id)}
         className={cn(
-          "p-0.5",
+          "flex size-9 items-center justify-center rounded-md md:size-auto md:p-0.5",
           isFlag
-            ? "text-amber-500"
+            ? "text-[var(--warning)]"
             : "text-muted-foreground/30 hover:text-muted-foreground"
         )}
         title="Đánh dấu câu"
@@ -270,9 +273,9 @@ export function UnplacedQuestionsList({
               type="button"
               onClick={() => onToggleFlag(q.id)}
               className={cn(
-                "p-1",
+                "flex size-9 items-center justify-center rounded-md md:size-auto md:p-1",
                 isFlag
-                  ? "text-amber-500"
+                  ? "text-[var(--warning)]"
                   : "text-muted-foreground/40 hover:text-muted-foreground"
               )}
             >

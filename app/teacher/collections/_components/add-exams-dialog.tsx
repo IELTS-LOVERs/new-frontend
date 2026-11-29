@@ -1,9 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { IconRefresh, IconSearch } from "@tabler/icons-react"
-import { SkillBadges } from "@/components/shared/skill-badges"
-import { Badge } from "@/components/ui/badge"
+import { IconSearch } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -24,10 +22,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Skeleton } from "@/components/ui/skeleton"
 import { useExamsQuery } from "@/hooks/use-exams"
-import { formatApiError } from "@/lib/api/error-messages"
 import type { CollectionDetailExam, ExamKind, SkillType } from "@/lib/api/types"
+import { AddExamsList } from "./add-exams-list"
 
 export interface AddExamsDialogProps {
   open: boolean
@@ -52,8 +49,11 @@ export function AddExamsDialog({
 }: AddExamsDialogProps) {
   const [examSearch, setExamSearch] = React.useState("")
   const [debouncedSearch, setDebouncedSearch] = React.useState("")
-  const [examKindFilter, setExamKindFilter] = React.useState<"all" | ExamKind>("all")
+  const [examKindFilter, setExamKindFilter] = React.useState<"all" | ExamKind>(
+    "all"
+  )
   const [examSkillFilter, setExamSkillFilter] = React.useState<string>("all")
+  const [showUnassignedOnly, setShowUnassignedOnly] = React.useState(false)
   const [selectedExamIds, setSelectedExamIds] = React.useState<string[]>([])
   const [targetTestNumber, setTargetTestNumber] = React.useState("1")
   const [targetPart, setTargetPart] = React.useState("1")
@@ -66,6 +66,7 @@ export function AddExamsDialog({
       setDebouncedSearch("")
       setExamKindFilter("all")
       setExamSkillFilter("all")
+      setShowUnassignedOnly(false)
       setSelectedExamIds([])
       setTargetTestNumber("1")
       setTargetPart("1")
@@ -88,6 +89,7 @@ export function AddExamsDialog({
       search: debouncedSearch || undefined,
       skill:
         examSkillFilter !== "all" ? (examSkillFilter as SkillType) : undefined,
+      hasCollection: showUnassignedOnly ? "false" : undefined,
     },
     open
   )
@@ -113,8 +115,6 @@ export function AddExamsDialog({
     }
   }
 
-  const items = availableExamsQuery.data?.items
-
   return (
     <Dialog
       open={open}
@@ -124,7 +124,7 @@ export function AddExamsDialog({
       }}
     >
       <DialogContent
-        className="max-w-2xl max-h-[85vh] flex flex-col"
+        className="flex max-h-[85vh] max-w-2xl flex-col"
         showCloseButton={!isPending}
         onEscapeKeyDown={(e) => {
           if (isPending) e.preventDefault()
@@ -143,8 +143,8 @@ export function AddExamsDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid grid-cols-2 gap-3 border rounded-lg p-3 bg-muted/20 text-xs">
-          <div className="space-y-1">
+        <div className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/20 p-3 text-xs">
+          <div className="flex flex-col gap-1">
             <Label className="text-xs">Gán vào Đề số</Label>
             <Input
               type="number"
@@ -155,7 +155,7 @@ export function AddExamsDialog({
               className="h-8"
             />
           </div>
-          <div className="space-y-1">
+          <div className="flex flex-col gap-1">
             <Label className="text-xs">Gán vào Phần (Part / Passage)</Label>
             <Input
               type="number"
@@ -170,15 +170,15 @@ export function AddExamsDialog({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 py-1">
-          <div className="relative flex-1 min-w-44">
-            <IconSearch className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+          <div className="relative min-w-44 flex-1">
+            <IconSearch className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={examSearch}
               onChange={(e) => setExamSearch(e.target.value)}
               placeholder="Tìm đề trong kho..."
               maxLength={200}
               disabled={isPending}
-              className="pl-9 h-8 text-xs"
+              className="h-8 pl-9 text-xs"
             />
           </div>
           <Select
@@ -226,94 +226,31 @@ export function AddExamsDialog({
           </Select>
         </div>
 
-        <div className="flex-1 overflow-y-auto border rounded-md divide-y max-h-[300px]">
-          {availableExamsQuery.isLoading ? (
-            <div className="p-4 space-y-2">
-              <Skeleton className="h-6 w-full" />
-              <Skeleton className="h-6 w-full" />
-            </div>
-          ) : availableExamsQuery.isError ? (
-            <div className="p-6 text-center space-y-2">
-              <p className="text-xs font-medium text-destructive">
-                Không tải được danh sách đề thi
-              </p>
-              <p className="text-[11px] text-muted-foreground">
-                {formatApiError(
-                  availableExamsQuery.error,
-                  "Vui lòng thử lại."
-                )}
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-7 text-xs gap-1"
-                onClick={() => availableExamsQuery.refetch()}
-              >
-                <IconRefresh className="size-3" />
-                Thử lại
-              </Button>
-            </div>
-          ) : !items || items.length === 0 ? (
-            <div className="p-6 text-center text-xs text-muted-foreground">
-              Không tìm thấy bài thi phù hợp.
-            </div>
-          ) : (
-            items.map((ex) => {
-              const isSelected = selectedExamIds.includes(ex.id)
-              const isAlreadyInCollection = existingExams.some(
-                (e) => e._id === ex.id
-              )
-              const skills = ex.skills || []
-
-              return (
-                <div
-                  key={ex.id}
-                  onClick={() => toggleExamId(ex.id)}
-                  className={`flex items-center gap-3 p-2.5 text-xs cursor-pointer transition-colors ${
-                    isSelected
-                      ? "bg-primary/5 border-l-4 border-l-primary"
-                      : "hover:bg-muted/40"
-                  }`}
-                >
-                  <Checkbox
-                    checked={isSelected}
-                    onClick={(e) => e.stopPropagation()}
-                    onCheckedChange={() => toggleExamId(ex.id)}
-                  />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                      <Badge
-                        variant={ex.kind === "practice" ? "secondary" : "outline"}
-                        className="text-[10px] py-0"
-                      >
-                        {ex.kind === "practice" ? "Luyện tập" : "Đề thi"}
-                      </Badge>
-                      <SkillBadges skills={skills} />
-                      {isAlreadyInCollection && (
-                        <Badge variant="secondary" className="text-[10px] py-0">
-                          Đang trong bộ này
-                        </Badge>
-                      )}
-                      {ex.curriculum?.collectionName &&
-                        !isAlreadyInCollection && (
-                          <Badge
-                            variant="outline"
-                            className="text-[10px] py-0 text-muted-foreground"
-                          >
-                            {ex.curriculum.collectionName}
-                          </Badge>
-                        )}
-                    </div>
-                    <div className="font-medium text-foreground truncate">
-                      {ex.title}
-                    </div>
-                  </div>
-                </div>
-              )
-            })
-          )}
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="add-exams-unassigned-only"
+            checked={showUnassignedOnly}
+            disabled={isPending}
+            onCheckedChange={(checked) => setShowUnassignedOnly(checked === true)}
+          />
+          <Label
+            htmlFor="add-exams-unassigned-only"
+            className="cursor-pointer text-xs font-normal text-muted-foreground"
+          >
+            Chỉ hiện đề chưa xếp vào bộ đề nào
+          </Label>
         </div>
+
+        <AddExamsList
+          isLoading={availableExamsQuery.isLoading}
+          isError={availableExamsQuery.isError}
+          error={availableExamsQuery.error}
+          items={availableExamsQuery.data?.items}
+          selectedExamIds={selectedExamIds}
+          existingExams={existingExams}
+          onRetry={() => availableExamsQuery.refetch()}
+          onToggleExamId={toggleExamId}
+        />
 
         <DialogFooter className="mt-2 flex items-center justify-between sm:justify-between">
           <span className="text-xs text-muted-foreground">

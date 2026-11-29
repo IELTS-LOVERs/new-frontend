@@ -19,16 +19,18 @@ export function QueryError({
   const message = error instanceof ApiError ? error.message : fallbackMessage
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-8 text-center space-y-3">
-      <p className="text-sm font-medium text-foreground">Không tải được dữ liệu</p>
-      <p className="text-xs text-muted-foreground">{message}</p>
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-surface p-6 text-center">
+      <div className="flex flex-col gap-1">
+        <p className="text-sm font-medium text-foreground">Không tải được dữ liệu</p>
+        <p className="text-xs text-muted-foreground">{message}</p>
+      </div>
       <Button
         variant="outline"
         size="sm"
-        className="gap-1.5 text-xs font-medium"
+        className="text-xs font-medium"
         onClick={onRetry}
       >
-        <IconRefresh size={14} />
+        <IconRefresh data-icon="inline-start" aria-hidden />
         <span>Thử lại</span>
       </Button>
     </div>
@@ -37,10 +39,10 @@ export function QueryError({
 
 export function TableSkeleton({ rows = 5 }: { rows?: number }) {
   return (
-    <Card className="border-border shadow-xs">
-      <CardContent className="space-y-3 p-4">
+    <Card padding="default">
+      <CardContent className="flex flex-col gap-2.5">
         {Array.from({ length: rows }).map((_, i) => (
-          <Skeleton key={i} className="h-10 w-full rounded-lg" />
+          <Skeleton key={i} className="h-9 w-full rounded-md" />
         ))}
       </CardContent>
     </Card>
@@ -54,35 +56,35 @@ export function DashboardSkeleton({
 }) {
   if (variant === "student") {
     return (
-      <div className="mx-auto max-w-6xl space-y-6">
-        <Skeleton className="h-28 w-full rounded-2xl" />
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+      <div className="mx-auto flex max-w-6xl flex-col gap-5">
+        <Skeleton className="h-28 w-full rounded-lg" />
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-28 w-full rounded-xl" />
+            <Skeleton key={i} className="h-24 w-full rounded-lg" />
           ))}
         </div>
-        <div className="space-y-3">
-          <Skeleton className="h-6 w-48" />
-          <Skeleton className="h-40 w-full rounded-xl" />
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-5 w-48" />
+          <Skeleton className="h-40 w-full rounded-lg" />
         </div>
-        <div className="space-y-3">
-          <Skeleton className="h-6 w-48" />
-          <Skeleton className="h-52 w-full rounded-xl" />
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-5 w-48" />
+          <Skeleton className="h-52 w-full rounded-lg" />
         </div>
       </div>
     )
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <Skeleton className="h-20 w-full rounded-2xl" />
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <div className="mx-auto flex max-w-6xl flex-col gap-5">
+      <Skeleton className="h-20 w-full rounded-lg" />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-28 w-full rounded-xl" />
+          <Skeleton key={i} className="h-24 w-full rounded-lg" />
         ))}
       </div>
-      <Skeleton className="h-52 w-full rounded-xl" />
-      <Skeleton className="h-64 w-full rounded-xl" />
+      <Skeleton className="h-52 w-full rounded-lg" />
+      <Skeleton className="h-64 w-full rounded-lg" />
     </div>
   )
 }
@@ -94,10 +96,10 @@ export function DetailSkeleton({
 }) {
   if (variant === "result") {
     return (
-      <div className="mx-auto max-w-5xl space-y-6 pb-12">
+      <div className="mx-auto flex max-w-5xl flex-col gap-5 pb-12">
         <Skeleton className="h-8 w-44" />
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-6">
-          <div className="space-y-2 flex-1">
+        <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 md:flex-row md:items-center">
+          <div className="flex flex-1 flex-col gap-2">
             <Skeleton className="h-5 w-48" />
             <Skeleton className="h-7 w-80" />
             <Skeleton className="h-4 w-64" />
@@ -107,26 +109,26 @@ export function DetailSkeleton({
             <Skeleton className="h-8 w-28" />
           </div>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-28 w-full rounded-xl" />
+            <Skeleton key={i} className="h-24 w-full rounded-lg" />
           ))}
         </div>
-        <Skeleton className="h-32 w-full rounded-xl" />
-        <Skeleton className="h-96 w-full rounded-xl" />
+        <Skeleton className="h-32 w-full rounded-lg" />
+        <Skeleton className="h-96 w-full rounded-lg" />
       </div>
     )
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <Skeleton className="h-20 w-full rounded-2xl" />
+    <div className="mx-auto flex max-w-6xl flex-col gap-5">
+      <Skeleton className="h-20 w-full rounded-lg" />
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-28 w-full rounded-xl" />
+          <Skeleton key={i} className="h-24 w-full rounded-lg" />
         ))}
       </div>
-      <Skeleton className="h-72 w-full rounded-xl" />
+      <Skeleton className="h-72 w-full rounded-lg" />
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import type { AssignmentStatus, ExamKind } from "./types"
+import type { AssignmentStatus, ExamKind, PendingGradingParams } from "./types"
 
 export const queryKeys = {
   auth: {
@@ -7,7 +7,18 @@ export const queryKeys = {
   dashboard: {
     all: ["dashboard"] as const,
     student: () => ["dashboard", "student"] as const,
-    teacher: () => ["dashboard", "teacher"] as const,
+    teacher: (classId?: string) => classId
+      ? (["dashboard", "teacher", classId] as const)
+      : (["dashboard", "teacher"] as const),
+    admin: () => ["dashboard", "admin"] as const,
+    materialsSummary: () => ["dashboard", "materialsSummary"] as const,
+  },
+  users: {
+    all: ["users"] as const,
+    list: (params?: object) => ["users", params] as const,
+    students: (params?: object) => ["users", "students", params] as const,
+    warnings: (studentId: string) => ["users", "warnings", studentId] as const,
+    myWarnings: ["users", "me", "warnings"] as const,
   },
   classes: {
     all: ["classes"] as const,
@@ -52,19 +63,35 @@ export const queryKeys = {
     events: (attemptId: string) => ["attempts", "events", attemptId] as const,
   },
   grading: {
-    pending: () => ["grading", "pending"] as const,
+    pendingAll: ["grading", "pending"] as const,
+    pending: (params?: PendingGradingParams) =>
+      params && Object.values(params).some((v) => v !== undefined && v !== "")
+        ? (["grading", "pending", params] as const)
+        : (["grading", "pending"] as const),
     detail: (attemptId: string) => ["grading", "detail", attemptId] as const,
   },
   antiCheat: {
+    all: ["antiCheat"] as const,
     suspicious: (limit?: number) => ["antiCheat", "suspicious", limit] as const,
+    triage: (params?: object) => ["antiCheat", "triage", params] as const,
   },
   analytics: {
     all: ["analytics"] as const,
-    exam: (id: string) => ["analytics", "exam", id] as const,
-    class: (id: string) => ["analytics", "class", id] as const,
+    exam: (id: string, classId?: string) => classId
+      ? (["analytics", "exam", id, classId] as const)
+      : (["analytics", "exam", id] as const),
+    class: (id: string, range?: string) => range
+      ? (["analytics", "class", id, range] as const)
+      : (["analytics", "class", id] as const),
     studentProgress: (studentId?: string) => ["analytics", "studentProgress", studentId] as const,
   },
+  speaking: {
+    all: ["speaking"] as const,
+    list: (params?: object) => ["speaking", "list", params] as const,
+    me: () => ["speaking", "me"] as const,
+  },
   media: {
+    all: ["media"] as const,
     list: (type?: string, page?: number, limit?: number) =>
       ["media", "list", type, page, limit] as const,
   },
@@ -72,6 +99,8 @@ export const queryKeys = {
     all: ["practice"] as const,
     catalog: (params?: object) => ["practice", "catalog", params] as const,
     heatmap: (params?: object) => ["practice", "heatmap", params] as const,
+    individualWeeklyReport: (classId: string, studentId: string, params?: object) =>
+      ["practice", "individualWeeklyReport", classId, studentId, params] as const,
     weeklyReport: (classId: string, params?: object) =>
       ["practice", "weeklyReport", classId, params] as const,
   },

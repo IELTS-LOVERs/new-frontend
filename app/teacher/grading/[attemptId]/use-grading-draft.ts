@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import type { WritingReview } from "@/lib/api/types"
 import {
   clearGradingDraft,
   EMPTY_GRADING_DRAFT,
@@ -9,16 +8,30 @@ import {
   saveGradingDraft,
   writingReviewToDraft,
   type GradingDraft,
+  type CriterionScores,
+  type HydratableWritingReview,
 } from "./grading-helpers"
 
-function getReviewVersion(review?: WritingReview | null): string | null {
+function getReviewVersion(review?: HydratableWritingReview): string | null {
   if (!review) return null
-  return `${review.id}:${review.updatedAt ?? ""}`
+  if ("id" in review && typeof review.id === "string" && review.id) {
+    return `${review.id}:${review.updatedAt ?? ""}`
+  }
+  return JSON.stringify({
+    t1s: review.task1?.score ?? null,
+    t1c: review.task1?.comment ?? "",
+    t2s: review.task2?.score ?? null,
+    t2c: review.task2?.comment ?? "",
+    gf: review.generalFeedback ?? "",
+    t1r: review.task1?.criteria,
+    t2r: review.task2?.criteria,
+    tags: review.errorTags,
+  })
 }
 
 export function useGradingDraft(
   attemptId: string,
-  initialReview?: WritingReview | null
+  initialReview?: HydratableWritingReview
 ): {
   task1Score: string | null
   setTask1Score: React.Dispatch<React.SetStateAction<string | null>>
@@ -30,6 +43,11 @@ export function useGradingDraft(
   setTask2Comment: React.Dispatch<React.SetStateAction<string>>
   generalFeedback: string
   setGeneralFeedback: React.Dispatch<React.SetStateAction<string>>
+  task1Criteria?: CriterionScores
+  task2Criteria?: CriterionScores
+  setCriteria: (task: 1 | 2, scores: CriterionScores, band: string | null) => void
+  errorTags?: string[]
+  toggleErrorTag: (tag: string) => void
   clear: () => void
 } {
   const currentReviewVersion = getReviewVersion(initialReview)
@@ -125,7 +143,27 @@ export function useGradingDraft(
     clearGradingDraft(attemptId)
   }, [attemptId, currentReviewVersion])
 
+  function setCriteria(task: 1 | 2, scores: CriterionScores, band: string | null) {
+    setHasUserEdited(true)
+    setDraft((previous) => task === 1
+      ? { ...previous, task1Criteria: scores, task1Score: band ?? previous.task1Score }
+      : { ...previous, task2Criteria: scores, task2Score: band ?? previous.task2Score })
+  }
+
+  function toggleErrorTag(tag: string) {
+    setHasUserEdited(true)
+    setDraft((previous) => {
+      const tags = previous.errorTags ?? []
+      return { ...previous, errorTags: tags.includes(tag) ? tags.filter((value) => value !== tag) : [...tags, tag] }
+    })
+  }
+
   return {
+    task1Criteria: draft.task1Criteria,
+    task2Criteria: draft.task2Criteria,
+    errorTags: draft.errorTags,
+    setCriteria,
+    toggleErrorTag,
     task1Score: draft.task1Score,
     setTask1Score,
     task1Comment: draft.task1Comment,

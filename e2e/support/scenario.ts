@@ -65,6 +65,8 @@ export interface CreateScenarioOptions {
   /** Tiền tố tên lớp, được nối thêm hậu tố duy nhất. */
   classPrefix?: string
   durationMinutes?: number
+  kind?: "mock" | "practice"
+  listeningAudioMediaId?: string
   sections: SectionSpec[]
 }
 
@@ -135,7 +137,9 @@ export async function createScenario(
   const exam = await apiPost<{ id: string }>(api, "/api/exams", teacher.token, {
     title: examTitle,
     description: "Đề E2E được tạo tự động cho kiểm thử nghiệm thu.",
+    kind: options.kind ?? "mock",
     durationMinutes: options.durationMinutes ?? 60,
+    ...(options.listeningAudioMediaId ? { listeningAudioMediaId: options.listeningAudioMediaId } : {}),
     sections: options.sections.map((section) => {
       let questionNumber = 1
       return {
@@ -174,16 +178,20 @@ export async function createScenario(
   const student = await registerStudentViaApi(api, studentEmail, "Student@123", `E2E Student ${suffix}`)
   await apiPost(api, `/api/classes/${klass.id}/students`, teacher.token, { email: studentEmail })
 
-  // 5. Giao bài cho lớp với hạn xa trong tương lai.
-  const deadline = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
-  const assignment = await apiPost<{ id: string }>(api, "/api/assignments", teacher.token, {
-    examId: exam.id,
-    classId: klass.id,
-    deadline,
-    maxAttempts: 1,
-    shuffleQuestions: false,
-    showScoreAfterSubmit: true,
-  })
+  // 5. Giao bài cho lớp với hạn xa trong tương lai (bỏ qua nếu là practice).
+  let assignmentId = ""
+  if ((options.kind ?? "mock") !== "practice") {
+    const deadline = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+    const assignment = await apiPost<{ id: string }>(api, "/api/assignments", teacher.token, {
+      examId: exam.id,
+      classId: klass.id,
+      deadline,
+      maxAttempts: 1,
+      shuffleQuestions: false,
+      showScoreAfterSubmit: true,
+    })
+    assignmentId = assignment.id
+  }
 
   // 6. Đọc lại đề để lấy id câu hỏi đã nhúng (bản sao trong đề, không phải id bank).
   const detail = await apiGet<{
@@ -202,7 +210,7 @@ export async function createScenario(
     className,
     examId: exam.id,
     examTitle,
-    assignmentId: assignment.id,
+    assignmentId,
     questionIds,
   }
 }

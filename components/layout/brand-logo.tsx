@@ -15,17 +15,30 @@ export function BrandLogo({
   compact = false,
   size = "md",
 }: BrandLogoProps) {
-  const heightClasses = {
-    sm: "h-7",
-    md: "h-8",
-    lg: "h-10",
-  }
+  const sizeConfig = {
+    sm: {
+      gap: "gap-2",
+      icon: "h-6",
+      text: "text-[15px] tracking-[-0.025em]",
+    },
+    md: {
+      gap: "gap-2.5",
+      icon: "h-7",
+      text: "text-base tracking-[-0.025em]",
+    },
+    lg: {
+      gap: "gap-3",
+      icon: "h-9",
+      text: "text-lg tracking-[-0.03em]",
+    },
+  }[size]
 
   return (
     <Link
       href={href}
       className={cn(
-        "inline-flex items-center gap-2.5 transition-opacity hover:opacity-80 select-none",
+        "inline-flex items-center rounded-sm transition-opacity hover:opacity-85 select-none",
+        !compact && sizeConfig.gap,
         className
       )}
     >
@@ -34,12 +47,17 @@ export function BrandLogo({
         alt="IELTS LOVERs"
         width={50}
         height={34}
-        className={cn(heightClasses[size], "w-auto object-contain shrink-0")}
+        className={cn(sizeConfig.icon, "w-auto shrink-0 object-contain")}
         priority
       />
 
       {!compact && (
-        <span className="font-heading font-bold text-base tracking-tight text-foreground leading-none">
+        <span
+          className={cn(
+            "truncate whitespace-nowrap font-sans font-semibold leading-none text-foreground",
+            sizeConfig.text
+          )}
+        >
           IELTS LOVERs
         </span>
       )}

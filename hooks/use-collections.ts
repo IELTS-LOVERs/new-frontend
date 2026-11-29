@@ -60,6 +60,7 @@ export function useCreateCollectionMutation() {
       queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.exams.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.materialsSummary() })
     },
   })
 }
@@ -85,6 +86,7 @@ export function useDeleteCollectionMutation() {
       queryClient.invalidateQueries({ queryKey: queryKeys.collections.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.exams.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.materialsSummary() })
     },
   })
 }

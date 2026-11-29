@@ -53,6 +53,22 @@ vi.mock("@/stores/auth.store", () => ({
     selector({ user: { id: "stu-1", fullName: "Minh Anh", targetBand: 7.0 } }),
 }))
 
+vi.mock("@/components/shared/start-exam-dialog", () => ({
+  StartExamDialog: ({
+    open,
+    target,
+  }: {
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    target: { kind: string; assignment?: { examTitle?: string } } | null
+  }) =>
+    open && target ? (
+      <div role="dialog" data-testid="start-exam-dialog">
+        {target.kind === "assignment" ? target.assignment?.examTitle : ""}
+      </div>
+    ) : null,
+}))
+
 const sampleDashboard = {
   upcomingAssignments: [
     {
@@ -160,7 +176,8 @@ describe("StudentDashboardPage", () => {
     // Dashboard & KPI sections render normally
     expect(screen.getAllByText("Cambridge 18 Test 1").length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText("Recent Mock")).toBeTruthy()
-    expect(screen.getByText("Tổng điểm Band")).toBeTruthy()
+    expect(screen.getByText("Mục tiêu và nhịp tuần")).toBeTruthy()
+    expect(screen.getByText("Mục tiêu Band 7.0")).toBeTruthy()
 
     // False empty states must NOT render
     expect(screen.queryByText("Bạn chưa tham gia lớp học nào.")).toBeNull()
@@ -229,7 +246,8 @@ describe("StudentDashboardPage", () => {
     render(<StudentDashboardPage />)
 
     expect(screen.getByText(/Minh Anh/)).toBeTruthy()
-    expect(screen.getByText("Tổng điểm Band")).toBeTruthy()
+    expect(screen.getByText("Mục tiêu và nhịp tuần")).toBeTruthy()
+    expect(screen.getByText("Mục tiêu Band 7.0")).toBeTruthy()
     expect(screen.getByText("IELTS 6.5")).toBeTruthy()
 
     expect(screen.getByText("Không tải được dữ liệu tổng quan.")).toBeTruthy()
@@ -494,11 +512,57 @@ describe("StudentDashboardPage", () => {
     render(<StudentDashboardPage />)
 
     expect(screen.getByText("Bài thi được giao")).toBeTruthy()
-    expect(screen.getAllByText(/Lớp IELTS 6\.5/).length).toBeGreaterThanOrEqual(2)
-    expect(screen.getAllByText("Cambridge 18 Test 1").length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText(/Lớp IELTS 6\.5/)).toHaveLength(1)
+    expect(screen.getAllByText("Cambridge 18 Test 1")).toHaveLength(1)
+    expect(screen.getByText("Không còn bài tập nào khác sắp đến hạn.")).toBeTruthy()
     expect(screen.getAllByRole("link", { name: /Tiếp tục làm bài/i })[0].getAttribute("href")).toBe(
       "/exam/att-assigned-1"
     )
+  })
+
+  it("filters out in_progress attempts from Kết quả thi gần đây and falls back targetBand to 6.5", () => {
+    mockUseStudentDashboardQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+      data: {
+        upcomingAssignments: [],
+        recentAttempts: [
+          {
+            id: "att-active-in-recent",
+            status: "in_progress",
+            submittedAt: null,
+            examTitle: "Active Unsubmitted Attempt",
+            scores: {},
+          },
+          {
+            id: "att-submitted-1",
+            status: "submitted",
+            submittedAt: "2026-11-10T10:00:00Z",
+            examTitle: "Completed Reading Practice",
+            scores: { readingBand: 7.5, overallBand: 7.5 },
+          },
+        ],
+      },
+    })
+    mockUseStudentProgressQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: { targetBand: null, deltaFromTarget: null, latest: {}, points: [] },
+      refetch: vi.fn(),
+    })
+    mockUseClassesQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      data: sampleClasses,
+      refetch: vi.fn(),
+    })
+
+    render(<StudentDashboardPage />)
+
+    expect(screen.queryByText("Active Unsubmitted Attempt")).toBeNull()
+    expect(screen.getByText("Completed Reading Practice")).toBeTruthy()
   })
 
   it("surfaces retryable error alerts for warningsQuery/myAttemptsQuery and toast on acknowledge failure", () => {
@@ -583,5 +647,37 @@ describe("StudentDashboardPage", () => {
       "Không thể xác nhận nhắc nhở",
       expect.objectContaining({ description: expect.any(String) })
     )
+  })
+
+  it("opens StartExamDialog in-place when clicking 'Bắt đầu' and links recent history to /student/progress?tab=history", () => {
+    mockUseStudentDashboardQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: sampleDashboard,
+      refetch: vi.fn(),
+    })
+    mockUseStudentProgressQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: sampleProgress,
+      refetch: vi.fn(),
+    })
+    mockUseClassesQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      data: sampleClasses,
+      refetch: vi.fn(),
+    })
+
+    render(<StudentDashboardPage />)
+
+    const historyLink = screen.getByRole("link", { name: /Toàn bộ lịch sử/i })
+    expect(historyLink.getAttribute("href")).toBe("/student/progress?tab=history")
+
+    fireEvent.click(screen.getByRole("button", { name: "Bắt đầu" }))
+    const dialog = screen.getByTestId("start-exam-dialog")
+    expect(dialog).toBeTruthy()
+    expect(dialog.textContent).toContain("Cambridge 18 Test 1")
   })
 })

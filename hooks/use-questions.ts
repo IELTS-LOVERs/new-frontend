@@ -37,6 +37,7 @@ export function useCreateQuestionMutation() {
     mutationFn: (payload: CreateBankGroupPayload) => createQuestionApi(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.questions.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.materialsSummary() })
     },
   })
 }
@@ -47,6 +48,7 @@ export function useUpdateQuestionMutation(id: string) {
     mutationFn: (payload: Partial<CreateBankGroupPayload>) => updateQuestionApi(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.questions.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.materialsSummary() })
     },
   })
 }
@@ -57,6 +59,7 @@ export function useDeleteQuestionMutation() {
     mutationFn: (id: string) => deleteQuestionApi(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.questions.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.materialsSummary() })
     },
   })
 }

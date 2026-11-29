@@ -358,4 +358,23 @@ describe("ExamBuilderPage (/teacher/exams/[examId]/edit)", () => {
     render(<ExamBuilderPage />)
     expect(screen.getByText(/thiếu nội dung bài đọc/)).toBeTruthy()
   })
+
+  it("liên kết quay lại trỏ về /teacher/materials/exams?tab=practice và cho phép thu gọn/mở bảng cài đặt", () => {
+    vi.mocked(useTeacherExamDetailQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: makeTeacherExam({ kind: "practice" }),
+      refetch: mockRefetch,
+    } as unknown as ReturnType<typeof useTeacherExamDetailQuery>)
+
+    render(<ExamBuilderPage />)
+
+    expect(
+      screen.getByRole("link", { name: "Đề thi & Bộ đề" }).getAttribute("href")
+    ).toBe("/teacher/materials/exams?tab=practice")
+
+    const toggleBtn = screen.getByRole("button", { name: "Thu gọn bảng cài đặt" })
+    fireEvent.click(toggleBtn)
+    expect(screen.getByRole("button", { name: "Mở bảng cài đặt" })).toBeTruthy()
+  })
 })

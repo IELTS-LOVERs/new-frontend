@@ -12,7 +12,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { computeSectionReviews } from "@/features/exam-engine/lib/exam-flow"
-import { useExamSessionStore } from "@/stores/exam-session.store"
+import { SKILL_LABEL } from "@/lib/format"
+import { cn } from "@/lib/utils"
+import { getExamThemeClass, useExamSessionStore } from "@/stores/exam-session.store"
 
 export interface SubmitReviewDialogProps {
   open: boolean
@@ -33,6 +35,9 @@ export function SubmitReviewDialog({
   onConfirm,
   submitting,
 }: SubmitReviewDialogProps) {
+  const uiTheme = useExamSessionStore((s) => s.ui.theme)
+  const themeClass = getExamThemeClass(uiTheme)
+
   const sections = React.useMemo(() => {
     if (!open) return []
     return computeSectionReviews(exam, answers, flagged)
@@ -49,7 +54,7 @@ export function SubmitReviewDialog({
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
       <AlertDialogContent
-        className="max-w-md"
+        className={cn("max-w-md", themeClass)}
         onEscapeKeyDown={(e) => {
           if (submitting) e.preventDefault()
         }}
@@ -65,7 +70,7 @@ export function SubmitReviewDialog({
         </AlertDialogHeader>
 
         <div className="space-y-3 py-2 text-xs">
-          <div className="space-y-1.5 rounded-xl border border-border bg-muted/20 p-3">
+          <div className="space-y-1.5 rounded-lg border border-border bg-muted/20 p-3">
             {sections.map(
               (
                 {
@@ -82,18 +87,18 @@ export function SubmitReviewDialog({
                   key={sec.id || `${sec.skill}-${sec.part}-${idx}`}
                   className="flex justify-between font-medium"
                 >
-                  <span className="capitalize">
-                    {sec.skill} {sec.part ? `· Part ${sec.part}` : ""} ({total}{" "}
-                    câu)
+                  <span>
+                    {SKILL_LABEL[sec.skill] ?? sec.skill}{" "}
+                    {sec.part ? `· Part ${sec.part}` : ""} ({total} câu)
                   </span>
                   {isWriting ? (
-                    <span className="font-mono text-muted-foreground">
+                    <span className="font-mono tabular-nums text-muted-foreground">
                       {wordCounts
                         .map((w, i) => `Task ${i + 1}: ${w} từ`)
                         .join(" · ")}
                     </span>
                   ) : (
-                    <span className="font-mono text-[var(--success)]">
+                    <span className="font-mono tabular-nums text-[var(--success)]">
                       {answered} / {total} đã làm
                       {flaggedCount > 0 && (
                         <span className="text-[var(--warning)]">

@@ -109,3 +109,52 @@ export async function registerStudentViaApi(
   })
   return loginViaApi(api, email, password)
 }
+
+/** Tạo WAV PCM im lặng hợp lệ (header RIFF/WAVE chuẩn magic bytes) để test audio SeaweedFS. */
+export function buildSilentWavBuffer(durationMs = 200): Buffer {
+  const sampleRate = 8000
+  const numSamples = Math.max(80, Math.floor((sampleRate * durationMs) / 1000))
+  const dataSize = numSamples * 2
+  const buf = Buffer.alloc(44 + dataSize)
+  buf.write("RIFF", 0, "ascii")
+  buf.writeUInt32LE(36 + dataSize, 4)
+  buf.write("WAVE", 8, "ascii")
+  buf.write("fmt ", 12, "ascii")
+  buf.writeUInt32LE(16, 16) // PCM fmt chunk size
+  buf.writeUInt16LE(1, 20) // PCM format
+  buf.writeUInt16LE(1, 22) // mono
+  buf.writeUInt32LE(sampleRate, 24)
+  buf.writeUInt32LE(sampleRate * 2, 28) // byte rate
+  buf.writeUInt16LE(2, 32) // block align
+  buf.writeUInt16LE(16, 34) // bits per sample
+  buf.write("data", 36, "ascii")
+  buf.writeUInt32LE(dataSize, 40)
+  return buf
+}
+
+/** Upload tệp WAV im lặng lên SeaweedFS (presign → PUT → confirm) và trả về mediaId. */
+export async function uploadSilentWavMedia(
+  api: APIRequestContext,
+  token: string,
+  filename = `e2e-audio-${Date.now()}.wav`
+): Promise<string> {
+  const wavBytes = buildSilentWavBuffer(400)
+  const presign = await apiPost<{ mediaId: string; uploadUrl: string }>(
+    api,
+    "/api/media/presign",
+    token,
+    {
+      filename,
+      mimeType: "audio/wav",
+      type: "audio",
+      size: wavBytes.length,
+    }
+  )
+  const putRes = await api.put(presign.uploadUrl, {
+    headers: { "Content-Type": "audio/wav" },
+    data: wavBytes,
+  })
+  expect(putRes.ok(), `PUT audio presigned URL thất bại: HTTP ${putRes.status()}`).toBeTruthy()
+  await apiPost(api, `/api/media/${presign.mediaId}/confirm`, token)
+  return presign.mediaId
+}

@@ -69,6 +69,7 @@ export function RichTextEditor({
   const lastEmittedRef = React.useRef("")
   const onChangeRef = React.useRef(onChange)
   const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const isUserDirtyRef = React.useRef(false)
 
   React.useEffect(() => {
     onChangeRef.current = onChange
@@ -114,21 +115,31 @@ export function RichTextEditor({
       },
     },
     onUpdate: ({ editor: instance }) => {
+      isUserDirtyRef.current = true
       if (timerRef.current) clearTimeout(timerRef.current)
-      timerRef.current = setTimeout(() => emit(instance), UPDATE_DEBOUNCE_MS)
+      timerRef.current = setTimeout(() => {
+        timerRef.current = null
+        isUserDirtyRef.current = false
+        emit(instance)
+      }, UPDATE_DEBOUNCE_MS)
     },
     onBlur: ({ editor: instance }) => {
       if (timerRef.current) {
         clearTimeout(timerRef.current)
         timerRef.current = null
       }
-      emit(instance)
+      if (isUserDirtyRef.current) {
+        isUserDirtyRef.current = false
+        emit(instance)
+      }
     },
   })
 
   React.useEffect(() => {
     if (!editor) return
-    editor.setEditable(!disabled)
+    if (editor.isEditable !== !disabled) {
+      editor.setEditable(!disabled, false)
+    }
   }, [editor, disabled])
 
   // Sync external document changes without resetting the caret on every

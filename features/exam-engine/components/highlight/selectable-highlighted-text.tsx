@@ -16,7 +16,7 @@ import { EMPTY_ITEMS, useHighlights } from "./highlight-context"
 const MARK_CLASS: Record<RichTextMark, string> = {
   strong: "font-semibold",
   em: "italic",
-  mark: "rounded bg-amber-200/80 px-0.5 text-inherit dark:bg-amber-400/30",
+  mark: "rounded bg-[var(--exam-mark-bg)] px-0.5 text-[var(--exam-mark-fg)]",
   del: "line-through",
 }
 
@@ -63,10 +63,10 @@ export function SelectableHighlightedText({
           {...{ [HL_ITEM_ATTR]: item.id }}
           title={item.note ? `Ghi chú: ${item.note}` : "Bấm để thêm ghi chú"}
           className={cn(
-            "cursor-pointer rounded bg-amber-200 px-0.5 font-medium text-stone-900 transition-colors",
-            "hover:bg-amber-300 dark:bg-amber-400/70 dark:text-stone-950 dark:hover:bg-amber-400/90",
+            "cursor-pointer rounded bg-[var(--exam-mark-bg)] px-0.5 font-medium text-[var(--exam-mark-fg)] transition-colors",
+            "hover:brightness-95",
             item.note &&
-              "exam-highlight-note underline decoration-amber-600 decoration-dotted underline-offset-2"
+              "exam-highlight-note underline decoration-[var(--exam-mark-fg)]/60 decoration-dotted underline-offset-2"
           )}
         >
           {value.slice(Math.max(cursor, from), to)}

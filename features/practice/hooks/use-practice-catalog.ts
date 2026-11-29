@@ -1,15 +1,14 @@
 "use client"
 
 import * as React from "react"
-import { usePracticeCatalogQuery } from "@/hooks/use-practice"
+import { parseAsInteger, parseAsString, useQueryState } from "nuqs"
 import { useCollectionTreeQuery } from "@/hooks/use-collections"
+import { usePracticeCatalogQuery } from "@/hooks/use-practice"
+import { getExamPartInfo } from "@/features/practice/lib/practice-card-helpers"
 import {
   buildCollectionLookup,
-  buildPracticeBookFacets,
   groupPracticeItemsByBook,
-  resolvePracticeBookGroup,
   sortPracticeItems,
-  type PracticeBookFacet,
   type PracticeBookSection,
   type PracticeSortMode,
 } from "@/features/practice/lib/practice-grouping"
@@ -21,16 +20,91 @@ import {
   writeStoredPracticeSkill,
   type PracticeSkill,
 } from "@/features/practice/lib/practice-skill"
-import { getExamPartInfo } from "@/features/practice/lib/practice-card-helpers"
 import { formatApiError } from "@/lib/api/error-messages"
-import type { PracticeCatalogItem } from "@/lib/api/types"
+import { QUESTION_GROUP_TYPE_LABEL } from "@/lib/format"
+import type {
+  CollectionTreeNode,
+  PracticeCatalogItem,
+  PracticeProgressStatus,
+  QuestionGroupType,
+} from "@/lib/api/types"
 
-export type PracticeStatusTab = "uncompleted" | "completed"
+export type PracticeStatusFilter = "all" | PracticeProgressStatus
 export type PracticeCatalogSortMode = PracticeSortMode | "group"
+
+export interface PracticeCollectionOption {
+  value: string
+  label: string
+}
+
+export interface PracticeQuestionTypeOption {
+  value: QuestionGroupType
+  label: string
+}
+
+const SKILL_QUESTION_TYPES: Record<PracticeSkill, QuestionGroupType[]> = {
+  reading: [
+    "true_false_not_given",
+    "yes_no_not_given",
+    "matching_headings",
+    "matching_information",
+    "matching_features",
+    "matching_sentence_endings",
+    "multiple_choice_single",
+    "multiple_choice_multiple",
+    "summary_completion",
+    "summary_completion_options",
+    "sentence_completion",
+    "note_completion",
+    "table_completion",
+    "flow_chart_completion",
+    "diagram_labelling",
+    "short_answer",
+  ],
+  listening: [
+    "form_completion",
+    "note_completion",
+    "table_completion",
+    "sentence_completion",
+    "summary_completion",
+    "flow_chart_completion",
+    "multiple_choice_single",
+    "multiple_choice_multiple",
+    "map_labelling",
+    "diagram_labelling",
+    "matching_features",
+    "short_answer",
+  ],
+  writing: ["writing_task_1", "writing_task_2"],
+}
+
+function isPracticeSkillValue(value: string | null | undefined): value is PracticeSkill {
+  return value === "reading" || value === "listening" || value === "writing"
+}
+
+function isStatusFilterValue(value: string | null | undefined): value is PracticeStatusFilter {
+  return (
+    value === "all" ||
+    value === "not_started" ||
+    value === "in_progress" ||
+    value === "completed"
+  )
+}
+
+function isSortModeValue(value: string | null | undefined): value is PracticeCatalogSortMode {
+  return (
+    value === "group" ||
+    value === "curriculum" ||
+    value === "date_desc" ||
+    value === "date_asc" ||
+    value === "title_asc" ||
+    value === "title_desc"
+  )
+}
 
 export interface UsePracticeCatalogOptions {
   initialSubPart?: number
-  initialStatusTab?: PracticeStatusTab
+  initialStatusFilter?: PracticeStatusFilter
   initialSortMode?: PracticeCatalogSortMode
 }
 
@@ -39,30 +113,31 @@ export interface UsePracticeCatalogReturn {
   speakingTabActive: boolean
   selectSkill: (skill: PracticeSkill) => void
   activateSpeakingTab: () => void
-  statusTab: PracticeStatusTab
-  setStatusTab: React.Dispatch<React.SetStateAction<PracticeStatusTab>>
   subPart: number
-  setSubPart: React.Dispatch<React.SetStateAction<number>>
+  setSubPart: (part: number) => void
+  questionType: string
+  setQuestionType: (type: string) => void
+  collectionName: string
+  setCollectionName: (collection: string) => void
+  statusFilter: PracticeStatusFilter
+  setStatusFilter: (status: PracticeStatusFilter) => void
   searchInput: string
-  setSearchInput: React.Dispatch<React.SetStateAction<string>>
+  setSearchInput: (value: string) => void
   searchQuery: string
-  submitSearch: (e: React.FormEvent) => void
+  submitSearch: (e?: React.FormEvent) => void
+  clearSearch: () => void
   sortMode: PracticeCatalogSortMode
-  setSortMode: React.Dispatch<React.SetStateAction<PracticeCatalogSortMode>>
+  setSortMode: (mode: PracticeCatalogSortMode) => void
   effectiveSortMode: PracticeCatalogSortMode
-  bookGroupKey: string
-  selectBookGroup: (groupKey: string) => void
-  bookLabel: string
-  setBookLabel: React.Dispatch<React.SetStateAction<string>>
+  activeFilterCount: number
   resetFilters: () => void
   isLoading: boolean
+  isFetching: boolean
   catalogError: string | null
   refetch: () => void
-  skillItems: PracticeCatalogItem[]
-  uncompletedCount: number
-  completedCount: number
-  bookFacets: PracticeBookFacet[]
-  selectedFacet: PracticeBookFacet | undefined
+  collectionOptions: PracticeCollectionOption[]
+  collectionTree: CollectionTreeNode[]
+  questionTypeOptions: PracticeQuestionTypeOption[]
   displayItems: PracticeCatalogItem[]
   bookSections: Array<PracticeBookSection<PracticeCatalogItem>> | null
   sortedDisplayItems: PracticeCatalogItem[]
@@ -73,40 +148,81 @@ export function usePracticeCatalog(
 ): UsePracticeCatalogReturn {
   const {
     initialSubPart = 0,
-    initialStatusTab = "uncompleted",
+    initialStatusFilter = "all",
     initialSortMode = "group",
   } = options
 
-  // Tab kỹ năng: ưu tiên lựa chọn trong phiên này, rồi tới lựa chọn đã lưu.
-  // Nhờ vậy làm bài xong quay lại /student/practice vẫn ở đúng tab Listening
-  // thay vì bị đẩy về Reading.
   const storedSkill = React.useSyncExternalStore(
     subscribePracticeSkill,
     readStoredPracticeSkill,
     getServerPracticeSkill
   )
-  const [pickedSkill, setPickedSkill] = React.useState<PracticeSkill | null>(null)
-  const activeSkill: PracticeSkill =
-    pickedSkill ?? storedSkill ?? DEFAULT_PRACTICE_SKILL
 
-  const changeSkill = React.useCallback((skill: PracticeSkill) => {
-    setPickedSkill(skill)
-    writeStoredPracticeSkill(skill)
-  }, [])
+  const [urlSkill, setUrlSkill] = useQueryState("skill", parseAsString)
+  const [urlPart, setUrlPart] = useQueryState(
+    "part",
+    parseAsInteger.withDefault(initialSubPart)
+  )
+  const [urlQuestionType, setUrlQuestionType] = useQueryState(
+    "questionType",
+    parseAsString.withDefault("")
+  )
+  const [urlCollection, setUrlCollection] = useQueryState(
+    "collection",
+    parseAsString.withDefault("")
+  )
+  const [urlStatus, setUrlStatus] = useQueryState(
+    "status",
+    parseAsString.withDefault(initialStatusFilter)
+  )
+  const [urlSearch, setUrlSearch] = useQueryState(
+    "q",
+    parseAsString.withDefault("")
+  )
+  const [urlSort, setUrlSort] = useQueryState(
+    "sort",
+    parseAsString.withDefault(initialSortMode)
+  )
 
   const [speakingTabActive, setSpeakingTabActive] = React.useState(false)
-  const [subPart, setSubPart] = React.useState<number>(initialSubPart)
-  const [statusTab, setStatusTab] = React.useState<PracticeStatusTab>(initialStatusTab)
-  const [searchQuery, setSearchQuery] = React.useState("")
-  const [searchInput, setSearchInput] = React.useState("")
-  const [sortMode, setSortMode] = React.useState<PracticeCatalogSortMode>(initialSortMode)
-  const [bookGroupKey, setBookGroupKey] = React.useState<string>("all")
-  const [bookLabel, setBookLabel] = React.useState<string>("all")
+  const [searchDraft, setSearchDraft] = React.useState<string | null>(null)
+  const searchDebounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  React.useEffect(() => {
+    return () => {
+      if (searchDebounceRef.current) {
+        clearTimeout(searchDebounceRef.current)
+      }
+    }
+  }, [])
+
+  const activeSkill: PracticeSkill = isPracticeSkillValue(urlSkill)
+    ? urlSkill
+    : (storedSkill ?? DEFAULT_PRACTICE_SKILL)
+
+  const subPart = urlPart ?? initialSubPart
+  const questionType = urlQuestionType ?? ""
+  const collectionName = urlCollection ?? ""
+  const statusFilter: PracticeStatusFilter = isStatusFilterValue(urlStatus)
+    ? urlStatus
+    : "all"
+  const searchQuery = urlSearch ?? ""
+  const searchInput = searchDraft ?? searchQuery
+  const sortMode: PracticeCatalogSortMode = isSortModeValue(urlSort)
+    ? urlSort
+    : initialSortMode
 
   const catalogQuery = usePracticeCatalogQuery({
     skill: activeSkill,
-    search: searchQuery.trim() || undefined,
+    ...(subPart > 0 ? { part: subPart } : {}),
+    ...(questionType
+      ? { questionType: questionType as QuestionGroupType }
+      : {}),
+    ...(collectionName ? { collectionName } : {}),
+    ...(statusFilter !== "all" ? { status: statusFilter } : {}),
+    ...(searchQuery.trim() ? { search: searchQuery.trim() } : {}),
   })
+
   const { data: tree = [] } = useCollectionTreeQuery()
 
   const collectionLookup = React.useMemo(
@@ -126,25 +242,86 @@ export function usePracticeCatalog(
       )
     : null
 
-  const baseFilteredItems = React.useMemo(() => {
+  const collectionOptions = React.useMemo<PracticeCollectionOption[]>(() => {
+    const seen = new Set<string>()
+    const opts: PracticeCollectionOption[] = []
+
+    const pushOpt = (name: string | null | undefined) => {
+      const trimmed = name?.trim()
+      if (!trimmed) return
+      const key = trimmed.toLowerCase()
+      if (seen.has(key)) return
+      seen.add(key)
+      opts.push({ value: trimmed, label: trimmed })
+    }
+
+    for (const root of tree) {
+      if (root.children && root.children.length > 0) {
+        for (const child of root.children) {
+          pushOpt(child.name)
+        }
+      } else {
+        pushOpt(root.name)
+      }
+    }
+
+    for (const item of rawDbItems) {
+      pushOpt(item.curriculum?.collectionName)
+    }
+
+    return opts
+  }, [tree, rawDbItems])
+
+  const questionTypeOptions = React.useMemo<PracticeQuestionTypeOption[]>(() => {
+    const baseTypes = SKILL_QUESTION_TYPES[activeSkill]
+    const seen = new Set<string>(baseTypes)
+    const result: PracticeQuestionTypeOption[] = baseTypes.map((type) => ({
+      value: type,
+      label: QUESTION_GROUP_TYPE_LABEL[type],
+    }))
+
+    for (const item of rawDbItems) {
+      for (const rawType of item.questionTypes ?? []) {
+        if (!seen.has(rawType) && rawType in QUESTION_GROUP_TYPE_LABEL) {
+          seen.add(rawType)
+          const typed = rawType as QuestionGroupType
+          result.push({
+            value: typed,
+            label: QUESTION_GROUP_TYPE_LABEL[typed],
+          })
+        }
+      }
+    }
+
+    return result
+  }, [activeSkill, rawDbItems])
+
+  const displayItems = React.useMemo(() => {
     const trimmedSearch = searchQuery.trim().toLowerCase()
+    const trimmedCollection = collectionName.trim().toLowerCase()
 
     return rawDbItems.filter((item) => {
       if (!item.skills.includes(activeSkill)) return false
 
-      if (activeSkill !== "writing") {
-        if (subPart > 0) {
-          const { parts } = getExamPartInfo(item, activeSkill)
-          if (!parts.includes(subPart)) return false
-        } else if (subPart === -1) {
-          const { isMultiPart, isFull } = getExamPartInfo(item, activeSkill)
-          if (!isMultiPart && !isFull) return false
-        }
+      if (subPart > 0) {
+        const { parts } = getExamPartInfo(item, activeSkill)
+        if (!parts.includes(subPart)) return false
+      } else if (subPart === -1 && activeSkill !== "writing") {
+        const { isMultiPart, isFull } = getExamPartInfo(item, activeSkill)
+        if (!isMultiPart && !isFull) return false
       }
 
-      if (statusTab === "uncompleted") {
-        if (item.progress.status === "completed") return false
-      } else if (item.progress.status !== "completed") {
+      if (questionType) {
+        const itemTypes = item.questionTypes ?? []
+        if (!itemTypes.includes(questionType)) return false
+      }
+
+      if (trimmedCollection) {
+        const itemCollection = (item.curriculum?.collectionName ?? "").toLowerCase()
+        if (!itemCollection.includes(trimmedCollection)) return false
+      }
+
+      if (statusFilter !== "all" && item.progress.status !== statusFilter) {
         return false
       }
 
@@ -161,45 +338,23 @@ export function usePracticeCatalog(
 
       return true
     })
-  }, [rawDbItems, activeSkill, subPart, statusTab, searchQuery])
+  }, [
+    rawDbItems,
+    activeSkill,
+    subPart,
+    questionType,
+    collectionName,
+    statusFilter,
+    searchQuery,
+  ])
 
-  // Nhóm bộ đề + số lượng bài của kỹ năng đang chọn (không phụ thuộc
-  // trạng thái/part đang lọc, để nhóm không biến mất khi đổi tab).
-  const skillItems = React.useMemo(
-    () => rawDbItems.filter((item) => item.skills.includes(activeSkill)),
-    [rawDbItems, activeSkill]
-  )
-
-  const bookFacets = React.useMemo(
-    () => buildPracticeBookFacets(skillItems, collectionLookup),
-    [skillItems, collectionLookup]
-  )
-
-  const selectedFacet = bookFacets.find(
-    (facet) => facet.group.key === bookGroupKey
-  )
-
-  const displayItems = React.useMemo(() => {
-    if (bookGroupKey === "all") return baseFilteredItems
-
-    return baseFilteredItems.filter((item) => {
-      const group = resolvePracticeBookGroup(item, collectionLookup)
-      if (group.key !== bookGroupKey) return false
-      if (bookLabel !== "all" && group.bookLabel !== bookLabel) return false
-      return true
-    })
-  }, [baseFilteredItems, bookGroupKey, bookLabel, collectionLookup])
-
-  // Writing không chia nhóm bộ đề; luôn sắp xếp alphabet.
-  // Khi chọn một quyển con cụ thể, mặc định sắp xếp "curriculum" (theo vị trí thật trong sách).
   const effectiveSortMode: PracticeCatalogSortMode =
     activeSkill === "writing" && sortMode === "group"
       ? "title_asc"
-      : bookLabel !== "all" && sortMode === "group"
+      : collectionName && sortMode === "group"
         ? "curriculum"
         : sortMode
 
-  // Khi lọc "Tất cả nhóm" ở Reading/Listening và chế độ là "group", gom theo nhóm bộ đề.
   const bookSections = React.useMemo(() => {
     if (activeSkill === "writing" || effectiveSortMode !== "group") return null
     return groupPracticeItemsByBook(displayItems, "title_asc", collectionLookup)
@@ -210,54 +365,110 @@ export function usePracticeCatalog(
     return sortPracticeItems(displayItems, mode)
   }, [displayItems, effectiveSortMode])
 
-  const uncompletedCount = React.useMemo(
-    () =>
-      skillItems.filter((item) => item.progress.status !== "completed").length,
-    [skillItems]
-  )
-
-  const completedCount = React.useMemo(
-    () =>
-      skillItems.filter((item) => item.progress.status === "completed").length,
-    [skillItems]
-  )
+  const activeFilterCount =
+    (subPart !== 0 ? 1 : 0) +
+    (questionType ? 1 : 0) +
+    (collectionName ? 1 : 0) +
+    (statusFilter !== "all" ? 1 : 0) +
+    (searchQuery.trim() ? 1 : 0)
 
   const selectSkill = React.useCallback(
     (skill: PracticeSkill) => {
       setSpeakingTabActive(false)
-      changeSkill(skill)
-      setSubPart(0)
-      setBookGroupKey("all")
-      setBookLabel("all")
+      writeStoredPracticeSkill(skill)
+      void setUrlSkill(skill)
+      void setUrlPart(null)
+      void setUrlQuestionType(null)
+      void setUrlCollection(null)
     },
-    [changeSkill]
+    [setUrlSkill, setUrlPart, setUrlQuestionType, setUrlCollection]
   )
 
   const activateSpeakingTab = React.useCallback(() => {
     setSpeakingTabActive(true)
   }, [])
 
-  const selectBookGroup = React.useCallback((groupKey: string) => {
-    setBookGroupKey(groupKey)
-    setBookLabel("all")
-  }, [])
+  const setSubPart = React.useCallback(
+    (part: number) => {
+      void setUrlPart(part === 0 ? null : part)
+    },
+    [setUrlPart]
+  )
+
+  const setQuestionType = React.useCallback(
+    (type: string) => {
+      void setUrlQuestionType(type && type !== "all" ? type : null)
+    },
+    [setUrlQuestionType]
+  )
+
+  const setCollectionName = React.useCallback(
+    (collection: string) => {
+      void setUrlCollection(collection && collection !== "all" ? collection : null)
+    },
+    [setUrlCollection]
+  )
+
+  const setStatusFilter = React.useCallback(
+    (status: PracticeStatusFilter) => {
+      void setUrlStatus(status === "all" ? null : status)
+    },
+    [setUrlStatus]
+  )
+
+  const setSearchInput = React.useCallback(
+    (value: string) => {
+      setSearchDraft(value)
+      if (searchDebounceRef.current) {
+        clearTimeout(searchDebounceRef.current)
+      }
+      searchDebounceRef.current = setTimeout(() => {
+        void setUrlSearch(value.trim() ? value : null)
+        setSearchDraft(null)
+      }, 250)
+    },
+    [setUrlSearch]
+  )
 
   const submitSearch = React.useCallback(
-    (e: React.FormEvent) => {
-      e.preventDefault()
-      setSearchQuery(searchInput)
+    (e?: React.FormEvent) => {
+      e?.preventDefault()
+      if (searchDebounceRef.current) {
+        clearTimeout(searchDebounceRef.current)
+      }
+      const next = (searchDraft ?? searchQuery).trim()
+      void setUrlSearch(next || null)
+      setSearchDraft(null)
     },
-    [searchInput]
+    [searchDraft, searchQuery, setUrlSearch]
+  )
+
+  const clearSearch = React.useCallback(() => {
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current)
+    }
+    setSearchDraft(null)
+    void setUrlSearch(null)
+  }, [setUrlSearch])
+
+  const setSortMode = React.useCallback(
+    (mode: PracticeCatalogSortMode) => {
+      void setUrlSort(mode === "group" ? null : mode)
+    },
+    [setUrlSort]
   )
 
   const resetFilters = React.useCallback(() => {
-    setSubPart(0)
-    setSearchQuery("")
-    setSearchInput("")
-    setStatusTab("uncompleted")
-    setBookGroupKey("all")
-    setBookLabel("all")
-  }, [])
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current)
+    }
+    setSearchDraft(null)
+    void setUrlPart(null)
+    void setUrlQuestionType(null)
+    void setUrlCollection(null)
+    void setUrlStatus(null)
+    void setUrlSearch(null)
+  }, [setUrlPart, setUrlQuestionType, setUrlCollection, setUrlStatus, setUrlSearch])
 
   const refetch = React.useCallback(() => {
     void catalogQuery.refetch()
@@ -268,30 +479,31 @@ export function usePracticeCatalog(
     speakingTabActive,
     selectSkill,
     activateSpeakingTab,
-    statusTab,
-    setStatusTab,
     subPart,
     setSubPart,
+    questionType,
+    setQuestionType,
+    collectionName,
+    setCollectionName,
+    statusFilter,
+    setStatusFilter,
     searchInput,
     setSearchInput,
     searchQuery,
     submitSearch,
+    clearSearch,
     sortMode,
     setSortMode,
     effectiveSortMode,
-    bookGroupKey,
-    selectBookGroup,
-    bookLabel,
-    setBookLabel,
+    activeFilterCount,
     resetFilters,
     isLoading: catalogQuery.isLoading,
+    isFetching: catalogQuery.isFetching,
     catalogError,
     refetch,
-    skillItems,
-    uncompletedCount,
-    completedCount,
-    bookFacets,
-    selectedFacet,
+    collectionOptions,
+    collectionTree: tree,
+    questionTypeOptions,
     displayItems,
     bookSections,
     sortedDisplayItems,

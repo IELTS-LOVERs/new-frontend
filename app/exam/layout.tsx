@@ -1,4 +1,5 @@
 import { AuthGate } from "@/components/providers/auth-gate"
+import "./_styles/exam-themes.css"
 
 export default function ExamLayout({
   children,

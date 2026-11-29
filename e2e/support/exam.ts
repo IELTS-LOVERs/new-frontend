@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test"
+import { expect, type Locator, type Page } from "@playwright/test"
 import { seedSession } from "../helpers"
 import type { ApiSession } from "./api"
 
@@ -24,6 +24,33 @@ export async function startAttemptFromLobby(page: Page, assignmentId: string): P
   return currentAttemptId(page)
 }
 
+/**
+ * Bấm trigger ("Bắt đầu" / "Bắt đầu làm" / "Luyện ngay") để mở `<StartExamDialog />` tại chỗ,
+ * tick đồng ý quy chế (nếu là bài thi giao) và bấm bắt đầu để vào phòng thi `/exam/[attemptId]`.
+ */
+export async function startExamViaDialog(page: Page, triggerLocator: Locator): Promise<string> {
+  await triggerLocator.click()
+  const dialog = page.getByRole("dialog")
+  await expect(dialog).toBeVisible({ timeout: 20_000 })
+
+  const mockStartBtn = dialog.getByRole("button", { name: "Bắt đầu làm bài thi" })
+  const practiceStartBtn = dialog.getByRole("button", { name: "Bắt đầu luyện tập" })
+
+  await expect(mockStartBtn.or(practiceStartBtn)).toBeVisible({ timeout: 30_000 })
+
+  if (await mockStartBtn.isVisible().catch(() => false)) {
+    await expect(mockStartBtn).toBeDisabled()
+    await dialog.getByRole("checkbox").check()
+    await expect(mockStartBtn).toBeEnabled()
+    await mockStartBtn.click()
+  } else {
+    await practiceStartBtn.click()
+  }
+
+  await waitForExamEngine(page)
+  return currentAttemptId(page)
+}
+
 /** Chờ phòng thi thật sự render (nút Nộp bài ở top bar). */
 export async function waitForExamEngine(page: Page) {
   await expect(page.getByRole("button", { name: "Nộp bài", exact: true })).toBeVisible({
@@ -32,18 +59,26 @@ export async function waitForExamEngine(page: Page) {
 }
 
 export function currentAttemptId(page: Page): string {
-  const match = page.url().match(/\/exam\/([^/?#]+)/)
-  if (!match) throw new Error(`Không tìm thấy attemptId trong URL: ${page.url()}`)
+  const url = page.url()
+  const match =
+    url.match(/\/exam\/(?!start\/)([^/?#]+)/) ??
+    url.match(/\/student\/results\/([^/?#]+)/)
+  if (!match) throw new Error(`Không tìm thấy attemptId trong URL: ${url}`)
   return match[1]
 }
 
-/** Nộp bài qua dialog xác nhận. */
+/** Nộp bài qua dialog xác nhận → chuyển thẳng sang `/student/results/[attemptId]?justSubmitted=1`. */
 export async function submitAttempt(page: Page) {
   await page.getByRole("button", { name: "Nộp bài", exact: true }).click()
   const dialog = page.getByRole("alertdialog")
   await expect(dialog.getByText("Xác nhận nộp bài thi")).toBeVisible()
   await dialog.getByRole("button", { name: "Nộp bài ngay" }).click()
-  await page.waitForURL(/\/exam\/[^/]+\/submitted/, { timeout: 30_000 })
+  await page.waitForURL(/\/student\/results\/[^/?#]+(?:\?.*justSubmitted=1)?/, {
+    timeout: 30_000,
+  })
+  const banner = page.locator('[data-slot="just-submitted-banner"]')
+  await expect(banner).toBeVisible({ timeout: 20_000 })
+  await expect(banner.getByText("Đã nộp bài thi thành công!")).toBeVisible()
 }
 
 /** Đọc số giây còn lại từ đồng hồ top bar. */

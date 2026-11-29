@@ -36,7 +36,7 @@ export function ExamContentUpdateBanner({
       <button
         type="button"
         onClick={onDismiss}
-        className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        className="shrink-0 rounded-md px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       >
         Đóng
       </button>

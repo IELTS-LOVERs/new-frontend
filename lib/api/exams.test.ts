@@ -17,6 +17,7 @@ describe("getExamsApi", () => {
       kind: "practice",
       skill: "reading",
       collectionName: "Cambridge",
+      hasCollection: "false",
       search: "cam 8",
       sort: "title_asc",
       page: 2,
@@ -24,7 +25,7 @@ describe("getExamsApi", () => {
     })
 
     expect(mockClient).toHaveBeenCalledWith(
-      "/api/exams?kind=practice&skill=reading&collectionName=Cambridge&search=cam+8&sort=title_asc&page=2&limit=20"
+      "/api/exams?kind=practice&skill=reading&collectionName=Cambridge&hasCollection=false&search=cam+8&sort=title_asc&page=2&limit=20"
     )
   })
 })

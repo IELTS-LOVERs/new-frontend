@@ -12,11 +12,17 @@ export const ROLE_LABEL: Record<UserRole, string> = {
 
 export const STATUS_LABEL: Record<UserStatus, string> = {
   pending: "Chờ duyệt",
-  active: "Hoạt động",
-  inactive: "Ngừng hoạt động",
+  active: "Đã kích hoạt",
+  inactive: "Chưa kích hoạt",
   suspended: "Bị khoá",
   rejected: "Từ chối",
 }
+
+export const USER_ROLE_BADGE = {
+  admin: "categoryOrange",
+  teacher: "categoryTeal",
+  student: "categoryBlue",
+} as const
 
 export interface AdminUserCounts {
   total: number

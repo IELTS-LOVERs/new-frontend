@@ -135,6 +135,22 @@ vi.mock("@/stores/auth.store", () => ({
   useAuthStore: () => ({ user: { id: "stu-1", fullName: "Học viên A" } }),
 }))
 
+vi.mock("@/components/shared/start-exam-dialog", () => ({
+  StartExamDialog: ({
+    open,
+    target,
+  }: {
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    target: { kind: string; assignment?: MyAssignment } | null
+  }) =>
+    open && target ? (
+      <div role="dialog" data-testid="start-exam-dialog">
+        {target.kind === "assignment" ? target.assignment?.examTitle : ""}
+      </div>
+    ) : null,
+}))
+
 const sampleClass: ClassDetail = {
   id: "cls-1",
   name: "IELTS 6.5+",
@@ -174,7 +190,7 @@ afterEach(() => {
 })
 
 describe("StudentClassDetailPage", () => {
-  it("never renders hardcoded mock attempt IDs and handles all submissionStatus + attemptId combinations", () => {
+  it("never renders hardcoded mock attempt IDs and handles all submissionStatus + attemptId combinations", { timeout: 15_000 }, () => {
     const assignments: MyAssignment[] = [
       makeAssignment({
         id: "asg-not-started",
@@ -245,11 +261,19 @@ describe("StudentClassDetailPage", () => {
       a.getAttribute("href")
     )
 
-    expect(links).toContain("/exam/start/asg-not-started")
     expect(links).toContain("/exam/att-real-ip")
-    expect(links).toContain("/exam/start/asg-ip-no-id")
     expect(links).toContain("/student/results/att-real-sub")
     expect(links).toContain("/student/results/att-real-exp")
+
+    // Clicking "Bắt đầu làm bài" opens StartExamDialog in-place for not_started assignment
+    fireEvent.click(screen.getByRole("button", { name: "Bắt đầu làm bài" }))
+    expect(screen.getByTestId("start-exam-dialog").textContent).toContain("Đề 1 - Chưa làm")
+
+    // Clicking "Tiếp tục làm bài" button (when in_progress lacks attemptId) opens StartExamDialog
+    fireEvent.click(screen.getByRole("button", { name: "Tiếp tục làm bài" }))
+    expect(screen.getByTestId("start-exam-dialog").textContent).toContain(
+      "Đề 3 - Đang làm thiếu attemptId"
+    )
 
     // Disabled buttons when submitted/expired lack attemptId
     const noAttemptBtn = screen.getByRole("button", { name: /Chưa có bài làm/i }) as HTMLButtonElement

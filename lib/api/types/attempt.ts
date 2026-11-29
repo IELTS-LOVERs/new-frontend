@@ -1,6 +1,8 @@
 import type { MediaItem, RichDoc, SkillType } from "./common"
 import type { CandidateExam, ExamKind, ExamScoringMode, IExamPostSubmissionResources } from "./exam"
 
+import type { ResultDiagnostics, StudentDashboardIntelligence, TeacherDashboardIntelligence, WritingSlaTier, WritingStudentContext, WritingTask1Criteria, WritingTask2Criteria } from "./product-intelligence"
+
 export type SubmissionStatus = "not_started" | "in_progress" | "submitted" | "expired"
 
 export interface AttemptScores {
@@ -54,11 +56,14 @@ export interface AttemptExamResponse {
 export interface WritingReview {
   id: string
   attemptId: string
-  task1?: { score: number; comment?: string | null }
-  task2?: { score: number; comment?: string | null }
+  task1?: { score: number; comment?: string | null; criteria?: WritingTask1Criteria | null }
+  task2?: { score: number; comment?: string | null; criteria?: WritingTask2Criteria | null }
   overallWritingScore: number
   generalFeedback?: string | null
   teacherId?: string
+  gradedBy?: string
+  gradedAt?: string
+  errorTags?: string[]
   createdAt: string
   updatedAt: string
 }
@@ -79,7 +84,7 @@ export interface AttemptResultDetail {
   prompt?: string
 }
 
-export interface AttemptResult {
+export interface AttemptResult extends ResultDiagnostics {
   attemptId: string
   examId?: string
   examTitle?: string
@@ -88,6 +93,7 @@ export interface AttemptResult {
   studentEmail?: string
   status: "submitted" | "expired"
   showScore?: boolean
+  isLateSubmission?: boolean
   startedAt?: string
   submittedAt?: string
   durationSeconds?: number
@@ -150,6 +156,7 @@ export interface TeacherSubmissionItem {
   percentage?: number
   suspicious: boolean
   writingGraded: boolean
+  isLateSubmission?: boolean
 }
 
 export interface ListSubmissionsParams {
@@ -162,6 +169,7 @@ export interface ListSubmissionsParams {
   suspicious?: "true" | "false"
   studentId?: string
   examId?: string
+  gradingStatus?: "all" | "pending_writing" | "graded"
 }
 
 export interface ListSubmissionsResponse {
@@ -172,15 +180,18 @@ export interface ListSubmissionsResponse {
   totalPages: number
 }
 
-export interface StudentDashboardStats {
+export interface StudentDashboardStats extends StudentDashboardIntelligence {
   assignedCount: number
   inProgressCount: number
   submittedCount: number
-  averageBand: number
+  averageBand: number | null
   recentAttempts: Array<{
     id: string
     examTitle?: string
-    exam?: { id?: string; title?: string; kind?: "practice" | "mock" }
+    exam?: { id?: string; title?: string; kind?: "practice" | "mock"; skills?: string[] }
+    showScore?: boolean
+    durationSeconds?: number
+    isLateSubmission?: boolean
     submittedAt: string | null
     scores: AttemptScores
     status: SubmissionStatus
@@ -206,31 +217,46 @@ export interface StudentDashboardStats {
     attemptId: string | null
     scores: AttemptScores | null
     examKind?: ExamKind
+    showScore?: boolean
+    skills?: SkillType[]
+    questionCount?: number
+    maxAttempts?: number
+    attemptsUsed?: number
   }>
 }
 
-export interface TeacherDashboardStats {
+export interface TeacherDashboardStats extends TeacherDashboardIntelligence {
   totalClasses: number
   totalStudents: number
   pendingGradingCount: number
-  averageScore: number
+  averageScore: number | null
   recentSubmissions: Array<{
     attemptId: string
     studentId: string
     studentName: string
     examTitle: string
-    submittedAt: string
+    submittedAt: string | null
     overallBand: number | null
     suspicious: boolean
     examKind?: ExamKind
     scoringMode?: ExamScoringMode
     skills?: string[]
+    partLabels?: string[]
     rawScore?: number
     totalPoints?: number
     correctCount?: number
     questionCount?: number
     percentage?: number
   }>
+}
+
+export interface PendingGradingParams {
+  page?: number
+  limit?: number
+  classId?: string
+  examId?: string
+  search?: string
+  suspicious?: "true" | "false"
 }
 
 export interface PendingWritingSubmission {
@@ -240,6 +266,11 @@ export interface PendingWritingSubmission {
   examTitle: string
   submittedAt: string
   hasSuspiciousActivity: boolean
+  waitingHours?: number
+  slaTier?: WritingSlaTier
+  classId?: string | null
+  className?: string | null
+  wordCount?: number
 }
 
 export interface WritingTaskGradingView {
@@ -257,4 +288,21 @@ export interface AttemptGradingView {
   attemptId: string
   student: { id: string; fullName: string }
   writingTasks: WritingTaskGradingView[]
+  examTitle?: string
+  submittedAt?: string | null
+  suspicious?: boolean
+  waitingHours?: number
+  slaTier?: WritingSlaTier
+  studentContext?: WritingStudentContext
+  existingReview?: {
+    task1?: { score: number; comment?: string; criteria?: WritingTask1Criteria | null }
+    task2?: { score: number; comment?: string; criteria?: WritingTask2Criteria | null }
+    errorTags?: string[]
+    generalFeedback?: string
+  } | null
+  adjacentPending?: {
+    prevId: string | null
+    nextId: string | null
+    remainingCount: number
+  }
 }

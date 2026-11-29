@@ -1,8 +1,10 @@
 import * as React from "react"
 import { cleanup, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
-import { StudentProgressView } from "./student-progress-view"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { StudentProgressAnalytics } from "@/lib/api/types"
+import { StudentProgressView } from "./student-progress-view"
+
+const mockUseMyAttemptsQuery = vi.fn()
 
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: React.ReactNode }) => (
@@ -10,8 +12,30 @@ vi.mock("next/link", () => ({
   ),
 }))
 
+vi.mock("nuqs", () => ({
+  parseAsInteger: {
+    withDefault: (def: number) => ({ defaultValue: def }),
+  },
+  parseAsString: {
+    withDefault: (def: string) => ({ defaultValue: def }),
+  },
+  useQueryState: (_key: string, parser: { defaultValue: string | number }) => [
+    parser.defaultValue,
+    vi.fn(),
+  ],
+}))
+
+vi.mock("@/hooks/use-attempts", () => ({
+  useMyAttemptsQuery: (...args: unknown[]) => mockUseMyAttemptsQuery(...args),
+}))
+
 vi.mock("@/components/shared/charts", () => ({
-  LineChart: () => <div data-testid="line-chart" />,
+  AreaTrendChart: ({ series }: { series: Array<{ id: string; label: string }> }) => (
+    <div data-testid="area-trend-chart">
+      {series.map((s) => s.label).join("|")}
+    </div>
+  ),
+  SkillBarsChart: () => <div data-testid="skill-bars-chart" />,
 }))
 
 vi.mock("@/features/practice/components/practice-heatmap", () => ({
@@ -31,11 +55,40 @@ const emptyAnalytics: StudentProgressAnalytics = {
   points: [],
 }
 
-describe("StudentProgressView", () => {
-  afterEach(() => {
-    cleanup()
-  })
+const populatedAnalytics: StudentProgressAnalytics = {
+  ...emptyAnalytics,
+  deltaFromTarget: -0.5,
+  latest: { overall: 6.5, listening: 7.0, reading: 6.5, writing: 6.0 },
+  points: [
+    {
+      attemptId: "att-1",
+      examId: "ex-1",
+      examTitle: "Cambridge 19 Test 1",
+      submittedAt: "2026-11-10T10:00:00Z",
+      listening: 7.0,
+      reading: 6.5,
+      writing: 6.0,
+      overall: 6.5,
+      examKind: "mock",
+    },
+  ],
+}
 
+beforeEach(() => {
+  mockUseMyAttemptsQuery.mockReset()
+  mockUseMyAttemptsQuery.mockReturnValue({
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+    data: { items: [], pagination: { total: 0, page: 1, limit: 10, totalPages: 1 } },
+  })
+})
+
+afterEach(() => {
+  cleanup()
+})
+
+describe("StudentProgressView", () => {
   it("renders /student/practice and /student/exams CTAs in empty state and header for student viewer", () => {
     render(
       <StudentProgressView
@@ -47,23 +100,75 @@ describe("StudentProgressView", () => {
       />
     )
 
-    const practiceHeaderLink = screen.getByRole("link", { name: "Kho luyện tập" })
-    const practiceEmptyLink = screen.getByRole("link", { name: "Luyện tập theo kỹ năng" })
+    const practiceHeaderLink = screen.getByRole("link", { name: "Kho tự luyện" })
+    const practiceEmptyLink = screen.getByRole("link", {
+      name: "Luyện tập theo kỹ năng",
+    })
     const examsHeaderLink = screen.getByRole("link", { name: "Bài thi được giao" })
-    const examsEmptyLink = screen.getByRole("link", { name: "Xem bài thi được giao" })
-    const resultsLink = screen.getByRole("link", { name: "Xem bảng điểm" })
+    const examsEmptyLink = screen.getByRole("link", {
+      name: "Xem bài thi được giao",
+    })
 
     expect(practiceHeaderLink.getAttribute("href")).toBe("/student/practice")
     expect(practiceEmptyLink.getAttribute("href")).toBe("/student/practice")
     expect(examsHeaderLink.getAttribute("href")).toBe("/student/exams")
     expect(examsEmptyLink.getAttribute("href")).toBe("/student/exams")
-    expect(resultsLink.getAttribute("href")).toBe("/student/results")
+  })
+
+  it("renders AreaTrendChart with KPI tabs and SkillBarsChart when points exist", () => {
+    render(
+      <StudentProgressView
+        analytics={populatedAnalytics}
+        heatmap={{
+          range: { from: "2026-06-01", to: "2026-11-27", timezone: "Asia/Ho_Chi_Minh" },
+          days: [],
+          streak: { current: 4, longest: 9 },
+        }}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
+        viewer="student"
+      />
+    )
+
+    expect(screen.getByTestId("area-trend-chart").textContent).toBe(
+      "Tổng điểm Band|Listening|Reading|Writing"
+    )
+    expect(screen.getByTestId("skill-bars-chart")).toBeTruthy()
+    expect(screen.getByText(/Chuỗi 4 ngày/)).toBeTruthy()
+  })
+
+  it("automatically shows Speaking tab in AreaTrendChart when speakingEvaluations has >= 1 record", () => {
+    render(
+      <StudentProgressView
+        analytics={{
+          ...populatedAnalytics,
+          speakingEvaluations: [
+            {
+              id: "spk-1",
+              evaluatedAt: "2026-11-15T10:00:00Z",
+              criteria: { fc: 6.5, lr: 6.5, gra: 6.0, p: 6.5 },
+              overallBand: 6.5,
+              sessionLabel: "Mock Speaking 1",
+            },
+          ],
+        }}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
+        viewer="student"
+      />
+    )
+
+    expect(screen.getByTestId("area-trend-chart").textContent).toBe(
+      "Tổng điểm Band|Listening|Reading|Writing|Speaking"
+    )
   })
 
   it("hides student CTAs and preserves backHref when viewer === 'teacher'", () => {
     render(
       <StudentProgressView
-        analytics={emptyAnalytics}
+        analytics={populatedAnalytics}
         isLoading={false}
         error={null}
         onRetry={vi.fn()}
@@ -73,10 +178,34 @@ describe("StudentProgressView", () => {
       />
     )
 
-    expect(screen.queryByRole("link", { name: /Kho luyện tập/i })).toBeNull()
-    expect(screen.queryByRole("link", { name: /Luyện tập theo kỹ năng/i })).toBeNull()
-    expect(screen.queryByRole("link", { name: /Xem bảng điểm/i })).toBeNull()
-    const backLink = screen.getByRole("link", { name: /Danh sách học viên/i })
-    expect(backLink.getAttribute("href")).toBe("/teacher/students")
+    expect(screen.queryByRole("link", { name: /Kho tự luyện/i })).toBeNull()
+    expect(
+      screen.queryByRole("link", { name: /Luyện tập theo kỹ năng/i })
+    ).toBeNull()
+    const backLinks = screen.getAllByRole("link", { name: /Danh sách học viên/i })
+    expect(backLinks.some((l) => l.getAttribute("href") === "/teacher/students")).toBe(
+      true
+    )
+    expect(mockUseMyAttemptsQuery).not.toHaveBeenCalled()
+  })
+
+  it("preserves backHref when viewer === 'admin'", () => {
+    render(
+      <StudentProgressView
+        analytics={populatedAnalytics}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
+        viewer="admin"
+        backHref="/admin/users"
+        backLabel="Quay lại người dùng"
+      />
+    )
+
+    const backLinks = screen.getAllByRole("link", { name: /Quay lại người dùng/i })
+    expect(backLinks.some((l) => l.getAttribute("href") === "/admin/users")).toBe(
+      true
+    )
+    expect(mockUseMyAttemptsQuery).not.toHaveBeenCalled()
   })
 })

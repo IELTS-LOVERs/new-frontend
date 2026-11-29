@@ -281,4 +281,27 @@ describe("MediaPicker", () => {
     expect(screen.getByText(ERROR_CODE_VI_MAP.NETWORK_ERROR)).toBeTruthy()
     expect(screen.queryByText(/Failed to fetch/)).toBeNull()
   })
+
+  it("dùng nhãn tiếng Việt 'Tệp chưa đặt tên' khi tệp không có originalName", () => {
+    vi.mocked(useMediaQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: {
+        items: [
+          {
+            id: "m-noname",
+            type: "image",
+            url: "https://s3/noname.png",
+            size: 512,
+          },
+        ],
+      },
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useMediaQuery>)
+
+    renderPicker()
+
+    expect(screen.getByText("Tệp chưa đặt tên")).toBeTruthy()
+    expect(screen.queryByText("Untitled")).toBeNull()
+  })
 })

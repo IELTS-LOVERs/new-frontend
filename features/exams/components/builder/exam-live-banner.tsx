@@ -24,10 +24,10 @@ export function ExamLiveBanner({
   if (status === "draft") return null
 
   return (
-    <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:flex-row sm:items-start sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-lg border border-primary/20 bg-primary/5 p-3.5 sm:flex-row sm:items-start sm:justify-between">
       <div className="flex items-start gap-3">
-        <IconAlertTriangle size={18} className="mt-0.5 text-primary" />
-        <div className="space-y-1">
+        <IconAlertTriangle size={18} className="mt-0.5 shrink-0 text-primary" />
+        <div className="flex flex-col gap-1">
           <p className="text-sm font-semibold text-foreground">
             {status === "closed"
               ? "Đề đã đóng nhưng vẫn có thể chỉnh sửa"
@@ -41,8 +41,10 @@ export function ExamLiveBanner({
           {activeAttemptsCount > 0 && (
             <p className="flex items-start gap-1.5 text-xs font-medium text-[var(--warning)]">
               <IconAlertTriangle size={13} className="mt-0.5 shrink-0" />
-              {activeAttemptsCount} học sinh đang làm bài. Thay đổi nội dung sẽ hiển thị
-              ngay trên máy của họ; bấm “Lưu thay đổi” để xác nhận.
+              <span>
+                {activeAttemptsCount} học sinh đang làm bài. Thay đổi nội dung sẽ hiển thị
+                ngay trên máy của họ; bấm “Lưu thay đổi” để xác nhận.
+              </span>
             </p>
           )}
         </div>
@@ -50,11 +52,11 @@ export function ExamLiveBanner({
       {saveStatus === "pending" && (
         <Button
           size="sm"
-          className="shrink-0 gap-1.5"
+          className="shrink-0"
           onClick={onExplicitSave}
           disabled={isSaving}
         >
-          <IconCircleCheck size={14} />
+          <IconCircleCheck data-icon="inline-start" aria-hidden />
           Lưu thay đổi
         </Button>
       )}

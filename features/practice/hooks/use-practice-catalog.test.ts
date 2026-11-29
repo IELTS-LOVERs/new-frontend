@@ -1,14 +1,45 @@
 import * as React from "react"
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import type { CollectionTreeNode, PracticeCatalogItem } from "@/lib/api/types"
 import { ApiError } from "@/lib/api/client"
 import { ERROR_CODE_VI_MAP } from "@/lib/api/error-messages"
+import type { CollectionTreeNode, PracticeCatalogItem } from "@/lib/api/types"
 import { PRACTICE_SKILL_STORAGE_KEY } from "@/features/practice/lib/practice-skill"
 import { usePracticeCatalog } from "./use-practice-catalog"
 
 const mockUsePracticeCatalogQuery = vi.fn()
 const mockUseCollectionTreeQuery = vi.fn()
+let mockUrlState: Record<string, string | number | null> = {}
+const mockSetters: Record<string, ReturnType<typeof vi.fn>> = {}
+
+vi.mock("nuqs", () => ({
+  parseAsInteger: {
+    withDefault: (def: number) => ({ defaultValue: def }),
+  },
+  parseAsString: Object.assign(
+    {
+      withDefault: (def: string) => ({ defaultValue: def }),
+    },
+    { defaultValue: null }
+  ),
+  useQueryState: (key: string, parser?: { defaultValue?: string | number | null }) => {
+    const [tick, setTick] = React.useState(0)
+    if (!mockSetters[key]) {
+      mockSetters[key] = vi.fn((next: string | number | null) => {
+        if (next === null) {
+          delete mockUrlState[key]
+        } else {
+          mockUrlState[key] = next
+        }
+        setTick((t) => t + 1)
+      })
+    }
+    void tick
+    const value =
+      key in mockUrlState ? mockUrlState[key] : (parser?.defaultValue ?? null)
+    return [value, mockSetters[key]]
+  },
+}))
 
 vi.mock("@/hooks/use-practice", () => ({
   usePracticeCatalogQuery: (...args: unknown[]) =>
@@ -78,7 +109,13 @@ const sampleItems: PracticeCatalogItem[] = [
     parts: [2],
     curriculum: { collectionName: "Cambridge 19", testNumber: 1, part: 2 },
     questionTypes: ["matching_headings"],
-    progress: { status: "completed", attemptId: "att-r2", correctCount: 10, wrongCount: 3, blankCount: 0 },
+    progress: {
+      status: "completed",
+      attemptId: "att-r2",
+      correctCount: 10,
+      wrongCount: 3,
+      blankCount: 0,
+    },
   },
   {
     examId: "r-full",
@@ -90,7 +127,7 @@ const sampleItems: PracticeCatalogItem[] = [
     parts: [1, 2, 3],
     curriculum: { collectionName: "Cambridge 18", testNumber: 2 },
     questionTypes: ["multiple_choice_single"],
-    progress: { status: "not_started" },
+    progress: { status: "in_progress", attemptId: "att-rfull" },
   },
   {
     examId: "l-1",
@@ -120,11 +157,16 @@ const sampleItems: PracticeCatalogItem[] = [
 describe("usePracticeCatalog", () => {
   beforeEach(() => {
     window.localStorage.clear()
+    mockUrlState = {}
+    for (const key of Object.keys(mockSetters)) {
+      delete mockSetters[key]
+    }
     mockUsePracticeCatalogQuery.mockReset()
     mockUseCollectionTreeQuery.mockReset()
 
     mockUsePracticeCatalogQuery.mockReturnValue({
       isLoading: false,
+      isFetching: false,
       isError: false,
       error: null,
       data: { items: sampleItems },
@@ -139,23 +181,53 @@ describe("usePracticeCatalog", () => {
     window.localStorage.clear()
   })
 
-  it("reads initial skill from localStorage and falls back to reading", () => {
+  it("reads initial skill from URL or localStorage and falls back to reading", () => {
     const { result: defaultHook } = renderHook(() => usePracticeCatalog())
     expect(defaultHook.current.activeSkill).toBe("reading")
 
     window.localStorage.setItem(PRACTICE_SKILL_STORAGE_KEY, "listening")
     const { result: storedHook } = renderHook(() => usePracticeCatalog())
     expect(storedHook.current.activeSkill).toBe("listening")
+
+    mockUrlState = { skill: "writing" }
+    const { result: urlHook } = renderHook(() => usePracticeCatalog())
+    expect(urlHook.current.activeSkill).toBe("writing")
   })
 
-  it("selectSkill updates activeSkill, persists to localStorage, and resets filters", () => {
+  it("wires skill, part, questionType, collectionName, status, and search to usePracticeCatalogQuery", () => {
+    const { result } = renderHook(() => usePracticeCatalog())
+
+    expect(mockUsePracticeCatalogQuery).toHaveBeenCalledWith({
+      skill: "reading",
+    })
+
+    act(() => {
+      result.current.setSubPart(1)
+      result.current.setQuestionType("true_false_not_given")
+      result.current.setCollectionName("Cambridge 18")
+      result.current.setStatusFilter("not_started")
+    })
+
+    expect(mockUsePracticeCatalogQuery).toHaveBeenLastCalledWith({
+      skill: "reading",
+      part: 1,
+      questionType: "true_false_not_given",
+      collectionName: "Cambridge 18",
+      status: "not_started",
+    })
+    expect(result.current.displayItems.map((i) => i.examId)).toEqual(["r-1"])
+    expect(result.current.effectiveSortMode).toBe("curriculum")
+    expect(result.current.activeFilterCount).toBe(4)
+  })
+
+  it("selectSkill updates activeSkill, persists to localStorage, and clears skill-specific filters", () => {
     const { result } = renderHook(() => usePracticeCatalog())
 
     act(() => {
       result.current.activateSpeakingTab()
       result.current.setSubPart(2)
-      result.current.selectBookGroup("root:root-cam")
-      result.current.setBookLabel("Cambridge 18")
+      result.current.setQuestionType("matching_headings")
+      result.current.setCollectionName("Cambridge 19")
     })
     expect(result.current.speakingTabActive).toBe(true)
 
@@ -165,58 +237,28 @@ describe("usePracticeCatalog", () => {
 
     expect(result.current.speakingTabActive).toBe(false)
     expect(result.current.activeSkill).toBe("listening")
-    expect(window.localStorage.getItem(PRACTICE_SKILL_STORAGE_KEY)).toBe(
-      "listening"
-    )
+    expect(window.localStorage.getItem(PRACTICE_SKILL_STORAGE_KEY)).toBe("listening")
     expect(result.current.subPart).toBe(0)
-    expect(result.current.bookGroupKey).toBe("all")
-    expect(result.current.bookLabel).toBe("all")
+    expect(result.current.questionType).toBe("")
+    expect(result.current.collectionName).toBe("")
   })
 
-  it("computes counts, subPart filtering, and book facets accurately", () => {
+  it("handles full test subPart (-1), status filters, and writing effectiveSortMode", () => {
     const { result } = renderHook(() => usePracticeCatalog())
 
-    expect(result.current.uncompletedCount).toBe(2)
-    expect(result.current.completedCount).toBe(1)
-    expect(result.current.displayItems.map((i) => i.examId)).toEqual([
-      "r-1",
-      "r-full",
-    ])
-    expect(result.current.bookFacets).toHaveLength(1)
-    expect(result.current.bookFacets[0].count).toBe(3)
-
-    // Full test filter (subPart = -1)
     act(() => {
       result.current.setSubPart(-1)
     })
     expect(result.current.displayItems.map((i) => i.examId)).toEqual(["r-full"])
 
-    // Completed status tab
     act(() => {
       result.current.setSubPart(0)
-      result.current.setStatusTab("completed")
+      result.current.setStatusFilter("completed")
     })
     expect(result.current.displayItems.map((i) => i.examId)).toEqual(["r-2"])
-  })
-
-  it("filters by bookGroupKey + bookLabel and computes effectiveSortMode", () => {
-    const { result } = renderHook(() => usePracticeCatalog())
-
-    expect(result.current.effectiveSortMode).toBe("group")
-    expect(result.current.bookSections).not.toBeNull()
 
     act(() => {
-      result.current.selectBookGroup("root:root-cam")
-      result.current.setBookLabel("Cambridge 18")
-    })
-    expect(result.current.effectiveSortMode).toBe("curriculum")
-    expect(result.current.displayItems.map((i) => i.examId)).toEqual([
-      "r-1",
-      "r-full",
-    ])
-
-    // Writing defaults effectiveSortMode from group -> title_asc
-    act(() => {
+      result.current.setStatusFilter("all")
       result.current.selectSkill("writing")
     })
     expect(result.current.effectiveSortMode).toBe("title_asc")
@@ -241,24 +283,23 @@ describe("usePracticeCatalog", () => {
       result.current.resetFilters()
     })
     expect(result.current.searchQuery).toBe("")
-    expect(result.current.searchInput).toBe("")
     expect(result.current.subPart).toBe(0)
-    expect(result.current.statusTab).toBe("uncompleted")
+    expect(result.current.statusFilter).toBe("all")
 
     mockUsePracticeCatalogQuery.mockReturnValue({
       isLoading: false,
+      isFetching: false,
       isError: true,
       error: new Error("Network failure"),
       data: undefined,
       refetch: vi.fn(),
     })
     const { result: errHook } = renderHook(() => usePracticeCatalog())
-    expect(errHook.current.catalogError).toBe(
-      "Không tải được danh mục luyện tập."
-    )
+    expect(errHook.current.catalogError).toBe("Không tải được danh mục luyện tập.")
 
     mockUsePracticeCatalogQuery.mockReturnValue({
       isLoading: false,
+      isFetching: false,
       isError: true,
       error: new TypeError("Failed to fetch"),
       data: undefined,
@@ -271,6 +312,7 @@ describe("usePracticeCatalog", () => {
 
     mockUsePracticeCatalogQuery.mockReturnValue({
       isLoading: false,
+      isFetching: false,
       isError: true,
       error: new ApiError(
         503,

@@ -112,3 +112,55 @@ export function getPracticeQuestionTypeTags(
 
   return tags
 }
+
+const SHORT_QUESTION_TYPE_LABELS: Partial<Record<QuestionGroupType, string>> = {
+  true_false_not_given: "TFNG",
+  yes_no_not_given: "YNNG",
+  multiple_choice_single: "MCQ",
+  multiple_choice_multiple: "MCQ (nhiều)",
+  matching_headings: "Matching Headings",
+  matching_information: "Matching Info",
+  matching_features: "Matching Features",
+  matching_sentence_endings: "Sentence Endings",
+  sentence_completion: "Gap Filling",
+  note_completion: "Note Completion",
+  table_completion: "Table Completion",
+  summary_completion: "Summary Completion",
+  summary_completion_options: "Summary (từ cho sẵn)",
+  form_completion: "Form Completion",
+  flow_chart_completion: "Flow-chart",
+  map_labelling: "Map Labelling",
+  diagram_labelling: "Diagram Labelling",
+  short_answer: "Short Answer",
+  writing_task_1: "Task 1",
+  writing_task_2: "Task 2",
+}
+
+export function formatPracticeQuestionTypeShortLabel(type: string): string {
+  const short = SHORT_QUESTION_TYPE_LABELS[type as QuestionGroupType]
+  if (short) return short
+  return formatPracticeQuestionTypeLabel(type)
+}
+
+export function getPracticeQuestionTypeShortTags(
+  questionTypes?: readonly string[],
+  limit = 4
+): string[] {
+  if (!questionTypes || questionTypes.length === 0 || limit <= 0) {
+    return []
+  }
+
+  const seen = new Set<string>()
+  const tags: string[] = []
+
+  for (const rawType of questionTypes) {
+    const label = formatPracticeQuestionTypeShortLabel(rawType)
+    if (!seen.has(label)) {
+      seen.add(label)
+      tags.push(label)
+      if (tags.length >= limit) break
+    }
+  }
+
+  return tags
+}

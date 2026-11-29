@@ -1,37 +1,28 @@
 "use client"
 
-import * as React from "react"
+import { useState } from "react"
 import { useParams } from "next/navigation"
 import { parseAsString, useQueryState } from "nuqs"
-import { IconChartBar, IconRefresh, IconSchool, IconUser } from "@tabler/icons-react"
-import { toast } from "sonner"
+import { IconMicrophone, IconRefresh, IconSchool, IconSettings } from "@tabler/icons-react"
+import { WorkspaceHeader } from "@/components/layout/workspace-header"
 import { AssignDialog } from "@/components/shared/assign-dialog"
 import { EmptyState } from "@/components/shared/empty-state"
-import { PageHeader } from "@/components/shared/page-header"
-import { StatCard } from "@/components/shared/stat-card"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { StudentProgressSheet } from "@/features/analytics/components/student-progress-sheet"
-import { useClassAnalyticsQuery } from "@/hooks/use-analytics"
-import { useTeacherAssignmentsQuery } from "@/hooks/use-assignments"
-import { useClassDetailQuery, useRemoveStudentMutation } from "@/hooks/use-classes"
 import { formatApiError } from "@/lib/api/error-messages"
-import type { ClassRosterStudent } from "@/lib/api/types"
 import { formatBand } from "@/lib/format"
-import {
-  buildClassCsvContent,
-  buildClassInviteText,
-  computeBandDistribution,
-  computeTargetAchievement,
-  sortRosterByOverall,
-} from "./class-detail-helpers"
 import { AddStudentsDialog } from "./_components/add-students-dialog"
 import { ClassAnalyticsTab } from "./_components/class-analytics-tab"
 import { ClassAssignmentsTab } from "./_components/class-assignments-tab"
+import { ClassMetadataDialog } from "./_components/class-metadata-dialog"
+import { ClassSpeakingDialog } from "./_components/class-speaking-dialog"
 import { ClassDetailHeader } from "./_components/class-detail-header"
 import { ClassRosterTable } from "./_components/class-roster-table"
 import { RemoveStudentDialog } from "./_components/remove-student-dialog"
+import { useClassDetailState } from "./_components/use-class-detail-state"
+import { buildClassInviteText } from "./class-detail-helpers"
 
 const SKILL_BANDS: Array<{ key: "listening" | "reading" | "writing"; label: string }> = [
   { key: "listening", label: "Listening" },
@@ -43,148 +34,31 @@ export default function ClassDetailPage() {
   const params = useParams<{ classId: string }>()
   const classId = params.classId
   const [tab, setTab] = useQueryState("tab", parseAsString.withDefault("students"))
+  const s = useClassDetailState(classId)
+  const [openDialog, setOpenDialog] = useState<"settings" | "speaking" | null>(null)
 
-  // ── Data sources ──────────────────────────────────────────────────────────
-  const classQuery = useClassDetailQuery(classId)
-  const analyticsQuery = useClassAnalyticsQuery(classId)
-  // G3: không có stats tiến độ trong GET /assignments → tab Bài tập ẩn cột tiến độ
-  const assignmentsQuery = useTeacherAssignmentsQuery({ classId })
-
-  const klass = classQuery.data
-
-  // Merge roster + analytics
-  const roster: ClassRosterStudent[] = React.useMemo(() => {
-    const students = classQuery.data?.students ?? []
-    const analyticsStudents = analyticsQuery.data?.students ?? []
-    const byId = new Map(analyticsStudents.map((s) => [s.student.id, s]))
-    return students.map((s) => {
-      const stats = byId.get(s.id)
-      return {
-        id: s.id,
-        fullName: s.fullName,
-        email: s.email,
-        targetBand: s.targetBand ?? null,
-        attemptsCount: stats?.attempts ?? 0,
-        listening: stats?.listening ?? null,
-        reading: stats?.reading ?? null,
-        writing: stats?.writing ?? null,
-        overall: stats?.overall ?? null,
-      }
-    })
-  }, [classQuery.data, analyticsQuery.data])
-
-  const analytics = {
-    classId: analyticsQuery.data?.classId ?? classId,
-    className: analyticsQuery.data?.className ?? klass?.name ?? "",
-    studentsCount: analyticsQuery.data?.studentsCount ?? roster.length,
-    average: analyticsQuery.data?.average ?? {},
-    needSupport: analyticsQuery.data?.needSupport ?? [],
-  }
-
-  const assignments = assignmentsQuery.data?.items ?? []
-
-  const isLoading = classQuery.isLoading
-  const isError = classQuery.isError
-
-  // ── UI state ──────────────────────────────────────────────────────────────
-  const [addOpen, setAddOpen] = React.useState(false)
-  const [assignOpen, setAssignOpen] = React.useState(false)
-  const [assignTarget, setAssignTarget] = React.useState<string | undefined>(undefined)
-  const [progressStudent, setProgressStudent] = React.useState<ClassRosterStudent | null>(null)
-  const [removeTarget, setRemoveTarget] = React.useState<ClassRosterStudent | null>(null)
-
-  const removeMutation = useRemoveStudentMutation(classId)
-
-  const copy = (text: string, message: string) => {
-    const writeText = navigator.clipboard?.writeText
-    if (!writeText) {
-      toast.error("Trình duyệt không hỗ trợ sao chép tự động.")
-      return
-    }
-    void Promise.resolve(writeText.call(navigator.clipboard, text)).then(
-      () => {
-        toast.success(message)
-      },
-      (err: unknown) => {
-        console.warn("Failed to copy text to clipboard:", err)
-        toast.error("Không thể sao chép. Vui lòng thử lại.")
-      }
-    )
-  }
-
-  // CSV Export logic (client-side từ data đã có)
-  const handleExportCSV = () => {
-    if (!klass) return
-    const csvContent = buildClassCsvContent(roster)
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement("a")
-    link.setAttribute("href", url)
-    link.setAttribute(
-      "download",
-      `bang-diem-${klass.name.toLowerCase().replace(/\s+/g, "-")}.csv`
-    )
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
-    toast.success("Đã xuất bảng điểm lớp học ra file CSV!")
-  }
-
-  const ranking = sortRosterByOverall(roster)
-
-  // Radar data for average class skill strengths
-  const radarData = [
-    { label: "Listening", value: analytics.average.listening ?? 0, max: 9 },
-    { label: "Reading", value: analytics.average.reading ?? 0, max: 9 },
-    { label: "Writing", value: analytics.average.writing ?? 0, max: 9 },
-    { label: "Overall", value: analytics.average.overall ?? 0, max: 9 },
-  ]
-
-  // Distribution by band brackets (loại bỏ học sinh chưa có điểm Overall)
-  const bandDistributionData = computeBandDistribution(roster)
-
-  // Target achievement stats (chỉ tính học sinh đã có điểm Overall)
-  const targetAchievement = computeTargetAchievement(roster)
-  const targetDonutData = [
-    { label: "Đạt mục tiêu", value: targetAchievement.achieved, colorVar: "var(--primary)" },
-    { label: "Dưới mục tiêu", value: targetAchievement.below, colorVar: "var(--muted)" },
-  ]
-
-  const handleConfirmRemove = async () => {
-    if (!removeTarget) return
-    try {
-      await removeMutation.mutateAsync(removeTarget.id)
-      toast.success(`Đã xoá ${removeTarget.fullName} khỏi lớp`)
-      setRemoveTarget(null)
-    } catch (err) {
-      toast.error(formatApiError(err, "Không thể xoá học sinh. Vui lòng thử lại."))
-    }
-  }
-
-  if (isLoading) {
+  if (s.classQuery.isLoading) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6">
-        <div className="space-y-3">
-          <Skeleton className="h-4 w-56" />
-          <Skeleton className="h-8 w-96" />
-          <Skeleton className="h-4 w-72" />
+      <div className="mx-auto flex max-w-7xl flex-col gap-5">
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-4 w-56 rounded-md" />
+          <Skeleton className="h-8 w-80 rounded-md" />
         </div>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-24 w-full rounded-lg" />
+          <Skeleton className="h-24 w-full rounded-lg" />
+          <Skeleton className="h-24 w-full rounded-lg" />
+          <Skeleton className="h-24 w-full rounded-lg" />
         </div>
-        <Skeleton className="h-72 w-full" />
+        <Skeleton className="h-72 w-full rounded-lg" />
       </div>
     )
   }
 
-  if (isError || !klass) {
+  if (s.classQuery.isError || !s.klass) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6">
-        <PageHeader
+      <div className="mx-auto flex max-w-7xl flex-col gap-5">
+        <WorkspaceHeader
           breadcrumbs={[
             { label: "Lớp học", href: "/teacher/classes" },
             { label: "Chi tiết lớp" },
@@ -195,17 +69,12 @@ export default function ClassDetailPage() {
           icon={IconSchool}
           title="Không thể tải thông tin lớp học"
           description={formatApiError(
-            classQuery.error,
+            s.classQuery.error,
             "Lớp học không tồn tại hoặc bạn không có quyền truy cập."
           )}
           action={
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2"
-              onClick={() => classQuery.refetch()}
-            >
-              <IconRefresh size={15} />
+            <Button variant="outline" size="sm" onClick={() => s.classQuery.refetch()}>
+              <IconRefresh data-icon="inline-start" aria-hidden />
               Thử lại
             </Button>
           }
@@ -215,52 +84,59 @@ export default function ClassDetailPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="mx-auto flex max-w-7xl flex-col gap-5">
       <ClassDetailHeader
-        klass={klass}
-        onCopyCode={() => copy(klass.code, `Đã sao chép mã lớp ${klass.code}`)}
-        onExportCsv={handleExportCSV}
+        klass={s.klass}
+        onCopyCode={() => s.copy(s.klass!.code, `Đã sao chép mã lớp ${s.klass!.code}`)}
+        onExportCsv={s.handleExportCSV}
         onCopyInvite={() => {
           const origin = typeof window !== "undefined" ? window.location.origin : ""
-          copy(
-            buildClassInviteText(klass.name, klass.code, origin),
+          s.copy(
+            buildClassInviteText(s.klass!.name, s.klass!.code, origin),
             "Đã sao chép lời mời tham gia lớp"
           )
         }}
-        onOpenAddStudents={() => setAddOpen(true)}
+        onOpenAddStudents={() => s.setAddOpen(true)}
         onOpenAssignClass={() => {
-          setAssignTarget(undefined)
-          setAssignOpen(true)
+          s.setAssignTarget(undefined)
+          s.setAssignOpen(true)
         }}
       />
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
-        <StatCard label="Sĩ số" value={roster.length} icon={IconUser} hint="Học sinh trong lớp" />
-        {SKILL_BANDS.slice(0, 2).map((s) => (
-          <StatCard
-            key={s.key}
-            label={s.label}
-            value={formatBand(analytics.average[s.key])}
-            icon={IconChartBar}
-            hint="Band trung bình"
-          />
-        ))}
-        <StatCard
-          label="Overall TB"
-          value={formatBand(analytics.average.overall)}
-          icon={IconSchool}
-          accent
-          hint="Điểm trung bình cả lớp"
-        />
-      </div>
+      <section className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+        <p className="text-sm tabular-nums text-muted-foreground">
+          {s.klass.level ? `${s.klass.level} · ` : ""}Mục tiêu Band {formatBand(s.klass.targetBand)}
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          <Button type="button" variant="ghost" size="sm" onClick={() => setOpenDialog("settings")}><IconSettings aria-hidden /> Cài đặt lớp</Button>
+          <Button type="button" variant="outline" size="sm" disabled={!s.roster.length} onClick={() => setOpenDialog("speaking")}><IconMicrophone aria-hidden /> Ghi nhận điểm Speaking</Button>
+        </div>
+      </section>
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v)} className="space-y-4">
-        <TabsList className="bg-muted/50 p-1">
-          <TabsTrigger value="students" className="text-xs">
-            Học sinh ({roster.length})
+      <dl className="grid grid-cols-2 overflow-hidden rounded-lg border sm:grid-cols-3 xl:flex xl:divide-x">
+        {[
+          { key: "students", label: "Sĩ số", value: s.roster.length },
+          ...SKILL_BANDS.map((skill) => ({ key: skill.key, label: skill.label, value: formatBand(s.average[skill.key]) })),
+          ...(s.analyticsQuery.data?.speakingAverage != null ? [{ key: "speaking", label: "Speaking", value: formatBand(s.analyticsQuery.data.speakingAverage) }] : []),
+          { key: "overall", label: "Band trung bình tổng", value: formatBand(s.average.overall) },
+        ].map((metric) => (
+          <div key={metric.key} className="min-w-0 grow border-b px-3 py-2.5 xl:border-b-0">
+            <dt className="text-xs font-medium text-muted-foreground">{metric.label}</dt>
+            <dd className="text-2xl font-semibold tracking-[-0.03em] tabular-nums">{metric.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {openDialog === "settings" && <ClassMetadataDialog klass={s.klass} onClose={() => setOpenDialog(null)} />}
+      {openDialog === "speaking" && <ClassSpeakingDialog klass={s.klass} onClose={() => setOpenDialog(null)} />}
+
+      <Tabs value={tab} onValueChange={(v) => setTab(v)} className="flex flex-col gap-4">
+        <TabsList className="h-auto w-fit max-w-full flex-wrap">
+          <TabsTrigger value="students" className="text-xs tabular-nums">
+            Học sinh ({s.roster.length})
           </TabsTrigger>
-          <TabsTrigger value="assignments" className="text-xs">
-            Bài tập ({assignments.length})
+          <TabsTrigger value="assignments" className="text-xs tabular-nums">
+            Bài tập ({s.assignments.length})
           </TabsTrigger>
           <TabsTrigger value="analytics" className="text-xs">
             Thống kê lớp
@@ -269,58 +145,56 @@ export default function ClassDetailPage() {
 
         <TabsContent value="students">
           <ClassRosterTable
-            roster={roster}
-            onOpenAddStudents={() => setAddOpen(true)}
-            onSelectStudent={setProgressStudent}
+            roster={s.roster}
+            onOpenAddStudents={() => s.setAddOpen(true)}
+            onSelectStudent={s.setProgressStudent}
             onAssignStudent={(studentId) => {
-              setAssignTarget(studentId)
-              setAssignOpen(true)
+              s.setAssignTarget(studentId)
+              s.setAssignOpen(true)
             }}
-            onRequestRemove={setRemoveTarget}
+            onRequestRemove={s.setRemoveTarget}
           />
         </TabsContent>
 
-        <TabsContent value="assignments" className="space-y-3">
+        <TabsContent value="assignments">
           <ClassAssignmentsTab
-            assignments={assignments}
-            isLoading={assignmentsQuery.isLoading}
-            onOpenAssign={() => setAssignOpen(true)}
+            assignments={s.assignments}
+            isLoading={s.assignmentsQuery.isLoading}
+            onOpenAssign={() => s.setAssignOpen(true)}
           />
         </TabsContent>
 
-        {/* Tab Analytics: Contextual Class Analytics */}
-        <TabsContent value="analytics" className="space-y-6">
+        <TabsContent value="analytics">
           <ClassAnalyticsTab
-            isLoading={analyticsQuery.isLoading}
-            radarData={radarData}
-            bandDistributionData={bandDistributionData}
-            targetDonutData={targetDonutData}
-            targetAchievement={targetAchievement}
-            ranking={ranking}
+            isLoading={s.analyticsQuery.isLoading}
+            skillItems={s.skillItems}
+            bandDistributionData={s.bandDistributionData}
+            targetDonutData={s.targetDonutData}
+            targetAchievement={s.targetAchievement}
+            ranking={s.ranking}
           />
         </TabsContent>
       </Tabs>
 
-      <AddStudentsDialog open={addOpen} onOpenChange={setAddOpen} classId={classId} />
+      <AddStudentsDialog open={s.addOpen} onOpenChange={s.setAddOpen} classId={classId} />
 
       <AssignDialog
-        open={assignOpen}
-        onOpenChange={setAssignOpen}
+        open={s.assignOpen}
+        onOpenChange={s.setAssignOpen}
         initialClassId={classId}
-        initialStudentId={assignTarget}
+        initialStudentId={s.assignTarget}
       />
 
-      {/* Sheet Tiến độ cá nhân học sinh: Radial, Area, Radar Charts */}
       <StudentProgressSheet
-        student={progressStudent}
-        onClose={() => setProgressStudent(null)}
+        student={s.progressStudent}
+        onClose={() => s.setProgressStudent(null)}
       />
 
       <RemoveStudentDialog
-        target={removeTarget}
-        isPending={removeMutation.isPending}
-        onClose={() => setRemoveTarget(null)}
-        onConfirm={handleConfirmRemove}
+        target={s.removeTarget}
+        isPending={s.removeMutation.isPending}
+        onClose={() => s.setRemoveTarget(null)}
+        onConfirm={s.handleConfirmRemove}
       />
     </div>
   )

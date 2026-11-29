@@ -539,22 +539,22 @@ describe("useExamAudioPlayer — tốc độ phát (chỉ luyện tập)", () =>
     )
     const audio = FakeAudio.instances[0]
 
-    act(() => result.current.setRate(0.75))
+    act(() => result.current.setRate(0.9))
 
-    expect(result.current.rate).toBe(0.75)
-    expect(audio.playbackRate).toBe(0.75)
-    expect(window.localStorage.getItem("ielts:audio-rate")).toBe("0.75")
+    expect(result.current.rate).toBe(0.9)
+    expect(audio.playbackRate).toBe(0.9)
+    expect(window.localStorage.getItem("ielts:audio-rate")).toBe("0.9")
   })
 
   it("khôi phục tốc độ đã lưu từ lần trước", () => {
-    window.localStorage.setItem("ielts:audio-rate", "1.25")
+    window.localStorage.setItem("ielts:audio-rate", "1.2")
 
     const { result } = renderHook(() =>
       useExamAudioPlayer("https://cdn/audio.mp3", { mode: "practice" })
     )
 
-    expect(result.current.rate).toBe(1.25)
-    expect(FakeAudio.instances[0].playbackRate).toBe(1.25)
+    expect(result.current.rate).toBe(1.2)
+    expect(FakeAudio.instances[0].playbackRate).toBe(1.2)
   })
 
   it("áp lại tốc độ đã chọn khi chuyển sang part khác", () => {
@@ -564,11 +564,11 @@ describe("useExamAudioPlayer — tốc độ phát (chỉ luyện tập)", () =>
       { initialProps: { src: "https://cdn/part-1.mp3" } }
     )
 
-    act(() => result.current.setRate(1.5))
+    act(() => result.current.setRate(1.4))
     rerender({ src: "https://cdn/part-2.mp3" })
 
-    expect(FakeAudio.instances[1].playbackRate).toBe(1.5)
-    expect(result.current.rate).toBe(1.5)
+    expect(FakeAudio.instances[1].playbackRate).toBe(1.4)
+    expect(result.current.rate).toBe(1.4)
   })
 
   it("chế độ thi bỏ qua setRate và luôn phát 1×", () => {
@@ -577,7 +577,7 @@ describe("useExamAudioPlayer — tốc độ phát (chỉ luyện tập)", () =>
     )
     const audio = FakeAudio.instances[0]
 
-    act(() => result.current.setRate(0.5))
+    act(() => result.current.setRate(0.8))
 
     expect(result.current.rate).toBe(1)
     expect(audio.playbackRate).toBe(1)
@@ -589,9 +589,9 @@ describe("useExamAudioPlayer — tốc độ phát (chỉ luyện tập)", () =>
     )
 
     act(() => result.current.setRate(0.1))
-    expect(result.current.rate).toBe(0.5)
+    expect(result.current.rate).toBe(0.8)
 
     act(() => result.current.setRate(9))
-    expect(result.current.rate).toBe(2)
+    expect(result.current.rate).toBe(1.4)
   })
 })

@@ -9,6 +9,9 @@ export interface User {
   phone?: string | null
   role: UserRole
   targetBand?: number | null
+  examDate?: string | null
+  lastLoginAt?: string | null
+  lastActiveAt?: string | null
   status: UserStatus
   accountTier?: AccountTier
   approvedAt?: string | null

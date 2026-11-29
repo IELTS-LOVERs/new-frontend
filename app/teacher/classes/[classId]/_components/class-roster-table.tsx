@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -26,8 +27,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { formatBand } from "@/lib/format"
 import type { ClassRosterStudent } from "@/lib/api/types"
+import { formatBand } from "@/lib/format"
 
 export interface ClassRosterTableProps {
   roster: ClassRosterStudent[]
@@ -51,8 +52,9 @@ export function ClassRosterTable({
         title="Lớp chưa có học sinh"
         description="Mời học sinh bằng mã lớp hoặc thêm trực tiếp qua danh sách email."
         action={
-          <Button className="gap-2" onClick={onOpenAddStudents}>
-            <IconUserPlus size={16} /> Thêm học sinh
+          <Button variant="default" size="sm" onClick={onOpenAddStudents}>
+            <IconUserPlus data-icon="inline-start" aria-hidden />
+            <span>Thêm học sinh</span>
           </Button>
         }
       />
@@ -60,17 +62,17 @@ export function ClassRosterTable({
   }
 
   return (
-    <div className="rounded-xl border border-border bg-card overflow-hidden">
+    <div className="overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--elevation-card)]">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="text-xs">Học sinh</TableHead>
-            <TableHead className="text-xs">Email</TableHead>
-            <TableHead className="text-center font-mono text-xs w-20">Mục tiêu</TableHead>
-            <TableHead className="text-center font-mono text-xs w-16">L</TableHead>
-            <TableHead className="text-center font-mono text-xs w-16">R</TableHead>
-            <TableHead className="text-center font-mono text-xs w-16">W</TableHead>
-            <TableHead className="text-center font-mono text-xs w-20">Overall</TableHead>
+            <TableHead>Học sinh</TableHead>
+            <TableHead>Email</TableHead>
+            <TableHead className="w-20 text-center font-mono">Mục tiêu</TableHead>
+            <TableHead className="w-16 text-center font-mono">L</TableHead>
+            <TableHead className="w-16 text-center font-mono">R</TableHead>
+            <TableHead className="w-16 text-center font-mono">W</TableHead>
+            <TableHead className="w-20 text-center font-mono">Tổng</TableHead>
             <TableHead className="w-10" />
           </TableRow>
         </TableHeader>
@@ -78,60 +80,70 @@ export function ClassRosterTable({
           {roster.map((student) => (
             <TableRow
               key={student.id}
-              className="cursor-pointer hover:bg-muted/30 transition-colors"
+              className="cursor-pointer"
               onClick={() => onSelectStudent(student)}
             >
-              <TableCell>
-                <span className="font-medium text-xs sm:text-sm text-foreground">
-                  {student.fullName}
-                </span>
+              <TableCell className="font-medium text-foreground">
+                {student.fullName}
               </TableCell>
               <TableCell className="font-mono text-xs text-muted-foreground">
                 {student.email}
               </TableCell>
-              <TableCell className="text-center">
-                <Badge variant="outline" className="font-mono text-xs">
+              <TableCell className="text-center tabular-nums">
+                <Badge variant="outline" className="font-mono text-xs tabular-nums">
                   {formatBand(student.targetBand)}
                 </Badge>
               </TableCell>
-              <TableCell className="text-center font-mono text-xs font-medium">
+              <TableCell className="text-center font-mono text-xs font-medium tabular-nums">
                 {formatBand(student.listening)}
               </TableCell>
-              <TableCell className="text-center font-mono text-xs font-medium">
+              <TableCell className="text-center font-mono text-xs font-medium tabular-nums">
                 {formatBand(student.reading)}
               </TableCell>
-              <TableCell className="text-center font-mono text-xs font-medium">
+              <TableCell className="text-center font-mono text-xs font-medium tabular-nums">
                 {formatBand(student.writing)}
               </TableCell>
-              <TableCell className="text-center font-mono text-xs font-semibold text-primary">
+              <TableCell className="text-center font-mono text-xs font-semibold text-primary tabular-nums">
                 {formatBand(student.overall)}
               </TableCell>
               <TableCell onClick={(e) => e.stopPropagation()}>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="size-8" aria-label={`Thao tác với ${student.fullName}`}>
-                      <IconDots size={15} />
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`Thao tác với ${student.fullName}`}
+                    >
+                      <IconDots aria-hidden />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => onSelectStudent(student)}>
-                      <IconChartBar size={14} /> Xem nhanh
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href={`/teacher/students/${student.id}/progress`}>
-                        <IconChartBar size={14} /> Xem tiến độ
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => onAssignStudent(student.id)}>
-                      <IconChecklist size={14} /> Giao bài riêng
-                    </DropdownMenuItem>
+                    <DropdownMenuGroup>
+                      <DropdownMenuItem onClick={() => onSelectStudent(student)}>
+                        <IconChartBar aria-hidden />
+                        Xem nhanh
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link href={`/teacher/students/${student.id}/progress`}>
+                          <IconChartBar aria-hidden />
+                          Xem tiến độ
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => onAssignStudent(student.id)}>
+                        <IconChecklist aria-hidden />
+                        Giao bài riêng
+                      </DropdownMenuItem>
+                    </DropdownMenuGroup>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      className="text-destructive focus:text-destructive"
-                      onClick={() => onRequestRemove(student)}
-                    >
-                      <IconUserMinus size={14} /> Xoá khỏi lớp
-                    </DropdownMenuItem>
+                    <DropdownMenuGroup>
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onClick={() => onRequestRemove(student)}
+                      >
+                        <IconUserMinus aria-hidden />
+                        Xoá khỏi lớp
+                      </DropdownMenuItem>
+                    </DropdownMenuGroup>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </TableCell>

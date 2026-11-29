@@ -115,7 +115,7 @@ export function GroupRendererBody({
         group={group}
         highlightable={highlightable}
         wordLimitText={wordLimitText}
-        containerClassName="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5"
+        containerClassName="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5"
       >
         <TableCompletionRenderer
           group={group}
@@ -139,7 +139,7 @@ export function GroupRendererBody({
         group={group}
         highlightable={highlightable}
         wordLimitText={wordLimitText}
-        containerClassName="space-y-4 rounded-xl border border-border bg-muted/10 p-4 sm:p-5"
+        containerClassName="space-y-4 rounded-lg border border-border bg-muted/10 p-4 sm:p-5"
       >
         <FlowChartRenderer
           group={group}

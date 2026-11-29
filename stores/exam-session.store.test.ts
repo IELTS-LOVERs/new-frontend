@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest"
 import {
+  EXAM_PROSE_SIZE_PX,
   collectAllQuestionIds,
   examUsesGroups,
+  getExamThemeClass,
   useExamSessionStore,
 } from "./exam-session.store"
 import type { CandidateExam, CandidateSection } from "@/lib/api/types"
@@ -49,7 +51,13 @@ describe("useExamSessionStore", () => {
     expect(s.flagged).toEqual({})
     expect(s.saveStatus).toBe("idle")
     expect(s.activeSectionIndex).toBe(0)
-    expect(s.ui).toEqual({ fontScale: 1, theme: "white", splitRatio: 50 })
+    expect(s.notesDrawerOpen).toBe(false)
+    expect(s.ui).toEqual({
+      fontScale: 1,
+      proseSize: "m",
+      theme: "white",
+      splitRatio: 50,
+    })
   })
 
   it("init set attempt/exam, tính deadline từ remainingSeconds và chuyển phase active", () => {
@@ -164,13 +172,26 @@ describe("useExamSessionStore", () => {
     })
 
     useExamSessionStore.getState().setUIFontScale(1.25)
+    useExamSessionStore.getState().setUIProseSize("l")
     useExamSessionStore.getState().setUITheme("cream")
     useExamSessionStore.getState().setSplitRatio(70)
+    useExamSessionStore.getState().setNotesDrawerOpen(true)
     expect(useExamSessionStore.getState().ui).toEqual({
       fontScale: 1.25,
+      proseSize: "l",
       theme: "cream",
       splitRatio: 70,
     })
+    expect(useExamSessionStore.getState().notesDrawerOpen).toBe(true)
+
+    useExamSessionStore.getState().setUITheme("dark")
+    useExamSessionStore.getState().setUIProseSize("s")
+    expect(useExamSessionStore.getState().ui.theme).toBe("dark")
+    expect(useExamSessionStore.getState().ui.proseSize).toBe("s")
+    expect(EXAM_PROSE_SIZE_PX).toEqual({ s: "15px", m: "17px", l: "19px" })
+    expect(getExamThemeClass("white")).toBe("exam-theme-white")
+    expect(getExamThemeClass("cream")).toBe("exam-theme-cream")
+    expect(getExamThemeClass("dark")).toBe("exam-theme-dark")
   })
 
   it("setHighlights lưu danh sách highlight và reset xoá sạch", () => {
