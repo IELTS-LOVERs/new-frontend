@@ -65,6 +65,11 @@ describe("PracticeCatalogSidebar", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Passage 2" }))
     expect(onSelectSubPart).toHaveBeenCalledWith(2)
 
+    expect(screen.queryByRole("button", { name: /Cambridge 18/ })).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: /Cambridge IELTS/ }))
+    expect(onSelectCollectionName).not.toHaveBeenCalled()
+
     fireEvent.click(screen.getByRole("button", { name: /Cambridge 18/ }))
     expect(onSelectCollectionName).toHaveBeenCalledWith("Cambridge 18")
   })

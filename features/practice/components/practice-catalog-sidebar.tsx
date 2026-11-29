@@ -62,6 +62,8 @@ export function PracticeCatalogSidebar({
 }: PracticeCatalogSidebarProps) {
   const partOptions = PRACTICE_PART_OPTIONS[activeSkill]
 
+  const [expandedRootId, setExpandedRootId] = React.useState<string | null>(null)
+
   const visibleTree = React.useMemo(() => {
     return collectionTree.filter((node) => {
       const rootCount = getNodeSkillCount(node, activeSkill)
@@ -71,6 +73,8 @@ export function PracticeCatalogSidebar({
       return rootCount > 0 || childHasItems || (node.children?.length ?? 0) > 0
     })
   }, [collectionTree, activeSkill])
+
+  const activeCollectionLower = collectionName.trim().toLowerCase()
 
   return (
     <aside
@@ -181,7 +185,10 @@ export function PracticeCatalogSidebar({
         <div className="flex flex-col gap-0.5">
           <button
             type="button"
-            onClick={() => onSelectCollectionName("")}
+            onClick={() => {
+              setExpandedRootId(null)
+              onSelectCollectionName("")
+            }}
             aria-pressed={!collectionName}
             className={cn(
               "flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors",
@@ -194,25 +201,50 @@ export function PracticeCatalogSidebar({
           </button>
 
           {visibleTree.length > 0 ? (
-            <div className="mt-0.5 flex flex-col gap-2">
+            <div className="mt-0.5 flex flex-col gap-1">
               {visibleTree.map((node) => {
                 const rootSelected =
-                  collectionName.toLowerCase() === node.name.toLowerCase()
-                const rootCount = getNodeSkillCount(node, activeSkill)
+                  activeCollectionLower === node.name.toLowerCase()
                 const children = node.children ?? []
+                const hasSelectedChild = children.some(
+                  (c) => activeCollectionLower === c.name.toLowerCase()
+                )
+                const isExpanded =
+                  rootSelected ||
+                  hasSelectedChild ||
+                  expandedRootId === node._id
+                const rootCount = getNodeSkillCount(node, activeSkill)
 
                 return (
-                  <div key={node._id} className="flex flex-col gap-1.5">
+                  <div
+                    key={node._id}
+                    className={cn(
+                      "rounded-lg transition-colors",
+                      isExpanded && children.length > 0
+                        ? "border border-primary/25 bg-primary-soft/35 p-1.5"
+                        : ""
+                    )}
+                  >
                     <button
                       type="button"
-                      onClick={() =>
-                        onSelectCollectionName(rootSelected ? "" : node.name)
-                      }
-                      aria-pressed={rootSelected}
+                      onClick={() => {
+                        if (children.length > 0) {
+                          setExpandedRootId((prev) =>
+                            prev === node._id ? null : node._id
+                          )
+                          if (hasSelectedChild) {
+                            onSelectCollectionName("")
+                          }
+                        } else {
+                          onSelectCollectionName(rootSelected ? "" : node.name)
+                        }
+                      }}
+                      aria-expanded={children.length > 0 ? isExpanded : undefined}
+                      aria-pressed={children.length === 0 ? rootSelected : undefined}
                       className={cn(
                         "flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors",
-                        rootSelected
-                          ? "bg-primary-soft font-medium text-primary"
+                        rootSelected || hasSelectedChild || isExpanded
+                          ? "font-semibold text-primary"
                           : "text-foreground hover:bg-item-hover"
                       )}
                     >
@@ -224,12 +256,11 @@ export function PracticeCatalogSidebar({
                       )}
                     </button>
 
-                    {children.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 pl-1.5">
+                    {isExpanded && children.length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap gap-1.5 px-1 pb-0.5">
                         {children.map((child) => {
                           const childSelected =
-                            collectionName.toLowerCase() ===
-                            child.name.toLowerCase()
+                            activeCollectionLower === child.name.toLowerCase()
                           const childCount = getNodeSkillCount(
                             child,
                             activeSkill
@@ -248,7 +279,7 @@ export function PracticeCatalogSidebar({
                                 "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] transition-colors",
                                 childSelected
                                   ? "border-primary/40 bg-primary-soft font-medium text-primary"
-                                  : "border-border bg-bg-subtle text-text-secondary hover:border-border-strong hover:text-foreground"
+                                  : "border-border bg-surface text-text-secondary hover:border-border-strong hover:text-foreground"
                               )}
                             >
                               <span className="truncate">{child.name}</span>
