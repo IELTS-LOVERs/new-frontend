@@ -76,20 +76,20 @@ export function SharedListeningAudioBar({
   return (
     <div
       className={cn(
-        "z-20 flex shrink-0 flex-col gap-2 border-b border-border bg-card/95 px-4 py-2.5 sm:flex-row sm:items-center sm:gap-4 sm:px-8 sm:py-3",
+        "z-20 flex shrink-0 flex-col gap-1.5 border-b border-border bg-card/95 px-3 py-2 sm:flex-row sm:items-center sm:gap-4 sm:px-8 sm:py-3",
         className
       )}
     >
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
         {isPractice && (
-          <div className="flex flex-wrap shrink-0 items-center gap-1.5">
+          <div className="order-2 flex shrink-0 items-center gap-1.5 sm:order-1">
             <button
               type="button"
               onClick={() => audio.seek(audio.position - 5)}
               disabled={audio.error !== null}
               aria-label="Tua lùi 5 giây"
               title="Tua lùi 5 giây"
-              className="flex min-h-11 items-center justify-center rounded-md border border-border bg-surface px-2.5 font-mono text-xs font-semibold tabular-nums text-foreground transition-colors hover:bg-muted disabled:opacity-40 md:min-h-8 md:px-2"
+              className="hidden h-8 items-center justify-center rounded-md border border-border bg-surface px-2 font-mono text-xs font-semibold tabular-nums text-foreground transition-colors hover:bg-muted disabled:opacity-40 sm:flex"
             >
               -5s
             </button>
@@ -100,9 +100,9 @@ export function SharedListeningAudioBar({
               disabled={audio.error !== null}
               aria-label={audio.isPlaying ? "Tạm dừng" : "Phát"}
               title={audio.isPlaying ? "Tạm dừng" : "Phát"}
-              className="flex size-11 items-center justify-center rounded-md bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40 md:size-9"
+              className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40 sm:size-9"
             >
-              {audio.isPlaying ? <IconPlayerPause size={18} /> : <IconPlayerPlay size={18} />}
+              {audio.isPlaying ? <IconPlayerPause size={16} /> : <IconPlayerPlay size={16} />}
             </button>
 
             <button
@@ -111,7 +111,7 @@ export function SharedListeningAudioBar({
               disabled={audio.error !== null}
               aria-label="Tua tới 5 giây"
               title="Tua tới 5 giây"
-              className="flex min-h-11 items-center justify-center rounded-md border border-border bg-surface px-2.5 font-mono text-xs font-semibold tabular-nums text-foreground transition-colors hover:bg-muted disabled:opacity-40 md:min-h-8 md:px-2"
+              className="hidden h-8 items-center justify-center rounded-md border border-border bg-surface px-2 font-mono text-xs font-semibold tabular-nums text-foreground transition-colors hover:bg-muted disabled:opacity-40 sm:flex"
             >
               +5s
             </button>
@@ -124,7 +124,7 @@ export function SharedListeningAudioBar({
               disabled={audio.error !== null}
               aria-label="Skip Intro"
               title="Bỏ qua phần mở đầu (+10s)"
-              className="flex min-h-11 shrink-0 items-center justify-center rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-40 md:min-h-8 md:px-2"
+              className="flex h-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface px-2 text-[11px] font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-40 sm:text-xs"
             >
               Skip Intro
             </button>
@@ -139,7 +139,7 @@ export function SharedListeningAudioBar({
                 aria-label="Tốc độ phát"
                 title="Tốc độ phát"
                 className={cn(
-                  "h-11! rounded-md bg-surface px-2 font-mono text-[11px] font-semibold tabular-nums md:h-8!",
+                  "h-8! rounded-md bg-surface px-2 font-mono text-[11px] font-semibold tabular-nums",
                   audio.rate === 1
                     ? "text-muted-foreground"
                     : "border-primary/50 text-primary"
@@ -164,7 +164,7 @@ export function SharedListeningAudioBar({
           </div>
         )}
 
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="order-1 min-w-0 flex-1 space-y-1 sm:order-2">
           <div className="flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums text-muted-foreground">
             <span className="flex min-w-0 items-center gap-1.5">
               <span
@@ -197,7 +197,7 @@ export function SharedListeningAudioBar({
               onChange={(e) => audio.seek(Number(e.target.value))}
               disabled={audio.duration <= 0 || audio.error !== null}
               aria-label="Tua audio"
-              className="h-6 w-full cursor-pointer touch-none accent-primary disabled:cursor-not-allowed"
+              className="h-8 w-full cursor-pointer touch-none accent-primary disabled:cursor-not-allowed sm:h-6"
             />
           ) : (
             <div className="h-2 w-full overflow-hidden rounded-full bg-muted">

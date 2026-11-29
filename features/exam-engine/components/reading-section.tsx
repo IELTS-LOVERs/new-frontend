@@ -7,7 +7,6 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useExamSessionStore } from "@/stores/exam-session.store"
 import { useIsMobile } from "@/hooks/use-mobile"
 import {
@@ -18,7 +17,6 @@ import {
 import { SelectableRichDoc } from "@/features/rich-text/selectable"
 import { MediaImages } from "@/features/exam-engine/components/exam-media"
 import { GroupRenderer } from "@/features/exam-engine/components/group-renderer"
-import type { ExamHighlightItem } from "@/features/exam-engine/lib/highlight"
 import type { SectionProps } from "./listening-section"
 
 export function ReadingSection({
@@ -29,30 +27,12 @@ export function ReadingSection({
   onAnswer,
   onToggleFlag,
   selectionDisabled = false,
-  mobilePane: controlledMobilePane,
-  onMobilePaneChange,
 }: SectionProps) {
   const highlights = useExamSessionStore((s) => s.highlights)
   const setHighlights = useExamSessionStore((s) => s.setHighlights)
   const notesDrawerOpen = useExamSessionStore((s) => s.notesDrawerOpen)
   const setNotesDrawerOpen = useExamSessionStore((s) => s.setNotesDrawerOpen)
   const isMobile = useIsMobile()
-  const [internalMobilePane, setInternalMobilePane] = React.useState<
-    "left" | "right"
-  >("left")
-  const activeMobilePane = controlledMobilePane ?? internalMobilePane
-  const setMobilePane = onMobilePaneChange ?? setInternalMobilePane
-
-  const handleFocusHighlightItem = React.useCallback(
-    (item: ExamHighlightItem) => {
-      if (!isMobile) return
-      const targetPane = item.targetId === "passage" ? "left" : "right"
-      if (activeMobilePane !== targetPane) {
-        setMobilePane(targetPane)
-      }
-    },
-    [isMobile, activeMobilePane, setMobilePane]
-  )
 
   const passageContent = React.useMemo(
     () => (
@@ -141,48 +121,35 @@ export function ReadingSection({
       onItemsChange={setHighlights}
       notesOpen={notesDrawerOpen}
       onNotesOpenChange={setNotesDrawerOpen}
-      onFocusHighlightItem={handleFocusHighlightItem}
       disabled={false}
       className="h-full [&_mark[data-hl-id]]:!bg-[var(--exam-mark-bg)] [&_mark[data-hl-id]]:!text-[var(--exam-mark-fg)]"
     >
       {isMobile ? (
-        <div className="flex h-full w-full flex-col overflow-hidden">
-          <div className="sticky top-0 z-20 flex shrink-0 items-center justify-center border-b border-border bg-surface px-3 py-1.5">
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              spacing={0}
-              value={activeMobilePane}
-              onValueChange={(val) => {
-                if (val === "left" || val === "right") setMobilePane(val)
-              }}
-              aria-label="Chuyển khung Reading"
-              className="w-full"
-            >
-              <ToggleGroupItem
-                value="left"
-                className="min-h-11 flex-1 text-xs font-semibold"
-              >
-                Bài đọc
-              </ToggleGroupItem>
-              <ToggleGroupItem
-                value="right"
-                className="min-h-11 flex-1 text-xs font-semibold"
-              >
-                Câu hỏi
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </div>
-          <div
-            className={
-              activeMobilePane === "left"
-                ? "min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-card"
-                : "min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-muted/10"
-            }
+        <ResizablePanelGroup
+          orientation="vertical"
+          className="h-full w-full"
+        >
+          <ResizablePanel
+            defaultSize={52}
+            minSize={25}
+            className="overflow-y-auto overflow-x-hidden border-b border-border bg-card"
           >
-            {activeMobilePane === "left" ? passageContent : questionsContent}
-          </div>
-        </div>
+            {passageContent}
+          </ResizablePanel>
+
+          <ResizableHandle
+            withHandle
+            className="touch-none bg-border/80 transition-colors hover:bg-primary/50 aria-[orientation=horizontal]:h-2.5 aria-[orientation=horizontal]:after:h-7"
+          />
+
+          <ResizablePanel
+            defaultSize={48}
+            minSize={25}
+            className="overflow-y-auto overflow-x-hidden bg-muted/10"
+          >
+            {questionsContent}
+          </ResizablePanel>
+        </ResizablePanelGroup>
       ) : (
         <ResizablePanelGroup
           orientation="horizontal"

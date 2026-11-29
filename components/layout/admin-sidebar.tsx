@@ -1,8 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import {
+  IconArrowsExchange,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconSearch,
@@ -68,6 +69,7 @@ export function AdminSidebarContent({
   isMobile = false,
 }: AdminSidebarContentProps) {
   const pathname = usePathname()
+  const router = useRouter()
   const user = useAuthStore((s) => s.user)
   const openCommandPalette = useSidebarStore((s) => s.openCommandPalette)
   const isAdmin = user?.role === "admin"
@@ -286,6 +288,47 @@ export function AdminSidebarContent({
           )
         })}
       </nav>
+
+      {isAdmin && (
+        <div className={cn("px-2 pb-2", collapsed && "flex justify-center")}>
+          {collapsed ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={() => {
+                    onNavigate?.()
+                    router.push("/teacher")
+                  }}
+                  aria-label="Chuyển sang Giáo viên"
+                  className="size-9 rounded-md border-border bg-surface text-text-secondary hover:border-border-strong hover:text-primary"
+                >
+                  <IconArrowsExchange size={16} aria-hidden />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                Chuyển sang Giáo viên
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                onNavigate?.()
+                router.push("/teacher")
+              }}
+              className="w-full justify-between gap-2 rounded-md border-border bg-surface px-2.5 text-xs font-medium text-text-secondary hover:border-border-strong hover:text-primary"
+            >
+              <span className="truncate">Chuyển sang Giáo viên</span>
+              <IconArrowsExchange size={15} className="shrink-0" aria-hidden />
+            </Button>
+          )}
+        </div>
+      )}
 
       {/* User profile footer */}
       <SidebarUserFooter
