@@ -117,7 +117,7 @@ describe("RichTextToolbar <Select> controls", () => {
     expect(calls.run).toHaveBeenCalledTimes(1)
 
     fireEvent.keyDown(sizeTrigger, { key: "ArrowDown" })
-    fireEvent.click(screen.getByRole("option", { name: "Cỡ mặc định" }))
+    fireEvent.click(screen.getByRole("option", { name: "14 (Mặc định)" }))
     expect(calls.unsetFontSize).toHaveBeenCalledTimes(1)
   })
 

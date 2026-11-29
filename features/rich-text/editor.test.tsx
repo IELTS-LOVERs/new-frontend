@@ -49,7 +49,7 @@ describe("RichTextEditor", () => {
     fireEvent.keyDown(sizeTrigger, { key: "ArrowDown" })
     expect(
       screen.getAllByRole("option").map((option) => option.textContent)
-    ).toEqual(["Cỡ mặc định", "14", "16", "18", "20", "24", "28"])
+    ).toEqual(["14 (Mặc định)", "14", "16", "18", "20", "24", "28"])
     fireEvent.keyDown(sizeTrigger, { key: "Escape" })
 
     expect(screen.getByRole("combobox", { name: "Giãn dòng" })).toBeTruthy()

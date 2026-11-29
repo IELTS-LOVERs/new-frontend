@@ -221,7 +221,7 @@ export function RichTextToolbar({
         >
           <SelectGroup>
             <SelectItem value="__default__" className="text-xs">
-              Cỡ mặc định
+              14 (Mặc định)
             </SelectItem>
             {fontSizeIsCustom && currentFontSize && (
               <SelectItem value={currentFontSize} className="text-xs">

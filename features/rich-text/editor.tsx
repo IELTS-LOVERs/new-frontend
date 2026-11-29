@@ -91,8 +91,7 @@ export function RichTextEditor({
     editorProps: {
       attributes: {
         class: cn(
-          "exam-prose max-w-none",
-          compact ? "text-sm leading-relaxed" : "text-[15px] leading-relaxed",
+          "exam-prose max-w-none text-sm leading-relaxed",
           editorClassName
         ),
         style: `min-height:${typeof minHeight === "number" ? `${minHeight}px` : minHeight}`,
