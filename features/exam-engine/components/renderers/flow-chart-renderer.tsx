@@ -78,9 +78,9 @@ export function FlowChartRenderer({
                 <IconChevronDown size={22} />
               </div>
             )}
-            <div className="rounded-xl border border-border bg-card p-3.5 shadow-xs">
+            <div className="rounded-lg border border-border bg-card p-3.5 shadow-xs">
               <div className="flex items-start gap-2.5">
-                <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 font-mono text-[11px] font-bold text-primary">
+                <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 font-mono text-[11px] font-bold tabular-nums text-primary">
                   {i + 1}
                 </span>
                 <div className="exam-prose flex-1 text-[15px] leading-relaxed text-foreground sm:text-base md:text-[17px]">
@@ -97,9 +97,9 @@ export function FlowChartRenderer({
                 <IconChevronDown size={22} />
               </div>
             )}
-            <div className="rounded-xl border border-border bg-card p-3.5 shadow-xs">
+            <div className="rounded-lg border border-border bg-card p-3.5 shadow-xs">
               <div className="flex items-start gap-2.5">
-                <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 font-mono text-[11px] font-bold text-primary">
+                <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 font-mono text-[11px] font-bold tabular-nums text-primary">
                   {i + 1}
                 </span>
                 <div className="flex-1 text-[15px] leading-relaxed text-foreground sm:text-base md:text-[17px]">

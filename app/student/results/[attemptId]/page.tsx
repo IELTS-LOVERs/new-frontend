@@ -4,31 +4,43 @@ import * as React from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { parseAsString, useQueryState } from "nuqs"
+import { toast } from "sonner"
 import {
   IconChartBar,
   IconChevronLeft,
+  IconCircleCheck,
   IconRotateClockwise,
+  IconX,
 } from "@tabler/icons-react"
+import { WorkspaceHeader } from "@/components/layout/workspace-header"
 import { DetailSkeleton } from "@/components/shared/query-states"
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { formatApiError } from "@/lib/api/error-messages"
 import {
   useAttemptResultQuery,
   useAttemptReviewQuery,
   useMyAttemptsQuery,
 } from "@/hooks/use-attempts"
 import { useExamDetailQuery } from "@/hooks/use-exams"
+import { formatApiError } from "@/lib/api/error-messages"
 import type { AttemptResult, CandidateExam, SkillType } from "@/lib/api/types"
+import { ResultAnswerExplorer } from "./_components/result-answer-explorer"
+import { ResultDiagnosticsPanel } from "./_components/result-diagnostics"
 import {
   buildRowsBySkill,
   computeResultMetrics,
 } from "./_components/result-helpers"
+import { ResultMistakeMatrix } from "./_components/result-mistake-matrix"
+import { ResultResourcesSection } from "./_components/result-resources-section"
 import { ResultScoreCards } from "./_components/result-score-cards"
 import { ResultWritingReview } from "./_components/result-writing-review"
-import { ResultResourcesSection } from "./_components/result-resources-section"
-import { ResultAnswerExplorer } from "./_components/result-answer-explorer"
 
 export default function StudentResultDetailPage() {
   const params = useParams<{ attemptId: string }>()
@@ -37,10 +49,8 @@ export default function StudentResultDetailPage() {
   return <RealResultDetail attemptId={attemptId} />
 }
 
-// ─── REAL ────────────────────────────────────────────────────────────────────
 function RealResultDetail({ attemptId }: { attemptId: string }) {
   const resultQuery = useAttemptResultQuery(attemptId)
-  // Chỉ gọi danh sách tra cứu khi result đã tải xong nhưng thiếu examId
   const needsExamIdFallback = Boolean(
     resultQuery.data && !resultQuery.data.examId
   )
@@ -54,8 +64,6 @@ function RealResultDetail({ attemptId }: { attemptId: string }) {
 
   const isLoading =
     resultQuery.isLoading || (needsExamIdFallback && myAttemptsQuery.isLoading)
-  // Kết quả vẫn phải xem được nếu exam detail bị chặn (đề đã đóng/assignment
-  // đã archive). Chỉ coi examQuery.error / fallback error là lỗi chính khi chưa có result.
   const error =
     resultQuery.error ??
     (resultQuery.data
@@ -63,9 +71,9 @@ function RealResultDetail({ attemptId }: { attemptId: string }) {
       : examQuery.error ?? (needsExamIdFallback ? myAttemptsQuery.error : null))
 
   const refetch = () => {
-    resultQuery.refetch()
-    if (needsExamIdFallback) myAttemptsQuery.refetch()
-    if (examId) examQuery.refetch()
+    void resultQuery.refetch()
+    if (needsExamIdFallback) void myAttemptsQuery.refetch()
+    if (examId) void examQuery.refetch()
   }
 
   return (
@@ -80,7 +88,6 @@ function RealResultDetail({ attemptId }: { attemptId: string }) {
   )
 }
 
-// ─── Shared View ─────────────────────────────────────────────────────────────
 interface ResultDetailViewProps {
   attemptId: string
   result: AttemptResult | undefined
@@ -110,6 +117,24 @@ function ResultDetailView({
     "filter",
     parseAsString.withDefault("all")
   )
+  const [justSubmitted] = useQueryState(
+    "justSubmitted",
+    parseAsString.withDefault("")
+  )
+  const [bannerDismissed, setBannerDismissed] = React.useState(false)
+  const toastedAttemptRef = React.useRef<string | null>(null)
+
+  React.useEffect(() => {
+    if (
+      justSubmitted === "1" &&
+      result &&
+      toastedAttemptRef.current !== attemptId
+    ) {
+      toastedAttemptRef.current = attemptId
+      toast.success("Đã nộp bài thi thành công!")
+    }
+  }, [justSubmitted, result, attemptId])
+
   const reviewQuery = useAttemptReviewQuery(
     attemptId,
     Boolean(result) && viewMode === "review"
@@ -122,22 +147,24 @@ function ResultDetailView({
   if (error || !result) {
     const message = formatApiError(error, "Không tải được kết quả bài thi.")
     return (
-      <div className="mx-auto max-w-5xl space-y-6 pb-12">
-        <Button variant="ghost" size="sm" asChild className="gap-2 text-xs">
-          <Link href="/student/results">
-            <IconChevronLeft size={15} />
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 pb-12">
+        <WorkspaceHeader
+          breadcrumbs={[
+            { label: "Lịch sử kết quả", href: "/student/progress?tab=history" },
+            { label: "Chi tiết bài làm" },
+          ]}
+          title="Kết quả bài thi"
+        />
+        <Button variant="ghost" size="sm" asChild className="w-fit text-xs">
+          <Link href="/student/progress?tab=history">
+            <IconChevronLeft data-icon="inline-start" aria-hidden />
             <span>Quay lại danh sách kết quả</span>
           </Link>
         </Button>
-        <Card className="border-border">
-          <CardContent className="p-8 text-center space-y-4">
+        <Card>
+          <CardContent className="flex flex-col items-center gap-4 py-6 text-center">
             <p className="text-sm text-muted-foreground">{message}</p>
-            <Button
-              variant="default"
-              size="sm"
-              onClick={refetch}
-              className="font-semibold"
-            >
+            <Button variant="default" size="sm" onClick={refetch}>
               Thử lại
             </Button>
           </CardContent>
@@ -155,56 +182,110 @@ function ResultDetailView({
     ? (tab as SkillType)
     : (availableSkills[0] ?? "listening")
 
+  const handleFilterWrongOrBlank = () => {
+    void setViewMode("details")
+    void setFilter("wrong_or_blank")
+    if (availableSkills.length > 0 && !availableSkills.includes(currentTab)) {
+      void setTab(availableSkills[0])
+    }
+    const el = document.getElementById("answer-explorer")
+    el?.scrollIntoView?.({ behavior: "smooth", block: "start" })
+  }
+
+  const headerActions = (
+    <>
+      {metrics.canRetake && (
+        <Button size="sm" asChild>
+          <Link href={metrics.retakeHref}>
+            <IconRotateClockwise data-icon="inline-start" aria-hidden />
+            <span>Làm lại bài thi{metrics.retakeCountLabel}</span>
+          </Link>
+        </Button>
+      )}
+      <Button variant="outline" size="sm" asChild>
+        <Link href="/student/progress">
+          <IconChartBar data-icon="inline-start" aria-hidden />
+          <span>Xem tiến độ</span>
+        </Link>
+      </Button>
+    </>
+  )
+
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-12">
-      {/* Back button */}
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 pb-12">
+      <WorkspaceHeader
+        breadcrumbs={[
+          { label: "Lịch sử kết quả", href: "/student/progress?tab=history" },
+        ]}
+        title={
+          metrics.isPractice
+            ? `Kết quả luyện tập: ${metrics.examTitle}`
+            : `Kết quả thi: ${metrics.examTitle}`
+        }
+        actions={headerActions}
+      />
+
+      {justSubmitted === "1" && !bannerDismissed && (
+        <Alert
+          data-slot="just-submitted-banner"
+          className="border-[var(--success-border)] bg-[var(--success-bg)] text-foreground"
+        >
+          <IconCircleCheck className="text-[var(--success)]" aria-hidden />
+          <AlertTitle>Đã nộp bài thi thành công!</AlertTitle>
+          <AlertDescription className="text-text-secondary">
+            {metrics.isScoreHidden
+              ? "Bài làm của bạn đã được ghi nhận. Giáo viên sẽ công bố điểm sau."
+              : "Bài làm của bạn đã được ghi nhận và tổng hợp kết quả bên dưới."}
+          </AlertDescription>
+          <AlertAction>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Đóng thông báo"
+              onClick={() => setBannerDismissed(true)}
+            >
+              <IconX aria-hidden />
+            </Button>
+          </AlertAction>
+        </Alert>
+      )}
+
+      {/* Back link */}
       <div>
-        <Button variant="ghost" size="sm" asChild className="gap-2 text-xs">
+        <Button variant="ghost" size="sm" asChild className="text-xs">
           <Link href={metrics.backHref}>
-            <IconChevronLeft size={15} />
+            <IconChevronLeft data-icon="inline-start" aria-hidden />
             <span>{metrics.backLabel}</span>
           </Link>
         </Button>
       </div>
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-6">
-        <div className="space-y-1.5">
+      {/* Summary Header */}
+      <div className="flex flex-col justify-between gap-4 border-b border-border pb-5 md:flex-row md:items-center">
+        <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="secondary" className="text-xs font-medium">
+            <Badge variant="secondary">
               {metrics.isExpired ? "Hết giờ" : "Đã nộp"}
             </Badge>
             {metrics.isPractice && (
-              <Badge
-                variant="outline"
-                className="text-xs border-primary/30 text-primary bg-primary/5"
-              >
-                Bài luyện tập
-              </Badge>
+              <Badge variant="default">Bài luyện tập</Badge>
             )}
             {metrics.isExpired && (
-              <Badge variant="outline" className="text-xs">
-                Tự động nộp khi hết giờ
-              </Badge>
+              <Badge variant="outline">Tự động nộp khi hết giờ</Badge>
             )}
             {metrics.isScoreHidden ? (
-              <Badge variant="outline" className="text-xs">
+              <Badge variant="outline">
                 Giáo viên chưa công bố điểm cho bài này
               </Badge>
             ) : (
               !metrics.hasScores &&
               metrics.hasWritingSection &&
               !metrics.isWritingGraded && (
-                <Badge variant="outline" className="text-xs">
-                  Chờ chấm Writing
-                </Badge>
+                <Badge variant="pending">Chờ chấm Writing</Badge>
               )
             )}
           </div>
-          <h1 className="font-heading text-xl md:text-2xl font-semibold tracking-tight text-foreground">
-            {metrics.isPractice ? "Kết quả luyện tập" : "Kết quả thi"}:{" "}
-            {metrics.examTitle}
-          </h1>
           <p className="text-xs text-muted-foreground">
             {metrics.isScoreHidden
               ? "Giáo viên đang ẩn điểm số và đáp án cho bài thi này."
@@ -217,27 +298,16 @@ function ResultDetailView({
                   : "Listening & Reading được chấm tự động ngay sau khi nộp bài."}
           </p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          {metrics.canRetake && (
-            <Button size="sm" asChild className="gap-1.5 font-medium text-xs">
-              <Link href={metrics.retakeHref}>
-                <IconRotateClockwise size={14} />
-                <span>Làm lại bài thi{metrics.retakeCountLabel}</span>
-              </Link>
-            </Button>
-          )}
-
-          <Button variant="outline" size="sm" asChild className="gap-1.5 text-xs">
-            <Link href="/student/progress">
-              <IconChartBar size={14} />
-              <span>Xem tiến độ</span>
-            </Link>
-          </Button>
-        </div>
       </div>
 
       <ResultScoreCards result={result} metrics={metrics} />
+      {!metrics.isScoreHidden && <ResultDiagnosticsPanel result={result} />}
+
+      <ResultMistakeMatrix
+        details={result.details}
+        isScoreHidden={metrics.isScoreHidden}
+        onFilterWrongOrBlank={handleFilterWrongOrBlank}
+      />
 
       <ResultWritingReview
         hasWritingSection={metrics.hasWritingSection}
@@ -247,6 +317,7 @@ function ResultDetailView({
       />
 
       <ResultResourcesSection
+        isScoreHidden={metrics.isScoreHidden}
         resourcesLocked={result.resourcesLocked}
         resources={result.postSubmissionResources}
       />
@@ -272,20 +343,15 @@ function ResultDetailView({
       />
 
       {/* Bottom CTA */}
-      <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2 border-t border-border">
-        <Button
-          variant="default"
-          size="sm"
-          asChild
-          className="gap-1.5 font-medium text-xs"
-        >
+      <div className="flex flex-wrap items-center justify-center gap-2.5 border-t border-border pt-4">
+        <Button variant="default" size="sm" asChild>
           <Link href="/student/progress">
-            <IconChartBar size={14} />
+            <IconChartBar data-icon="inline-start" aria-hidden />
             <span>Xem tiến độ của tôi</span>
           </Link>
         </Button>
-        <Button variant="outline" size="sm" asChild className="text-xs">
-          <Link href="/student/results">Tất cả kết quả</Link>
+        <Button variant="outline" size="sm" asChild>
+          <Link href="/student/progress?tab=history">Tất cả kết quả</Link>
         </Button>
       </div>
     </div>

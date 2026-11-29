@@ -32,7 +32,8 @@ export function useConfirmMediaMutation() {
   return useMutation({
     mutationFn: (id: string) => confirmMediaApi(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["media"] })
+      queryClient.invalidateQueries({ queryKey: queryKeys.media.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.materialsSummary() })
     },
   })
 }
@@ -42,7 +43,8 @@ export function useDeleteMediaMutation() {
   return useMutation({
     mutationFn: (id: string) => deleteMediaApi(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["media"] })
+      queryClient.invalidateQueries({ queryKey: queryKeys.media.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.materialsSummary() })
     },
   })
 }

@@ -3,59 +3,49 @@
 import * as React from "react"
 import Link from "next/link"
 import { toast } from "sonner"
-import { PageHeader } from "@/components/shared/page-header"
+import { WorkspaceHeader } from "@/components/layout/workspace-header"
 import {
   RejectUserDialog,
   type LifecycleTargetUser,
 } from "@/components/shared/user-lifecycle-dialogs"
 import { Button } from "@/components/ui/button"
 import {
+  useAdminDashboardQuery,
+  useAntiCheatTriageQuery,
+  useApiHealthQuery,
   useApproveUserMutation,
-  useSuspiciousAttemptsQuery,
   useUsersQuery,
 } from "@/hooks/use-admin"
-import { useClassesQuery } from "@/hooks/use-classes"
-import { useTeacherDashboardQuery } from "@/hooks/use-dashboard"
-import { useExamsQuery } from "@/hooks/use-exams"
 import { formatApiError } from "@/lib/api/error-messages"
 import type { AccountTier, User } from "@/lib/api/types"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
-import { IconUserPlus } from "@tabler/icons-react"
-import { AdminKpiGrid } from "./_components/admin-kpi-grid"
-import { computeAdminOverviewKpis } from "./_components/admin-overview-helpers"
-import { AdminQuickActions } from "./_components/admin-quick-actions"
+import { IconRefresh, IconUserPlus } from "@tabler/icons-react"
+import { QueryError } from "@/components/shared/query-states"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { AntiCheatFeedCard } from "./_components/anti-cheat-feed-card"
 import { PendingApprovalsCard } from "./_components/pending-approvals-card"
-import { RecentSubmissionsCard } from "./_components/recent-submissions-card"
-import { SystemResourcesGrid } from "./_components/system-resources-grid"
+import { IdleOperations, Infrastructure, LearningVelocity, OperationsMetrics, WritingBacklog } from "./_components/operations-panels"
 
 export default function AdminOverviewPage() {
   const [rejectTarget, setRejectTarget] = React.useState<LifecycleTargetUser | null>(null)
 
-  const usersQuery = useUsersQuery({ status: "pending", limit: 10 })
-  const dashboardQuery = useTeacherDashboardQuery()
-  const suspiciousQuery = useSuspiciousAttemptsQuery(10)
-  const classesQuery = useClassesQuery()
-  const examsQuery = useExamsQuery({ limit: 5 })
+  const dashboardQuery = useAdminDashboardQuery()
+  const usersQuery = useUsersQuery({ status: "pending", limit: 6, sort: "created_asc" })
+  const suspiciousQuery = useAntiCheatTriageQuery({ riskTier: "high", reviewStatus: "pending", limit: 5 })
+  const healthQuery = useApiHealthQuery()
   const approveUser = useApproveUserMutation()
 
-  const pendingUsers = usersQuery.data?.items ?? []
+  const pendingUsers = [...(usersQuery.data?.items ?? [])].sort((a, b) => (a.createdAt ?? "").localeCompare(b.createdAt ?? ""))
   const usersMeta = usersQuery.data?.meta
-  const suspiciousAttempts = suspiciousQuery.data ?? []
-  const classes = classesQuery.data ?? []
-  const exams = examsQuery.data?.items ?? []
-  const recentSubmissions = dashboardQuery.data?.recentSubmissions ?? []
+  const suspiciousAttempts = suspiciousQuery.data?.items ?? []
+  const operations = dashboardQuery.data?.operationsHealth
 
-  const kpis = computeAdminOverviewKpis({
-    summary: usersMeta?.summary,
-    pendingTotal: usersMeta?.total,
-    pendingItemsLength: pendingUsers.length,
-    dashboard: dashboardQuery.data,
-    classes: classesQuery.data,
-    examsTotal: examsQuery.data?.meta?.total,
-    examsItemsLength: exams.length,
-    suspiciousCount: suspiciousAttempts.length,
-  })
+  const refresh = () => {
+    void dashboardQuery.refetch()
+    void usersQuery.refetch()
+    void suspiciousQuery.refetch()
+    void healthQuery.refetch()
+  }
 
   const handleApprove = (user: User, tier: AccountTier) => {
     approveUser.mutate(
@@ -64,7 +54,7 @@ export default function AdminOverviewPage() {
         onSuccess: () =>
           toast.success(
             ENABLE_PREMIUM_TIERS
-              ? `Đã duyệt ${user.fullName} (${tier === "premium" ? "Premium" : "Free"})`
+              ? `Đã duyệt ${user.fullName} (${tier === "premium" ? "Tài khoản Nâng cao" : "Tài khoản Cơ bản"})`
               : `Đã duyệt tài khoản ${user.fullName}`
           ),
         onError: (err) =>
@@ -75,43 +65,44 @@ export default function AdminOverviewPage() {
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6">
-      <PageHeader
+      <WorkspaceHeader
         breadcrumbs={[{ label: "Quản trị" }, { label: "Tổng quan hệ thống" }]}
         title="Tổng quan hệ thống"
-        description="Giám sát người dùng chờ duyệt, cảnh báo phòng thi và hoạt động học tập toàn nền tảng."
+        description="Theo dõi nhịp học, hàng đợi Writing và các phiên thi cần rà soát."
         actions={
           <>
+            <Button variant="ghost" size="sm" aria-label="Làm mới dữ liệu vận hành" onClick={refresh}>
+              <IconRefresh data-icon="inline-start" aria-hidden />
+              <span className="hidden sm:inline">Làm mới</span>
+            </Button>
             <Button variant="outline" size="sm" asChild>
               <Link href="/admin/users">Quản lý người dùng</Link>
             </Button>
-            <Button size="sm" asChild className="gap-1.5 font-semibold">
+            <Button variant="default" size="sm" asChild className="font-semibold">
               <Link href="/admin/users?action=create">
-                <IconUserPlus size={15} aria-hidden />
-                Tạo giáo viên
+                <IconUserPlus data-icon="inline-start" aria-hidden />
+                <span>Tạo giáo viên</span>
               </Link>
             </Button>
           </>
         }
       />
 
-      <AdminKpiGrid
-        kpis={kpis}
-        usersLoading={usersQuery.isLoading}
-        usersError={usersQuery.isError}
-        classesLoading={classesQuery.isLoading}
-        classesError={classesQuery.isError}
-        examsLoading={examsQuery.isLoading}
-        examsError={examsQuery.isError}
-        dashboardLoading={dashboardQuery.isLoading}
-        dashboardError={dashboardQuery.isError}
-        suspiciousLoading={suspiciousQuery.isLoading}
-        suspiciousError={suspiciousQuery.isError}
+      <OperationsMetrics
+        stats={dashboardQuery.data}
+        highRisk={suspiciousQuery.data?.meta?.total}
+        loading={dashboardQuery.isLoading}
       />
+      {dashboardQuery.isError && <QueryError error={dashboardQuery.error} onRetry={() => void dashboardQuery.refetch()} />}
 
-      <AdminQuickActions />
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <PendingApprovalsCard
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <LearningVelocity health={operations?.learningHealth} />
+        <Tabs defaultValue="approvals" className="min-w-0">
+          <TabsList aria-label="Hàng đợi cần xử lý" className="w-fit max-w-full">
+            <TabsTrigger value="approvals">Chờ duyệt</TabsTrigger>
+            <TabsTrigger value="integrity">Rủi ro cao</TabsTrigger>
+          </TabsList>
+          <TabsContent value="approvals"><PendingApprovalsCard
           users={pendingUsers}
           totalPending={usersMeta?.total ?? pendingUsers.length}
           isLoading={usersQuery.isLoading}
@@ -121,37 +112,27 @@ export default function AdminOverviewPage() {
           onRetry={() => void usersQuery.refetch()}
           onApprove={handleApprove}
           onReject={setRejectTarget}
-        />
-
-        <AntiCheatFeedCard
+          /></TabsContent>
+          <TabsContent value="integrity"><AntiCheatFeedCard
           attempts={suspiciousAttempts}
           isLoading={suspiciousQuery.isLoading}
           isError={suspiciousQuery.isError}
           error={suspiciousQuery.error}
           onRetry={() => void suspiciousQuery.refetch()}
-        />
+          /></TabsContent>
+        </Tabs>
       </div>
 
-      <RecentSubmissionsCard
-        submissions={recentSubmissions}
-        pendingGradingCount={kpis.pendingGradingCount}
-        isLoading={dashboardQuery.isLoading}
-        isError={dashboardQuery.isError}
-        error={dashboardQuery.error}
-        onRetry={() => void dashboardQuery.refetch()}
-      />
-
-      <SystemResourcesGrid
-        exams={exams}
-        examsLoading={examsQuery.isLoading}
-        examsError={examsQuery.isError}
-        examsQueryError={examsQuery.error}
-        onRetryExams={() => void examsQuery.refetch()}
-        classes={classes}
-        classesLoading={classesQuery.isLoading}
-        classesError={classesQuery.isError}
-        classesQueryError={classesQuery.error}
-        onRetryClasses={() => void classesQuery.refetch()}
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <WritingBacklog backlog={operations?.bottlenecks.writingSlaBacklog} />
+        <IdleOperations queue={operations?.bottlenecks} onRefresh={() => void dashboardQuery.refetch()} />
+      </div>
+      <Infrastructure
+        data={healthQuery.data}
+        storage={operations?.storageStats}
+        loading={healthQuery.isLoading}
+        error={healthQuery.isError ? healthQuery.error : undefined}
+        onRetry={() => void healthQuery.refetch()}
       />
 
       <RejectUserDialog

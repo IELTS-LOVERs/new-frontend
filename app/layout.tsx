@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next"
-import { Geist, Geist_Mono, Newsreader } from "next/font/google"
+import { Google_Sans, Google_Sans_Code, Newsreader } from "next/font/google"
 import Script from "next/script"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -40,19 +40,23 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0e14" },
+    { media: "(prefers-color-scheme: light)", color: "#F8F9FB" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B0F17" },
   ],
 }
 
-const geistSans = Geist({
+const googleSans = Google_Sans({
   subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
   variable: "--font-sans",
   display: "swap",
 })
 
-const fontMono = Geist_Mono({
+const googleSansCode = Google_Sans_Code({
   subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
   variable: "--font-mono",
   display: "swap",
 })
@@ -76,8 +80,8 @@ export default function RootLayout({
       suppressHydrationWarning
       className={cn(
         "antialiased font-sans [--font-heading:var(--font-sans)]",
-        fontMono.variable,
-        geistSans.variable,
+        googleSansCode.variable,
+        googleSans.variable,
         newsreaderSerif.variable
       )}
     >

@@ -3,6 +3,7 @@
 import * as React from "react"
 import type { Editor } from "@tiptap/react"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -59,8 +60,9 @@ export function CompletionTemplatePanel({
   onInsertTableTemplate,
   onTemplatePaste,
 }: CompletionTemplatePanelProps) {
+  const allowNumId = React.useId()
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-muted/15 p-3">
+    <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/15 p-3">
       <div className="flex flex-wrap items-center gap-4 text-xs">
         <div className="flex items-center gap-1.5">
           <Label className="text-xs font-semibold">
@@ -80,18 +82,19 @@ export function CompletionTemplatePanel({
         </div>
 
         {!isSummaryOptions && (
-          <label className="flex cursor-pointer items-center gap-1.5 text-xs select-none">
-            <input
-              type="checkbox"
+          <div className="flex items-center gap-1.5 text-xs select-none">
+            <Checkbox
+              id={allowNumId}
               checked={config.allowNumbers ?? true}
               disabled={examReadonly}
-              onChange={(e) =>
-                onUpdateConfig({ allowNumbers: e.target.checked })
+              onCheckedChange={(checked) =>
+                onUpdateConfig({ allowNumbers: checked === true })
               }
-              className="rounded border-border accent-primary"
             />
-            <span>Cho phép kèm chữ số (AND/OR A NUMBER)</span>
-          </label>
+            <Label htmlFor={allowNumId} className="cursor-pointer text-xs font-normal">
+              Cho phép kèm chữ số (AND/OR A NUMBER)
+            </Label>
+          </div>
         )}
       </div>
 

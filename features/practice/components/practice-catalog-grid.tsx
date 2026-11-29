@@ -1,19 +1,22 @@
 "use client"
 
 import {
+  IconAlertTriangle,
   IconBook,
   IconHeadphones,
   IconRefresh,
   IconSparkles,
 } from "@tabler/icons-react"
+import { EmptyState } from "@/components/shared/empty-state"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { PracticeBookSection } from "@/features/practice/lib/practice-grouping"
 import type { PracticeSkill } from "@/features/practice/lib/practice-skill"
 import type { PracticeCatalogItem } from "@/lib/api/types"
 import { PracticeCard } from "./practice-card"
+import { PracticeWritingRow } from "./practice-writing-row"
 
 export interface PracticeCatalogGridProps {
   activeSkill: PracticeSkill
@@ -25,6 +28,7 @@ export interface PracticeCatalogGridProps {
   isPremiumUser: boolean
   onSelectSkill: (skill: PracticeSkill) => void
   onResetFilters: () => void
+  onStartPractice?: (item: PracticeCatalogItem) => void
   onRequestUpgrade: () => void
   onRetry?: () => void
 }
@@ -39,20 +43,39 @@ export function PracticeCatalogGrid({
   isPremiumUser,
   onSelectSkill,
   onResetFilters,
+  onStartPractice = () => {},
   onRequestUpgrade,
   onRetry,
 }: PracticeCatalogGridProps) {
   if (isLoading) {
+    if (activeSkill === "writing") {
+      return (
+        <div className="flex flex-col gap-3">
+          {[0, 1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
+            >
+              <Skeleton className="h-4 w-32 rounded-md" />
+              <Skeleton className="h-5 w-2/3 rounded-md" />
+              <Skeleton className="h-3 w-40 rounded-md" />
+            </div>
+          ))}
+        </div>
+      )
+    }
+
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
-        {[0, 1, 2, 3].map((i) => (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
           <div
             key={i}
-            className="rounded-2xl border border-border bg-card p-3 flex flex-col gap-3"
+            className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
           >
-            <Skeleton className="aspect-[16/10] w-full rounded-xl" />
-            <Skeleton className="h-4 w-3/4 rounded-md" />
-            <Skeleton className="h-3 w-1/2 rounded-md" />
+            <Skeleton className="h-5 w-24 rounded-md" />
+            <Skeleton className="h-5 w-4/5 rounded-md" />
+            <Skeleton className="h-4 w-2/3 rounded-md" />
+            <Skeleton className="mt-2 h-8 w-full rounded-md" />
           </div>
         ))}
       </div>
@@ -61,115 +84,110 @@ export function PracticeCatalogGrid({
 
   if (catalogError) {
     return (
-      <Card className="rounded-2xl border border-destructive/30 bg-card p-8 text-center flex flex-col items-center gap-3">
-        <div className="space-y-1">
-          <p className="text-sm font-semibold text-destructive">
-            Không tải được danh mục luyện tập
-          </p>
-          <p className="text-xs text-muted-foreground">{catalogError}</p>
-        </div>
-        {onRetry ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onRetry}
-            className="rounded-xl text-xs font-semibold cursor-pointer"
-          >
-            <IconRefresh data-icon="inline-start" aria-hidden />
-            Thử lại
-          </Button>
-        ) : null}
-      </Card>
+      <Alert variant="destructive">
+        <IconAlertTriangle aria-hidden />
+        <AlertTitle>Không tải được danh mục luyện tập</AlertTitle>
+        <AlertDescription className="flex flex-col gap-3">
+          <span>{catalogError}</span>
+          {onRetry && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onRetry}
+              className="w-fit"
+            >
+              <IconRefresh data-icon="inline-start" aria-hidden />
+              Thử lại
+            </Button>
+          )}
+        </AlertDescription>
+      </Alert>
     )
   }
 
   if (activeSkill === "writing" && displayItems.length === 0) {
     return (
-      <Card className="rounded-2xl border border-border bg-card p-10 text-center space-y-3">
-        <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
-          <IconSparkles size={22} />
-        </div>
-        <div className="space-y-1 max-w-md mx-auto">
-          <h3 className="font-heading text-base font-bold text-foreground">
-            Chưa có bài luyện Writing nào
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            Giáo viên chưa xuất bản bài luyện Writing. Trong khi chờ, bạn có thể
-            luyện tập <strong>Reading</strong> hoặc <strong>Listening</strong>.
-          </p>
-        </div>
-        <div className="flex items-center justify-center gap-3 pt-2">
-          <Button
-            onClick={() => onSelectSkill("reading")}
-            size="sm"
-            className="rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold px-4 cursor-pointer"
-          >
-            <IconBook size={14} className="mr-1.5" />
-            Luyện Reading ngay
-          </Button>
-          <Button
-            onClick={() => onSelectSkill("listening")}
-            variant="outline"
-            size="sm"
-            className="rounded-xl text-xs font-semibold px-4 cursor-pointer"
-          >
-            <IconHeadphones size={14} className="mr-1.5" />
-            Luyện Listening ngay
-          </Button>
-        </div>
-      </Card>
+      <EmptyState
+        icon={IconSparkles}
+        title="Chưa có bài luyện Writing nào"
+        description="Giáo viên chưa xuất bản bài luyện Writing phù hợp. Bạn có thể luyện tập Reading hoặc Listening trong lúc chờ."
+        action={
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <Button type="button" size="sm" onClick={() => onSelectSkill("reading")}>
+              <IconBook data-icon="inline-start" aria-hidden />
+              Luyện Reading ngay
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onSelectSkill("listening")}
+            >
+              <IconHeadphones data-icon="inline-start" aria-hidden />
+              Luyện Listening ngay
+            </Button>
+          </div>
+        }
+      />
     )
   }
 
   if (displayItems.length === 0) {
     return (
-      <Card className="rounded-2xl border border-border bg-card p-12 text-center space-y-3">
-        <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mx-auto text-muted-foreground mb-1">
-          <IconBook size={22} />
-        </div>
-        <p className="text-sm font-semibold text-foreground">
-          Chưa có bài luyện tập nào trong mục này
-        </p>
-        <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-          Các bài luyện tập do giáo viên tạo và xuất bản sẽ tự động hiển thị tại
-          đây.
-        </p>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onResetFilters}
-          className="text-xs rounded-xl mt-2 cursor-pointer"
-        >
-          Đặt lại bộ lọc
-        </Button>
-      </Card>
+      <EmptyState
+        icon={IconBook}
+        title="Chưa có bài luyện tập nào phù hợp"
+        description="Thử xóa bớt điều kiện lọc hoặc đổi từ khóa tìm kiếm để xem thêm bài luyện."
+        action={
+          <Button type="button" variant="outline" size="sm" onClick={onResetFilters}>
+            Đặt lại bộ lọc
+          </Button>
+        }
+      />
+    )
+  }
+
+  if (activeSkill === "writing") {
+    return (
+      <div className="flex flex-col gap-3">
+        {sortedDisplayItems.map((item) => (
+          <PracticeWritingRow
+            key={item.examId}
+            item={item}
+            isPremiumUser={isPremiumUser}
+            onStartPractice={onStartPractice}
+            onRequestUpgrade={onRequestUpgrade}
+          />
+        ))}
+      </div>
     )
   }
 
   if (bookSections) {
     return (
-      <div className="space-y-7">
+      <div className="flex flex-col gap-7">
         {bookSections.map((section) => (
-          <section key={section.group.key} className="space-y-3">
+          <section key={section.group.key} className="flex flex-col gap-3">
             <div className="flex items-center gap-2 border-b border-border pb-2">
-              <h3 className="font-heading text-sm font-bold text-foreground">
+              <h2 className="font-heading text-sm font-semibold text-foreground">
                 {section.group.key === "other"
                   ? section.group.label
                   : `Nhóm ${section.group.label}`}
-              </h3>
-              <Badge variant="outline" className="text-[10px] font-medium">
+              </h2>
+              <Badge variant="outline" className="font-mono text-[11px] tabular-nums">
                 {section.items.length} bài
               </Badge>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {section.items.map((item) => (
                 <PracticeCard
                   key={item.examId}
                   item={item}
                   isPremiumUser={isPremiumUser}
+                  onStartPractice={onStartPractice}
                   onRequestUpgrade={onRequestUpgrade}
-                  headingLevel={4}
+                  headingLevel={3}
                 />
               ))}
             </div>
@@ -180,13 +198,15 @@ export function PracticeCatalogGrid({
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {sortedDisplayItems.map((item) => (
         <PracticeCard
           key={item.examId}
           item={item}
           isPremiumUser={isPremiumUser}
+          onStartPractice={onStartPractice}
           onRequestUpgrade={onRequestUpgrade}
+          headingLevel={3}
         />
       ))}
     </div>

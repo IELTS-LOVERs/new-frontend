@@ -23,11 +23,8 @@ function renderHeader(overrides: Partial<ExamHeaderProps> = {}) {
     secondsLeft: 900,
     theme: "white",
     onSelectTheme: vi.fn(),
-    fontScale: 1,
-    onDecreaseFont: vi.fn(),
-    onResetFont: vi.fn(),
-    onIncreaseFont: vi.fn(),
-    onOpenDisplaySettings: vi.fn(),
+    proseSize: "m",
+    onSelectProseSize: vi.fn(),
     onOpenSubmit: vi.fn(),
     ...overrides,
   }
@@ -39,7 +36,7 @@ describe("ExamHeader", () => {
     cleanup()
   })
 
-  it("hiển thị đúng trạng thái autosave và ngưỡng màu đồng hồ", () => {
+  it("hiển thị đúng trạng thái autosave và ngưỡng màu đồng hồ tabular-nums", () => {
     const { rerender } = render(
       <ExamHeader
         title="Mock"
@@ -50,11 +47,8 @@ describe("ExamHeader", () => {
         secondsLeft={60}
         theme="white"
         onSelectTheme={vi.fn()}
-        fontScale={1}
-        onDecreaseFont={vi.fn()}
-        onResetFont={vi.fn()}
-        onIncreaseFont={vi.fn()}
-        onOpenDisplaySettings={vi.fn()}
+        proseSize="m"
+        onSelectProseSize={vi.fn()}
         onOpenSubmit={vi.fn()}
       />
     )
@@ -62,6 +56,7 @@ describe("ExamHeader", () => {
     const timerAt60 = screen.getByText("01:00")
     expect(timerAt60.className).toContain("font-bold")
     expect(timerAt60.className).toContain("text-destructive")
+    expect(timerAt60.className).toContain("tabular-nums")
     expect(timerAt60.className).not.toContain("animate-pulse")
 
     rerender(
@@ -74,11 +69,8 @@ describe("ExamHeader", () => {
         secondsLeft={300}
         theme="white"
         onSelectTheme={vi.fn()}
-        fontScale={1}
-        onDecreaseFont={vi.fn()}
-        onResetFont={vi.fn()}
-        onIncreaseFont={vi.fn()}
-        onOpenDisplaySettings={vi.fn()}
+        proseSize="m"
+        onSelectProseSize={vi.fn()}
         onOpenSubmit={vi.fn()}
       />
     )
@@ -95,11 +87,8 @@ describe("ExamHeader", () => {
         secondsLeft={600}
         theme="white"
         onSelectTheme={vi.fn()}
-        fontScale={1}
-        onDecreaseFont={vi.fn()}
-        onResetFont={vi.fn()}
-        onIncreaseFont={vi.fn()}
-        onOpenDisplaySettings={vi.fn()}
+        proseSize="m"
+        onSelectProseSize={vi.fn()}
         onOpenSubmit={vi.fn()}
       />
     )
@@ -116,83 +105,48 @@ describe("ExamHeader", () => {
         secondsLeft={1200}
         theme="white"
         onSelectTheme={vi.fn()}
-        fontScale={1}
-        onDecreaseFont={vi.fn()}
-        onResetFont={vi.fn()}
-        onIncreaseFont={vi.fn()}
-        onOpenDisplaySettings={vi.fn()}
+        proseSize="m"
+        onSelectProseSize={vi.fn()}
         onOpenSubmit={vi.fn()}
       />
     )
     expect(screen.getByText("Lỗi lưu")).toBeTruthy()
   })
 
-  it("khóa nút giảm/tăng cỡ chữ tại ngưỡng 0.85 và 1.4 và gọi callback theme/submit", () => {
-    const onDecreaseFont = vi.fn()
-    const onIncreaseFont = vi.fn()
+  it("mở Popover 'Aa Hiển thị' với ToggleGroup nền đọc (Trắng/Giấy dịu mắt/Tối) và cỡ chữ (S/M/L), nút Ghi chú và Nộp bài", () => {
     const onSelectTheme = vi.fn()
+    const onSelectProseSize = vi.fn()
+    const onOpenNotes = vi.fn()
     const onOpenSubmit = vi.fn()
 
-    const { rerender } = render(
-      <ExamHeader
-        title="Mock"
-        sections={sampleSections}
-        activeSectionIndex={0}
-        onSelectSection={vi.fn()}
-        saveStatus="idle"
-        secondsLeft={900}
-        theme="white"
-        onSelectTheme={onSelectTheme}
-        fontScale={0.85}
-        onDecreaseFont={onDecreaseFont}
-        onResetFont={vi.fn()}
-        onIncreaseFont={onIncreaseFont}
-        onOpenDisplaySettings={vi.fn()}
-        onOpenSubmit={onOpenSubmit}
-      />
-    )
+    renderHeader({
+      theme: "cream",
+      proseSize: "m",
+      showNotesButton: true,
+      notesCount: 3,
+      onSelectTheme,
+      onSelectProseSize,
+      onOpenNotes,
+      onOpenSubmit,
+    })
 
-    expect(
-      (screen.getByRole("button", { name: "Giảm cỡ chữ" }) as HTMLButtonElement)
-        .disabled
-    ).toBe(true)
-    expect(
-      (screen.getByRole("button", { name: "Tăng cỡ chữ" }) as HTMLButtonElement)
-        .disabled
-    ).toBe(false)
+    const notesBtn = screen.getByRole("button", { name: "Ghi chú (3)" })
+    fireEvent.click(notesBtn)
+    expect(onOpenNotes).toHaveBeenCalledTimes(1)
 
-    rerender(
-      <ExamHeader
-        title="Mock"
-        sections={sampleSections}
-        activeSectionIndex={0}
-        onSelectSection={vi.fn()}
-        saveStatus="idle"
-        secondsLeft={900}
-        theme="cream"
-        onSelectTheme={onSelectTheme}
-        fontScale={1.4}
-        onDecreaseFont={onDecreaseFont}
-        onResetFont={vi.fn()}
-        onIncreaseFont={onIncreaseFont}
-        onOpenDisplaySettings={vi.fn()}
-        onOpenSubmit={onOpenSubmit}
-      />
-    )
+    fireEvent.click(screen.getByRole("button", { name: "Hiển thị bài thi" }))
 
-    expect(
-      (screen.getByRole("button", { name: "Tăng cỡ chữ" }) as HTMLButtonElement)
-        .disabled
-    ).toBe(true)
+    fireEvent.click(screen.getByRole("radio", { name: "Tối" }))
+    expect(onSelectTheme).toHaveBeenCalledWith("dark")
 
-    fireEvent.click(screen.getByRole("button", { name: "Trắng" }))
-    expect(onSelectTheme).toHaveBeenCalledWith("white")
+    fireEvent.click(screen.getByRole("radio", { name: "L" }))
+    expect(onSelectProseSize).toHaveBeenCalledWith("l")
 
     fireEvent.click(screen.getByRole("button", { name: "Nộp bài" }))
     expect(onOpenSubmit).toHaveBeenCalledTimes(1)
   })
 
-  it("render các tab section trùng skill+part với id rỗng không cảnh báo duplicate React key", () => {
+  it("render các tab section bằng SKILL_LABEL với id rỗng không cảnh báo duplicate React key", () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
     const { props } = renderHeader()
 
@@ -201,7 +155,7 @@ describe("ExamHeader", () => {
     )
     expect(dupKeys).toHaveLength(0)
 
-    const tabs = screen.getAllByRole("button", { name: "reading" })
+    const tabs = screen.getAllByRole("button", { name: "Reading · Bài đọc 1" })
     expect(tabs).toHaveLength(2)
     fireEvent.click(tabs[1])
     expect(props.onSelectSection).toHaveBeenCalledWith(1)

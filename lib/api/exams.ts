@@ -7,6 +7,7 @@ import type {
   QuestionGroupConfig,
   MediaItem,
   ExamKind,
+  ExamMetadata,
   ExamScoringMode,
   BandConversion,
   BandThreshold,
@@ -28,6 +29,7 @@ export interface ListExamsParams {
   kind?: "practice" | "mock"
   skill?: SkillType
   collectionName?: string
+  hasCollection?: "true" | "false"
   search?: string
   sort?: ExamListSort
   page?: number
@@ -45,6 +47,7 @@ export async function getExamsApi(params: ListExamsParams = {}): Promise<ListExa
   if (params.kind) search.set("kind", params.kind)
   if (params.skill) search.set("skill", params.skill)
   if (params.collectionName) search.set("collectionName", params.collectionName)
+  if (params.hasCollection) search.set("hasCollection", params.hasCollection)
   if (params.search) search.set("search", params.search)
   if (params.sort) search.set("sort", params.sort)
   if (params.page) search.set("page", String(params.page))
@@ -90,7 +93,7 @@ export interface CreateExamSectionPayload {
   questionGroups?: QuestionGroupPayload[]
 }
 
-export interface CreateExamPayload {
+export interface CreateExamPayload extends ExamMetadata {
   title: string
   description?: string
   bannerUrl?: string | null
@@ -132,7 +135,7 @@ export async function updateExamApi(id: string, payload: Partial<CreateExamPaylo
   return data
 }
 
-export interface UpdateExamMetadataPayload {
+export interface UpdateExamMetadataPayload extends ExamMetadata {
   title?: string
   description?: string | null
   bannerUrl?: string | null

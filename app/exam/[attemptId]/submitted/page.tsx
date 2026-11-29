@@ -15,7 +15,7 @@ import {
 } from "@tabler/icons-react"
 import { BrandLogo } from "@/components/layout/brand-logo"
 import { formatApiError } from "@/lib/api/error-messages"
-import { formatBand, formatDate, isRawAttemptScoring } from "@/lib/format"
+import { formatBand, formatDate, isRawAttemptScoring, SKILL_LABEL } from "@/lib/format"
 import { isAttemptScoreHidden } from "@/lib/score-format"
 import { useAttemptResultQuery } from "@/hooks/use-attempts"
 import { exitFullscreenSafe } from "@/features/exam-engine/lib/fullscreen"
@@ -53,7 +53,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted/20 p-6">
         <Card className="max-w-md">
-          <CardContent className="p-6 text-center space-y-3">
+          <CardContent className="text-center space-y-3">
             <p className="text-sm text-muted-foreground">{message}</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               <Button
@@ -117,6 +117,9 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
   const isWritingPending = hasWriting && !writingGraded
   const submittedAt = formatDate(result.submittedAt ?? null)
   const examTitle = result.examTitle ?? "Bài thi"
+  const pacing = isScoreHidden ? undefined : result.pacingDiagnosis
+  const nextGaps = isScoreHidden ? [] : (result.nextHalfBandGaps ?? [])
+  const sections = isScoreHidden ? [] : (result.sectionBreakdown ?? [])
 
   const bands = [
     { label: "Listening", value: result.scores?.listeningBand, pending: false },
@@ -145,8 +148,8 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
       </header>
 
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-6 px-4 py-10">
-        <div className="flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <IconCircleCheck size={44} />
+        <div className="flex size-16 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <IconCircleCheck size={36} />
         </div>
 
         <div className="space-y-2 text-center">
@@ -157,7 +160,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
             Bài thi <span className="font-semibold text-foreground">{examTitle}</span> đã được nộp
             {submittedAt !== "—" && (
               <>
-                {" "}lúc <span className="font-mono">{submittedAt}</span>
+                {" "}lúc <span className="tabular-nums">{submittedAt}</span>
               </>
             )}
             .
@@ -170,7 +173,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
         </div>
 
         <Card className="w-full border-border">
-          <CardContent className="space-y-4 p-6">
+          <CardContent className="space-y-4">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {isScoreHidden
                 ? "Thông báo kết quả"
@@ -179,16 +182,16 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
                   : "Điểm nhanh"}
             </p>
             {isScoreHidden ? (
-              <div className="rounded-xl border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
+              <div className="rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
                 Giáo viên đã ẩn điểm số và đáp án sau khi nộp bài. Bạn vẫn có thể
                 xem lại đề thi và câu trả lời đã chọn ở trang kết quả.
               </div>
             ) : isRawResult && writingOnly ? (
-              <div className="flex flex-col items-center gap-1 rounded-xl border border-border bg-card py-6">
+              <div className="flex flex-col items-center gap-1 rounded-lg border border-border bg-card py-6">
                 <span className="text-[11px] font-medium text-muted-foreground">
                   Số bài viết
                 </span>
-                <span className="font-mono text-xl font-extrabold text-primary">
+                <span className="text-xl font-semibold tracking-[-0.03em] tabular-nums text-primary">
                   {writingDetails.length}
                 </span>
                 <span className="text-[11px] text-muted-foreground">
@@ -197,30 +200,30 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
               </div>
             ) : isRawResult ? (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="flex flex-col items-center gap-1 rounded-xl border border-border bg-card py-3">
+                <div className="flex flex-col items-center gap-1 rounded-lg border border-border bg-card py-3">
                   <span className="text-[11px] text-muted-foreground">Số câu đúng</span>
-                  <span className="font-mono text-xl font-extrabold text-primary">
+                  <span className="text-xl font-semibold tracking-[-0.03em] tabular-nums text-primary">
                     {correctCount}
                     <span className="text-sm font-normal text-muted-foreground">
                       /{countTotal || rawTotal || 0}
                     </span>
                   </span>
                 </div>
-                <div className="flex flex-col items-center gap-1 rounded-xl border border-border bg-card py-3">
+                <div className="flex flex-col items-center gap-1 rounded-lg border border-border bg-card py-3">
                   <span className="text-[11px] text-muted-foreground">Số câu sai</span>
-                  <span className="font-mono text-xl font-extrabold text-destructive">
+                  <span className="text-xl font-semibold tracking-[-0.03em] tabular-nums text-destructive">
                     {wrongCount}
                   </span>
                 </div>
-                <div className="flex flex-col items-center gap-1 rounded-xl border border-border bg-card py-3">
+                <div className="flex flex-col items-center gap-1 rounded-lg border border-border bg-card py-3">
                   <span className="text-[11px] text-muted-foreground">Bỏ trống</span>
-                  <span className="font-mono text-xl font-extrabold text-[var(--warning)]">
+                  <span className="text-xl font-semibold tracking-[-0.03em] tabular-nums text-status-warning-foreground">
                     {blankCount}
                   </span>
                 </div>
-                <div className="flex flex-col items-center gap-1 rounded-xl border border-border bg-card py-3">
+                <div className="flex flex-col items-center gap-1 rounded-lg border border-border bg-card py-3">
                   <span className="text-[11px] text-muted-foreground">Tỷ lệ đúng</span>
-                  <span className="font-mono text-xl font-extrabold text-foreground">
+                  <span className="text-xl font-semibold tracking-[-0.03em] tabular-nums text-foreground">
                     {countTotal > 0
                       ? `${Math.round((correctCount / countTotal) * 100)}%`
                       : result.percentage !== undefined
@@ -234,10 +237,10 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
                 {bands.map((b) => (
                   <div
                     key={b.label}
-                    className="flex flex-col items-center gap-1 rounded-xl border border-border bg-card py-3"
+                    className="flex flex-col items-center gap-1 rounded-lg border border-border bg-card py-3"
                   >
                     <span className="text-[11px] text-muted-foreground">{b.label}</span>
-                    <span className="font-mono text-xl font-extrabold text-foreground">
+                    <span className="text-xl font-semibold tracking-[-0.03em] tabular-nums text-foreground">
                       {formatBand(b.value)}
                     </span>
                     {b.pending && (
@@ -251,7 +254,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
             )}
 
             {!isScoreHidden && hasWriting && !writingGraded && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-[var(--warning)]/30 bg-[var(--warning-bg)] p-3.5">
+              <div className="flex items-start gap-2.5 rounded-lg border border-[var(--warning)]/30 bg-[var(--warning-bg)] p-3.5">
                 <IconClock size={16} className="mt-0.5 text-[var(--warning)]" />
                 <p className="text-xs text-foreground/90">
                   Writing sẽ được giáo viên chấm. Bạn sẽ thấy kết quả và nhận xét chi tiết tại trang{" "}
@@ -260,7 +263,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
               </div>
             )}
             {!isScoreHidden && hasWriting && writingGraded && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-primary/20 bg-primary/5 p-3.5">
+              <div className="flex items-start gap-2.5 rounded-lg border border-primary/20 bg-primary/5 p-3.5">
                 <IconAward size={16} className="mt-0.5 text-primary" />
                 <p className="text-xs text-foreground/90">
                   Bài Writing đã được chấm. Xem nhận xét chi tiết của giáo viên ở trang kết quả.
@@ -270,11 +273,49 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
           </CardContent>
         </Card>
 
+        {(pacing || nextGaps.length > 0 || sections.length > 0) && (
+          <section aria-label="Gợi ý sau khi nộp" className="w-full space-y-4 border-y py-4">
+            {nextGaps.map((gap) => (
+              <div key={gap.skill} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+                <span className="font-medium">{SKILL_LABEL[gap.skill]} · Mốc Band {formatBand(gap.nextBand)}</span>
+                <span className="tabular-nums text-muted-foreground">
+                  Cần thêm {gap.questionsNeeded} câu đúng{gap.isNormalizedFromNon40 ? " theo quy đổi của đề" : ""}
+                </span>
+              </div>
+            ))}
+            {pacing && (
+              <div className="space-y-1 text-sm">
+                <h2 className="font-medium">Nhịp làm bài</h2>
+                <p className="tabular-nums text-muted-foreground">
+                  {Math.floor(pacing.durationSeconds / 60)} phút {pacing.durationSeconds % 60} giây · Bỏ trống {pacing.blankRatePct}%
+                </p>
+                <p className="text-muted-foreground">
+                  {pacing.diagnosis === "time_management"
+                    ? "Chừa thời gian ở cuối bài để xử lý các câu còn trống."
+                    : pacing.diagnosis === "rushing_careless"
+                      ? "Dùng thời gian còn lại để đối chiếu đáp án với đề."
+                      : "Giữ nhịp làm bài và xem lại các phần còn sai nhiều."}
+                </p>
+              </div>
+            )}
+            {sections.length > 0 && (
+              <ul className="divide-y text-sm">
+                {sections.map((section) => (
+                  <li key={`${section.skill}-${section.part}`} className="flex justify-between gap-3 py-2">
+                    <span className="min-w-0">{section.title}</span>
+                    <span className="shrink-0 tabular-nums text-muted-foreground">{section.correct}/{section.total} câu đúng</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
           <Button asChild className="gap-2 font-semibold sm:min-w-48">
             <Link href={`/student/results/${attemptId}`}>
               <IconAward size={16} />
-              Xem kết quả &amp; coi lại bài làm
+              {isScoreHidden ? "Xem lại bài làm" : "Xem kết quả và bài làm"}
             </Link>
           </Button>
           <Button variant="outline" asChild className="gap-2 sm:min-w-40">
@@ -285,7 +326,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
           </Button>
         </div>
 
-        <Badge variant="secondary" className="font-mono text-[10px]">
+        <Badge variant="secondary" className="text-[10px]">
           Mã lượt làm: {attemptId}
         </Badge>
       </main>

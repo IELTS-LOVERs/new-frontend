@@ -1,6 +1,39 @@
 /** Kỹ năng đang chọn ở trang luyện tập. */
 export type PracticeSkill = "reading" | "listening" | "writing"
 
+export const PRACTICE_PART_OPTIONS: Record<
+  PracticeSkill,
+  Array<{ value: number; label: string }>
+> = {
+  reading: [
+    { value: 0, label: "Tất cả Passage" },
+    { value: 1, label: "Passage 1" },
+    { value: 2, label: "Passage 2" },
+    { value: 3, label: "Passage 3" },
+    { value: -1, label: "Đề hoàn chỉnh" },
+  ],
+  listening: [
+    { value: 0, label: "Tất cả Part" },
+    { value: 1, label: "Part 1" },
+    { value: 2, label: "Part 2" },
+    { value: 3, label: "Part 3" },
+    { value: 4, label: "Part 4" },
+    { value: -1, label: "Đề hoàn chỉnh" },
+  ],
+  writing: [
+    { value: 0, label: "Tất cả Task" },
+    { value: 1, label: "Task 1" },
+    { value: 2, label: "Task 2" },
+  ],
+}
+
+export const PRACTICE_STATUS_OPTIONS = [
+  { value: "all", label: "Tất cả" },
+  { value: "not_started", label: "Chưa làm" },
+  { value: "in_progress", label: "Đang làm" },
+  { value: "completed", label: "Đã làm" },
+] as const
+
 export const PRACTICE_SKILL_STORAGE_KEY = "ielts:practice-skill"
 
 export const DEFAULT_PRACTICE_SKILL: PracticeSkill = "reading"

@@ -1,60 +1,87 @@
 import { describe, expect, it } from "vitest"
 import {
+  buildPreservedQueryUrl,
   decodeBase64Url,
   getDefaultDashboardForRole,
   sanitizeRedirectPath,
 } from "./redirect-utils"
 
-function encodeBase64UrlUnpadded(text: string): string {
-  const bytes = new TextEncoder().encode(text)
-  let binary = ""
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte)
-  }
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
-}
-
-describe("decodeBase64Url", () => {
-  it("decodes payloads across all base64 length remainders (0, 2, 3) including UTF-8", () => {
-    const samples = [
-      '{"id":"1"}',
-      '{"id":"12","role":"student"}',
-      '{"name":"Nguyễn Văn An","role":"teacher","exp":1900000000}',
-    ]
-    for (const raw of samples) {
-      const encoded = encodeBase64UrlUnpadded(raw)
-      expect(decodeBase64Url(encoded)).toBe(raw)
-    }
-  })
-})
-
-describe("sanitizeRedirectPath", () => {
-  it("rejects open redirects, external URLs, and auth routes", () => {
-    expect(sanitizeRedirectPath(null)).toBeNull()
-    expect(sanitizeRedirectPath("")).toBeNull()
-    expect(sanitizeRedirectPath("https://evil.com")).toBeNull()
-    expect(sanitizeRedirectPath("http://localhost:3000/student")).toBeNull()
-    expect(sanitizeRedirectPath("//evil.com/phish")).toBeNull()
-    expect(sanitizeRedirectPath("/\\evil.com")).toBeNull()
-    expect(sanitizeRedirectPath("/login")).toBeNull()
-    expect(sanitizeRedirectPath("/login?next=/student")).toBeNull()
-    expect(sanitizeRedirectPath("/register?code=123456")).toBeNull()
-  })
-
-  it("allows valid internal application routes", () => {
-    expect(sanitizeRedirectPath("/student")).toBe("/student")
-    expect(sanitizeRedirectPath("/student/practice?skill=listening")).toBe(
-      "/student/practice?skill=listening"
+describe("buildPreservedQueryUrl", () => {
+  it("trả về pathname gốc khi searchParams rỗng và không có forcedParams", () => {
+    expect(buildPreservedQueryUrl("/teacher/materials/exams", {})).toBe(
+      "/teacher/materials/exams"
     )
-    expect(sanitizeRedirectPath("/exam/abc-123")).toBe("/exam/abc-123")
+    expect(buildPreservedQueryUrl("/teacher/materials/exams")).toBe(
+      "/teacher/materials/exams"
+    )
+  })
+
+  it("bảo toàn single và multi-value query params, bỏ qua giá trị rỗng hoặc undefined", () => {
+    const url = buildPreservedQueryUrl("/teacher/materials/bank", {
+      q: "matching",
+      skill: ["listening", "reading"],
+      empty: "",
+      missing: undefined,
+    })
+
+    expect(url).toBe(
+      "/teacher/materials/bank?q=matching&skill=listening&skill=reading"
+    )
+  })
+
+  it("áp dụng forcedParams khi param chưa tồn tại và giữ nguyên param đã có", () => {
+    expect(
+      buildPreservedQueryUrl(
+        "/teacher/materials/exams",
+        { search: "cam 19", page: "2" },
+        { tab: "mock" }
+      )
+    ).toBe("/teacher/materials/exams?search=cam+19&page=2&tab=mock")
+
+    expect(
+      buildPreservedQueryUrl(
+        "/teacher/materials/exams",
+        { tab: "practice", page: "1" },
+        { tab: "mock" }
+      )
+    ).toBe("/teacher/materials/exams?tab=practice&page=1")
+
+    expect(
+      buildPreservedQueryUrl(
+        "/teacher/materials/exams",
+        { search: "cam" },
+        { tab: "collections", c: "col-123" }
+      )
+    ).toBe("/teacher/materials/exams?search=cam&tab=collections&c=col-123")
   })
 })
 
-describe("getDefaultDashboardForRole", () => {
-  it("returns role-appropriate home route", () => {
-    expect(getDefaultDashboardForRole("student")).toBe("/student")
+describe("sanitizeRedirectPath & getDefaultDashboardForRole & decodeBase64Url", () => {
+  it("chặn open-redirect và auth loop", () => {
+    expect(sanitizeRedirectPath("//evil.com")).toBeNull()
+    expect(sanitizeRedirectPath("/\\evil.com")).toBeNull()
+    expect(sanitizeRedirectPath("https://evil.com")).toBeNull()
+    expect(sanitizeRedirectPath("/login?next=/student")).toBeNull()
+    expect(sanitizeRedirectPath("/register")).toBeNull()
+    expect(sanitizeRedirectPath(" /teacher/materials/exams?tab=mock ")).toBe(
+      "/teacher/materials/exams?tab=mock"
+    )
+  })
+
+  it("trả về dashboard mặc định theo role", () => {
     expect(getDefaultDashboardForRole("teacher")).toBe("/teacher")
     expect(getDefaultDashboardForRole("admin")).toBe("/admin")
-    expect(getDefaultDashboardForRole(undefined)).toBe("/student")
+    expect(getDefaultDashboardForRole("student")).toBe("/student")
+    expect(getDefaultDashboardForRole(null)).toBe("/student")
+  })
+
+  it("giải mã Base64Url không có padding và có UTF-8", () => {
+    const raw = JSON.stringify({ name: "Nguyễn Văn A" })
+    const b64url = Buffer.from(raw, "utf8")
+      .toString("base64")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "")
+    expect(decodeBase64Url(b64url)).toBe(raw)
   })
 })

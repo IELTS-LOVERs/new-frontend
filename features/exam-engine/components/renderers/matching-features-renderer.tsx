@@ -49,7 +49,7 @@ export function MatchingFeaturesRenderer({
   // Small pool → radio matrix (like matching_information)
   if (features.length <= 5) {
     return (
-      <div className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+      <div className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
         {header}
         <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-xs">
           <table className="w-full table-fixed border-collapse text-xs sm:text-sm">
@@ -109,9 +109,9 @@ export function MatchingFeaturesRenderer({
                           type="button"
                           onClick={() => onToggleFlag(q.id)}
                           className={cn(
-                            "mt-0.5 shrink-0 transition-colors",
+                            "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md transition-colors md:size-auto",
                             isFlagged
-                              ? "text-amber-500"
+                              ? "text-[var(--warning)]"
                               : "text-muted-foreground/30 hover:text-muted-foreground"
                           )}
                           title="Đánh dấu câu này"
@@ -162,7 +162,7 @@ export function MatchingFeaturesRenderer({
 
   // Large pool → fixed list + pill buttons with name preview
   return (
-    <div className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+    <div className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
       {header}
 
       <div className="rounded-lg border border-border bg-muted/20 p-3">
@@ -218,9 +218,9 @@ export function MatchingFeaturesRenderer({
                   type="button"
                   onClick={() => onToggleFlag(q.id)}
                   className={cn(
-                    "mt-0.5 shrink-0",
+                    "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md md:size-auto",
                     isFlagged
-                      ? "text-amber-500"
+                      ? "text-[var(--warning)]"
                       : "text-muted-foreground/40 hover:text-muted-foreground"
                   )}
                 >
@@ -237,7 +237,7 @@ export function MatchingFeaturesRenderer({
                       title={f.text}
                       onClick={() => onAnswer(q.id, f.id)}
                       className={cn(
-                        "min-w-9 rounded-full border px-2.5 py-1 font-mono text-sm font-bold transition-colors sm:text-base",
+                        "min-h-11 min-w-11 rounded-md border px-2.5 py-1 font-mono text-sm font-bold tabular-nums transition-colors md:min-h-8 md:min-w-9 sm:text-base",
                         isSelected
                           ? "border-primary bg-primary text-primary-foreground shadow-xs"
                           : "border-border bg-muted/40 text-muted-foreground hover:bg-muted"
@@ -248,7 +248,7 @@ export function MatchingFeaturesRenderer({
                   )
                 })}
                 {selected && (
-                  <span className="ml-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                  <span className="ml-1 rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
                     <RichText text={selected.text} />
                   </span>
                 )}

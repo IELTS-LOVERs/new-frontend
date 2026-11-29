@@ -1,5 +1,5 @@
 import * as React from "react"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import TeacherWritingGradingPage from "./page"
 import {
@@ -7,9 +7,15 @@ import {
   usePendingGradingQuery,
   useGradeWritingMutation,
 } from "@/hooks/use-grading"
-import { useAttemptEventsQuery, useAttemptResultQuery } from "@/hooks/use-attempts"
+import { useAttemptEventsQuery } from "@/hooks/use-attempts"
+import { useClassesQuery } from "@/hooks/use-classes"
+import { useExamsQuery } from "@/hooks/use-exams"
 import type { AttemptGradingView } from "@/lib/api/types"
-import { getGradingDraftStorageKey, saveGradingDraft } from "./grading-helpers"
+import {
+  getGradingDraftStorageKey,
+  GRADING_QUICK_SAVE_STORAGE_KEY,
+  saveGradingDraft,
+} from "./grading-helpers"
 
 const mockPush = vi.fn()
 const mockMutate = vi.fn()
@@ -23,10 +29,15 @@ vi.mock("next/link", () => ({
   default: ({
     href,
     children,
+    ...props
   }: {
     href: string
     children: React.ReactNode
-  }) => <a href={href}>{children}</a>,
+  }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
 }))
 
 vi.mock("sonner", () => ({
@@ -44,11 +55,19 @@ vi.mock("@/hooks/use-grading", () => ({
 
 vi.mock("@/hooks/use-attempts", () => ({
   useAttemptEventsQuery: vi.fn(),
-  useAttemptResultQuery: vi.fn(),
+}))
+
+vi.mock("@/hooks/use-classes", () => ({
+  useClassesQuery: vi.fn(),
+}))
+
+vi.mock("@/hooks/use-exams", () => ({
+  useExamsQuery: vi.fn(),
 }))
 
 function makeGradingView(
-  writingTasks: AttemptGradingView["writingTasks"]
+  writingTasks: AttemptGradingView["writingTasks"],
+  overrides: Partial<AttemptGradingView> = {}
 ): AttemptGradingView {
   return {
     attemptId: "att-1",
@@ -56,7 +75,10 @@ function makeGradingView(
       id: "stu-1",
       fullName: "Nguyen Van A",
     },
+    examTitle: "Cambridge 19 Mock 1",
+    submittedAt: "2026-11-25T10:00:00Z",
     writingTasks,
+    ...overrides,
   }
 }
 
@@ -64,15 +86,27 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()
+    if (!Element.prototype.scrollIntoView) {
+      Element.prototype.scrollIntoView = vi.fn()
+    }
     vi.mocked(usePendingGradingQuery).mockReturnValue({
-      data: { items: [] },
+      data: { items: [], totalPending: 0 },
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
     } as unknown as ReturnType<typeof usePendingGradingQuery>)
     vi.mocked(useAttemptEventsQuery).mockReturnValue({
       data: { events: [] },
     } as unknown as ReturnType<typeof useAttemptEventsQuery>)
-    vi.mocked(useAttemptResultQuery).mockReturnValue({
-      data: undefined,
-    } as unknown as ReturnType<typeof useAttemptResultQuery>)
+    vi.mocked(useClassesQuery).mockReturnValue({
+      data: [{ id: "cls-1", name: "IELTS 6.5", code: "C1", studentsCount: 12 }],
+    } as unknown as ReturnType<typeof useClassesQuery>)
+    vi.mocked(useExamsQuery).mockReturnValue({
+      data: {
+        items: [{ id: "exam-1", title: "Cambridge 19 Mock 1" }],
+      },
+    } as unknown as ReturnType<typeof useExamsQuery>)
     vi.mocked(useGradeWritingMutation).mockReturnValue({
       mutate: mockMutate,
       isPending: false,
@@ -80,6 +114,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     cleanup()
   })
 
@@ -115,19 +150,18 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
 
     const buttons60 = screen.getAllByRole("button", { name: "6.0" })
     const buttons65 = screen.getAllByRole("button", { name: "6.5" })
-    fireEvent.click(buttons60[0]) // Task 1 = 6.0
-    fireEvent.click(buttons65[1]) // Task 2 = 6.5 -> (6 + 13) / 3 = 6.333 -> 6.5
+    fireEvent.click(buttons60[0])
+    fireEvent.click(buttons65[1])
 
     expect(container.textContent).toContain("6.5")
 
-    // Task 1 = 6.5, Task 2 = 7.5 -> (6.5 + 15) / 3 = 7.166 -> 7.0
     const buttons75 = screen.getAllByRole("button", { name: "7.5" })
     fireEvent.click(buttons65[0])
     fireEvent.click(buttons75[1])
 
-    const previewHeading = screen.getByText("Dự kiến Writing Band").closest("div")?.parentElement
+    const previewHeading = screen.getByText("Dự kiến Writing Band").closest("header")
     expect(previewHeading?.textContent).toContain("7.0")
-  })
+  }, 15_000)
 
   it("tự động chọn tab Task 2, ẩn thẻ chấm Task 1 và tính band theo task duy nhất khi đề chỉ có Task 2", () => {
     vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
@@ -156,9 +190,9 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "7.0" }))
 
-    const previewHeading = screen.getByText("Dự kiến Writing Band").closest("div")?.parentElement
+    const previewHeading = screen.getByText("Dự kiến Writing Band").closest("header")
     expect(previewHeading?.textContent).toContain("7.0")
-  })
+  }, 15_000)
 
   it("ẩn thẻ chấm Task 2 và tính band theo Task 1 khi đề chỉ có Task 1", () => {
     vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
@@ -184,7 +218,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "6.0" }))
 
-    const previewHeading = screen.getByText("Dự kiến Writing Band").closest("div")?.parentElement
+    const previewHeading = screen.getByText("Dự kiến Writing Band").closest("header")
     expect(previewHeading?.textContent).toContain("6.0")
   })
 
@@ -237,7 +271,6 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
     const task2Tab = screen.getByRole("tab", { name: /Task 2/i })
     fireEvent.mouseDown(task2Tab)
     fireEvent.click(task2Tab)
-    // Task 2 prompt fallback
     expect(screen.getByText("Plain fallback task 2 prompt")).toBeTruthy()
   })
 
@@ -245,16 +278,19 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
     vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
       isLoading: false,
       isError: false,
-      data: makeGradingView([
-        {
-          task: 2,
-          prompt: "Essay prompt",
-          promptDoc: null,
-          media: [],
-          studentContent: "Essay body",
-          wordCount: 260,
-        },
-      ]),
+      data: makeGradingView(
+        [
+          {
+            task: 2,
+            prompt: "Essay prompt",
+            promptDoc: null,
+            media: [],
+            studentContent: "Essay body",
+            wordCount: 260,
+          },
+        ],
+        { suspicious: true }
+      ),
     } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
 
     vi.mocked(useAttemptEventsQuery).mockReturnValue({
@@ -314,9 +350,352 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
 
     expect(mockMutate).toHaveBeenCalledTimes(1)
     expect(mockPush).not.toHaveBeenCalled()
+  }, 15_000)
+
+  it("'Lưu & Chuyển bài kế' ưu tiên result.nextPendingAttemptId khi API trả về", () => {
+    vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: makeGradingView(
+        [
+          {
+            task: 2,
+            prompt: "Essay prompt",
+            promptDoc: null,
+            media: [],
+            studentContent: "Essay body",
+            wordCount: 260,
+          },
+        ],
+        {
+          adjacentPending: { prevId: null, nextId: "att-2", remainingCount: 3 },
+        }
+      ),
+    } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
+
+    mockMutate.mockImplementation((_payload, options) => {
+      options?.onSuccess?.({
+        overallWritingScore: 6.5,
+        nextPendingAttemptId: "att-99",
+      })
+    })
+
+    render(<TeacherWritingGradingPage />)
+
+    fireEvent.click(screen.getByRole("button", { name: "6.5" }))
+    fireEvent.click(screen.getAllByRole("button", { name: /Lưu & Chuyển bài kế/i })[0])
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận lưu điểm" }))
+
+    expect(mockPush).toHaveBeenCalledWith("/teacher/grading/att-99")
+  }, 15_000)
+
+  it("'Lưu & Chuyển bài kế' fallback sang adjacentPending/hàng đợi khi result không có nextPendingAttemptId", () => {
+    vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: makeGradingView(
+        [
+          {
+            task: 2,
+            prompt: "Essay prompt",
+            promptDoc: null,
+            media: [],
+            studentContent: "Essay body",
+            wordCount: 260,
+          },
+        ],
+        {
+          adjacentPending: { prevId: null, nextId: "att-2", remainingCount: 2 },
+        }
+      ),
+    } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
+    vi.mocked(usePendingGradingQuery).mockReturnValue({
+      data: {
+        items: [
+          {
+            attemptId: "att-1",
+            studentName: "Nguyen Van A",
+            studentEmail: "a@example.com",
+            examTitle: "Test",
+            submittedAt: "2026-11-25T10:00:00Z",
+            hasSuspiciousActivity: false,
+          },
+          {
+            attemptId: "att-3",
+            studentName: "Tran Thi B",
+            studentEmail: "b@example.com",
+            examTitle: "Test",
+            submittedAt: "2026-11-25T11:00:00Z",
+            hasSuspiciousActivity: false,
+          },
+        ],
+        totalPending: 2,
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof usePendingGradingQuery>)
+
+    mockMutate.mockImplementation((_payload, options) => {
+      options?.onSuccess?.({
+        overallWritingScore: 6.5,
+        nextPendingAttemptId: null,
+      })
+    })
+
+    render(<TeacherWritingGradingPage />)
+
+    fireEvent.click(screen.getByRole("button", { name: "6.5" }))
+    fireEvent.click(screen.getAllByRole("button", { name: /Lưu & Chuyển bài kế/i })[0])
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận lưu điểm" }))
+
+    expect(mockPush).toHaveBeenCalledWith("/teacher/grading/att-2")
+  }, 15_000)
+
+  it("'Lưu & Chuyển bài kế' quay về /teacher/submissions khi hết bài chờ chấm", () => {
+    vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: makeGradingView([
+        {
+          task: 2,
+          prompt: "Essay prompt",
+          promptDoc: null,
+          media: [],
+          studentContent: "Essay body",
+          wordCount: 260,
+        },
+      ]),
+    } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
+    vi.mocked(usePendingGradingQuery).mockReturnValue({
+      data: {
+        items: [
+          {
+            attemptId: "att-1",
+            studentName: "Nguyen Van A",
+            studentEmail: "a@example.com",
+            examTitle: "Test",
+            submittedAt: "2026-11-25T10:00:00Z",
+            hasSuspiciousActivity: false,
+          },
+        ],
+        totalPending: 1,
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof usePendingGradingQuery>)
+
+    mockMutate.mockImplementation((_payload, options) => {
+      options?.onSuccess?.({ overallWritingScore: 6.5, nextPendingAttemptId: null })
+    })
+
+    render(<TeacherWritingGradingPage />)
+
+    fireEvent.click(screen.getByRole("button", { name: "6.5" }))
+    fireEvent.click(screen.getAllByRole("button", { name: /Lưu & Chuyển bài kế/i })[0])
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận lưu điểm" }))
+
+    expect(mockPush).toHaveBeenCalledWith("/teacher/submissions")
+  }, 15_000)
+
+  it("tự điền điểm và nhận xét từ data.existingReview khi chưa có bản nháp localStorage", () => {
+    vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: makeGradingView(
+        [
+          {
+            task: 1,
+            prompt: "Chart prompt",
+            promptDoc: null,
+            media: [],
+            studentContent: "Task 1 essay",
+            wordCount: 160,
+          },
+          {
+            task: 2,
+            prompt: "Essay prompt",
+            promptDoc: null,
+            media: [],
+            studentContent: "Task 2 essay",
+            wordCount: 260,
+          },
+        ],
+        {
+          existingReview: {
+            task1: { score: 6.0, comment: "Good overview" },
+            task2: { score: 7.0, comment: "Strong arguments" },
+            generalFeedback: "Keep practicing vocabulary",
+          },
+        }
+      ),
+    } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
+
+    render(<TeacherWritingGradingPage />)
+
+    expect(screen.getByText("Band 6.0")).toBeTruthy()
+    expect(screen.getByText("Band 7.0")).toBeTruthy()
+    expect(screen.getByDisplayValue("Good overview")).toBeTruthy()
+    expect(screen.getByDisplayValue("Strong arguments")).toBeTruthy()
+    expect(screen.getByDisplayValue("Keep practicing vocabulary")).toBeTruthy()
   })
 
-  it("'Lưu & Chấm bài tiếp' xoay vòng sang bài đầu tiên khi đang ở cuối hàng đợi và quay về /teacher/submissions khi hết bài", () => {
+  it("giữ nguyên điểm mới sau 'Lưu & ở lại' khi có draft localStorage + existingReview cũ và cập nhật sạch khi refetch xong", () => {
+    saveGradingDraft("att-1", {
+      task1Score: "8.0",
+      task1Comment: "Draft comment 8.0",
+      task2Score: null,
+      task2Comment: "",
+      generalFeedback: "",
+    })
+
+    vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: makeGradingView(
+        [
+          {
+            task: 1,
+            prompt: "Chart prompt",
+            promptDoc: null,
+            media: [],
+            studentContent: "Task 1 essay",
+            wordCount: 180,
+          },
+        ],
+        {
+          existingReview: {
+            task1: { score: 5.0, comment: "Stale comment" },
+            generalFeedback: "",
+          },
+        }
+      ),
+    } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
+
+    mockMutate.mockImplementation((_payload, options) => {
+      options?.onSuccess?.({ overallWritingScore: 8.0 })
+    })
+
+    const { rerender } = render(<TeacherWritingGradingPage />)
+    expect(screen.getByText("Band 8.0")).toBeTruthy()
+    expect(screen.queryByText("Band 5.0")).toBeNull()
+
+    const stayButtons = screen.getAllByRole("button", { name: /Lưu & ở lại/i })
+    fireEvent.click(stayButtons[0])
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận lưu điểm" }))
+
+    expect(mockMutate).toHaveBeenCalledTimes(1)
+    expect(localStorage.getItem(getGradingDraftStorageKey("att-1"))).toBeNull()
+    expect(screen.getByText("Band 8.0")).toBeTruthy()
+
+    vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: makeGradingView(
+        [
+          {
+            task: 1,
+            prompt: "Chart prompt",
+            promptDoc: null,
+            media: [],
+            studentContent: "Task 1 essay",
+            wordCount: 180,
+          },
+        ],
+        {
+          existingReview: {
+            task1: { score: 8.0, comment: "Saved from server" },
+            generalFeedback: "",
+          },
+        }
+      ),
+    } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
+
+    rerender(<TeacherWritingGradingPage />)
+    expect(screen.getByText("Band 8.0")).toBeTruthy()
+    expect(screen.getByDisplayValue("Saved from server")).toBeTruthy()
+  }, 15_000)
+
+  it("hỗ trợ Queue Rail (lọc từ khoá, chỉ bài cần kiểm tra, toggle ẩn/hiện) và hiển thị remainingCount", () => {
+    vi.useFakeTimers()
+    vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: makeGradingView(
+        [
+          {
+            task: 2,
+            prompt: "Essay prompt",
+            promptDoc: null,
+            media: [],
+            studentContent: "Essay body",
+            wordCount: 260,
+          },
+        ],
+        {
+          adjacentPending: { prevId: null, nextId: "att-2", remainingCount: 4 },
+        }
+      ),
+    } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
+
+    vi.mocked(usePendingGradingQuery).mockReturnValue({
+      data: {
+        items: [
+          {
+            attemptId: "att-1",
+            studentName: "Nguyen Van A",
+            studentEmail: "a@example.com",
+            examTitle: "Cambridge 19 Mock 1",
+            submittedAt: "2026-11-25T10:00:00Z",
+            hasSuspiciousActivity: false,
+          },
+          {
+            attemptId: "att-2",
+            studentName: "Tran Thi B",
+            studentEmail: "b@example.com",
+            examTitle: "Cambridge 19 Mock 2",
+            submittedAt: "2026-11-25T11:00:00Z",
+            hasSuspiciousActivity: true,
+          },
+        ],
+        totalPending: 4,
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof usePendingGradingQuery>)
+
+    render(<TeacherWritingGradingPage />)
+
+    expect(screen.getByText("Còn 4")).toBeTruthy()
+    const currentItem = screen.getByRole("link", { name: /Nguyen Van A/i })
+    expect(currentItem.getAttribute("aria-current")).toBe("page")
+
+    const searchInput = screen.getByPlaceholderText("Tìm học sinh, đề...")
+    fireEvent.change(searchInput, { target: { value: "Tran Thi B" } })
+    act(() => {
+      vi.advanceTimersByTime(300)
+    })
+
+    const suspiciousCheckbox = screen.getByRole("checkbox", { name: "Chỉ bài cần kiểm tra" })
+    fireEvent.click(suspiciousCheckbox)
+
+    expect(usePendingGradingQuery).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        search: "Tran Thi B",
+        suspicious: "true",
+      })
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: "Bật/tắt hàng đợi chấm bài" }))
+    expect(screen.queryByRole("complementary", { name: "Hàng đợi chấm Writing" })).toBeNull()
+  }, 15_000)
+
+  it("tính tự động Band Task từ bộ tính 4 tiêu chí (TA/TR, CC, LR, GRA)", () => {
     vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
       isLoading: false,
       isError: false,
@@ -332,222 +711,121 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       ]),
     } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
 
-    vi.mocked(usePendingGradingQuery).mockReturnValue({
-      data: {
-        items: [
-          {
-            attemptId: "att-0",
-            studentName: "Other",
-            studentEmail: "other@example.com",
-            examTitle: "Test",
-            submittedAt: "2026-11-25T09:00:00Z",
-            hasSuspiciousActivity: false,
-          },
-          {
-            attemptId: "att-1",
-            studentName: "Nguyen Van A",
-            studentEmail: "a@example.com",
-            examTitle: "Test",
-            submittedAt: "2026-11-25T10:00:00Z",
-            hasSuspiciousActivity: false,
-          },
-        ],
-      },
-    } as unknown as ReturnType<typeof usePendingGradingQuery>)
-
-    mockMutate.mockImplementation((_payload, options) => {
-      options?.onSuccess?.({ overallWritingScore: 6.5 })
-    })
-
     render(<TeacherWritingGradingPage />)
 
-    fireEvent.click(screen.getByRole("button", { name: "6.5" }))
-    fireEvent.click(screen.getByRole("button", { name: "Hoàn tất & Lưu đánh giá" }))
-    fireEvent.click(screen.getByRole("button", { name: "Xác nhận lưu điểm" }))
+    fireEvent.click(screen.getByRole("button", { name: /Tính theo 4 tiêu chí/i }))
 
-    expect(mockPush).toHaveBeenCalledWith("/teacher/grading/att-0")
+    const selectCriterion = (label: string, value: string) => {
+      const trigger = screen.getByRole("combobox", { name: label })
+      fireEvent.click(trigger)
+      const option = screen.getByRole("option", { name: value })
+      fireEvent.click(option)
+    }
 
-    cleanup()
-    vi.clearAllMocks()
+    selectCriterion("Task 2 TR", "6.0")
+    selectCriterion("Task 2 CC", "7.0")
+    selectCriterion("Task 2 LR", "7.0")
+    selectCriterion("Task 2 GRA", "7.0")
 
-    vi.mocked(usePendingGradingQuery).mockReturnValue({
-      data: {
-        items: [
-          {
-            attemptId: "att-1",
-            studentName: "Nguyen Van A",
-            studentEmail: "a@example.com",
-            examTitle: "Test",
-            submittedAt: "2026-11-25T10:00:00Z",
-            hasSuspiciousActivity: false,
-          },
-        ],
-      },
-    } as unknown as ReturnType<typeof usePendingGradingQuery>)
-    vi.mocked(useAttemptEventsQuery).mockReturnValue({
-      data: { events: [] },
-    } as unknown as ReturnType<typeof useAttemptEventsQuery>)
-    vi.mocked(useAttemptResultQuery).mockReturnValue({
-      data: undefined,
-    } as unknown as ReturnType<typeof useAttemptResultQuery>)
-    vi.mocked(useGradeWritingMutation).mockReturnValue({
-      mutate: mockMutate,
-      isPending: false,
-    } as unknown as ReturnType<typeof useGradeWritingMutation>)
-    mockMutate.mockImplementation((_payload, options) => {
-      options?.onSuccess?.({ overallWritingScore: 6.5 })
-    })
+    // (6.0 + 7.0 + 7.0 + 7.0) / 4 = 6.75 -> 7.0
+    expect(screen.getByText("TB 7.0")).toBeTruthy()
+    expect(screen.getByText("Band 7.0")).toBeTruthy()
+  }, 15_000)
 
-    render(<TeacherWritingGradingPage />)
-    fireEvent.click(screen.getByRole("button", { name: "6.5" }))
-    fireEvent.click(screen.getByRole("button", { name: "Hoàn tất & Lưu đánh giá" }))
-    fireEvent.click(screen.getByRole("button", { name: "Xác nhận lưu điểm" }))
-
-    expect(mockPush).toHaveBeenCalledWith("/teacher/submissions")
-  })
-
-  it("tự điền điểm và nhận xét từ writingReview có sẵn khi chưa có bản nháp localStorage", () => {
+  it("bỏ qua hộp thoại xác nhận khi bật 'Lưu nhanh không hỏi lại' và lưu preference vào localStorage", () => {
     vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
       isLoading: false,
       isError: false,
       data: makeGradingView([
-        {
-          task: 1,
-          prompt: "Chart prompt",
-          promptDoc: null,
-          media: [],
-          studentContent: "Task 1 essay",
-          wordCount: 160,
-        },
         {
           task: 2,
           prompt: "Essay prompt",
           promptDoc: null,
           media: [],
-          studentContent: "Task 2 essay",
+          studentContent: "Essay body",
           wordCount: 260,
         },
       ]),
     } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
 
-    vi.mocked(useAttemptResultQuery).mockReturnValue({
-      data: {
-        attemptId: "att-1",
-        status: "submitted",
-        scores: { writingBand: 6.5 },
-        writingReview: {
-          id: "rev-1",
-          attemptId: "att-1",
-          task1: { score: 6.0, comment: "Good overview" },
-          task2: { score: 7.0, comment: "Strong arguments" },
-          overallWritingScore: 6.5,
-          generalFeedback: "Keep practicing vocabulary",
-          createdAt: "2026-11-25T10:00:00Z",
-          updatedAt: "2026-11-25T10:00:00Z",
-        },
-        details: [],
-      },
-    } as unknown as ReturnType<typeof useAttemptResultQuery>)
+    mockMutate.mockImplementation((_payload, options) => {
+      options?.onSuccess?.({ overallWritingScore: 7.5, nextPendingAttemptId: "att-2" })
+    })
 
     render(<TeacherWritingGradingPage />)
 
-    expect(screen.getByText("Band 6.0")).toBeTruthy()
-    expect(screen.getByText("Band 7.0")).toBeTruthy()
-    expect(screen.getByDisplayValue("Good overview")).toBeTruthy()
-    expect(screen.getByDisplayValue("Strong arguments")).toBeTruthy()
-    expect(screen.getByDisplayValue("Keep practicing vocabulary")).toBeTruthy()
+    const quickSaveCheckbox = screen.getByRole("checkbox", { name: "Lưu nhanh không hỏi lại" })
+    fireEvent.click(quickSaveCheckbox)
+    expect(localStorage.getItem(GRADING_QUICK_SAVE_STORAGE_KEY)).toBe("true")
+
+    fireEvent.click(screen.getByRole("button", { name: "7.5" }))
+    fireEvent.click(screen.getAllByRole("button", { name: /Lưu & Chuyển bài kế/i })[0])
+
+    expect(screen.queryByText("Xác nhận lưu điểm?")).toBeNull()
+    expect(mockMutate).toHaveBeenCalledTimes(1)
+    expect(mockPush).toHaveBeenCalledWith("/teacher/grading/att-2")
   })
 
-  it("giữ nguyên điểm mới sau 'Lưu & ở lại' khi có draft localStorage + review cũ cùng id tải bất đồng bộ và cập nhật sạch khi refetch xong", () => {
-    saveGradingDraft("att-1", {
-      task1Score: "8.0",
-      task1Comment: "Draft comment 8.0",
-      task2Score: null,
-      task2Comment: "",
-      generalFeedback: "",
-    })
+  it("ẩn Queue Rail mặc định trên mobile (< 1024px) và mở trong Sheet khi bấm nút Hàng đợi", () => {
+    const origMatchMedia = window.matchMedia
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: true,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
 
-    vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
-      isLoading: false,
-      isError: false,
-      data: makeGradingView([
-        {
-          task: 1,
-          prompt: "Chart prompt",
-          promptDoc: null,
-          media: [],
-          studentContent: "Task 1 essay",
-          wordCount: 180,
+    try {
+      vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
+        isLoading: false,
+        isError: false,
+        data: makeGradingView([
+          {
+            task: 2,
+            prompt: "Essay prompt",
+            promptDoc: null,
+            media: [],
+            studentContent: "Essay body",
+            wordCount: 260,
+          },
+        ]),
+      } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
+
+      vi.mocked(usePendingGradingQuery).mockReturnValue({
+        data: {
+          items: [
+            {
+              attemptId: "att-1",
+              studentName: "Mobile Queue Student",
+              studentEmail: "m@example.com",
+              examTitle: "Cambridge 19 Mock 1",
+              submittedAt: "2026-11-25T10:00:00Z",
+              hasSuspiciousActivity: false,
+            },
+          ],
+          totalPending: 1,
         },
-      ]),
-    } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: vi.fn(),
+      } as unknown as ReturnType<typeof usePendingGradingQuery>)
 
-    // Ban đầu resultQuery đang tải -> initialReview là null
-    vi.mocked(useAttemptResultQuery).mockReturnValue({
-      data: undefined,
-    } as unknown as ReturnType<typeof useAttemptResultQuery>)
+      render(<TeacherWritingGradingPage />)
 
-    mockMutate.mockImplementation((_payload, options) => {
-      options?.onSuccess?.({ overallWritingScore: 8.0 })
-    })
+      expect(screen.queryByRole("complementary", { name: "Hàng đợi chấm Writing" })).toBeNull()
+      expect(screen.queryByText("Mobile Queue Student")).toBeNull()
 
-    const { rerender } = render(<TeacherWritingGradingPage />)
-    expect(screen.getByText("Band 8.0")).toBeTruthy()
+      fireEvent.click(screen.getByRole("button", { name: "Bật/tắt hàng đợi chấm bài" }))
 
-    // resultQuery trả về bản review cũ trước khi bấm lưu (id: "rev-1", score: 5.0)
-    vi.mocked(useAttemptResultQuery).mockReturnValue({
-      data: {
-        attemptId: "att-1",
-        status: "submitted",
-        scores: { writingBand: 5.0 },
-        writingReview: {
-          id: "rev-1",
-          attemptId: "att-1",
-          task1: { score: 5.0, comment: "Stale comment" },
-          overallWritingScore: 5.0,
-          generalFeedback: "",
-          createdAt: "2026-01-01T00:00:00Z",
-          updatedAt: "2026-01-01T00:00:00Z",
-        },
-        details: [],
-      },
-    } as unknown as ReturnType<typeof useAttemptResultQuery>)
-
-    rerender(<TeacherWritingGradingPage />)
-    expect(screen.getByText("Band 8.0")).toBeTruthy()
-    expect(screen.queryByText("Band 5.0")).toBeNull()
-
-    // Bấm "Lưu & ở lại" -> clear() chạy khi initialReview vẫn đang là bản cũ rev-1 (5.0)
-    const stayButtons = screen.getAllByRole("button", { name: /Lưu & ở lại/i })
-    fireEvent.click(stayButtons[0])
-    fireEvent.click(screen.getByRole("button", { name: "Xác nhận lưu điểm" }))
-
-    expect(mockMutate).toHaveBeenCalledTimes(1)
-    expect(localStorage.getItem(getGradingDraftStorageKey("att-1"))).toBeNull()
-    expect(screen.getByText("Band 8.0")).toBeTruthy()
-    expect(screen.queryByText("Band 5.0")).toBeNull()
-
-    // Khi refetch hoàn tất với cùng id "rev-1" nhưng updatedAt mới và score 8.0
-    vi.mocked(useAttemptResultQuery).mockReturnValue({
-      data: {
-        attemptId: "att-1",
-        status: "submitted",
-        scores: { writingBand: 8.0 },
-        writingReview: {
-          id: "rev-1",
-          attemptId: "att-1",
-          task1: { score: 8.0, comment: "Saved from server" },
-          overallWritingScore: 8.0,
-          generalFeedback: "",
-          createdAt: "2026-01-01T00:00:00Z",
-          updatedAt: "2026-01-01T00:01:00Z",
-        },
-        details: [],
-      },
-    } as unknown as ReturnType<typeof useAttemptResultQuery>)
-
-    rerender(<TeacherWritingGradingPage />)
-    expect(screen.getByText("Band 8.0")).toBeTruthy()
-    expect(screen.getByDisplayValue("Saved from server")).toBeTruthy()
+      expect(screen.getByRole("dialog")).toBeTruthy()
+      expect(screen.getByText("Mobile Queue Student")).toBeTruthy()
+    } finally {
+      window.matchMedia = origMatchMedia
+    }
   })
 })

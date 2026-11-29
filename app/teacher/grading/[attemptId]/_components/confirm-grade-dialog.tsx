@@ -58,11 +58,11 @@ export function ConfirmGradeDialog({
             tra kỹ band điểm và nhận xét.
           </DialogDescription>
         </DialogHeader>
-        <div className="rounded-xl border border-border bg-muted/30 p-3 text-xs space-y-1.5">
+        <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted/30 p-3 text-xs">
           {hasTask1 && (
             <p className="text-muted-foreground">
               Task 1:{" "}
-              <span className="font-mono font-semibold text-foreground">
+              <span className="font-mono font-semibold text-foreground tabular-nums">
                 {effectiveTask1Score ?? "Chưa chấm"}
               </span>
             </p>
@@ -70,14 +70,16 @@ export function ConfirmGradeDialog({
           {hasTask2 && (
             <p className="text-muted-foreground">
               Task 2:{" "}
-              <span className="font-mono font-semibold text-foreground">
+              <span className="font-mono font-semibold text-foreground tabular-nums">
                 {effectiveTask2Score ?? "Chưa chấm"}
               </span>
             </p>
           )}
           <p className="text-muted-foreground">
             Writing (dự kiến):{" "}
-            <span className="font-mono font-semibold text-primary">{previewOverall ?? "—"}</span>
+            <span className="font-mono font-semibold text-primary tabular-nums">
+              {previewOverall ?? "—"}
+            </span>
           </p>
         </div>
         <DialogFooter>

@@ -80,5 +80,12 @@ describe("DesignSystemPage", () => {
     const heroPreview = container.querySelector('[data-ui="hero-exam-preview"]')
     expect(heroPreview).toBeTruthy()
     expect(heroPreview?.querySelectorAll("h1, h2, h3, h4, h5, h6")).toHaveLength(0)
+
+    expect(
+      container.querySelector("h1")?.textContent
+    ).toMatch(/Hệ thống Giao diện Luyện thi IELTS/)
+    expect(container.querySelector('[data-slot="area-trend-chart"]')).toBeTruthy()
+    expect(container.querySelector('[data-slot="skill-bars-chart"]')).toBeTruthy()
+    expect(container.innerHTML).not.toMatch(/rounded-2xl|rounded-3xl/)
   })
 })

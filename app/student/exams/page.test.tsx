@@ -1,14 +1,21 @@
 import * as React from "react"
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import StudentExamsPage from "./page"
 import type { MyAssignment } from "@/lib/api/types"
 
 const mockUseMyAssignmentsQuery = vi.fn()
-let mockTab = "todo"
-const mockSetTab = vi.fn((next: string | null) => {
-  mockTab = next ?? "todo"
-})
+const mockQueryState: Record<string, string> = {}
+const mockSetters: Record<string, ReturnType<typeof vi.fn>> = {}
+
+function getQuerySetter(key: string) {
+  if (!mockSetters[key]) {
+    mockSetters[key] = vi.fn((next: string | null) => {
+      mockQueryState[key] = next ?? ""
+    })
+  }
+  return mockSetters[key]
+}
 
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: React.ReactNode }) => (
@@ -23,11 +30,30 @@ vi.mock("nuqs", () => ({
       withOptions: () => ({ defaultValue: def }),
     }),
   },
-  useQueryState: () => [mockTab, mockSetTab],
+  useQueryState: (key: string, parser: { defaultValue?: string }) => [
+    mockQueryState[key] ?? parser?.defaultValue ?? "",
+    getQuerySetter(key),
+  ],
 }))
 
 vi.mock("@/hooks/use-assignments", () => ({
   useMyAssignmentsQuery: (...args: unknown[]) => mockUseMyAssignmentsQuery(...args),
+}))
+
+vi.mock("@/components/shared/start-exam-dialog", () => ({
+  StartExamDialog: ({
+    open,
+    target,
+  }: {
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    target: { kind: string; assignment?: MyAssignment } | null
+  }) =>
+    open && target ? (
+      <div role="dialog" data-testid="start-exam-dialog">
+        {target.kind === "assignment" ? target.assignment?.examTitle : ""}
+      </div>
+    ) : null,
 }))
 
 const makeAssignment = (
@@ -49,7 +75,8 @@ const makeAssignment = (
 describe("StudentExamsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockTab = "todo"
+    for (const k of Object.keys(mockQueryState)) delete mockQueryState[k]
+    mockQueryState.tab = "todo"
     mockUseMyAssignmentsQuery.mockReturnValue({
       isLoading: false,
       isError: false,
@@ -80,7 +107,7 @@ describe("StudentExamsPage", () => {
   })
 
   it("renders scores and 'Xem kết quả' link for expired assignment with attemptId, and disabled 'Đã quá hạn' without attemptId", () => {
-    mockTab = "expired"
+    mockQueryState.tab = "expired"
     mockUseMyAssignmentsQuery.mockReturnValue({
       isLoading: false,
       isError: false,
@@ -113,7 +140,7 @@ describe("StudentExamsPage", () => {
   })
 
   it("renders SubmissionStatusBadge labels and uses <h2> (zero <h4> heading skip) for exam titles", () => {
-    mockTab = "todo"
+    mockQueryState.tab = "todo"
     mockUseMyAssignmentsQuery.mockReturnValue({
       isLoading: false,
       isError: false,
@@ -134,7 +161,7 @@ describe("StudentExamsPage", () => {
     expect(container.querySelector("h4")).toBeNull()
     unmount()
 
-    mockTab = "in_progress"
+    mockQueryState.tab = "in_progress"
     mockUseMyAssignmentsQuery.mockReturnValue({
       isLoading: false,
       isError: false,
@@ -150,5 +177,42 @@ describe("StudentExamsPage", () => {
     })
     render(<StudentExamsPage />)
     expect(screen.getByText("Đang làm")).toBeTruthy()
+  })
+
+  it("opens StartExamDialog in-place when clicking 'Bắt đầu làm' and respects ?status= / ?classId= query params", () => {
+    mockQueryState.tab = ""
+    mockQueryState.status = "not_started"
+    mockQueryState.classId = "cls-2"
+    mockUseMyAssignmentsQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+      data: [
+        makeAssignment({
+          id: "asg-1",
+          examTitle: "Hidden Other Class Exam",
+          classId: "cls-1",
+          className: "IELTS 6.5",
+          submissionStatus: "not_started",
+        }),
+        makeAssignment({
+          id: "asg-2",
+          examTitle: "Target Class Mock",
+          classId: "cls-2",
+          className: "IELTS 7.5",
+          submissionStatus: "not_started",
+        }),
+      ],
+    })
+
+    render(<StudentExamsPage />)
+
+    expect(screen.queryByText("Hidden Other Class Exam")).toBeNull()
+    expect(screen.getByText("Target Class Mock")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: "Bắt đầu làm" }))
+    const dialog = screen.getByTestId("start-exam-dialog")
+    expect(dialog).toBeTruthy()
+    expect(dialog.textContent).toContain("Target Class Mock")
   })
 })

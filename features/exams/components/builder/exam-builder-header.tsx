@@ -11,12 +11,14 @@ import {
   IconChevronLeft,
   IconCircleCheck,
   IconEye,
+  IconLayoutSidebarRightCollapse,
+  IconLayoutSidebarRightExpand,
   IconMaximize,
   IconMinimize,
   IconSparkles,
   IconUpload,
 } from "@tabler/icons-react"
-import { cn } from "@/lib/utils"
+import { ExamStatusBadge } from "@/components/shared/status-badge"
 import { RichTextFormatBar } from "@/features/exam-engine/components/rich-text-format-bar"
 import type { BuilderExam, IExamPostSubmissionResources } from "@/lib/api/types"
 import type { ExamSaveStatus } from "@/features/exams/hooks/use-exam-builder-state"
@@ -30,6 +32,8 @@ export interface ExamBuilderHeaderProps {
   resources?: IExamPostSubmissionResources
   focusMode: boolean
   onToggleFocusMode: () => void
+  settingsOpen?: boolean
+  onToggleSettings?: () => void
   workspaceRef: React.RefObject<HTMLDivElement | null>
   examReadonly: boolean
   isPublishing: boolean
@@ -51,6 +55,8 @@ export function ExamBuilderHeader({
   resources,
   focusMode,
   onToggleFocusMode,
+  settingsOpen,
+  onToggleSettings,
   workspaceRef,
   examReadonly,
   isPublishing,
@@ -68,35 +74,32 @@ export function ExamBuilderHeader({
     Boolean(resources?.solutionDocumentUrl) ||
     Boolean(resources?.solutionNotes)
 
+  const backHref = `/teacher/materials/exams?tab=${exam.kind === "practice" ? "practice" : "mock"}`
+
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-3 border-b border-border bg-background/95 py-3 backdrop-blur-md lg:flex-row lg:items-center lg:justify-between",
-        focusMode
-          ? "sticky top-0 z-30 -mx-4 -mt-4 mb-4 px-4 sm:-mx-6 sm:-mt-6 sm:px-6 lg:-mx-8 lg:-mt-8 lg:px-8"
-          : "-mx-4 -mt-4 px-4 sm:-mx-6 sm:-mt-6 sm:px-6 lg:-mx-8 lg:-mt-8 lg:px-8"
-      )}
-    >
+    <header className="sticky top-0 z-30 flex min-h-12 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2 lg:px-6">
       <h1 className="sr-only">{exam.title || "Soạn đề thi"}</h1>
-      <div className="flex min-w-0 items-center gap-3">
-        <Button variant="ghost" size="icon-sm" asChild>
-          <Link href={exam.kind === "practice" ? "/teacher/practices" : "/teacher/exams"}>
-            <IconChevronLeft size={18} />
+      <div className="flex min-w-0 items-center gap-2.5">
+        <Button variant="ghost" size="sm" asChild>
+          <Link href={backHref} aria-label="Đề thi & Bộ đề">
+            <IconChevronLeft data-icon="inline-start" aria-hidden />
+            <span className="hidden sm:inline">Đề thi &amp; Bộ đề</span>
           </Link>
         </Button>
-        <div className="min-w-0">
+        <div className="min-w-0 flex flex-col gap-0.5">
           <Input
             value={exam.title}
             onChange={(e) => onUpdateTitle(e.target.value)}
-            className="h-8 max-w-sm border-transparent bg-transparent px-1 font-heading text-lg font-bold shadow-none hover:border-border focus-visible:border-border"
+            className="h-7 max-w-sm border-transparent bg-transparent px-1.5 font-heading text-base font-semibold shadow-none hover:border-border focus-visible:border-border"
           />
-          <div className="flex items-center gap-2 pl-1">
-            <Badge variant={exam.kind === "practice" ? "secondary" : "outline"} className="text-[10px]">
+          <div className="flex flex-wrap items-center gap-2 pl-1.5">
+            <Badge
+              variant={exam.kind === "practice" ? "categoryPurple" : "categoryGray"}
+              className="text-[10px] font-medium"
+            >
               {exam.kind === "practice" ? "Luyện tập" : "Đề thi"}
             </Badge>
-            <Badge variant={status === "published" ? "default" : "outline"} className="text-[10px]">
-              {status === "published" ? "Đã xuất bản" : status === "closed" ? "Đã đóng" : "Nháp"}
-            </Badge>
+            <ExamStatusBadge status={status} />
             <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
               {saveStatus === "saving" ? (
                 <>
@@ -121,9 +124,14 @@ export function ExamBuilderHeader({
               ) : (
                 <>
                   <IconCircleCheck size={11} />
-                  {lastSavedAt
-                    ? ` Đã lưu ${String(lastSavedAt.getHours()).padStart(2, "0")}:${String(lastSavedAt.getMinutes()).padStart(2, "0")}`
-                    : " Đã lưu"}
+                  {lastSavedAt ? (
+                    <span className="font-sans tabular-nums">
+                      Đã lưu {String(lastSavedAt.getHours()).padStart(2, "0")}:
+                      {String(lastSavedAt.getMinutes()).padStart(2, "0")}
+                    </span>
+                  ) : (
+                    <span>Đã lưu</span>
+                  )}
                 </>
               )}
             </span>
@@ -138,11 +146,14 @@ export function ExamBuilderHeader({
         <Button
           variant="outline"
           size="sm"
-          className="gap-1.5"
           onClick={onToggleFocusMode}
           title={focusMode ? "Thoát chế độ toàn màn hình (Esc)" : "Bật chế độ toàn màn hình"}
         >
-          {focusMode ? <IconMinimize size={15} /> : <IconMaximize size={15} />}
+          {focusMode ? (
+            <IconMinimize data-icon="inline-start" aria-hidden />
+          ) : (
+            <IconMaximize data-icon="inline-start" aria-hidden />
+          )}
           <span className="hidden sm:inline">
             {focusMode ? "Thoát toàn màn hình" : "Toàn màn hình"}
           </span>
@@ -151,13 +162,12 @@ export function ExamBuilderHeader({
           <Button
             variant="outline"
             size="sm"
-            className="gap-1.5"
             onClick={onOpenCurriculum}
           >
-            <IconBook size={15} />
+            <IconBook data-icon="inline-start" aria-hidden />
             <span>Lộ trình</span>
             {exam.curriculum?.collectionName && (
-              <Badge variant="secondary" className="ml-1 text-[10px] font-normal">
+              <Badge variant="categoryBlue" className="ml-1 text-[10px] font-medium">
                 {exam.curriculum.collectionName}
               </Badge>
             )}
@@ -166,42 +176,58 @@ export function ExamBuilderHeader({
         <Button
           variant="outline"
           size="sm"
-          className="gap-1.5"
           onClick={onOpenResources}
         >
-          <IconSparkles size={15} />
+          <IconSparkles data-icon="inline-start" aria-hidden />
           <span>Học liệu sau nộp</span>
           {hasResources && <span className="size-2 rounded-full bg-primary" />}
         </Button>
-        <Button variant="outline" size="sm" className="gap-1.5" asChild>
+        <Button variant="outline" size="sm" asChild>
           <Link href={`/teacher/exams/${examId}/preview`}>
-            <IconEye size={15} /> Xem trước
+            <IconEye data-icon="inline-start" aria-hidden /> Xem trước
           </Link>
         </Button>
+        {onToggleSettings && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="hidden lg:inline-flex"
+            onClick={onToggleSettings}
+            aria-label={settingsOpen ? "Thu gọn bảng cài đặt" : "Mở bảng cài đặt"}
+            title={settingsOpen ? "Thu gọn bảng cài đặt" : "Mở bảng cài đặt"}
+          >
+            {settingsOpen ? (
+              <IconLayoutSidebarRightCollapse data-icon="inline-start" aria-hidden />
+            ) : (
+              <IconLayoutSidebarRightExpand data-icon="inline-start" aria-hidden />
+            )}
+            <span className="hidden xl:inline">Cài đặt</span>
+          </Button>
+        )}
         {status === "draft" ? (
           <Button
             variant="default"
             size="sm"
-            className="gap-1.5 font-semibold"
+            className="font-semibold"
             onClick={onPublish}
             disabled={isPublishing}
           >
-            <IconUpload size={15} />
+            <IconUpload data-icon="inline-start" aria-hidden />
             {isPublishing ? "Đang xuất bản…" : "Xuất bản đề"}
           </Button>
         ) : (
           <Button
             variant="default"
             size="sm"
-            className="gap-1.5 font-semibold"
+            className="font-semibold"
             onClick={onExplicitSave}
             disabled={isSaving}
           >
-            <IconCircleCheck size={15} />
+            <IconCircleCheck data-icon="inline-start" aria-hidden />
             {isSaving ? "Đang lưu…" : "Lưu thay đổi"}
           </Button>
         )}
       </div>
-    </div>
+    </header>
   )
 }

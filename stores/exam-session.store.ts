@@ -43,9 +43,25 @@ export function questionIdFromHighlightTarget(targetId: string): string | null {
   return null
 }
 
-interface ExamUIState {
+export type ExamTheme = "white" | "cream" | "dark"
+export type ExamProseSize = "s" | "m" | "l"
+
+export const EXAM_PROSE_SIZE_PX: Record<ExamProseSize, string> = {
+  s: "15px",
+  m: "17px",
+  l: "19px",
+}
+
+export function getExamThemeClass(theme: ExamTheme): string {
+  if (theme === "cream") return "exam-theme-cream"
+  if (theme === "dark") return "exam-theme-dark"
+  return "exam-theme-white"
+}
+
+export interface ExamUIState {
   fontScale: number
-  theme: "white" | "cream"
+  proseSize: ExamProseSize
+  theme: ExamTheme
   splitRatio: number
 }
 
@@ -78,6 +94,7 @@ interface ExamSessionState {
   lastSavedAt: number | null
   audio: Record<number, { position: number }>
   ui: ExamUIState
+  notesDrawerOpen: boolean
   /** Content revision the current `exam` was loaded from. */
   examRevision: number
 
@@ -105,8 +122,10 @@ interface ExamSessionState {
   increaseFontScale: () => void
   decreaseFontScale: () => void
   resetFontScale: () => void
+  setUIProseSize: (proseSize: ExamProseSize) => void
   setUITheme: (theme: ExamUIState["theme"]) => void
   setSplitRatio: (ratio: number) => void
+  setNotesDrawerOpen: (open: boolean) => void
   reset: () => void
 }
 
@@ -123,7 +142,8 @@ const initialState = {
   saveStatus: "idle" as SaveStatus,
   lastSavedAt: null,
   audio: {},
-  ui: { fontScale: 1, theme: "white", splitRatio: 50 } as ExamUIState,
+  ui: { fontScale: 1, proseSize: "m", theme: "white", splitRatio: 50 } as ExamUIState,
+  notesDrawerOpen: false,
   examRevision: 0,
 }
 
@@ -144,6 +164,7 @@ export const useExamSessionStore = create<ExamSessionState>()((set, get) => ({
       saveStatus: "idle",
       lastSavedAt: null,
       audio: {},
+      notesDrawerOpen: false,
       examRevision: revision,
     }),
 
@@ -298,8 +319,11 @@ export const useExamSessionStore = create<ExamSessionState>()((set, get) => ({
     })),
   resetFontScale: () =>
     set((state) => ({ ui: { ...state.ui, fontScale: 1 } })),
+  setUIProseSize: (proseSize) =>
+    set((state) => ({ ui: { ...state.ui, proseSize } })),
   setUITheme: (theme) => set((state) => ({ ui: { ...state.ui, theme } })),
   setSplitRatio: (splitRatio) => set((state) => ({ ui: { ...state.ui, splitRatio } })),
+  setNotesDrawerOpen: (notesDrawerOpen) => set({ notesDrawerOpen }),
 
   reset: () => set(initialState),
 }))

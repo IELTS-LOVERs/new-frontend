@@ -6,7 +6,8 @@ import { RichDocView } from "@/features/rich-text/render"
 import { MediaImages } from "@/features/exam-engine/components/exam-media"
 import { GroupRenderer } from "@/features/exam-engine/components/group-renderer"
 import { SharedListeningAudioBar } from "@/features/exam-engine/components/shared-listening-audio-bar"
-import type { CandidateSection } from "@/lib/api/types"
+import type { CandidateExam, CandidateSection } from "@/lib/api/types"
+import type { ExamTheme } from "@/stores/exam-session.store"
 
 export interface SectionProps {
   section: CandidateSection
@@ -15,8 +16,11 @@ export interface SectionProps {
   flagged: Record<string, true>
   onAnswer: (questionId: string, value: string) => void
   onToggleFlag: (questionId: string) => void
-  uiTheme?: "white" | "cream"
+  uiTheme?: ExamTheme
   selectionDisabled?: boolean
+  examKind?: CandidateExam["kind"]
+  mobilePane?: "left" | "right"
+  onMobilePaneChange?: (pane: "left" | "right") => void
   /** When true, exam-level SharedListeningAudioBar handles continuous audio playback. */
   hasSharedAudio?: boolean
   /** `practice` cho phép phát/dừng/tua; `exam` chỉ nghe 1 lần như thi thật. */
@@ -53,7 +57,7 @@ export function ListeningSection({
 
       {/* Questions */}
       <div className="mx-auto w-full max-w-4xl space-y-8 p-4 sm:p-6 md:p-8">
-        <div className="space-y-1.5 rounded-xl border border-border bg-card p-4 sm:p-5">
+        <div className="space-y-1.5 rounded-lg border border-border bg-card p-4 sm:p-5">
           <h3 className="font-heading text-base font-bold text-foreground sm:text-lg">
             {section.title}
           </h3>

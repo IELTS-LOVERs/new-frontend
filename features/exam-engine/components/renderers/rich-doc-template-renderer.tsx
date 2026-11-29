@@ -174,7 +174,7 @@ export function RichDocTemplateRenderer({
 
   return (
     <div className="space-y-4">
-      <div className="exam-prose rounded-xl border border-border/80 bg-muted/10 p-5 sm:p-6 font-serif text-[15px] sm:text-base md:text-[17px] leading-[2.2] text-foreground select-text">
+      <div className="exam-prose rounded-lg border border-border/80 bg-muted/10 p-5 sm:p-6 font-serif text-[15px] sm:text-base md:text-[17px] leading-[2.2] text-foreground select-text">
         {nodes}
       </div>
 

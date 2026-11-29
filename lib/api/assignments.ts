@@ -2,6 +2,9 @@ import { apiClient, downloadCsv } from "./client"
 import type {
   AssignmentDetail,
   AssignmentProgress,
+  AssignmentProgressOverview,
+  AssignmentStudentProgress,
+  ExamItemAnalysisRow,
   AssignmentSummary,
   AssignmentStatus,
   AttemptScores,
@@ -25,13 +28,10 @@ interface RawAssignmentProgress {
     status?: AssignmentStatus
     class?: { id?: string; name?: string; code?: string } | null
   }
-  overview?: {
-    totalStudents?: number
-    submittedCount?: number
-    inProgressCount?: number
-    notStartedCount?: number
-    averageBand?: number | null
-  }
+  overview?: AssignmentProgressOverview
+  bandDistribution?: AssignmentProgress["bandDistribution"]
+  practiceDistribution?: AssignmentProgress["practiceDistribution"]
+  topMissedQuestions?: ExamItemAnalysisRow[]
   students?: Array<{
     student?: { id?: string; fullName?: string; email?: string }
     attemptId?: string | null
@@ -40,7 +40,7 @@ interface RawAssignmentProgress {
     submittedAt?: string | null
     suspicious?: boolean
     attemptCount?: number
-  }>
+  } & Pick<AssignmentStudentProgress, "isLateSubmission" | "durationSeconds" | "rawScore" | "totalPoints" | "percentage" | "writingGraded">>
 }
 
 export interface ListAssignmentsParams {
@@ -129,6 +129,7 @@ export async function getTeacherAssignmentsApi(
 
 export interface CreateAssignmentPayload {
   examId: string
+  allowPractice?: boolean
   classId?: string
   studentId?: string
   deadline?: string
@@ -141,6 +142,43 @@ export async function createAssignmentApi(
   payload: CreateAssignmentPayload
 ): Promise<AssignmentSummary> {
   const { data } = await apiClient<AssignmentSummary>("/api/assignments", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  })
+  return data
+}
+
+export interface AssignmentItem {
+  id: string
+  examId: string
+  classId: string | null
+  studentId: string | null
+  deadline: string | null
+  status: AssignmentStatus
+  maxAttempts: number
+  shuffleQuestions: boolean
+  showScoreAfterSubmit: boolean
+}
+
+export interface BulkCreateAssignmentPayload {
+  examId: string
+  allowPractice?: boolean
+  classIds: string[]
+  deadline?: string
+  maxAttempts?: number
+  shuffleQuestions?: boolean
+  showScoreAfterSubmit?: boolean
+}
+
+export interface BulkCreateAssignmentsResult {
+  createdCount: number
+  assignments: AssignmentItem[]
+}
+
+export async function bulkCreateAssignmentsApi(
+  payload: BulkCreateAssignmentPayload
+): Promise<BulkCreateAssignmentsResult> {
+  const { data } = await apiClient<BulkCreateAssignmentsResult>("/api/assignments/bulk", {
     method: "POST",
     body: JSON.stringify(payload),
   })
@@ -193,6 +231,10 @@ export async function getAssignmentProgressApi(id: string): Promise<AssignmentPr
     deadline: data?.assignment?.deadline ?? null,
     maxAttempts: data?.assignment?.maxAttempts ?? 1,
     status: data?.assignment?.status ?? "active",
+    overview: data?.overview,
+    bandDistribution: data?.bandDistribution,
+    practiceDistribution: data?.practiceDistribution,
+    topMissedQuestions: data?.topMissedQuestions,
     averageBand: data?.overview?.averageBand ?? null,
     students: students.map((s) => ({
       studentId: s.student?.id ?? "",
@@ -207,6 +249,12 @@ export async function getAssignmentProgressApi(id: string): Promise<AssignmentPr
       attemptId: s.attemptId ?? null,
       ...(typeof s.attemptCount === "number" ? { attemptCount: s.attemptCount } : {}),
       needsCheck: Boolean(s.suspicious),
+      isLateSubmission: s.isLateSubmission,
+      durationSeconds: s.durationSeconds,
+      rawScore: s.rawScore,
+      totalPoints: s.totalPoints,
+      percentage: s.percentage,
+      writingGraded: s.writingGraded,
     })),
   }
 }

@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { toast } from "sonner"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import type { QuestionGroupType } from "@/lib/api/types"
@@ -44,6 +45,7 @@ export function ShortAnswerConfigPanel({
   examReadonly: boolean
   onUpdateConfig: (patch: Record<string, unknown>) => void
 }) {
+  const allowNumId = React.useId()
   return (
     <div className="flex items-center gap-4 rounded-lg border border-border bg-muted/15 p-2.5 text-xs">
       <div className="flex items-center gap-1.5">
@@ -60,16 +62,19 @@ export function ShortAnswerConfigPanel({
           className="h-7 w-16 text-center font-mono text-xs"
         />
       </div>
-      <label className="flex cursor-pointer items-center gap-1.5 select-none">
-        <input
-          type="checkbox"
+      <div className="flex items-center gap-1.5 select-none">
+        <Checkbox
+          id={allowNumId}
           checked={allowNumbers ?? true}
           disabled={examReadonly}
-          onChange={(e) => onUpdateConfig({ allowNumbers: e.target.checked })}
-          className="rounded border-border accent-primary"
+          onCheckedChange={(checked) =>
+            onUpdateConfig({ allowNumbers: checked === true })
+          }
         />
-        <span>Cho phép kèm chữ số (AND/OR A NUMBER)</span>
-      </label>
+        <Label htmlFor={allowNumId} className="cursor-pointer text-xs font-normal">
+          Cho phép kèm chữ số (AND/OR A NUMBER)
+        </Label>
+      </div>
     </div>
   )
 }

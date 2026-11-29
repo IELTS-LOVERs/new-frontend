@@ -1,13 +1,20 @@
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardDescription, CardFooter } from "@/components/ui/card"
 import { IconChevronLeft, IconInfoCircle } from "@tabler/icons-react"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+} from "@/components/ui/card"
 
 export default function ForgotPasswordPage() {
   return (
-    <Card className="border border-border bg-card">
-      <CardHeader className="space-y-1 text-center">
-        <h1 className="font-heading text-xl font-extrabold tracking-tight text-foreground">
+    <Card className="p-5 sm:p-6">
+      <CardHeader className="items-center text-center mb-4">
+        <h1 className="font-heading text-xl font-semibold tracking-tight text-foreground">
           Quên mật khẩu?
         </h1>
         <CardDescription className="text-xs">
@@ -15,23 +22,24 @@ export default function ForgotPasswordPage() {
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-4 text-xs leading-relaxed text-muted-foreground">
-        <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 flex gap-3 text-foreground/90">
-          <IconInfoCircle size={20} className="text-primary shrink-0 mt-0.5" />
-          <p>
+      <CardContent className="flex flex-col gap-4 text-xs leading-relaxed text-muted-foreground">
+        <Alert className="border-[var(--info-border)] bg-[var(--info-bg)] text-foreground">
+          <IconInfoCircle className="text-[var(--info)]" aria-hidden />
+          <AlertDescription className="text-xs leading-relaxed text-foreground">
             Nhằm đảm bảo an toàn và bảo mật cho tài khoản học viên, hệ thống hiện tại chưa hỗ trợ gửi mã đặt lại mật khẩu tự động qua email.
-          </p>
-        </div>
+          </AlertDescription>
+        </Alert>
 
         <p>
-          Vui lòng liên hệ trực tiếp với <strong>Giáo viên phụ trách</strong> hoặc <strong>Quản trị viên</strong> của trung tâm để được hỗ trợ đặt lại mật khẩu mới.
+          Vui lòng liên hệ trực tiếp với <strong className="text-foreground">Giáo viên phụ trách</strong> hoặc{" "}
+          <strong className="text-foreground">Quản trị viên</strong> của trung tâm để được hỗ trợ đặt lại mật khẩu mới.
         </p>
       </CardContent>
 
-      <CardFooter className="flex justify-center border-t border-border pt-4">
-        <Button variant="outline" size="sm" asChild className="gap-2 text-xs font-semibold">
+      <CardFooter className="justify-center">
+        <Button variant="outline" size="sm" asChild>
           <Link href="/login">
-            <IconChevronLeft size={14} />
+            <IconChevronLeft data-icon="inline-start" aria-hidden />
             <span>Quay lại trang Đăng nhập</span>
           </Link>
         </Button>

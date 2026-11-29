@@ -17,6 +17,7 @@ import {
   getGroupViewMeta,
 } from "@/features/exam-engine/lib/exam-flow"
 import { questionAnchorId } from "@/features/exam-engine/lib/question-nav"
+import { getExamThemeClass, useExamSessionStore } from "@/stores/exam-session.store"
 import type { CandidateQuestionGroup } from "@/lib/api/types"
 import type { BlankAnswers } from "./inline-blank"
 import {
@@ -56,8 +57,11 @@ export function StandardGroupRenderer({
     matchPool,
   } = getGroupViewMeta(group)
 
+  const uiTheme = useExamSessionStore((s) => s.ui.theme)
+  const themeClass = getExamThemeClass(uiTheme)
+
   return (
-    <div className="space-y-5 rounded-xl border border-border bg-card p-4 sm:p-6">
+    <div className="space-y-5 rounded-lg border border-border bg-card p-4 sm:p-6">
       <div className="space-y-1.5">
         <p className="text-xs sm:text-sm font-semibold tracking-wide text-muted-foreground uppercase">
           {formatQuestionRange(group.questions)}
@@ -155,7 +159,7 @@ export function StandardGroupRenderer({
               data-question-id={q.id}
               className="flex items-start gap-3 sm:gap-3.5"
             >
-              <span className="mt-0.5 flex size-7 sm:size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 font-mono text-xs sm:text-sm font-bold text-primary">
+              <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 font-mono text-xs font-bold tabular-nums text-primary sm:size-8 sm:text-sm">
                 {q.questionNumber}
               </span>
               <div className="flex-1 min-w-0 space-y-2">
@@ -177,7 +181,7 @@ export function StandardGroupRenderer({
                         type="button"
                         onClick={() => onAnswer(q.id, opt.id)}
                         className={cn(
-                          "rounded-lg border px-4 py-2 text-xs sm:text-sm font-semibold transition-colors",
+                          "min-h-11 rounded-md border px-4 py-2 text-xs font-semibold transition-colors md:min-h-9 sm:text-sm",
                           answer === opt.id
                             ? "border-primary bg-primary/10 text-primary"
                             : "border-border text-muted-foreground hover:bg-muted"
@@ -208,7 +212,7 @@ export function StandardGroupRenderer({
                             }
                           }}
                           className={cn(
-                            "flex w-full cursor-pointer items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-left text-xs sm:text-sm transition-colors",
+                            "flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-md border px-3.5 py-2.5 text-left text-xs transition-colors sm:text-sm",
                             isSelected
                               ? "border-primary bg-primary/5 font-semibold text-primary"
                               : "border-border hover:bg-muted"
@@ -255,7 +259,7 @@ export function StandardGroupRenderer({
                       >
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className={themeClass}>
                         <SelectGroup>
                           <SelectItem value="__none__">— Chọn đáp án —</SelectItem>
                           {matchPool.map((m) => (
@@ -292,7 +296,7 @@ export function StandardGroupRenderer({
                       >
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className={themeClass}>
                         <SelectGroup>
                           <SelectItem value="__none__">— Chọn từ khóa —</SelectItem>
                           {optionsPool.map((opt) => (
@@ -329,7 +333,7 @@ export function StandardGroupRenderer({
                       >
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className={themeClass}>
                         <SelectGroup>
                           <SelectItem value="__none__">— Chọn nhãn —</SelectItem>
                           {labelsPool.map((l) => (
@@ -350,7 +354,7 @@ export function StandardGroupRenderer({
                   <Input
                     value={answer}
                     onChange={(e) => onAnswer(q.id, e.target.value)}
-                    className="h-11 text-xs sm:text-sm rounded-lg md:h-9"
+                    className="h-11 rounded-md text-xs sm:text-sm md:h-9"
                     placeholder={
                       isCompletion && maxWords
                         ? `Tối đa ${maxWords} từ`
@@ -363,9 +367,9 @@ export function StandardGroupRenderer({
                 type="button"
                 onClick={() => onToggleFlag(q.id)}
                 className={cn(
-                  "mt-1 shrink-0 p-1 rounded-md transition-colors",
+                  "mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-md transition-colors md:mt-1 md:size-7",
                   isFlagged
-                    ? "text-amber-500"
+                    ? "text-[var(--warning)]"
                     : "text-muted-foreground/40 hover:text-muted-foreground"
                 )}
                 title="Đánh dấu câu hỏi"

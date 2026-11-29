@@ -80,7 +80,7 @@ export async function getMeApi(): Promise<User> {
 }
 
 export async function updateMeApi(
-  payload: Partial<Pick<User, "fullName" | "phone" | "targetBand" | "avatarMediaId">>
+  payload: Partial<Pick<User, "fullName" | "phone" | "targetBand" | "avatarMediaId" | "examDate">>
 ): Promise<User> {
   const { data } = await apiClient<User>("/api/users/me", {
     method: "PATCH",

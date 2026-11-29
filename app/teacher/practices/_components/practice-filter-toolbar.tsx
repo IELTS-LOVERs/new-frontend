@@ -3,7 +3,6 @@
 import * as React from "react"
 import { IconLayoutGrid, IconSearch } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -77,107 +76,98 @@ export function PracticeFilterToolbar({
               <tab.icon size={17} className={active ? "text-primary" : ""} />
               <span>{tab.label}</span>
               {active && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
+                <span className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary" />
               )}
             </button>
           )
         })}
       </div>
 
-      <Tabs
-        value={status}
-        onValueChange={onStatusChange}
-        className="w-full"
-      >
-        <TabsList className="bg-muted/60 p-1">
-          {STATUS_TABS.map((tab) => (
-            <TabsTrigger key={tab.value} value={tab.value} className="text-xs">
-              {tab.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <Tabs value={status} onValueChange={onStatusChange}>
+          <TabsList>
+            {STATUS_TABS.map((tab) => (
+              <TabsTrigger key={tab.value} value={tab.value} className="text-xs">
+                {tab.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
 
-      <Card className="border-border">
-        <CardContent className="flex flex-col gap-3 p-3 sm:p-4">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <form onSubmit={onSearchSubmit} className="relative flex-1">
-              <IconSearch
-                size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-              />
-              <Input
-                value={searchInput}
-                onChange={(event) => onSearchInputChange(event.target.value)}
-                placeholder="Tìm theo tên bài / bộ đề..."
-                maxLength={200}
-                className="h-9 pl-9 text-xs"
-              />
-            </form>
+        <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+          <form onSubmit={onSearchSubmit} className="relative min-w-0 flex-1 sm:max-w-xs">
+            <IconSearch
+              size={15}
+              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              value={searchInput}
+              onChange={(event) => onSearchInputChange(event.target.value)}
+              placeholder="Tìm theo tên bài / bộ đề..."
+              maxLength={200}
+              className="h-8 pl-9 text-xs"
+            />
+          </form>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <Select value={group} onValueChange={onGroupChange}>
-                <SelectTrigger size="sm" className="w-44 text-xs">
-                  <SelectValue placeholder="Nhóm bộ đề" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all" className="text-xs">
-                    Tất cả nhóm
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={group} onValueChange={onGroupChange}>
+              <SelectTrigger size="sm" className="w-40 text-xs">
+                <SelectValue placeholder="Nhóm bộ đề" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all" className="text-xs">
+                  Tất cả nhóm
+                </SelectItem>
+                {groupOptions.map((option) => (
+                  <SelectItem key={option} value={option} className="text-xs">
+                    {option}
                   </SelectItem>
-                  {groupOptions.map((option) => (
-                    <SelectItem key={option} value={option} className="text-xs">
-                      {option}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                ))}
+              </SelectContent>
+            </Select>
 
-              <Select value={sort} onValueChange={onSortChange}>
-                <SelectTrigger size="sm" className="w-52 text-xs">
-                  <SelectValue placeholder="Sắp xếp" />
-                </SelectTrigger>
-                <SelectContent>
-                  {SORT_OPTIONS.map((option) => (
-                    <SelectItem
-                      key={option.value}
-                      value={option.value}
-                      className="text-xs"
-                    >
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <Select value={sort} onValueChange={onSortChange}>
+              <SelectTrigger size="sm" className="w-48 text-xs">
+                <SelectValue placeholder="Sắp xếp" />
+              </SelectTrigger>
+              <SelectContent>
+                {SORT_OPTIONS.map((option) => (
+                  <SelectItem
+                    key={option.value}
+                    value={option.value}
+                    className="text-xs"
+                  >
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-              <button
-                type="button"
-                onClick={onToggleGrouped}
-                aria-pressed={grouped}
-                className={cn(
-                  "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
-                  grouped
-                    ? "border-primary/40 bg-primary/10 text-primary"
-                    : "border-border text-muted-foreground hover:text-foreground"
-                )}
+            <Button
+              type="button"
+              variant={grouped ? "secondary" : "outline"}
+              size="sm"
+              onClick={onToggleGrouped}
+              aria-pressed={grouped}
+              className="h-8 gap-1.5 text-xs"
+            >
+              <IconLayoutGrid size={13} />
+              Nhóm bộ đề
+            </Button>
+
+            {hasActiveFilters && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 text-xs"
+                onClick={onClearFilters}
               >
-                <IconLayoutGrid size={13} />
-                Hiển thị theo nhóm bộ đề
-              </button>
-
-              {hasActiveFilters && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 text-xs"
-                  onClick={onClearFilters}
-                >
-                  Xoá bộ lọc
-                </Button>
-              )}
-            </div>
+                Xoá bộ lọc
+              </Button>
+            )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </>
   )
 }

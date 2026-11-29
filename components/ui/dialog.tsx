@@ -51,17 +51,21 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  size = "default",
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  size?: "default" | "split"
 }) {
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        data-size={size}
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] sm:max-w-md -translate-x-1/2 -translate-y-1/2 gap-6 rounded-2xl border border-border bg-surface p-6 text-sm text-foreground shadow-modal duration-150 outline-hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-[10px] border border-border bg-surface text-sm text-foreground shadow-[var(--elevation-modal)] duration-150 outline-hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          size === "split" ? "sm:max-w-3xl gap-0 p-0 overflow-hidden" : "sm:max-w-md gap-4 p-5",
           className
         )}
         {...props}
@@ -71,10 +75,11 @@ function DialogContent({
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button
               variant="ghost"
-              className="absolute top-4 right-4 size-8 min-h-8 p-0 rounded-lg text-muted-foreground hover:text-foreground"
+              size="icon-sm"
+              className="absolute top-3.5 right-3.5 text-muted-foreground hover:text-foreground"
               aria-label="Đóng"
             >
-              <IconX size={16} />
+              <IconX stroke={2} />
             </Button>
           </DialogPrimitive.Close>
         )}

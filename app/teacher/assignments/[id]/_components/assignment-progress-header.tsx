@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { IconDownload } from "@tabler/icons-react"
-import { PageHeader } from "@/components/shared/page-header"
+import { WorkspaceHeader } from "@/components/layout/workspace-header"
 import { AssignmentStatusBadge } from "@/components/shared/status-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -26,71 +26,72 @@ export function AssignmentProgressHeader({
   onOpenDelete,
 }: AssignmentProgressHeaderProps) {
   return (
-    <PageHeader
-      breadcrumbs={[
-        { label: "Tổng quan", href: "/teacher" },
-        { label: "Đợt giao bài", href: "/teacher/assignments" },
-        { label: progress.examTitle },
-      ]}
-      title={progress.examTitle}
-      description={
-        <span className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline" className="font-normal">
-            {progress.className ?? "Học sinh cụ thể"}
-          </Badge>
-          <span className="text-xs text-muted-foreground">
-            Số lượt làm tối đa: {progress.maxAttempts}
-          </span>
-          <AssignmentStatusBadge status={progress.status} />
-          {progress.examId && (
-            <>
-              <Link
-                href={`/teacher/exams/${progress.examId}`}
-                className="text-xs font-medium text-primary hover:underline"
-              >
-                Xem đề thi
-              </Link>
-              <span aria-hidden className="text-muted-foreground">·</span>
-              <Link
-                href={`/teacher/submissions?examId=${progress.examId}`}
-                className="text-xs font-medium text-primary hover:underline"
-              >
-                Xem bài nộp của đề này
-              </Link>
-            </>
-          )}
-        </span>
-      }
-      actions={
-        <>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5"
-            onClick={onExportCsv}
-            disabled={exporting}
-          >
-            <IconDownload size={15} />
-            {exporting ? "Đang xuất..." : "Xuất CSV"}
-          </Button>
-          <Button variant="outline" size="sm" onClick={onOpenExtend}>
-            Gia hạn
-          </Button>
-          {progress.status === "active" ? (
-            <Button variant="outline" size="sm" onClick={onOpenArchive}>
-              Lưu trữ
+    <div className="flex flex-col gap-3">
+      <WorkspaceHeader
+        breadcrumbs={[
+          { label: "Tổng quan", href: "/teacher" },
+          { label: "Đợt giao bài", href: "/teacher/assignments" },
+          { label: progress.examTitle },
+        ]}
+        title={progress.examTitle}
+        actions={
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onExportCsv}
+              disabled={exporting}
+            >
+              <IconDownload data-icon="inline-start" aria-hidden />
+              <span>{exporting ? "Đang xuất..." : "Xuất CSV"}</span>
             </Button>
-          ) : null}
-          <Button
-            variant="outline"
-            size="sm"
-            className="text-destructive hover:text-destructive"
-            onClick={onOpenDelete}
-          >
-            Xoá
-          </Button>
-        </>
-      }
-    />
+            <Button variant="outline" size="sm" onClick={onOpenExtend}>
+              Gia hạn
+            </Button>
+            {progress.status === "active" && (
+              <Button variant="outline" size="sm" onClick={onOpenArchive}>
+                Lưu trữ
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-destructive hover:text-destructive"
+              onClick={onOpenDelete}
+            >
+              Xoá
+            </Button>
+          </div>
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <Badge variant="outline" className="font-normal">
+          {progress.className ?? "Học sinh cụ thể"}
+        </Badge>
+        <span className="text-muted-foreground tabular-nums">
+          Số lượt làm tối đa: {progress.maxAttempts}
+        </span>
+        <AssignmentStatusBadge status={progress.status} />
+        {progress.examId && (
+          <>
+            <span aria-hidden className="text-muted-foreground">·</span>
+            <Link
+              href={`/teacher/exams/${progress.examId}`}
+              className="font-medium text-primary hover:underline"
+            >
+              Xem đề thi
+            </Link>
+            <span aria-hidden className="text-muted-foreground">·</span>
+            <Link
+              href={`/teacher/submissions?examId=${progress.examId}`}
+              className="font-medium text-primary hover:underline"
+            >
+              Xem bài nộp của đề này
+            </Link>
+          </>
+        )}
+      </div>
+    </div>
   )
 }

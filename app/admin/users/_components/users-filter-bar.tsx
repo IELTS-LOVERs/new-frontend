@@ -1,17 +1,26 @@
 "use client"
 
-import { Card, CardContent } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group"
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { cn } from "@/lib/utils"
 import { IconSearch, IconX } from "@tabler/icons-react"
 import { ROLE_LABEL, STATUS_LABEL } from "../user-helpers"
+
+export type QuickUserTab = "all" | "pending" | "student" | "teacher" | "suspended"
 
 export interface UsersFilterBarProps {
   query: string
@@ -21,7 +30,18 @@ export interface UsersFilterBarProps {
   onRoleChange: (value: string) => void
   status: string
   onStatusChange: (value: string) => void
+  onQuickTabChange: (tab: QuickUserTab) => void
+  onClearFilters?: () => void
   pendingCount: number
+}
+
+function resolveActiveQuickTab(role: string, status: string): QuickUserTab | "" {
+  if (role === "all" && status === "all") return "all"
+  if (role === "all" && status === "pending") return "pending"
+  if (role === "student" && status === "all") return "student"
+  if (role === "teacher" && status === "all") return "teacher"
+  if (role === "all" && status === "suspended") return "suspended"
+  return ""
 }
 
 export function UsersFilterBar({
@@ -32,85 +52,126 @@ export function UsersFilterBar({
   onRoleChange,
   status,
   onStatusChange,
+  onQuickTabChange,
+  onClearFilters,
   pendingCount,
 }: UsersFilterBarProps) {
-  const statusOptions = [
+  const activeTab = resolveActiveQuickTab(role, status)
+  const hasFilters = Boolean(query.trim()) || role !== "all" || status !== "all"
+
+  const quickTabs: Array<{ value: QuickUserTab; label: string; badge?: number }> = [
     { value: "all", label: "Tất cả" },
-    { value: "pending", label: STATUS_LABEL.pending, badge: pendingCount },
-    { value: "active", label: STATUS_LABEL.active },
-    { value: "inactive", label: STATUS_LABEL.inactive },
-    { value: "suspended", label: STATUS_LABEL.suspended },
-    { value: "rejected", label: STATUS_LABEL.rejected },
+    { value: "pending", label: "Chờ duyệt", badge: pendingCount },
+    { value: "student", label: "Học sinh" },
+    { value: "teacher", label: "Giáo viên" },
+    { value: "suspended", label: "Tạm khóa" },
   ]
 
   return (
-    <Card className="border-border">
-      <CardContent className="flex flex-wrap items-center gap-3 p-4">
-        <div className="relative w-full sm:max-w-xs">
-          <IconSearch
-            size={15}
-            aria-hidden
-            className="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
-            placeholder="Tìm theo tên hoặc email..."
-            aria-label="Tìm theo tên hoặc email"
-            className={cn("h-9 pl-9 text-sm", query.length > 0 && "pr-8")}
-          />
-          {query.length > 0 && (
-            <button
-              type="button"
-              onClick={() => (onQueryClear ? onQueryClear() : onQueryChange(""))}
+    <div
+      data-testid="users-filter-bar"
+      className="flex flex-wrap items-center gap-2"
+    >
+      <InputGroup className="w-full sm:max-w-xs">
+        <InputGroupAddon align="inline-start">
+          <IconSearch aria-hidden />
+        </InputGroupAddon>
+        <InputGroupInput
+          value={query}
+          onChange={(e) => onQueryChange(e.target.value)}
+          placeholder="Tìm theo tên hoặc email..."
+          aria-label="Tìm theo tên hoặc email"
+          className="text-sm"
+        />
+        {query.length > 0 && (
+          <InputGroupAddon align="inline-end">
+            <InputGroupButton
+              size="icon-xs"
               aria-label="Xoá từ khoá tìm kiếm"
-              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+              onClick={() => (onQueryClear ? onQueryClear() : onQueryChange(""))}
             >
-              <IconX size={14} aria-hidden />
-            </button>
-          )}
-        </div>
-        <Select value={role} onValueChange={onRoleChange}>
-          <SelectTrigger size="sm" className="w-40" aria-label="Lọc theo vai trò">
-            <SelectValue placeholder="Vai trò" />
-          </SelectTrigger>
-          <SelectContent>
+              <IconX aria-hidden />
+            </InputGroupButton>
+          </InputGroupAddon>
+        )}
+      </InputGroup>
+
+      <div className="scrollbar-clean w-full max-w-full overflow-x-auto pb-0.5 sm:w-auto sm:overflow-visible sm:pb-0">
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          spacing={0}
+          value={activeTab}
+          onValueChange={(val) => {
+            if (val) onQuickTabChange(val as QuickUserTab)
+          }}
+          aria-label="Lọc nhanh người dùng"
+        >
+          {quickTabs.map((tab, idx) => (
+            <ToggleGroupItem
+              key={tab.value}
+              value={tab.value}
+              data-testid={`users-filter-tab-${tab.value}`}
+              className={cn(
+                "gap-1 px-2 text-[11px] font-medium sm:gap-1.5 sm:px-3 sm:text-xs",
+                idx === 0 && "rounded-l-md",
+                idx === quickTabs.length - 1 && "rounded-r-md"
+              )}
+            >
+              <span>{tab.label}</span>
+              {tab.badge !== undefined && tab.badge > 0 && (
+                <span
+                  className={cn(
+                    "rounded-sm px-1 py-0.5 font-mono text-[10px] leading-none font-semibold tabular-nums",
+                    activeTab === tab.value
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-[var(--warning-bg)] text-[var(--warning)]"
+                  )}
+                >
+                  {tab.badge}
+                </span>
+              )}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </div>
+
+      <Select value={role} onValueChange={onRoleChange}>
+        <SelectTrigger size="sm" className="w-36" aria-label="Lọc theo vai trò">
+          <SelectValue placeholder="Vai trò" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
             <SelectItem value="all">Mọi vai trò</SelectItem>
             <SelectItem value="student">{ROLE_LABEL.student}</SelectItem>
             <SelectItem value="teacher">{ROLE_LABEL.teacher}</SelectItem>
             <SelectItem value="admin">{ROLE_LABEL.admin}</SelectItem>
-          </SelectContent>
-        </Select>
-        <div className="flex flex-wrap rounded-full border border-border p-0.5">
-          {statusOptions.map((s) => (
-            <button
-              key={s.value}
-              type="button"
-              onClick={() => onStatusChange(s.value)}
-              className={cn(
-                "flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition-colors cursor-pointer",
-                status === s.value
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <span>{s.label}</span>
-              {s.badge !== undefined && s.badge > 0 && (
-                <span
-                  className={cn(
-                    "rounded-full px-1.5 text-[10px] font-bold tabular-nums",
-                    status === s.value
-                      ? "bg-primary-foreground/20 text-primary-foreground"
-                      : "bg-[var(--warning-bg)] text-[var(--warning)]"
-                  )}
-                >
-                  {s.badge}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+
+      <Select value={status} onValueChange={onStatusChange}>
+        <SelectTrigger size="sm" className="w-40" aria-label="Lọc theo trạng thái">
+          <SelectValue placeholder="Trạng thái" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            <SelectItem value="all">Mọi trạng thái</SelectItem>
+            <SelectItem value="pending">{STATUS_LABEL.pending}</SelectItem>
+            <SelectItem value="active">{STATUS_LABEL.active}</SelectItem>
+            <SelectItem value="inactive">{STATUS_LABEL.inactive}</SelectItem>
+            <SelectItem value="suspended">{STATUS_LABEL.suspended}</SelectItem>
+            <SelectItem value="rejected">{STATUS_LABEL.rejected}</SelectItem>
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+
+      {hasFilters && onClearFilters && (
+        <Button type="button" variant="ghost" size="sm" onClick={onClearFilters}>
+          Xoá bộ lọc
+        </Button>
+      )}
+    </div>
   )
 }

@@ -2,12 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   BAND_OPTIONS,
   clearGradingDraft,
+  computeCriterionBand,
   computePreviewOverall,
   getGradingDraftStorageKey,
   getNextPendingAttempt,
+  GRADING_QUICK_SAVE_STORAGE_KEY,
   loadGradingDraft,
+  loadQuickSavePreference,
   roundIeltsBand,
   saveGradingDraft,
+  saveQuickSavePreference,
   writingReviewToDraft,
   type GradingDraft,
 } from "./grading-helpers"
@@ -170,5 +174,56 @@ describe("grading-helpers", () => {
       task2Comment: "",
       generalFeedback: "",
     })
+
+    expect(
+      writingReviewToDraft({
+        task1: { score: 6.5, comment: "Nice chart" },
+        generalFeedback: "Well done",
+      })
+    ).toEqual({
+      task1Score: "6.5",
+      task1Comment: "Nice chart",
+      task2Score: null,
+      task2Comment: "",
+      generalFeedback: "Well done",
+    })
+  })
+
+  it("computeCriterionBand averages 4 criteria with IELTS 0.5 rounding and returns null when incomplete", () => {
+    expect(
+      computeCriterionBand({
+        taskAchievement: "6.0",
+        coherence: "6.5",
+        lexical: "7.0",
+        grammar: "6.5",
+      })
+    ).toBe("6.5")
+
+    expect(
+      computeCriterionBand({
+        taskAchievement: "6.0",
+        coherence: "7.0",
+        lexical: "7.0",
+        grammar: "7.0",
+      })
+    ).toBe("7.0") // 6.75 -> 7.0
+
+    expect(
+      computeCriterionBand({
+        taskAchievement: "6.0",
+        coherence: "6.5",
+        lexical: "",
+        grammar: "6.5",
+      })
+    ).toBeNull()
+  })
+
+  it("persists and loads quick-save preference defaulting to false", () => {
+    expect(loadQuickSavePreference()).toBe(false)
+    saveQuickSavePreference(true)
+    expect(localStorage.getItem(GRADING_QUICK_SAVE_STORAGE_KEY)).toBe("true")
+    expect(loadQuickSavePreference()).toBe(true)
+    saveQuickSavePreference(false)
+    expect(loadQuickSavePreference()).toBe(false)
   })
 })

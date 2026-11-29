@@ -4,6 +4,7 @@ import * as React from "react"
 import { Button } from "@/components/ui/button"
 import {
   Card,
+  CardAction,
   CardContent,
   CardHeader,
   CardTitle,
@@ -80,29 +81,32 @@ export function ExamBuilderSidebar({
   )
 
   return (
-    <Card className="h-fit border-border">
-      <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border pb-3">
+    <Card padding="none" className="h-fit border-border bg-sidebar">
+      <CardHeader className="mb-0 items-center border-b border-border px-3 py-2.5">
         <CardTitle className="font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
           Cấu trúc đề
         </CardTitle>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              disabled={examReadonly}
-              onClick={onRenumberAll}
-              className="h-6 w-6 text-muted-foreground hover:text-foreground"
-            >
-              <IconRefresh size={13} />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Đánh số lại câu hỏi</TooltipContent>
-        </Tooltip>
+        <CardAction>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                disabled={examReadonly}
+                onClick={onRenumberAll}
+                className="size-6 min-h-6 text-muted-foreground hover:text-foreground"
+                aria-label="Đánh số lại câu hỏi"
+              >
+                <IconRefresh />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Đánh số lại câu hỏi</TooltipContent>
+          </Tooltip>
+        </CardAction>
       </CardHeader>
-      <CardContent className="space-y-4 p-3">
+      <CardContent className="flex flex-col gap-3 p-2.5">
         {grouped.map((group) => (
-          <div key={group.skill} className="space-y-1">
+          <div key={group.skill} className="flex flex-col gap-1">
             <div className="flex items-center gap-2 px-2 py-1 text-xs font-semibold text-foreground">
               {React.createElement(skillIcon[group.skill], { size: 14, className: "text-primary" })}
               {skillLabel[group.skill]}
@@ -130,7 +134,7 @@ export function ExamBuilderSidebar({
               return (
                 <div key={section.id ?? `${section.skill}-${index}`} className="relative">
                   {isDropTarget && dropTarget?.position === "top" && (
-                    <span className="pointer-events-none absolute -top-1 right-1 left-1 z-10 h-0.5 rounded-full bg-primary" />
+                    <span className="pointer-events-none absolute -top-1 right-1 left-1 z-10 h-0.5 rounded-sm bg-primary" />
                   )}
                   <div
                     draggable={!examReadonly}
@@ -140,10 +144,10 @@ export function ExamBuilderSidebar({
                     onDragLeave={(e) => onDragLeave(e, index)}
                     onDrop={(e) => onDropSection(e, index)}
                     className={cn(
-                      "group flex w-full items-center justify-between gap-1 rounded-lg px-2 py-1.5 transition-colors",
+                      "group flex w-full items-center justify-between gap-1 rounded-md px-2 py-1.5 transition-colors",
                       activeIndex === index
                         ? "bg-primary/10 font-semibold text-primary"
-                        : "text-muted-foreground hover:bg-muted",
+                        : "text-muted-foreground hover:bg-surface/70",
                       !examReadonly && "cursor-grab active:cursor-grabbing",
                       isDragging && "opacity-40"
                     )}
@@ -151,7 +155,7 @@ export function ExamBuilderSidebar({
                     <button
                       type="button"
                       onClick={() => setActiveIndex(index)}
-                      className="flex flex-1 items-center justify-between gap-2 text-left text-xs truncate"
+                      className="flex flex-1 items-center justify-between gap-2 truncate text-left text-xs"
                     >
                       <span className="truncate">
                         {section.skill === "reading"
@@ -160,8 +164,10 @@ export function ExamBuilderSidebar({
                             ? `Task ${section.part}`
                             : `Part ${section.part}`}
                       </span>
-                      <span className="flex items-center gap-1 shrink-0">
-                        {count > 0 && <span className="font-mono text-[10px]">({count})</span>}
+                      <span className="flex shrink-0 items-center gap-1">
+                        {count > 0 && (
+                          <span className="font-sans text-[10px] tabular-nums">({count})</span>
+                        )}
                         {(count === 0 || missing) && (
                           <IconAlertTriangle size={12} className="text-[var(--warning)]" />
                         )}
@@ -172,7 +178,7 @@ export function ExamBuilderSidebar({
                         <span
                           aria-hidden
                           title="Kéo để đổi thứ tự"
-                          className="flex h-5 w-5 items-center justify-center text-muted-foreground/60"
+                          className="flex size-5 items-center justify-center text-muted-foreground/60"
                         >
                           <IconGripVertical size={13} />
                         </span>
@@ -184,14 +190,14 @@ export function ExamBuilderSidebar({
                             e.stopPropagation()
                             onDuplicateSection(index)
                           }}
-                          className="h-5 w-5 p-0 text-muted-foreground hover:text-foreground"
+                          className="size-5 min-h-5 p-0 text-muted-foreground hover:text-foreground"
                           title={
                             atMaxParts
                               ? `${skillLabel[section.skill]} đã đủ ${maxParts[section.skill]} phần`
                               : "Nhân bản phần này"
                           }
                         >
-                          <IconCopy size={11} />
+                          <IconCopy />
                         </Button>
                         <Button
                           variant="ghost"
@@ -200,16 +206,16 @@ export function ExamBuilderSidebar({
                             e.stopPropagation()
                             onRequestRemoveSection(index)
                           }}
-                          className="h-5 w-5 p-0 text-muted-foreground hover:text-destructive"
+                          className="size-5 min-h-5 p-0 text-muted-foreground hover:text-destructive"
                           title="Xoá phần này"
                         >
-                          <IconTrash size={11} />
+                          <IconTrash />
                         </Button>
                       </div>
                     )}
                   </div>
                   {isDropTarget && dropTarget?.position === "bottom" && (
-                    <span className="pointer-events-none absolute -bottom-1 right-1 left-1 z-10 h-0.5 rounded-full bg-primary" />
+                    <span className="pointer-events-none absolute -bottom-1 right-1 left-1 z-10 h-0.5 rounded-sm bg-primary" />
                   )}
                 </div>
               )
@@ -218,12 +224,13 @@ export function ExamBuilderSidebar({
         ))}
 
         <Separator />
-        <div className="space-y-1">
+        <div className="flex flex-col gap-1">
           <p className="px-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
             Thêm phần
           </p>
           {skillOrder.map((skill) => {
-            const atMax = (exam.sections.filter((s) => s.skill === skill).length ?? 0) >= maxParts[skill]
+            const atMax =
+              (exam.sections.filter((s) => s.skill === skill).length ?? 0) >= maxParts[skill]
             return (
               <Button
                 key={skill}
@@ -232,9 +239,9 @@ export function ExamBuilderSidebar({
                 disabled={examReadonly || atMax}
                 title={atMax ? `${skillLabel[skill]} đã đủ ${maxParts[skill]} phần` : undefined}
                 onClick={() => onAddSection(skill)}
-                className="w-full justify-start gap-2 text-xs"
+                className="w-full justify-start text-xs"
               >
-                <IconPlus size={13} />
+                <IconPlus data-icon="inline-start" aria-hidden />
                 {skillLabel[skill]}
               </Button>
             )

@@ -5,29 +5,31 @@ import { useParams, useRouter } from "next/navigation"
 import { parseAsString, useQueryState } from "nuqs"
 import { IconAlertTriangle, IconRefresh } from "@tabler/icons-react"
 import { toast } from "sonner"
+import { WorkspaceHeader } from "@/components/layout/workspace-header"
+import { BarChart } from "@/components/shared/charts"
+import { ItemDebrief } from "../../_components/item-debrief"
 import { EmptyState } from "@/components/shared/empty-state"
-import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { cn } from "@/lib/utils"
-import { ApiError } from "@/lib/api/client"
-import { formatApiError } from "@/lib/api/error-messages"
-import { exportAssignmentCsvApi } from "@/lib/api/assignments"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
   useAssignmentProgressQuery,
   useDeleteAssignmentMutation,
   useUpdateAssignmentMutation,
 } from "@/hooks/use-assignments"
-import {
-  computeDeadlineCountdown,
-  formatDefaultExtendDeadline,
-  parseExtendDeadlineIso,
-} from "../assignment-helpers"
+import { exportAssignmentCsvApi } from "@/lib/api/assignments"
+import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 import {
   DeleteAssignmentBlockedDialog,
   DeleteAssignmentDialog,
 } from "../_components/delete-assignment-dialogs"
 import { ExtendDeadlineDialog } from "../_components/extend-deadline-dialog"
+import {
+  computeDeadlineCountdown,
+  formatDefaultExtendDeadline,
+  parseExtendDeadlineIso,
+} from "../assignment-helpers"
 import { ArchiveAssignmentDialog } from "./_components/archive-assignment-dialog"
 import { AssignmentProgressHeader } from "./_components/assignment-progress-header"
 import { AssignmentProgressSummary } from "./_components/assignment-progress-summary"
@@ -36,8 +38,10 @@ import { AssignmentProgressTable } from "./_components/assignment-progress-table
 const FILTERS: Array<{ value: string; label: string }> = [
   { value: "all", label: "Tất cả" },
   { value: "submitted", label: "Đã nộp" },
+  { value: "late", label: "Nộp muộn" },
   { value: "in_progress", label: "Đang làm" },
   { value: "not_started", label: "Chưa làm" },
+  { value: "expired", label: "Quá hạn chưa nộp" },
 ]
 
 export default function AssignmentProgressPage() {
@@ -46,7 +50,7 @@ export default function AssignmentProgressPage() {
   const assignmentId = params.id
 
   const [filter, setFilter] = useQueryState("status", parseAsString.withDefault("all"))
-  // 0 nghĩa là chưa hydrate đồng hồ; hydrate ngay sau mount qua timeout + interval mỗi giây
+  const [question] = useQueryState("question", parseAsString)
   const [now, setNow] = React.useState(0)
 
   React.useEffect(() => {
@@ -58,11 +62,9 @@ export default function AssignmentProgressPage() {
     }
   }, [])
 
-  // ── Data ──────────────────────────────────────────────────────────────────
   const progressQuery = useAssignmentProgressQuery(assignmentId)
   const progress = progressQuery.data
 
-  // ── Mutations & actions ───────────────────────────────────────────────────
   const updateMutation = useUpdateAssignmentMutation(assignmentId)
   const deleteMutation = useDeleteAssignmentMutation()
   const [extendDefault, setExtendDefault] = React.useState<string | null>(null)
@@ -70,9 +72,6 @@ export default function AssignmentProgressPage() {
   const [deleteConfirm, setDeleteConfirm] = React.useState(false)
   const [deleteBlocked, setDeleteBlocked] = React.useState(false)
   const [exporting, setExporting] = React.useState(false)
-
-  const isLoading = progressQuery.isLoading
-  const isError = progressQuery.isError
 
   const exportCsv = async () => {
     if (!progress) return
@@ -85,10 +84,6 @@ export default function AssignmentProgressPage() {
     } finally {
       setExporting(false)
     }
-  }
-
-  const openExtend = () => {
-    setExtendDefault(formatDefaultExtendDeadline(progress?.deadline))
   }
 
   const handleExtend = async (deadlineInput: string) => {
@@ -132,29 +127,29 @@ export default function AssignmentProgressPage() {
     }
   }
 
-  if (isLoading) {
+  if (progressQuery.isLoading) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6">
-        <div className="space-y-3">
-          <Skeleton className="h-4 w-64" />
-          <Skeleton className="h-8 w-96" />
+      <div className="mx-auto flex max-w-7xl flex-col gap-5">
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-4 w-64 rounded-md" />
+          <Skeleton className="h-8 w-96 rounded-md" />
         </div>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-24 w-full rounded-lg" />
+          <Skeleton className="h-24 w-full rounded-lg" />
+          <Skeleton className="h-24 w-full rounded-lg" />
+          <Skeleton className="h-24 w-full rounded-lg" />
         </div>
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-80 w-full" />
+        <Skeleton className="h-40 w-full rounded-lg" />
+        <Skeleton className="h-80 w-full rounded-lg" />
       </div>
     )
   }
 
-  if (isError || !progress) {
+  if (progressQuery.isError || !progress) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6">
-        <PageHeader
+      <div className="mx-auto flex max-w-7xl flex-col gap-5">
+        <WorkspaceHeader
           breadcrumbs={[
             { label: "Tổng quan", href: "/teacher" },
             { label: "Đợt giao bài", href: "/teacher/assignments" },
@@ -170,13 +165,8 @@ export default function AssignmentProgressPage() {
             "Đợt giao không tồn tại hoặc bạn không có quyền truy cập."
           )}
           action={
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2"
-              onClick={() => progressQuery.refetch()}
-            >
-              <IconRefresh size={15} />
+            <Button variant="outline" size="sm" onClick={() => progressQuery.refetch()}>
+              <IconRefresh data-icon="inline-start" aria-hidden />
               Thử lại
             </Button>
           }
@@ -186,14 +176,28 @@ export default function AssignmentProgressPage() {
   }
 
   const students = progress.students
-  const submitted = students.filter((s) => s.status === "submitted").length
-  const inProgress = students.filter((s) => s.status === "in_progress").length
-  const notStarted = students.filter((s) => s.status === "not_started").length
-  const total = students.length
+  const overview = progress.overview
+  const studentHasSubmitted = (row: (typeof students)[number]) =>
+    row.status === "submitted" || (row.status === "expired" && !!row.attemptId)
+  const submitted = overview?.submittedCount ?? students.filter(studentHasSubmitted).length
+  const late = overview?.submittedLateCount ?? students.filter((row) => studentHasSubmitted(row) && row.isLateSubmission).length
+  const onTime = overview?.submittedOnTimeCount ?? submitted - late
+  const inProgress = overview?.inProgressCount ?? students.filter((row) => row.status === "in_progress").length
+  const notStarted = overview?.notStartedCount ?? students.filter((row) => row.status === "not_started").length
+  const expired = overview?.expiredNotSubmittedCount ?? students.filter((row) => row.status === "expired" && !row.attemptId).length
+  const total = overview?.totalStudents ?? students.length
   const pct = total ? Math.round((submitted / total) * 100) : 0
+  const practice = overview?.examKind === "practice" || overview?.scoringMode === "raw"
+  const distribution = practice ? (progress.practiceDistribution ?? []).map((row) => ({ label: row.bucket, value: row.count }))
+    : (progress.bandDistribution ?? []).map((row) => ({ label: String(row.bucket ?? row.band ?? "—"), value: row.count }))
 
-  const filtered = students.filter((s) => filter === "all" || s.status === filter)
-
+  const filtered = students.filter((row) => {
+    if (filter === "all") return true
+    if (filter === "submitted") return studentHasSubmitted(row)
+    if (filter === "late") return studentHasSubmitted(row) && row.isLateSubmission
+    if (filter === "expired") return row.status === "expired" && !row.attemptId
+    return row.status === filter
+  })
   const examHasWriting = progress.examSkills.includes("writing")
   const { deadlineMs, remainingSeconds, overdue } = computeDeadlineCountdown(
     progress.deadline,
@@ -201,18 +205,23 @@ export default function AssignmentProgressPage() {
   )
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="mx-auto flex max-w-7xl flex-col gap-5">
       <AssignmentProgressHeader
         progress={progress}
         exporting={exporting}
         onExportCsv={exportCsv}
-        onOpenExtend={openExtend}
+        onOpenExtend={() => setExtendDefault(formatDefaultExtendDeadline(progress.deadline))}
         onOpenArchive={() => setArchiveConfirm(true)}
         onOpenDelete={() => setDeleteConfirm(true)}
       />
 
       <AssignmentProgressSummary
         submitted={submitted}
+        onTime={onTime}
+        late={late}
+        expired={expired}
+        practice={practice}
+        meanAccuracy={overview?.meanAccuracyPct}
         inProgress={inProgress}
         notStarted={notStarted}
         total={total}
@@ -225,28 +234,49 @@ export default function AssignmentProgressPage() {
         now={now}
       />
 
-      <div className="flex flex-wrap items-center gap-2">
-        {FILTERS.map((f) => (
-          <button
+      <ToggleGroup
+        className="h-auto max-w-full flex-wrap"
+        type="single"
+        variant="outline"
+        size="sm"
+        spacing={0}
+        value={filter}
+        onValueChange={(val) => {
+          if (!val) return
+          setFilter(val === "all" ? null : val)
+        }}
+        aria-label="Lọc trạng thái học sinh"
+      >
+        {FILTERS.map((f, idx) => (
+          <ToggleGroupItem
             key={f.value}
-            type="button"
-            onClick={() => setFilter(f.value === "all" ? null : f.value)}
-            className={cn(
-              "rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors",
-              filter === f.value
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border text-muted-foreground hover:text-foreground"
-            )}
+            value={f.value}
+            className={
+              idx === 0
+                ? "rounded-l-md px-3 text-xs font-medium"
+                : idx === FILTERS.length - 1
+                  ? "rounded-r-md px-3 text-xs font-medium"
+                  : "px-3 text-xs font-medium"
+            }
           >
             {f.label}
-          </button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
 
       <AssignmentProgressTable
         students={filtered}
         examHasWriting={examHasWriting}
+        practice={practice}
       />
+
+      {distribution.length > 0 && (
+        <section className="rounded-lg border p-4">
+          <h2 className="mb-3 text-sm font-semibold">{practice ? "Phân bố độ chính xác" : "Phổ điểm bài giao"}</h2>
+          <BarChart data={distribution} height={145} formatter={String} />
+        </section>
+      )}
+      {progress.topMissedQuestions && <ItemDebrief key={question} items={progress.topMissedQuestions.slice(0, 5)} initialQuestion={question} title="5 câu sai nhiều nhất trong bài giao" />}
 
       <ExtendDeadlineDialog
         open={extendDefault !== null}

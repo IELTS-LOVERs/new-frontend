@@ -1,20 +1,24 @@
 "use client"
 
+import * as React from "react"
 import Link from "next/link"
 import { IconCrown, IconLock, IconPlayerPlay } from "@tabler/icons-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import {
   getExamPartInfo,
-  getPracticeQuestionTypeTags,
+  getPracticeQuestionTypeShortTags,
 } from "@/features/practice/lib/practice-card-helpers"
-import { PracticeCardCover } from "./practice-cover-artwork"
+import { resolveCustomBannerUrl } from "@/features/practice/lib/practice-cover"
 import type { PracticeCatalogItem } from "@/lib/api/types"
+import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
+import { cn } from "@/lib/utils"
+import { PracticeItemMetadata } from "./practice-item-metadata"
 
 export interface PracticeCardProps {
   item: PracticeCatalogItem
   isPremiumUser: boolean
+  onStartPractice: (item: PracticeCatalogItem) => void
   onRequestUpgrade: () => void
   headingLevel?: 3 | 4
 }
@@ -22,190 +26,224 @@ export interface PracticeCardProps {
 export function PracticeCard({
   item,
   isPremiumUser,
+  onStartPractice,
   onRequestUpgrade,
   headingLevel = 3,
 }: PracticeCardProps) {
   const Heading = headingLevel === 4 ? "h4" : "h3"
   const isListening = item.skills.includes("listening")
-  const isReading = item.skills.includes("reading")
-  const primarySkill = isListening ? "listening" : isReading ? "reading" : "writing"
+  const primarySkill = isListening ? "listening" : "reading"
   const partInfo = getExamPartInfo(item, primarySkill)
-  const questionTags = getPracticeQuestionTypeTags(item.questionTypes, 3)
+  const questionTags = getPracticeQuestionTypeShortTags(item.questionTypes, 3)
+
+  const customBannerUrl = resolveCustomBannerUrl(item.bannerUrl)
+  const [failedBannerUrl, setFailedBannerUrl] = React.useState<string | null>(
+    null
+  )
+  const hasBannerImage = Boolean(
+    customBannerUrl && failedBannerUrl !== customBannerUrl
+  )
+
+  const collectionLabel = item.curriculum?.collectionName?.trim() || null
+  const isLockedPremium = ENABLE_PREMIUM_TIERS && item.isPremium && !isPremiumUser
+  const durationLabel = `${item.durationMinutes} phút · ${item.questionCount} câu`
 
   return (
-    <div className="group rounded-2xl overflow-hidden border border-border bg-card hover:border-primary/40 transition-colors flex flex-col relative">
-      {/* Cover Photo / Deterministic SVG Artwork */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
-        <PracticeCardCover item={item} skill={primarySkill} />
-
-        {/* Top Overlay Badge: Duration & Question count */}
-        <div className="absolute top-2 left-2 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-xs text-white text-[10px] font-medium tracking-tight">
-          <span>
-            {item.durationMinutes} phút · {item.questionCount} câu
-          </span>
-        </div>
-
-        {ENABLE_PREMIUM_TIERS && item.isPremium && (
-          <div className="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-[var(--brand-brass)] px-2 py-0.5 text-[10px] font-bold text-white dark:text-[#0b0e14]">
-            <IconCrown size={11} />
-            <span>Pro</span>
+    <article
+      data-slot="practice-card"
+      className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-[var(--elevation-card)] transition-all hover:border-border-strong hover:shadow-[var(--elevation-card-hover)]"
+    >
+      {/* 16:10 banner when bannerUrl exists; otherwise clean typographic header */}
+      {hasBannerImage ? (
+        <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-border bg-bg-subtle">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={customBannerUrl!}
+            alt={item.title}
+            onError={() => setFailedBannerUrl(customBannerUrl)}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            loading="lazy"
+          />
+          <div className="absolute top-2.5 left-2.5 rounded-md bg-black/65 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm tabular-nums">
+            {durationLabel}
           </div>
-        )}
-
-        {/* Bottom Overlay Chip: Passage / Part / Full Test */}
-        <div className="absolute bottom-2 left-2">
-          <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-surface/90 dark:bg-card/90 backdrop-blur-xs text-foreground border border-border">
-            {partInfo.badgeLabel}
-          </span>
+          <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5">
+            <Badge variant={isListening ? "categoryBlue" : "categoryTeal"}>
+              {partInfo.badgeLabel}
+            </Badge>
+          </div>
+          {ENABLE_PREMIUM_TIERS && item.isPremium && (
+            <div className="absolute top-2.5 right-2.5">
+              <Badge variant="pending">
+                <IconCrown aria-hidden />
+                Nâng cao
+              </Badge>
+            </div>
+          )}
         </div>
-      </div>
-
-      {/* Card Body */}
-      <div className="p-3.5 flex-1 flex flex-col justify-between space-y-2">
-        <div className="space-y-2">
-          {/* Title */}
+      ) : (
+        <header
+          data-slot="practice-editorial-cover"
+          className="px-4 pt-3.5 pb-1"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <Badge variant={isListening ? "categoryBlue" : "categoryTeal"}>
+                {partInfo.badgeLabel}
+              </Badge>
+              {collectionLabel && (
+                <span
+                  className="truncate text-[11px] font-medium text-muted-foreground"
+                  title={collectionLabel}
+                >
+                  {collectionLabel}
+                </span>
+              )}
+            </div>
+            <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+              {durationLabel}
+            </span>
+          </div>
+          {ENABLE_PREMIUM_TIERS && item.isPremium && (
+            <div className="mt-1.5">
+              <Badge variant="pending">
+                <IconCrown aria-hidden />
+                Nâng cao
+              </Badge>
+            </div>
+          )}
           <Heading
-            className="font-heading text-xs font-bold text-foreground line-clamp-2 leading-snug group-hover:text-primary transition-colors"
+            className="mt-2 line-clamp-2 font-serif text-[15px] font-semibold leading-snug text-foreground transition-colors group-hover:text-primary"
             title={item.title}
           >
-            {item.curriculum?.collectionName
-              ? `[${item.curriculum.collectionName}] - ${item.title}`
-              : item.title}
+            {item.title}
           </Heading>
+        </header>
+      )}
 
-          {/* Question Types List with Subtle Bullet Dots */}
-          <div className="space-y-0.5 text-[11px] text-muted-foreground">
-            {questionTags.map((qType) => (
-              <div key={qType} className="flex items-center gap-1.5 truncate">
-                <span className="w-1 h-1 rounded-full bg-muted-foreground/60 shrink-0" />
-                <span className="truncate">{qType}</span>
-              </div>
-            ))}
-          </div>
+      {/* Card Body */}
+      <div className="flex flex-1 flex-col justify-between gap-2.5 px-4 pt-1.5 pb-3.5">
+        <div className="flex flex-col gap-2">
+          {hasBannerImage && (
+            <div className="flex flex-col gap-0.5 pt-1">
+              {collectionLabel && (
+                <span className="truncate text-[11px] font-medium text-muted-foreground">
+                  {collectionLabel}
+                </span>
+              )}
+              <Heading
+                className="line-clamp-2 font-serif text-[15px] font-semibold leading-snug text-foreground transition-colors group-hover:text-primary"
+                title={item.title}
+              >
+                {item.title}
+              </Heading>
+            </div>
+          )}
+
+          {questionTags.length > 0 && (
+            <ul className="flex flex-col gap-0.5 text-xs text-text-secondary">
+              {questionTags.map((tag) => (
+                <li key={tag} className="flex items-center gap-1.5 truncate">
+                  <span
+                    aria-hidden
+                    className="size-1 shrink-0 rounded-full bg-muted-foreground/50"
+                  />
+                  <span className="truncate">{tag}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
-        {/* Card Footer Status / Actions */}
-        <div className="pt-2 border-t border-border mt-2 flex items-center justify-between">
-          {item.progress.status === "completed" ? (
-            <div className="flex items-center justify-between w-full">
-              <Badge
-                variant="success"
-                withDot
-                className="px-2 py-0.5 text-[11px]"
-                title={
-                  (item.questionCount ?? 0) === 0
-                    ? "Bài viết — giáo viên chấm và nhận xét"
-                    : item.progress.correctCount !== undefined
-                      ? `Đúng ${item.progress.correctCount} · Sai ${item.progress.wrongCount ?? 0} · Bỏ trống ${item.progress.blankCount ?? 0}`
-                      : undefined
-                }
-              >
-                {(item.questionCount ?? 0) === 0
-                  ? "Đã nộp"
-                  : item.progress.correctCount !== undefined
-                    ? `${item.progress.correctCount}/${
-                        (item.progress.correctCount ?? 0) +
-                        (item.progress.wrongCount ?? 0) +
-                        (item.progress.blankCount ?? 0)
-                      }`
-                    : item.progress.rawScore !== undefined
-                      ? `${item.progress.rawScore}/${item.progress.totalPoints ?? item.totalPoints ?? item.questionCount}`
-                      : "Đã làm"}
-              </Badge>
+        <PracticeItemMetadata item={item} />
+      </div>
+
+      {/* Card Footer */}
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-surface px-4 py-2.5">
+        {item.progress.status === "completed" ? (
+          <>
+            <Badge
+              variant={item.progress.showScore === false ? "warning" : "success"}
+              withDot
+              className="tabular-nums"
+              title={
+                item.progress.showScore !== false && item.progress.correctCount !== undefined
+                  ? `Đúng ${item.progress.correctCount} · Sai ${item.progress.wrongCount ?? 0} · Bỏ trống ${item.progress.blankCount ?? 0}`
+                  : undefined
+              }
+            >
+              {item.progress.showScore === false
+                ? "Chưa công bố điểm"
+                : item.progress.correctCount !== undefined
+                ? `${item.progress.correctCount}/${
+                    (item.progress.correctCount ?? 0) +
+                    (item.progress.wrongCount ?? 0) +
+                    (item.progress.blankCount ?? 0)
+                  }`
+                : item.progress.rawScore !== undefined
+                  ? `${item.progress.rawScore}/${
+                      item.progress.totalPoints ??
+                      item.totalPoints ??
+                      item.questionCount
+                    }`
+                  : "Đã hoàn thành"}
+            </Badge>
+            <div className="flex items-center gap-1.5">
               {item.progress.attemptId && (
-                <Button
-                  asChild
-                  size="sm"
-                  variant="outline"
-                  className="h-7 text-[11px] px-2.5 font-semibold rounded-lg border-border text-foreground hover:bg-muted"
-                >
+                <Button variant="outline" size="sm" asChild>
                   <Link href={`/student/results/${item.progress.attemptId}`}>
                     Xem lại
                   </Link>
                 </Button>
               )}
-            </div>
-          ) : item.progress.status === "in_progress" ? (
-            <div className="flex items-center justify-between w-full">
-              <Badge variant="warning" withDot className="px-2 py-0.5 text-[11px]">
-                Đang làm dở
-              </Badge>
               <Button
-                asChild
+                type="button"
                 size="sm"
-                className="h-7 text-[11px] px-3 font-semibold rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground"
+                onClick={() =>
+                  isLockedPremium ? onRequestUpgrade() : onStartPractice(item)
+                }
               >
-                <Link
-                  href={
-                    item.progress.attemptId
-                      ? `/exam/${item.progress.attemptId}`
-                      : `/exam/start/practice/${item.examId}`
-                  }
-                >
-                  Tiếp tục
-                </Link>
+                Luyện lại
               </Button>
             </div>
-          ) : !ENABLE_PREMIUM_TIERS ? (
-            <Button
-              asChild
-              size="sm"
-              className="w-full h-7 text-[11px] font-semibold rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground gap-1 cursor-pointer"
-            >
-              <Link href={`/exam/start/practice/${item.examId}`}>
-                <IconPlayerPlay size={12} />
-                <span>Làm bài ngay</span>
-              </Link>
-            </Button>
-          ) : item.isPremium && !isPremiumUser ? (
+          </>
+        ) : item.progress.status === "in_progress" ? (
+          <>
+            <Badge variant="warning" withDot>
+              Đang làm dở
+            </Badge>
             <Button
               type="button"
               size="sm"
-              onClick={onRequestUpgrade}
-              className="w-full h-7 text-[11px] font-semibold rounded-lg bg-[var(--brand-brass-light)] hover:bg-[var(--brand-brass)]/15 text-[var(--brand-brass)] border border-[var(--brand-brass)]/30 gap-1 cursor-pointer"
+              onClick={() => onStartPractice(item)}
             >
-              <IconLock size={12} />
-              <span>Mở khóa Pro</span>
+              <IconPlayerPlay data-icon="inline-start" aria-hidden />
+              Tiếp tục
             </Button>
-          ) : (
-            <div className="grid grid-cols-2 gap-1.5 w-full">
-              <Button
-                asChild
-                size="sm"
-                variant="outline"
-                className="h-7 px-2 text-[11px] font-semibold rounded-lg border-border hover:bg-muted gap-1"
-              >
-                <Link href={`/exam/start/practice/${item.examId}?mode=free`}>
-                  <IconPlayerPlay size={11} />
-                  <span>Luyện miễn phí</span>
-                </Link>
-              </Button>
-              {isPremiumUser ? (
-                <Button
-                  asChild
-                  size="sm"
-                  className="h-7 px-2 text-[11px] font-semibold rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground gap-1"
-                >
-                  <Link href={`/exam/start/practice/${item.examId}?mode=premium`}>
-                    <IconCrown size={11} />
-                    <span>Luyện gói Pro</span>
-                  </Link>
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={onRequestUpgrade}
-                  className="h-7 px-2 text-[11px] font-semibold rounded-lg bg-[var(--brand-brass)] hover:bg-[var(--brand-brass)]/90 text-white dark:text-[#0b0e14] gap-1 cursor-pointer"
-                >
-                  <IconCrown size={11} />
-                  <span>Luyện gói Pro</span>
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+          </>
+        ) : isLockedPremium ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onRequestUpgrade}
+            className="w-full"
+          >
+            <IconLock data-icon="inline-start" aria-hidden />
+            Mở khóa Tài khoản Nâng cao
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => onStartPractice(item)}
+            className={cn("w-full")}
+          >
+            <IconPlayerPlay data-icon="inline-start" aria-hidden />
+            Luyện ngay
+          </Button>
+        )}
+      </footer>
+    </article>
   )
 }

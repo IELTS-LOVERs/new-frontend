@@ -1,13 +1,15 @@
 import * as React from "react"
-import { describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import {
   HighlightControls,
   HighlightLayer,
   SelectableHighlightedText,
 } from "./highlight-layer"
+import { ReadingSection } from "./reading-section"
 import { GroupRenderer } from "./group-renderer"
-import type { CandidateQuestionGroup } from "@/lib/api/types"
+import { useExamSessionStore } from "@/stores/exam-session.store"
+import type { CandidateQuestionGroup, CandidateSection } from "@/lib/api/types"
 import type { ExamHighlightItem } from "@/features/exam-engine/lib/highlight"
 
 function selectRange(node: Node, start: number, end: number) {
@@ -46,6 +48,10 @@ function ControlledPassage() {
 }
 
 describe("HighlightLayer + SelectableHighlightedText", () => {
+  afterEach(() => {
+    cleanup()
+    useExamSessionStore.getState().reset()
+  })
   it("chỉ highlight đúng vùng bôi đen, không lan sang từ trùng", () => {
     const target = renderPassage()
     // Bôi đen từ "usually" thứ hai (index 14..21).
@@ -309,10 +315,10 @@ describe("HighlightLayer + SelectableHighlightedText", () => {
     expect(target.textContent).toBe(PASSAGE)
   })
 
-  it("portal tooltip và NoteEditor ra [data-exam-overlay-root] bên ngoài ancestor có CSS zoom", () => {
+  it("portal tooltip và NoteEditor ra [data-exam-overlay-root] bên ngoài <main>", () => {
     render(
       <div data-exam-overlay-root="" data-testid="overlay-root">
-        <main style={{ zoom: 1.3 }} data-testid="zoomed-main">
+        <main data-testid="inner-main">
           <HighlightLayer sectionIndex={0}>
             <SelectableHighlightedText targetId="passage" text={PASSAGE} />
           </HighlightLayer>
@@ -321,7 +327,7 @@ describe("HighlightLayer + SelectableHighlightedText", () => {
     )
 
     const overlayRoot = screen.getByTestId("overlay-root")
-    const zoomedMain = screen.getByTestId("zoomed-main")
+    const innerMain = screen.getByTestId("inner-main")
     const target = document.querySelector('[data-hl-target="passage"]') as HTMLElement
     const textNode = target.firstChild as Text
 
@@ -330,11 +336,193 @@ describe("HighlightLayer + SelectableHighlightedText", () => {
 
     const noteBtn = screen.getByRole("button", { name: /^Ghi chú$/ })
     expect(overlayRoot.contains(noteBtn)).toBe(true)
-    expect(zoomedMain.contains(noteBtn)).toBe(false)
+    expect(innerMain.contains(noteBtn)).toBe(false)
 
     fireEvent.click(noteBtn)
     const editorInput = screen.getByPlaceholderText("Nhập ghi chú của bạn...")
     expect(overlayRoot.contains(editorInput)).toBe(true)
-    expect(zoomedMain.contains(editorInput)).toBe(false)
+    expect(innerMain.contains(editorInput)).toBe(false)
+  })
+
+  it("bấm ghi chú trong NotesDrawer cuộn tới [data-hl-id], nháy ring 1.2s và xóa ghi chú không làm lệch offset", () => {
+    vi.useFakeTimers()
+    const scrollSpy = vi.fn()
+    const origScrollIntoView = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = scrollSpy
+
+    try {
+      const initialItems: ExamHighlightItem[] = [
+        {
+          id: "hl-1",
+          sectionIndex: 0,
+          targetId: "passage",
+          start: 0,
+          end: 7,
+          text: "usually",
+          note: "Ghi chú đầu",
+          createdAt: 1,
+        },
+        {
+          id: "hl-2",
+          sectionIndex: 0,
+          targetId: "passage",
+          start: 22,
+          end: 25,
+          text: "bad",
+          note: "Ghi chú cuối",
+          createdAt: 2,
+        },
+      ]
+
+      function Harness() {
+        const [items, setItems] = React.useState(initialItems)
+        return (
+          <HighlightLayer sectionIndex={0} items={items} onItemsChange={setItems}>
+            <HighlightControls />
+            <SelectableHighlightedText targetId="passage" text={PASSAGE} />
+          </HighlightLayer>
+        )
+      }
+
+      render(<Harness />)
+
+      const target = document.querySelector('[data-hl-target="passage"]') as HTMLElement
+      expect(target.querySelectorAll("mark")).toHaveLength(2)
+
+      fireEvent.click(screen.getByRole("button", { name: /Ghi chú/ }))
+
+      const viewBtns = screen.getAllByRole("button", { name: "Xem" })
+      fireEvent.click(viewBtns[1])
+
+      const secondMark = target.querySelector('[data-hl-id="hl-2"]') as HTMLElement
+      expect(scrollSpy).toHaveBeenCalledWith({
+        behavior: "smooth",
+        block: "center",
+      })
+      expect(secondMark.classList.contains("animate-pulse")).toBe(true)
+
+      vi.advanceTimersByTime(1200)
+      expect(secondMark.classList.contains("animate-pulse")).toBe(false)
+
+      // Mở lại drawer và xóa ghi chú đầu tiên -> ghi chú thứ 2 vẫn giữ nguyên text & offset
+      fireEvent.click(screen.getByRole("button", { name: /Ghi chú/ }))
+      const deleteBtns = screen.getAllByRole("button", { name: "Xóa ghi chú" })
+      fireEvent.click(deleteBtns[0])
+
+      const remainingMarks = target.querySelectorAll("mark")
+      expect(remainingMarks).toHaveLength(1)
+      expect(remainingMarks[0].getAttribute("data-hl-id")).toBe("hl-2")
+      expect(remainingMarks[0].textContent).toBe("bad")
+      expect(target.textContent).toBe(PASSAGE)
+    } finally {
+      Element.prototype.scrollIntoView = origScrollIntoView
+      vi.useRealTimers()
+    }
+  })
+
+  it("trên mobile (< md) đang ở tab Câu hỏi, bấm 'Xem' ghi chú Bài đọc tự chuyển sang tab Bài đọc và cuộn/nháy [data-hl-id]", () => {
+    vi.useFakeTimers()
+    const scrollSpy = vi.fn()
+    const origScrollIntoView = Element.prototype.scrollIntoView
+    const origMatchMedia = window.matchMedia
+    const origResizeObserver = globalThis.ResizeObserver
+    Element.prototype.scrollIntoView = scrollSpy
+    globalThis.ResizeObserver = class ResizeObserverStub {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: true,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+
+    try {
+      const section: CandidateSection = {
+        id: "sec-r-mobile",
+        skill: "reading",
+        part: 1,
+        title: "Reading Mobile",
+        passageText: PASSAGE,
+        instructions: "Read the passage.",
+        questionGroups: [
+          {
+            id: "grp-r1",
+            groupType: "short_answer",
+            instructions: "Answer Q1.",
+            config: {},
+            questions: [{ id: "q-r1", questionNumber: 1, prompt: "Question one" }],
+          },
+        ],
+      }
+
+      useExamSessionStore.getState().setHighlights([
+        {
+          id: "hl-passage-1",
+          sectionIndex: 0,
+          targetId: "passage",
+          start: 0,
+          end: 7,
+          text: "usually",
+          note: "Ghi chú bài đọc",
+          createdAt: 1,
+        },
+      ])
+      useExamSessionStore.getState().setNotesDrawerOpen(true)
+
+      function MobileReadingHarness() {
+        const [pane, setPane] = React.useState<"left" | "right">("right")
+        return (
+          <ReadingSection
+            section={section}
+            sectionIndex={0}
+            answers={{}}
+            flagged={{}}
+            onAnswer={vi.fn()}
+            onToggleFlag={vi.fn()}
+            mobilePane={pane}
+            onMobilePaneChange={setPane}
+          />
+        )
+      }
+
+      render(<MobileReadingHarness />)
+
+      // Đang ở pane "right" (Câu hỏi): nội dung bài đọc chưa mount
+      expect(document.querySelector('[data-hl-id="hl-passage-1"]')).toBeNull()
+      expect(screen.getByText("Ghi chú bài đọc")).toBeTruthy()
+
+      // Bấm "Xem" trong NotesDrawer
+      fireEvent.click(screen.getByRole("button", { name: "Xem" }))
+
+      // Chạy requestAnimationFrame sau khi pane "left" đã mount
+      act(() => {
+        vi.advanceTimersByTime(32)
+      })
+
+      const mark = document.querySelector('[data-hl-id="hl-passage-1"]') as HTMLElement
+      expect(mark).toBeTruthy()
+      expect(scrollSpy).toHaveBeenCalledWith({
+        behavior: "smooth",
+        block: "center",
+      })
+      expect(mark.classList.contains("animate-pulse")).toBe(true)
+
+      act(() => {
+        vi.advanceTimersByTime(1200)
+      })
+      expect(mark.classList.contains("animate-pulse")).toBe(false)
+    } finally {
+      Element.prototype.scrollIntoView = origScrollIntoView
+      window.matchMedia = origMatchMedia
+      globalThis.ResizeObserver = origResizeObserver
+      vi.useRealTimers()
+    }
   })
 })

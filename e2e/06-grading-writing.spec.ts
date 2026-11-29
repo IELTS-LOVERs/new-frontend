@@ -1,22 +1,25 @@
 import { test, expect } from "@playwright/test"
 import type { APIRequestContext, BrowserContext } from "@playwright/test"
 import { disableFullscreenGate } from "./helpers"
+import { DESKTOP_VIEWPORT } from "./support/assertions"
 import { createScenario, type Scenario } from "./support/scenario"
 import { openAs, startAttemptFromLobby, submitAttempt } from "./support/exam"
 
 /**
- * Flow 6 (frontend-spec §12.2) — Chấm Writing.
+ * Flow 6 (frontend-spec §12.2) — Chấm Writing & Continuous Grading Workspace.
  *
  * GV mở Writing Review Studio cho bài Writing đã nộp, chọn band + nhận xét và
- * lưu. HS thấy band đã chấm ở trang "đã nộp" và nhận xét chi tiết ở `/student/results/<attemptId>`.
+ * lưu. HS thấy band đã chấm ở trang "đã nộp" deep-link và nhận xét chi tiết ở `/student/results/<attemptId>`.
+ * Ngoài ra kiểm thử Hàng đợi chấm Writing, Máy tính 4 tiêu chí (TA/CC/LR/GRA) và Lưu nhanh không hỏi lại.
  */
 
 async function setupSubmittedWriting(
   context: BrowserContext,
-  request: APIRequestContext
+  request: APIRequestContext,
+  titlePrefix = "E2E Grading"
 ): Promise<{ scenario: Scenario; attemptId: string; studentPage: Awaited<ReturnType<BrowserContext["newPage"]>> }> {
   const scenario = await createScenario(request, {
-    titlePrefix: "E2E Grading",
+    titlePrefix,
     sections: [
       {
         skill: "writing",
@@ -47,7 +50,9 @@ async function setupSubmittedWriting(
         "Overall, the figures increased steadily over the period."
     )
   await submitAttempt(studentPage)
-  await expect(studentPage.getByRole("heading", { name: /Bạn đã nộp bài thành công/ })).toBeVisible()
+  await expect(
+    studentPage.locator('[data-slot="just-submitted-banner"]').getByText("Đã nộp bài thi thành công!")
+  ).toBeVisible()
 
   return { scenario, attemptId, studentPage }
 }
@@ -58,6 +63,7 @@ async function gradeViaStudio(
   attemptId: string
 ): Promise<void> {
   const teacherPage = await context.newPage()
+  await teacherPage.setViewportSize(DESKTOP_VIEWPORT)
   await openAs(teacherPage, scenario.teacher, "/teacher")
   await teacherPage.goto(`/teacher/grading/${attemptId}`)
   await expect(teacherPage.getByRole("heading", { name: "Chấm bài Writing" })).toBeVisible({
@@ -71,7 +77,7 @@ async function gradeViaStudio(
     .getByPlaceholder(/Lời nhắn động viên/)
     .fill("Nhận xét tổng quan E2E: tiếp tục phát huy.")
 
-  await teacherPage.getByRole("button", { name: /Hoàn tất & Lưu đánh giá/ }).click()
+  await teacherPage.getByRole("button", { name: /Lưu & Chuyển bài kế/ }).first().click()
   const confirm = teacherPage.getByRole("dialog")
   await expect(confirm.getByText("Xác nhận lưu điểm?")).toBeVisible()
   await confirm.getByRole("button", { name: "Xác nhận lưu điểm" }).click()
@@ -83,7 +89,7 @@ test.describe("Flow 6 — Chấm Writing", () => {
     const { scenario, attemptId, studentPage } = await setupSubmittedWriting(context, request)
     await gradeViaStudio(context, scenario, attemptId)
 
-    // HS thấy điểm Writing đã chấm ở trang "đã nộp".
+    // HS thấy điểm Writing đã chấm ở trang deep-link "đã nộp".
     await studentPage.goto(`/exam/${attemptId}/submitted`)
     await expect(
       studentPage.getByRole("heading", { name: /Bạn đã nộp bài thành công/ })
@@ -117,4 +123,67 @@ test.describe("Flow 6 — Chấm Writing", () => {
       await expect(studentPage.getByText("Band 6.5", { exact: true }).first()).toBeVisible()
     }
   )
+
+  test("Continuous Grading: Queue Rail, tính 4 tiêu chí, Lưu nhanh không hỏi lại & tự chuyển bài kế", async ({
+    context,
+    request,
+  }) => {
+    const uniqueTag = `Continuous-${Date.now().toString(36)}`
+    const sub1 = await setupSubmittedWriting(context, request, `E2E ${uniqueTag} A`)
+    await sub1.studentPage.close()
+    const sub2 = await setupSubmittedWriting(context, request, `E2E ${uniqueTag} B`)
+    await sub2.studentPage.close()
+
+    const teacherPage = await context.newPage()
+    await teacherPage.setViewportSize(DESKTOP_VIEWPORT)
+    await openAs(teacherPage, sub1.scenario.teacher, `/teacher/grading/${sub1.attemptId}`)
+    await expect(teacherPage.getByRole("heading", { name: "Chấm bài Writing" })).toBeVisible({
+      timeout: 20_000,
+    })
+
+    // 1. GradingQueueRail hiển thị và lọc tìm được cả 2 bài chờ chấm.
+    const queueRail = teacherPage.locator('aside[aria-label="Hàng đợi chấm Writing"]')
+    await expect(queueRail).toBeVisible()
+    await queueRail.locator("#queue-search").fill(uniqueTag)
+    await expect(queueRail.getByText(sub1.scenario.student.user.fullName)).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(queueRail.getByText(sub2.scenario.student.user.fullName)).toBeVisible({
+      timeout: 15_000,
+    })
+
+    // 2. Mở máy tính 4 tiêu chí (TA, CC, LR, GRA) và chọn 6.0 / 6.5 / 7.0 / 6.5 → TB 6.5.
+    await teacherPage.getByRole("button", { name: /Tính theo 4 tiêu chí/ }).click()
+    for (const [label, val] of [
+      ["Task 1 TA", "6.0"],
+      ["Task 1 CC", "6.5"],
+      ["Task 1 LR", "7.0"],
+      ["Task 1 GRA", "6.5"],
+    ] as const) {
+      await teacherPage.getByRole("combobox", { name: label }).click()
+      await teacherPage.getByRole("option", { name: val, exact: true }).click()
+    }
+    await expect(teacherPage.getByText("TB 6.5")).toBeVisible()
+
+    // 3. Bật "Lưu nhanh không hỏi lại" (#quick-save-toggle) → bấm "Lưu & Chuyển bài kế" không hiện dialog xác nhận.
+    const quickSave = teacherPage.locator("#quick-save-toggle")
+    await quickSave.check()
+    await expect(quickSave).toBeChecked()
+
+    const reviewPromise = teacherPage.waitForResponse(
+      (res) =>
+        res.url().includes("/api/writing-reviews") && res.request().method() === "POST"
+    )
+    await teacherPage.getByRole("button", { name: /Lưu & Chuyển bài kế/ }).first().click()
+    await expect(teacherPage.getByRole("dialog")).toHaveCount(0)
+
+    const reviewRes = await reviewPromise
+    expect(reviewRes.status()).toBe(201)
+    const reviewJson = (await reviewRes.json()) as {
+      data?: { nextPendingAttemptId?: string | null }
+    }
+    const nextId = reviewJson.data?.nextPendingAttemptId
+    expect(nextId).toBeTruthy()
+    await teacherPage.waitForURL(new RegExp(`/teacher/grading/${nextId}$`), { timeout: 20_000 })
+  })
 })

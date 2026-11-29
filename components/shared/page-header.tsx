@@ -33,7 +33,7 @@ export function PageHeader({
   children,
 }: PageHeaderProps) {
   return (
-    <div className={cn("space-y-3", className)}>
+    <div className={cn("flex flex-col gap-2", className)}>
       {breadcrumbs && breadcrumbs.length > 0 && (
         <Breadcrumb>
           <BreadcrumbList>
@@ -58,13 +58,13 @@ export function PageHeader({
         </Breadcrumb>
       )}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 space-y-1">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-col gap-0.5">
           <h1 className="font-heading text-xl font-semibold tracking-tight text-foreground">
             {title}
           </h1>
           {description && (
-            <div className="text-xs text-muted-foreground leading-normal">{description}</div>
+            <div className="text-xs leading-normal text-muted-foreground">{description}</div>
           )}
         </div>
         {actions && (

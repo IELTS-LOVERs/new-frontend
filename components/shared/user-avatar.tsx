@@ -16,7 +16,7 @@ const SIZE_CLASSES: Record<NonNullable<UserAvatarProps["size"]>, string> = {
   sm: "size-8 text-xs rounded-lg",
   md: "size-10 text-sm rounded-xl",
   lg: "size-12 text-base rounded-xl",
-  xl: "size-16 text-xl rounded-2xl",
+  xl: "size-16 text-xl rounded-lg",
 }
 
 export function UserAvatar({
@@ -33,7 +33,7 @@ export function UserAvatar({
   return (
     <div
       className={cn(
-        "relative flex shrink-0 items-center justify-center overflow-hidden bg-primary/10 font-heading font-bold text-primary select-none",
+        "relative flex shrink-0 items-center justify-center overflow-hidden bg-primary/10 font-heading font-bold text-primary ring-1 ring-border/80 select-none",
         SIZE_CLASSES[size],
         className
       )}

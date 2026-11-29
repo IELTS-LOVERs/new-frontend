@@ -25,71 +25,73 @@ export function PracticeUpgradeDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <div className="mx-auto flex size-11 items-center justify-center rounded-2xl bg-[var(--brand-brass-light)] text-[var(--brand-brass)]">
-            <IconCrown size={22} />
+          <div className="mx-auto flex size-10 items-center justify-center rounded-lg bg-[var(--pending-bg)] text-[var(--pending)]">
+            <IconCrown size={20} aria-hidden />
           </div>
-          <DialogTitle className="text-center font-heading text-lg font-bold">
-            So sánh gói Luyện đề miễn phí &amp; Pro
+          <DialogTitle className="text-center font-heading text-lg font-semibold">
+            So sánh Tài khoản Cơ bản &amp; Nâng cao
           </DialogTitle>
           <DialogDescription className="text-center text-xs">
-            Mở khoá toàn bộ bộ đề chuyên sâu, Transcript Listening, Bài mẫu &amp;
+            Mở khóa toàn bộ bộ đề chuyên sâu, bản chép lời Listening, bài mẫu &amp;
             tài liệu giải chi tiết.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-2 text-xs">
-          <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-2">
-            <p className="font-heading font-bold text-foreground">Gói miễn phí</p>
-            <ul className="space-y-1.5 text-muted-foreground">
+        <div className="grid grid-cols-1 gap-3 py-1 text-xs sm:grid-cols-2">
+          <div className="flex flex-col gap-2 rounded-lg border border-border bg-bg-subtle/50 p-3.5">
+            <p className="font-heading font-semibold text-foreground">
+              Tài khoản Cơ bản
+            </p>
+            <ul className="flex flex-col gap-1.5 text-muted-foreground">
               <li className="flex items-start gap-1.5">
-                <IconCheck size={14} className="text-[var(--success)] shrink-0 mt-0.5" />
-                <span>Làm toàn bộ bộ đề miễn phí</span>
+                <IconCheck size={14} className="mt-0.5 shrink-0 text-[var(--success)]" />
+                <span>Làm toàn bộ bộ đề cơ bản</span>
               </li>
               <li className="flex items-start gap-1.5">
-                <IconCheck size={14} className="text-[var(--success)] shrink-0 mt-0.5" />
+                <IconCheck size={14} className="mt-0.5 shrink-0 text-[var(--success)]" />
                 <span>Xem điểm số &amp; đáp án đúng/sai ngay</span>
               </li>
               <li className="flex items-start gap-1.5">
-                <IconLock size={14} className="text-muted-foreground/70 shrink-0 mt-0.5" />
-                <span>Khoá Transcript &amp; giải thích chi tiết</span>
+                <IconLock size={14} className="mt-0.5 shrink-0 text-muted-foreground" />
+                <span>Khóa bản chép lời &amp; giải thích chi tiết</span>
               </li>
               <li className="flex items-start gap-1.5">
-                <IconLock size={14} className="text-muted-foreground/70 shrink-0 mt-0.5" />
-                <span>Khoá bộ đề Pro &amp; Speaking Pro</span>
+                <IconLock size={14} className="mt-0.5 shrink-0 text-muted-foreground" />
+                <span>Khóa bộ đề Nâng cao &amp; Speaking</span>
               </li>
             </ul>
           </div>
 
-          <div className="rounded-xl border border-[var(--brand-brass)]/40 bg-[var(--brand-brass-light)] p-3.5 space-y-2">
+          <div className="flex flex-col gap-2 rounded-lg border border-[var(--pending-border)] bg-[var(--pending-bg)] p-3.5">
             <div className="flex items-center gap-1.5">
-              <p className="font-heading font-bold text-foreground">Gói Pro</p>
-              <Badge className="h-4 px-1.5 bg-[var(--brand-brass)] text-white dark:text-[#0b0e14] text-[9px]">
-                Pro
-              </Badge>
+              <p className="font-heading font-semibold text-foreground">
+                Tài khoản Nâng cao
+              </p>
+              <Badge variant="pending">Nâng cao</Badge>
             </div>
-            <ul className="space-y-1.5 text-foreground">
+            <ul className="flex flex-col gap-1.5 text-foreground">
               <li className="flex items-start gap-1.5">
-                <IconCheck size={14} className="text-[var(--brand-brass)] shrink-0 mt-0.5" />
-                <span>Toàn bộ kho đề Pro độc quyền</span>
+                <IconCheck size={14} className="mt-0.5 shrink-0 text-[var(--pending)]" />
+                <span>Toàn bộ kho đề Nâng cao độc quyền</span>
               </li>
               <li className="flex items-start gap-1.5">
-                <IconCheck size={14} className="text-[var(--brand-brass)] shrink-0 mt-0.5" />
-                <span>Xem Transcript &amp; giải thích chi tiết từng câu</span>
+                <IconCheck size={14} className="mt-0.5 shrink-0 text-[var(--pending)]" />
+                <span>Xem bản chép lời &amp; giải thích từng câu</span>
               </li>
               <li className="flex items-start gap-1.5">
-                <IconCheck size={14} className="text-[var(--brand-brass)] shrink-0 mt-0.5" />
-                <span>Video bài giảng, tài liệu &amp; từ vựng mở rộng</span>
+                <IconCheck size={14} className="mt-0.5 shrink-0 text-[var(--pending)]" />
+                <span>Video chữa bài, tài liệu &amp; từ vựng mở rộng</span>
               </li>
               <li className="flex items-start gap-1.5">
-                <IconCheck size={14} className="text-[var(--brand-brass)] shrink-0 mt-0.5" />
-                <span>Mở khoá bài mẫu Writing &amp; Speaking Pro</span>
+                <IconCheck size={14} className="mt-0.5 shrink-0 text-[var(--pending)]" />
+                <span>Mở khóa bài mẫu Writing &amp; Speaking</span>
               </li>
             </ul>
           </div>
         </div>
 
-        <DialogFooter className="sm:justify-between gap-2">
-          <p className="text-[11px] text-muted-foreground self-center">
+        <DialogFooter className="gap-2 sm:justify-between">
+          <p className="self-center text-[11px] text-muted-foreground">
             Liên hệ giáo viên phụ trách hoặc quản trị viên để nâng cấp tài khoản.
           </p>
           <Button size="sm" onClick={() => onOpenChange(false)}>

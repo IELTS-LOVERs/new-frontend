@@ -28,7 +28,7 @@
     background: var(--background);
     color: var(--foreground);
     border: 1px solid var(--border-strong);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     font: 500 1rem/1 var(--font-sans);
     text-decoration: none;
 }
@@ -156,7 +156,7 @@
 }
 
 .ds-section {
-    height: calc(var(--h, 1) * 100svh);
+    min-height: calc(var(--h, 1) * 100svh);
     padding-top: calc(var(--nav-h) + 40px);
     padding-bottom: 48px;
     display: flex;
@@ -252,7 +252,7 @@
     min-height: 44px;
     height: 44px;
     padding-inline: 20px;
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     font-size: 1rem;
     font-weight: 500;
     line-height: 1;

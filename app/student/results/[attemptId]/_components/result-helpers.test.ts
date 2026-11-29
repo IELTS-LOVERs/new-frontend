@@ -3,6 +3,7 @@ import type { AttemptResult, CandidateExam } from "@/lib/api/types"
 import {
   applyResultFilter,
   buildRowsBySkill,
+  computeMistakeMatrix,
   computeResultMetrics,
   countRowsForFilter,
 } from "./result-helpers"
@@ -140,10 +141,15 @@ describe("result-helpers", () => {
       expect(countRowsForFilter(rows, "correct")).toBe(1)
       expect(countRowsForFilter(rows, "wrong")).toBe(1)
       expect(countRowsForFilter(rows, "blank")).toBe(1)
+      expect(countRowsForFilter(rows, "wrong_or_blank")).toBe(2)
 
       expect(applyResultFilter(rows, "correct").map((r) => r.questionId)).toEqual(["q1"])
       expect(applyResultFilter(rows, "wrong").map((r) => r.questionId)).toEqual(["q2"])
       expect(applyResultFilter(rows, "blank").map((r) => r.questionId)).toEqual(["q3"])
+      expect(applyResultFilter(rows, "wrong_or_blank").map((r) => r.questionId)).toEqual([
+        "q2",
+        "q3",
+      ])
       expect(applyResultFilter(rows, "all")).toHaveLength(3)
     })
 
@@ -414,6 +420,67 @@ describe("result-helpers", () => {
       )
       expect(hiddenPracticeRaw.isScoreHidden).toBe(true)
       expect(hiddenPracticeRaw.wrongCount).toBe(0)
+    })
+  })
+
+  describe("computeMistakeMatrix", () => {
+    it("groups objective details by groupType, excludes writing, and tags highest error-rate type", () => {
+      const matrix = computeMistakeMatrix([
+        {
+          questionId: "q1",
+          skill: "reading",
+          groupType: "true_false_not_given",
+          studentAnswer: "FALSE",
+          acceptedAnswers: ["TRUE"],
+          isCorrect: false,
+        },
+        {
+          questionId: "q2",
+          skill: "reading",
+          groupType: "true_false_not_given",
+          studentAnswer: "",
+          acceptedAnswers: ["TRUE"],
+          isCorrect: false,
+        },
+        {
+          questionId: "q3",
+          skill: "reading",
+          groupType: "matching_headings",
+          studentAnswer: "ii",
+          acceptedAnswers: ["ii"],
+          isCorrect: true,
+        },
+        {
+          questionId: "w1",
+          skill: "writing",
+          groupType: "writing_task_1",
+          studentAnswer: "Essay",
+          acceptedAnswers: [],
+          isCorrect: false,
+        },
+      ])
+
+      expect(matrix).toHaveLength(2)
+      expect(matrix[0]).toMatchObject({
+        groupType: "true_false_not_given",
+        total: 2,
+        correct: 0,
+        wrong: 1,
+        blank: 1,
+        errorCount: 2,
+        errorRate: 100,
+        isHighestErrorRate: true,
+      })
+      expect(matrix[1]).toMatchObject({
+        groupType: "matching_headings",
+        total: 1,
+        correct: 1,
+        wrong: 0,
+        blank: 0,
+        errorCount: 0,
+        errorRate: 0,
+        isHighestErrorRate: false,
+      })
     })
   })
 })

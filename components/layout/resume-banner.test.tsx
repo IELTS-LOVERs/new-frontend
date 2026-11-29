@@ -28,7 +28,7 @@ const pastIso = (minutesAgo = 10) =>
 
 describe("ResumeBanner", () => {
   beforeEach(() => {
-    mockPathname = "/student"
+    mockPathname = "/student/practice"
     mockUseMyAttemptsQuery.mockReset()
     mockUseMyAttemptsQuery.mockReturnValue({
       isLoading: false,
@@ -41,7 +41,16 @@ describe("ResumeBanner", () => {
     cleanup()
   })
 
-  it("does NOT render and disables query when pathname is outside /student", () => {
+  it("does NOT render and disables query when pathname is outside /student/* or on exact /student", () => {
+    mockPathname = "/student"
+    const studentOverview = render(<ResumeBanner />)
+    expect(mockUseMyAttemptsQuery).toHaveBeenCalledWith(
+      { status: "in_progress", limit: 10 },
+      false
+    )
+    expect(studentOverview.container.firstChild).toBeNull()
+
+    cleanup()
     mockPathname = "/teacher/dashboard"
     const { container } = render(<ResumeBanner />)
 

@@ -1,8 +1,25 @@
 import type { SkillType } from "./common"
-import type { ExamKind } from "./exam"
+import type { ExamKind, ExamScoringMode } from "./exam"
+import type { ExamItemAnalysisRow } from "./product-intelligence"
 import type { AttemptScores, SubmissionStatus } from "./attempt"
 
-export interface ClassSummary {
+export interface ClassMetadata {
+  targetBand?: number | null
+  level?: string | null
+  schedule?: {
+    daysOfWeek?: number[]
+    startTime?: string
+    endTime?: string
+    timezone?: string
+    nextSessionAt?: string
+  } | null
+  startDate?: string | null
+  endDate?: string | null
+  status?: "active" | "archived"
+  lastActivityAt?: string | null
+}
+
+export interface ClassSummary extends ClassMetadata {
   id: string
   name: string
   code: string
@@ -53,6 +70,11 @@ export interface MyAssignment {
   attemptId: string | null
   scores: AttemptScores | null
   examKind?: ExamKind
+  showScore?: boolean
+  skills?: SkillType[]
+  questionCount?: number
+  maxAttempts?: number
+  attemptsUsed?: number
 }
 
 export interface AssignmentSummary {
@@ -98,6 +120,27 @@ export interface AssignmentStudentProgress {
   attemptId?: string | null
   attemptCount?: number
   needsCheck: boolean
+  isLateSubmission?: boolean
+  durationSeconds?: number | null
+  rawScore?: number
+  totalPoints?: number
+  percentage?: number
+  writingGraded?: boolean
+}
+
+export interface AssignmentProgressOverview {
+  totalStudents?: number
+  submittedCount?: number
+  submittedOnTimeCount?: number
+  submittedLateCount?: number
+  inProgressCount?: number
+  notStartedCount?: number
+  expiredNotSubmittedCount?: number
+  pendingWritingCount?: number
+  averageBand?: number | null
+  meanAccuracyPct?: number | null
+  examKind?: ExamKind
+  scoringMode?: ExamScoringMode
 }
 
 export interface AssignmentProgress {
@@ -110,5 +153,9 @@ export interface AssignmentProgress {
   maxAttempts: number
   status: AssignmentStatus
   averageBand: number | null
+  overview?: AssignmentProgressOverview
+  bandDistribution?: Array<{ band?: string | number; bucket?: string; count: number }>
+  practiceDistribution?: Array<{ bucket: string; count: number }>
+  topMissedQuestions?: ExamItemAnalysisRow[]
   students: AssignmentStudentProgress[]
 }

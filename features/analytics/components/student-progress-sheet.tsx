@@ -46,9 +46,9 @@ export function StudentProgressSheet({
             Tiến độ luyện tập, phân tích kỹ năng và độ hoàn thành mục tiêu
           </SheetDescription>
         </SheetHeader>
-        <div className="space-y-5 px-6 pb-8 pt-3">
-          <div className="rounded-xl border border-border p-4 bg-muted/15 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="space-y-1 text-center sm:text-left">
+        <div className="flex flex-col gap-5 px-6 pb-8 pt-3">
+          <div className="flex flex-col items-center justify-between gap-4 rounded-lg border border-border bg-muted/15 p-4 sm:flex-row">
+            <div className="flex flex-col gap-1 text-center sm:text-left">
               <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
                 Mức độ đạt mục tiêu
               </span>
@@ -68,7 +68,7 @@ export function StudentProgressSheet({
             </div>
           </div>
 
-          <div className="rounded-xl border border-border p-4 bg-card space-y-2">
+          <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
             <span className="text-xs font-semibold text-foreground block">
               Tương quan kỹ năng cá nhân (L, R, W)
             </span>
@@ -87,7 +87,7 @@ export function StudentProgressSheet({
             </div>
           </div>
 
-          <div className="rounded-xl border border-border p-4 bg-card space-y-2">
+          <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
             <span className="text-xs font-semibold text-foreground block">
               Xu hướng điểm số theo thời gian
             </span>
@@ -108,10 +108,12 @@ export function StudentProgressSheet({
               ) : (
                 <AreaChart
                   data={chartPoints.map((p) => ({
-                    label: new Date(p.submittedAt).toLocaleDateString("vi-VN", {
-                      day: "2-digit",
-                      month: "2-digit",
-                    }),
+                    label: p.submittedAt
+                      ? new Date(p.submittedAt).toLocaleDateString("vi-VN", {
+                          day: "2-digit",
+                          month: "2-digit",
+                        })
+                      : "—",
                     value: p.overall,
                   }))}
                   min={areaMin}

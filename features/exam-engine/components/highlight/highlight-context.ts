@@ -83,16 +83,18 @@ export function anchoredStyle(
     : { left, top: rect.top - 10, transform: "translate(-50%, -100%)" }
 }
 
-export function flashHighlightElement(el: HTMLElement, durationMs = 1800): void {
+const FLASH_CLASSES = [
+  "animate-pulse",
+  "ring-2",
+  "ring-primary",
+  "ring-offset-2",
+  "rounded-sm",
+] as const
+
+export function flashHighlightElement(el: HTMLElement, durationMs = 1200): void {
   if (typeof window === "undefined") return
-  el.style.outline = "2px solid #f59e0b"
-  el.style.outlineOffset = "2px"
-  el.style.boxShadow = "0 0 0 4px rgba(245, 158, 11, 0.3)"
-  el.style.transition = "all 200ms ease"
+  el.classList.add(...FLASH_CLASSES)
   window.setTimeout(() => {
-    el.style.outline = ""
-    el.style.outlineOffset = ""
-    el.style.boxShadow = ""
-    el.style.transition = ""
+    el.classList.remove(...FLASH_CLASSES)
   }, durationMs)
 }

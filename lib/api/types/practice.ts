@@ -1,5 +1,6 @@
 import type { SkillType } from "./common"
-import type { IExamCurriculum } from "./exam"
+import type { ExamMetadata, IExamCurriculum } from "./exam"
+import type { GroupTypeMasterySummary, SpeakingEvaluationItem, StudentProgressIntelligence } from "./product-intelligence"
 
 export type PracticeProgressStatus = "not_started" | "in_progress" | "completed"
 
@@ -13,9 +14,16 @@ export interface PracticeCatalogProgress {
   correctCount?: number
   wrongCount?: number
   blankCount?: number
+  showScore?: boolean
+  bestPercentage?: number
+  bestRawScore?: number
+  attemptsCount?: number
+  writingReviewStatus?: "pending" | "graded"
+  latestWritingBand?: number
+  bestWritingBand?: number
 }
 
-export interface PracticeCatalogItem {
+export interface PracticeCatalogItem extends ExamMetadata {
   examId: string
   title: string
   bannerUrl?: string
@@ -41,6 +49,12 @@ export interface PracticeCatalogItem {
 
 export interface PracticeCatalogResponse {
   items: PracticeCatalogItem[]
+  pagination?: {
+    total: number
+    page: number
+    limit: number
+    totalPages: number
+  }
 }
 
 export type DailyPracticeStatus = "both" | "listening_only" | "reading_only" | "none"
@@ -52,6 +66,7 @@ export interface PracticeHeatmapDay {
   reading: number
   /** Writing practice attempts on that day (teacher-graded). */
   writing?: number
+  attemptsCount?: number
 }
 
 export interface PracticeHeatmapResponse {
@@ -90,6 +105,17 @@ export interface WeeklyReportStudentItem {
   practiceAttempts: number
   practiceAccuracy: number | null
   mockAverageBand: number | null
+}
+
+export interface IndividualWeeklyReport extends WeeklyReportStudentItem {
+  class: WeeklyReportResponse["class"]
+  week: WeeklyReportResponse["week"]
+  teacherName?: string
+  rollingSkills?: StudentProgressIntelligence["rollingMockBand"]
+  weakestGroupType?: GroupTypeMasterySummary | null
+  recentWritingFeedback?: string | null
+  speakingEvaluation?: SpeakingEvaluationItem | null
+  zaloPlainTextSummary?: string
 }
 
 export interface WeeklyReportResponse {

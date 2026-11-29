@@ -5,10 +5,19 @@ export const dynamic = "force-dynamic"
 import * as React from "react"
 import Link from "next/link"
 import { parseAsString, useQueryState } from "nuqs"
+import { IconAlertCircle, IconInfoCircle } from "@tabler/icons-react"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+} from "@/components/ui/card"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardHeader, CardDescription, CardFooter } from "@/components/ui/card"
+import { Spinner } from "@/components/ui/spinner"
 import { toast } from "sonner"
 import { useLoginMutation } from "@/hooks/use-auth"
 import { formatApiError } from "@/lib/api/error-messages"
@@ -52,8 +61,8 @@ function LoginForm() {
   }
 
   return (
-    <Card className="border-border bg-card">
-      <CardHeader className="space-y-1 text-center">
+    <Card className="p-5 sm:p-6">
+      <CardHeader className="items-center text-center mb-4">
         <h1 className="font-heading text-xl font-semibold tracking-tight text-foreground">
           Chào mừng trở lại
         </h1>
@@ -63,75 +72,90 @@ function LoginForm() {
       </CardHeader>
 
       <form onSubmit={handleLogin}>
-        <CardContent className="space-y-4">
+        <CardContent className="flex flex-col gap-4">
           {(reason === "session_replaced" || reason === "token_revoked") && (
-            <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs text-foreground">
-              <p className="font-medium">
+            <Alert className="border-[var(--info-border)] bg-[var(--info-bg)] text-foreground">
+              <IconInfoCircle className="text-[var(--info)]" aria-hidden />
+              <AlertTitle className="text-xs font-semibold leading-snug">
                 {reason === "session_replaced"
                   ? "Phiên đăng nhập trước đã kết thúc vì tài khoản được đăng nhập trên thiết bị khác."
                   : "Phiên đăng nhập đã bị thu hồi. Vui lòng đăng nhập lại."}
-              </p>
+              </AlertTitle>
               {next?.startsWith("/exam") && (
-                <p className="mt-1 text-muted-foreground">
+                <AlertDescription className="text-xs text-muted-foreground">
                   Bài làm đã được lưu tạm trên thiết bị này. Đăng nhập lại để tiếp tục.
-                </p>
+                </AlertDescription>
               )}
-            </div>
+            </Alert>
           )}
 
           {formError && (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive font-medium">
-              {formError}
-            </div>
+            <Alert
+              variant="destructive"
+              className="border-[var(--error-border)] bg-[var(--danger-bg)]"
+            >
+              <IconAlertCircle aria-hidden />
+              <AlertDescription className="text-xs font-medium text-[var(--danger)]">
+                {formError}
+              </AlertDescription>
+            </Alert>
           )}
 
-          <div className="space-y-1.5">
-            <Label htmlFor="email" className="text-xs">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@example.com"
-              required
-              className="text-sm h-10"
-            />
-          </div>
+          <FieldGroup className="gap-4">
+            <Field className="gap-1.5">
+              <FieldLabel htmlFor="email" className="text-xs">
+                Email
+              </FieldLabel>
+              <Input
+                id="email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                required
+              />
+            </Field>
 
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="password" className="text-xs">Mật khẩu</Label>
-              <Link
-                href="/forgot-password"
-                className="text-xs text-primary hover:underline font-medium"
-              >
-                Quên mật khẩu?
-              </Link>
-            </div>
-            <Input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              required
-              className="text-sm h-10"
-            />
-          </div>
+            <Field className="gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel htmlFor="password" className="text-xs">
+                  Mật khẩu
+                </FieldLabel>
+                <Link
+                  href="/forgot-password"
+                  className="text-xs font-medium text-primary hover:underline"
+                >
+                  Quên mật khẩu?
+                </Link>
+              </div>
+              <Input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                required
+              />
+            </Field>
+          </FieldGroup>
 
           <Button
             type="submit"
-            className="w-full font-medium h-10"
+            variant="default"
+            className="w-full"
             disabled={loginMutation.isPending}
           >
-            {loginMutation.isPending ? "Đang đăng nhập..." : "Đăng nhập"}
+            {loginMutation.isPending && <Spinner data-icon="inline-start" aria-hidden />}
+            <span>{loginMutation.isPending ? "Đang đăng nhập..." : "Đăng nhập"}</span>
           </Button>
         </CardContent>
       </form>
 
-      <CardFooter className="flex justify-center border-t border-border pt-4 text-xs text-muted-foreground">
-        <span>Chưa có tài khoản? </span>
-        <Link href="/register" className="ml-1 font-medium text-primary hover:underline">
+      <CardFooter className="justify-center gap-1 text-xs text-muted-foreground">
+        <span>Chưa có tài khoản?</span>
+        <Link href="/register" className="font-medium text-primary hover:underline">
           Đăng ký ngay
         </Link>
       </CardFooter>

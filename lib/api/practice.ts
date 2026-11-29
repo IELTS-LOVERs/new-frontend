@@ -2,7 +2,10 @@ import { apiClient, downloadCsv } from "./client"
 import type {
   PracticeCatalogResponse,
   PracticeHeatmapResponse,
+  PracticeProgressStatus,
+  QuestionGroupType,
   WeeklyReportResponse,
+  IndividualWeeklyReport,
   IExamCurriculum,
   IExamPostSubmissionResources,
 } from "./types"
@@ -10,7 +13,12 @@ import type {
 export interface PracticeCatalogParams {
   collectionName?: string
   skill?: string
+  part?: number
+  questionType?: QuestionGroupType
+  status?: PracticeProgressStatus
   search?: string
+  page?: number
+  limit?: number
 }
 
 export async function getPracticeCatalogApi(
@@ -19,7 +27,12 @@ export async function getPracticeCatalogApi(
   const search = new URLSearchParams()
   if (params.collectionName) search.set("collectionName", params.collectionName)
   if (params.skill) search.set("skill", params.skill)
+  if (params.part && params.part > 0) search.set("part", String(params.part))
+  if (params.questionType) search.set("questionType", params.questionType)
+  if (params.status) search.set("status", params.status)
   if (params.search) search.set("search", params.search)
+  if (params.page && params.page > 0) search.set("page", String(params.page))
+  if (params.limit && params.limit > 0) search.set("limit", String(params.limit))
   const qs = search.toString()
   const { data } = await apiClient<PracticeCatalogResponse>(
     `/api/practice/catalog${qs ? `?${qs}` : ""}`
@@ -50,6 +63,20 @@ export async function getPracticeHeatmapApi(
 export interface WeeklyReportParams {
   weekStart?: string
   studentId?: string
+}
+
+export async function getIndividualWeeklyReportApi(
+  classId: string,
+  studentId: string,
+  params: WeeklyReportParams = {}
+): Promise<IndividualWeeklyReport> {
+  const search = new URLSearchParams()
+  if (params.weekStart) search.set("weekStart", params.weekStart)
+  const query = search.size ? `?${search}` : ""
+  const { data } = await apiClient<IndividualWeeklyReport>(
+    `/api/classes/${classId}/reports/weekly/students/${studentId}${query}`
+  )
+  return data
 }
 
 export async function getClassWeeklyReportApi(

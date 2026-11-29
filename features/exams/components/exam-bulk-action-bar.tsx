@@ -29,9 +29,9 @@ export function ExamBulkActionBar({
   if (selectedCount === 0) return null
 
   return (
-    <div className="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 flex items-center gap-3 rounded-2xl border border-border bg-card/95 px-4 py-3 shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-bottom-4 duration-200">
+    <div className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-lg border border-border bg-surface/95 px-4 py-3 shadow-lg backdrop-blur-md animate-in fade-in slide-in-from-bottom-4 duration-200">
       <div className="flex items-center gap-2 border-r border-border pr-3">
-        <span className="flex size-6 items-center justify-center rounded-full bg-primary font-mono text-xs font-bold text-primary-foreground">
+        <span className="flex size-6 items-center justify-center rounded-md bg-primary font-mono text-xs font-bold tabular-nums text-primary-foreground">
           {selectedCount}
         </span>
         <span className="text-xs font-medium text-foreground whitespace-nowrap">

@@ -1,5 +1,5 @@
 import * as React from "react"
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import LandingPage from "./page"
 import type { User } from "@/lib/api/types"
@@ -128,5 +128,54 @@ describe("LandingPage", () => {
     rerender(<LandingPage />)
     expect(mockReplace).toHaveBeenCalledWith("/admin")
     expect(screen.getByRole("link", { name: /Vào bảng điều khiển \(Quản trị viên\)/ }).getAttribute("href")).toBe("/admin")
+  })
+
+  it("supports interactive Split-Pane Exam Simulator Reading choices and live Writing word counter", () => {
+    const { container } = render(<LandingPage />)
+
+    // Reading mode default: click FALSE and verify instant selection state
+    const readingTab = screen.getByRole("tab", { name: "Reading" })
+    const writingTab = screen.getByRole("tab", { name: "Writing" })
+    expect(readingTab.getAttribute("aria-selected")).toBe("true")
+    expect(writingTab.getAttribute("aria-selected")).toBe("false")
+
+    const falseRadio = screen.getByRole("radio", { name: "FALSE" })
+    fireEvent.click(falseRadio)
+    expect(falseRadio.getAttribute("aria-checked")).toBe("true")
+    expect(screen.getByText("Đã chọn: FALSE")).toBeTruthy()
+
+    const notGivenRadio = screen.getByRole("radio", { name: "NOT GIVEN" })
+    fireEvent.click(notGivenRadio)
+    expect(notGivenRadio.getAttribute("aria-checked")).toBe("true")
+    expect(screen.getByText("Đã chọn: NOT GIVEN")).toBeTruthy()
+
+    // Switch through palette questions 4 and 5: never render inverted range, map to distinct questions
+    expect(screen.getByText("Câu 1 / 5 · True / False / Not Given")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Câu 4" }))
+    expect(screen.getByText("Câu 4 / 5 · True / False / Not Given")).toBeTruthy()
+    expect(screen.queryByText(/Câu hỏi [45]–3/)).toBeNull()
+    expect(screen.getByText(/4\. Underwater hydrophone arrays/)).toBeTruthy()
+    expect(screen.getByText("Chưa chọn")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("radio", { name: "TRUE" }))
+    expect(screen.getByText("Đã chọn: TRUE")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: "Câu 5" }))
+    expect(screen.getByText("Câu 5 / 5 · True / False / Not Given")).toBeTruthy()
+    expect(screen.queryByText(/Câu hỏi [45]–3/)).toBeNull()
+    expect(screen.getByText(/5\. Marine biologists agree/)).toBeTruthy()
+
+    // Switch to Writing tab and type to verify live tabular-nums word counter
+    fireEvent.click(writingTab)
+    expect(writingTab.getAttribute("aria-selected")).toBe("true")
+
+    const textarea = screen.getByLabelText(/Bài viết của bạn/i) as HTMLTextAreaElement
+    fireEvent.change(textarea, { target: { value: "One two three four five six" } })
+    expect(screen.getByTestId("landing-word-count").textContent).toBe("6 / 250 từ")
+
+    // Verify no rounded-2xl/rounded-3xl bloat and no "Band TB" abbreviation
+    expect(container.innerHTML).not.toMatch(/rounded-2xl|rounded-3xl/)
+    expect(container.textContent).not.toContain("Band TB")
+    expect(container.textContent).toContain("Band trung bình: 6.4")
   })
 })

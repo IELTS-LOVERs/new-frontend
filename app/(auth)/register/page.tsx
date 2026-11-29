@@ -6,11 +6,28 @@ import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { parseAsString, useQueryState } from "nuqs"
+import {
+  IconAlertCircle,
+  IconCircleCheck,
+  IconClockHour4,
+} from "@tabler/icons-react"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+} from "@/components/ui/card"
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardHeader, CardDescription, CardFooter } from "@/components/ui/card"
-import { IconCircleCheck, IconClockHour4 } from "@tabler/icons-react"
+import { Spinner } from "@/components/ui/spinner"
 import { toast } from "sonner"
 import { useRegisterMutation } from "@/hooks/use-auth"
 import { ApiError } from "@/lib/api/client"
@@ -98,22 +115,23 @@ function RegisterForm() {
 
   if (pendingNotice) {
     return (
-      <Card className="border border-border bg-card">
-        <CardHeader className="space-y-2 text-center">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[var(--warning-bg)] text-[var(--warning)]">
-            <IconClockHour4 size={24} />
+      <Card className="p-5 sm:p-6">
+        <CardHeader className="items-center text-center mb-4 gap-2">
+          <div className="flex size-10 items-center justify-center rounded-lg border border-[var(--pending-border)] bg-[var(--pending-bg)] text-[var(--pending)]">
+            <IconClockHour4 className="size-5" aria-hidden />
           </div>
-          <h1 className="font-heading text-xl font-extrabold tracking-tight text-foreground">
+          <h1 className="font-heading text-xl font-semibold tracking-tight text-foreground">
             Đăng ký đang chờ duyệt
           </h1>
           <CardDescription className="text-xs leading-relaxed">
             {pendingNotice}
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3 pt-0">
-          <div className="rounded-xl border border-border bg-muted/40 p-3.5 text-xs space-y-1">
+
+        <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-bg-subtle/60 p-3.5 text-xs">
             <div className="flex items-center gap-2 font-semibold text-foreground">
-              <IconCircleCheck size={15} className="text-[var(--success)] shrink-0" />
+              <IconCircleCheck className="size-4 shrink-0 text-[var(--success)]" aria-hidden />
               <span>Thông tin đã ghi nhận</span>
             </div>
             <p className="text-muted-foreground">
@@ -122,12 +140,13 @@ function RegisterForm() {
             {classCode && (
               <p className="text-muted-foreground">
                 Mã lớp đăng ký:{" "}
-                <span className="font-mono font-semibold text-foreground">{classCode}</span>
-                {" "}(sẽ tự động thêm vào lớp khi được duyệt)
+                <span className="font-mono font-semibold text-foreground">{classCode}</span>{" "}
+                (sẽ tự động thêm vào lớp khi được duyệt)
               </p>
             )}
           </div>
-          <Button asChild className="w-full font-semibold h-10">
+
+          <Button variant="default" asChild className="w-full">
             <Link href="/login">Quay lại trang đăng nhập</Link>
           </Button>
         </CardContent>
@@ -136,9 +155,9 @@ function RegisterForm() {
   }
 
   return (
-    <Card className="border border-border bg-card">
-      <CardHeader className="space-y-1 text-center">
-        <h1 className="font-heading text-2xl font-extrabold tracking-tight text-foreground">
+    <Card className="p-5 sm:p-6">
+      <CardHeader className="items-center text-center mb-4">
+        <h1 className="font-heading text-xl font-semibold tracking-tight text-foreground">
           Tạo tài khoản học viên
         </h1>
         <CardDescription className="text-xs">
@@ -147,79 +166,98 @@ function RegisterForm() {
       </CardHeader>
 
       <form onSubmit={handleRegister}>
-        <CardContent className="space-y-3.5">
+        <CardContent className="flex flex-col gap-4">
           {formError && (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive font-medium">
-              {formError}
-            </div>
+            <Alert
+              variant="destructive"
+              className="border-[var(--error-border)] bg-[var(--danger-bg)]"
+            >
+              <IconAlertCircle aria-hidden />
+              <AlertDescription className="text-xs font-medium text-[var(--danger)]">
+                {formError}
+              </AlertDescription>
+            </Alert>
           )}
 
-          <div className="space-y-1">
-            <Label htmlFor="fullName" className="text-xs">Họ và tên</Label>
-            <Input
-              id="fullName"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="Nguyễn Văn An"
-              required
-              className="text-sm h-9"
-            />
-          </div>
+          <FieldGroup className="gap-3.5">
+            <Field className="gap-1.5">
+              <FieldLabel htmlFor="fullName" className="text-xs">
+                Họ và tên
+              </FieldLabel>
+              <Input
+                id="fullName"
+                autoComplete="name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Nguyễn Văn An"
+                required
+              />
+            </Field>
 
-          <div className="space-y-1">
-            <Label htmlFor="email" className="text-xs">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@example.com"
-              required
-              className="text-sm h-9"
-            />
-          </div>
+            <Field className="gap-1.5">
+              <FieldLabel htmlFor="email" className="text-xs">
+                Email
+              </FieldLabel>
+              <Input
+                id="email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                required
+              />
+            </Field>
 
-          <div className="space-y-1">
-            <Label htmlFor="password" className="text-xs">Mật khẩu (≥ 8 ký tự)</Label>
-            <Input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              required
-              minLength={8}
-              className="text-sm h-9"
-            />
-          </div>
+            <Field className="gap-1.5">
+              <FieldLabel htmlFor="password" className="text-xs">
+                Mật khẩu (≥ 8 ký tự)
+              </FieldLabel>
+              <Input
+                id="password"
+                type="password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                required
+                minLength={8}
+              />
+            </Field>
 
-          <div className="space-y-1">
-            <Label htmlFor="classCode" className="text-xs text-muted-foreground">
-              Mã lớp học (nếu có lời mời)
-            </Label>
-            <Input
-              id="classCode"
-              value={classCode}
-              onChange={(e) => setClassCode(e.target.value.toUpperCase())}
-              placeholder="VD: FOUND1"
-              maxLength={6}
-              className="text-sm h-9 font-mono uppercase"
-            />
-          </div>
+            <Field className="gap-1.5">
+              <FieldLabel htmlFor="classCode" className="text-xs">
+                Mã lớp học (nếu có lời mời)
+              </FieldLabel>
+              <Input
+                id="classCode"
+                value={classCode}
+                onChange={(e) => setClassCode(e.target.value.toUpperCase())}
+                placeholder="VD: FOUND1"
+                maxLength={6}
+                className="font-mono uppercase"
+              />
+              <FieldDescription className="text-xs">
+                Bỏ trống nếu bạn tự luyện tập cá nhân.
+              </FieldDescription>
+            </Field>
+          </FieldGroup>
 
           <Button
             type="submit"
-            className="w-full font-bold h-10 mt-2"
+            variant="default"
+            className="w-full"
             disabled={registerMutation.isPending}
           >
-            {registerMutation.isPending ? "Đang tạo tài khoản..." : "Đăng ký học"}
+            {registerMutation.isPending && <Spinner data-icon="inline-start" aria-hidden />}
+            <span>{registerMutation.isPending ? "Đang tạo tài khoản..." : "Đăng ký học"}</span>
           </Button>
         </CardContent>
       </form>
 
-      <CardFooter className="flex justify-center border-t border-border pt-4 text-xs text-muted-foreground">
-        <span>Đã có tài khoản? </span>
-        <Link href="/login" className="ml-1 font-semibold text-primary hover:underline">
+      <CardFooter className="justify-center gap-1 text-xs text-muted-foreground">
+        <span>Đã có tài khoản?</span>
+        <Link href="/login" className="font-medium text-primary hover:underline">
           Đăng nhập
         </Link>
       </CardFooter>

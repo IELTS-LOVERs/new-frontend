@@ -1,8 +1,10 @@
+import { QUESTION_GROUP_TYPE_LABEL } from "@/lib/format"
 import { isAttemptScoreHidden, isRawAttemptScoring } from "@/lib/score-format"
 import type {
   AttemptResult,
   AttemptResultDetail,
   CandidateExam,
+  QuestionGroupType,
   SkillType,
 } from "@/lib/api/types"
 
@@ -14,6 +16,7 @@ export const TABS: Array<{ id: SkillType; label: string }> = [
 
 export const FILTERS = [
   { value: "all", label: "Tất cả" },
+  { value: "wrong_or_blank", label: "Chỉ xem câu sai / bỏ trống" },
   { value: "wrong", label: "Sai" },
   { value: "correct", label: "Đúng" },
   { value: "blank", label: "Bỏ trống" },
@@ -28,6 +31,18 @@ export interface ResultQuestionRow {
   groupType?: string
   groupInstructions?: string
   detail?: AttemptResultDetail
+}
+
+export interface MistakeMatrixRow {
+  groupType: string
+  label: string
+  total: number
+  correct: number
+  wrong: number
+  blank: number
+  errorCount: number
+  errorRate: number
+  isHighestErrorRate: boolean
 }
 
 export interface ResultMetrics {
@@ -67,8 +82,6 @@ export function buildRowsBySkill(
   }
 
   if (exam) {
-    // Numbering is canonical per skill (see backend normalizeExamSectionNumbering),
-    // so a mixed practice (e.g. Reading + Writing) keeps 1..N inside each skill.
     const skillOrder: Record<SkillType, number> = {
       listening: 0,
       reading: 0,
@@ -83,8 +96,6 @@ export function buildRowsBySkill(
           rowsBySkill[skill]?.push({
             questionId: q.id,
             order: q.questionNumber ?? skillOrder[skill],
-            // The snapshot holds the prompt the candidate actually saw; fall back
-            // to the live exam only for legacy attempts without a snapshot.
             prompt: detailByQuestionId.get(q.id)?.prompt || q.prompt,
             groupType: g.groupType,
             groupInstructions: g.instructions,
@@ -95,7 +106,6 @@ export function buildRowsBySkill(
     })
   }
 
-  // Fallback: nếu exam không có (chưa tải được) → dựng rows trực tiếp từ details
   if (!exam && result.details.length > 0) {
     result.details.forEach((d, idx) => {
       const isWriting =
@@ -130,6 +140,8 @@ function matchesResultFilter(
   switch (filter) {
     case "all":
       return true
+    case "wrong_or_blank":
+      return !d || !d.isCorrect
     case "correct":
       return Boolean(d?.isCorrect)
     case "wrong":
@@ -146,6 +158,7 @@ export function applyResultFilter(
   switch (filter) {
     case "all":
       return rows
+    case "wrong_or_blank":
     case "correct":
     case "wrong":
     case "blank":
@@ -161,6 +174,78 @@ export function countRowsForFilter(
 ): number {
   if (filter === "all") return rows.length
   return rows.filter((r) => matchesResultFilter(r, filter)).length
+}
+
+export function computeMistakeMatrix(
+  details: readonly AttemptResultDetail[]
+): MistakeMatrixRow[] {
+  const buckets = new Map<
+    string,
+    { total: number; correct: number; wrong: number; blank: number }
+  >()
+
+  for (const d of details) {
+    if (d.skill === "writing" || d.groupType?.startsWith("writing")) {
+      continue
+    }
+    const key = d.groupType?.trim() || "other"
+    let bucket = buckets.get(key)
+    if (!bucket) {
+      bucket = { total: 0, correct: 0, wrong: 0, blank: 0 }
+      buckets.set(key, bucket)
+    }
+    bucket.total += 1
+    if (d.isCorrect) {
+      bucket.correct += 1
+    } else if (isBlankAnswer(d.studentAnswer)) {
+      bucket.blank += 1
+    } else {
+      bucket.wrong += 1
+    }
+  }
+
+  if (buckets.size === 0) return []
+
+  const rows = Array.from(buckets.entries()).map(([groupType, stats]) => {
+    const errorCount = stats.wrong + stats.blank
+    const errorRate =
+      stats.total > 0 ? Math.round((errorCount / stats.total) * 100) : 0
+    const label =
+      QUESTION_GROUP_TYPE_LABEL[groupType as QuestionGroupType] ??
+      (groupType === "other"
+        ? "Dạng khác"
+        : groupType.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()))
+
+    return {
+      groupType,
+      label,
+      total: stats.total,
+      correct: stats.correct,
+      wrong: stats.wrong,
+      blank: stats.blank,
+      errorCount,
+      errorRate,
+      isHighestErrorRate: false,
+    }
+  })
+
+  rows.sort(
+    (a, b) =>
+      b.errorRate - a.errorRate ||
+      b.errorCount - a.errorCount ||
+      b.total - a.total
+  )
+
+  const maxErrorRate = rows[0]?.errorRate ?? 0
+  if (maxErrorRate > 0) {
+    for (const row of rows) {
+      if (row.errorRate === maxErrorRate && row.errorCount > 0) {
+        row.isHighestErrorRate = true
+      }
+    }
+  }
+
+  return rows
 }
 
 export function computeResultMetrics(
@@ -229,10 +314,6 @@ export function computeResultMetrics(
   const blankCount = isScoreHidden ? 0 : (result.blankCount ?? fallbackBlank)
   const countTotal = isScoreHidden ? 0 : correctCount + wrongCount + blankCount
 
-  // Writing-only practice has no auto-gradable questions, so the correct/wrong
-  // cards would read "0/0" (or "0/1" — practice attempts persist a
-  // questionCount that still includes writing). Those results show the
-  // teacher-graded status instead.
   const objectiveDetails = result.details.filter(
     (d) => !(d.skill === "writing" || d.groupType?.startsWith("writing"))
   )

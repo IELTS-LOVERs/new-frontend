@@ -84,6 +84,7 @@ vi.mock("@/components/shared/edit-exam-button", () => ({
 vi.mock("@/components/shared/charts", () => ({
   BarChart: () => null,
   HBarChart: () => null,
+  SkillBarsChart: () => null,
 }))
 
 vi.mock("@/features/exams/components/exam-curriculum-dialog", () => ({
@@ -190,7 +191,7 @@ describe("TeacherExamDetailPage (/teacher/exams/[examId])", () => {
     cleanup()
   })
 
-  it("khi exam.kind === 'practice': breadcrumb trỏ /teacher/practices, ẩn tab Đợt giao + Giao bài, tắt query assignments và mở lộ trình", () => {
+  it("khi exam.kind === 'practice': breadcrumb trỏ /teacher/materials/exams?tab=practice, ẩn tab Đợt giao + Giao bài, tắt query assignments và mở lộ trình", () => {
     mockTab = "assignments"
     mockUseTeacherExamDetailQuery.mockReturnValue({
       isLoading: false,
@@ -205,12 +206,12 @@ describe("TeacherExamDetailPage (/teacher/exams/[examId])", () => {
 
     render(<TeacherExamDetailPage />)
 
-    // Breadcrumb trỏ về Bài luyện tập (/teacher/practices)
+    // Breadcrumb trỏ về Bài luyện tập (/teacher/materials/exams?tab=practice)
     expect(screen.getByRole("link", { name: "Tổng quan" }).getAttribute("href")).toBe(
       "/teacher"
     )
     expect(screen.getByRole("link", { name: "Bài luyện tập" }).getAttribute("href")).toBe(
-      "/teacher/practices"
+      "/teacher/materials/exams?tab=practice"
     )
     expect(screen.queryByRole("link", { name: "Đề thi" })).toBeNull()
 
@@ -230,12 +231,12 @@ describe("TeacherExamDetailPage (/teacher/exams/[examId])", () => {
     // Hành động cho bài luyện tập
     expect(
       screen.getByRole("link", { name: /Xếp vào Bộ đề/i }).getAttribute("href")
-    ).toBe("/teacher/collections")
+    ).toBe("/teacher/materials/exams?tab=collections")
     fireEvent.click(screen.getByRole("button", { name: /Chỉnh sửa lộ trình/i }))
     expect(screen.getByRole("dialog").textContent).toContain("Cam 18 Reading Passage 1")
   })
 
-  it("khi exam.kind === 'mock' và published: breadcrumb trỏ /teacher/exams và hiển thị Đợt giao + Giao bài", () => {
+  it("khi exam.kind === 'mock' và published: breadcrumb trỏ /teacher/materials/exams?tab=mock và hiển thị Đợt giao + Giao bài", () => {
     mockUseTeacherExamDetailQuery.mockReturnValue({
       isLoading: false,
       isError: false,
@@ -246,7 +247,7 @@ describe("TeacherExamDetailPage (/teacher/exams/[examId])", () => {
     render(<TeacherExamDetailPage />)
 
     expect(screen.getByRole("link", { name: "Đề thi" }).getAttribute("href")).toBe(
-      "/teacher/exams"
+      "/teacher/materials/exams?tab=mock"
     )
     expect(mockUseTeacherAssignmentsQuery).toHaveBeenCalledWith(
       { examId: "exam-1", limit: 100 },
@@ -255,5 +256,44 @@ describe("TeacherExamDetailPage (/teacher/exams/[examId])", () => {
     expect(screen.getByRole("tab", { name: /Đợt giao/ })).toBeTruthy()
     expect(screen.getByRole("button", { name: /Giao bài/i })).toBeTruthy()
     expect(screen.queryByRole("button", { name: /Chỉnh sửa lộ trình/i })).toBeNull()
+  })
+
+  it("tab Thống kê hiển thị nhãn tiếng Việt thuần túy và bảng câu khó nhất", () => {
+    mockTab = "analytics"
+    mockUseTeacherExamDetailQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: makeExamDetail({ kind: "mock", status: "published" }),
+      refetch: mockRefetch,
+    })
+    mockUseExamAnalyticsQuery.mockReturnValue({
+      isLoading: false,
+      data: {
+        attemptCount: 12,
+        averageBand: 6.5,
+        bandDistribution: [{ band: 6.5, count: 5 }],
+        sectionAccuracy: [{ skill: "reading", part: 1, label: "Passage 1", accuracy: 78 }],
+        hardestQuestions: [
+          {
+            questionId: "q-10",
+            prompt: "Sample hard question",
+            skill: "reading",
+            part: 1,
+            accuracy: 35,
+            acceptedAnswer: "FALSE",
+          },
+        ],
+      },
+    })
+
+    render(<TeacherExamDetailPage />)
+
+    expect(screen.getByText("Tổng lượt nộp")).toBeTruthy()
+    expect(screen.getByText("Điểm trung bình tổng")).toBeTruthy()
+    expect(screen.getByText("Tỷ lệ đúng cao nhất")).toBeTruthy()
+    expect(screen.getByText("Phần khó nhất")).toBeTruthy()
+    expect(screen.queryByText(/Accuracy/i)).toBeNull()
+    expect(screen.getByText("65%")).toBeTruthy()
+    expect(screen.getByText("FALSE")).toBeTruthy()
   })
 })

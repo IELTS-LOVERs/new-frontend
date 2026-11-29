@@ -13,6 +13,7 @@ export interface ListUsersParams {
   status?: UserStatus
   accountTier?: AccountTier
   search?: string
+  sort?: "created_asc" | "created_desc"
   page?: number
   limit?: number
 }
@@ -48,6 +49,7 @@ export async function getUsersApi(params: ListUsersParams = {}): Promise<ListUse
   if (params.status) search.set("status", params.status)
   if (params.accountTier) search.set("accountTier", params.accountTier)
   if (params.search) search.set("search", params.search)
+  if (params.sort) search.set("sort", params.sort)
   if (params.page) search.set("page", String(params.page))
   if (params.limit) search.set("limit", String(params.limit))
   const qs = search.toString()

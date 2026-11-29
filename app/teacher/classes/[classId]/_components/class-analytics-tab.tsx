@@ -3,10 +3,18 @@
 import {
   BarChart,
   DonutChart,
-  RadarChart,
+  SkillBarsChart,
   type BarDatum,
+  type SkillBarItem,
 } from "@/components/shared/charts"
 import { Badge } from "@/components/ui/badge"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -16,12 +24,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { formatBand } from "@/lib/format"
 import type { ClassRosterStudent } from "@/lib/api/types"
+import { formatBand } from "@/lib/format"
 
 export interface ClassAnalyticsTabProps {
   isLoading: boolean
-  radarData: Array<{ label: string; value: number; max: number }>
+  skillItems: SkillBarItem[]
   bandDistributionData: BarDatum[]
   targetDonutData: Array<{ label: string; value: number; colorVar: string }>
   targetAchievement: { achieved: number; below: number; total: number }
@@ -30,135 +38,119 @@ export interface ClassAnalyticsTabProps {
 
 export function ClassAnalyticsTab({
   isLoading,
-  radarData,
+  skillItems,
   bandDistributionData,
   targetDonutData,
   targetAchievement,
   ranking,
 }: ClassAnalyticsTabProps) {
   return (
-    <>
+    <div className="flex flex-col gap-6">
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Skeleton className="h-72 w-full" />
-          <Skeleton className="h-72 w-full" />
-          <Skeleton className="h-72 w-full" />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <Skeleton className="h-72 w-full rounded-lg" />
+          <Skeleton className="h-72 w-full rounded-lg" />
+          <Skeleton className="h-72 w-full rounded-lg" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* 1. Radar Chart: Đánh giá 4 kỹ năng */}
-          <div className="rounded-xl border border-border bg-card p-5 space-y-3">
-            <div>
-              <h2 className="font-heading font-semibold text-sm text-foreground">
-                Đánh giá 4 kỹ năng
-              </h2>
-              <p className="text-xs text-muted-foreground">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {/* 1. SkillBarsChart: Band trung bình theo kỹ năng */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-sm">Đánh giá theo kỹ năng</CardTitle>
+              <CardDescription className="text-xs">
                 Điểm trung bình từng kỹ năng của lớp
-              </p>
-            </div>
-            <div className="py-2 flex justify-center">
-              <RadarChart data={radarData} size={220} />
-            </div>
-          </div>
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col justify-center">
+              <SkillBarsChart items={skillItems} max={9} showTargetDelta={false} />
+            </CardContent>
+          </Card>
 
-          {/* 2. Bar Chart: Phân bố điểm Overall */}
-          <div className="rounded-xl border border-border bg-card p-5 space-y-3">
-            <div>
-              <h2 className="font-heading font-semibold text-sm text-foreground">
-                Phân bố điểm Overall
-              </h2>
-              <p className="text-xs text-muted-foreground">
+          {/* 2. Bar Chart: Phân bố điểm tổng */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-sm">Phân bố band điểm</CardTitle>
+              <CardDescription className="text-xs">
                 Số lượng học sinh theo từng dải điểm
-              </p>
-            </div>
-            <div className="pt-4">
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-2">
               <BarChart
                 data={bandDistributionData}
                 formatter={(v) => `${v} HS`}
                 height={150}
               />
-            </div>
-          </div>
+            </CardContent>
+          </Card>
 
           {/* 3. Donut Chart: Tỷ lệ đạt mục tiêu */}
-          <div className="rounded-xl border border-border bg-card p-5 space-y-3">
-            <div>
-              <h2 className="font-heading font-semibold text-sm text-foreground">
-                Tỷ lệ đạt mục tiêu
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                So với Band mục tiêu từng học sinh (đã có điểm Overall)
-              </p>
-            </div>
-            <div className="py-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-sm">Tỷ lệ đạt mục tiêu</CardTitle>
+              <CardDescription className="text-xs">
+                So với Band mục tiêu từng học sinh (đã có điểm tổng)
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex items-center justify-center">
               <DonutChart
                 data={targetDonutData}
                 centerValue={`${targetAchievement.achieved}/${targetAchievement.total}`}
                 centerLabel="Đạt mục tiêu"
                 size={160}
               />
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         </div>
       )}
 
-      {/* Ranking & Leaderboard Table */}
-      <div className="space-y-3">
-        <div>
-          <h2 className="font-heading text-sm sm:text-base font-semibold text-foreground">
+      {/* Flat Leaderboard Table (no Card wrapper) */}
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="font-heading text-sm font-semibold text-foreground sm:text-base">
             Bảng xếp hạng năng lực học sinh
           </h2>
           <p className="text-xs text-muted-foreground">
-            Sắp xếp theo thứ tự điểm Overall từ cao xuống thấp
+            Sắp xếp theo thứ tự điểm tổng từ cao xuống thấp
           </p>
         </div>
 
-        <div className="rounded-xl border border-border bg-card overflow-hidden">
+        <div className="overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--elevation-card)]">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-12 text-xs">#</TableHead>
-                <TableHead className="text-xs">Học sinh</TableHead>
-                <TableHead className="text-center font-mono text-xs w-24">
-                  Listening
-                </TableHead>
-                <TableHead className="text-center font-mono text-xs w-24">
-                  Reading
-                </TableHead>
-                <TableHead className="text-center font-mono text-xs w-24">
-                  Writing
-                </TableHead>
-                <TableHead className="text-center font-mono text-xs w-24">
-                  Overall
-                </TableHead>
-                <TableHead className="text-center font-mono text-xs w-24">
-                  Mục tiêu
-                </TableHead>
+                <TableHead className="w-12">#</TableHead>
+                <TableHead>Học sinh</TableHead>
+                <TableHead className="w-24 text-center font-mono">Listening</TableHead>
+                <TableHead className="w-24 text-center font-mono">Reading</TableHead>
+                <TableHead className="w-24 text-center font-mono">Writing</TableHead>
+                <TableHead className="w-24 text-center font-mono">Tổng</TableHead>
+                <TableHead className="w-28 text-center font-mono">Mục tiêu</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {ranking.map((s, i) => (
-                <TableRow key={s.id} className="hover:bg-muted/20">
-                  <TableCell className="font-mono text-xs text-muted-foreground">
+                <TableRow key={s.id}>
+                  <TableCell className="font-mono text-xs text-muted-foreground tabular-nums">
                     {i + 1}
                   </TableCell>
-                  <TableCell className="font-medium text-xs sm:text-sm text-foreground">
+                  <TableCell className="font-medium text-foreground">
                     {s.fullName}
                   </TableCell>
-                  <TableCell className="text-center font-mono text-xs font-medium">
+                  <TableCell className="text-center font-mono text-xs font-medium tabular-nums">
                     {formatBand(s.listening)}
                   </TableCell>
-                  <TableCell className="text-center font-mono text-xs font-medium">
+                  <TableCell className="text-center font-mono text-xs font-medium tabular-nums">
                     {formatBand(s.reading)}
                   </TableCell>
-                  <TableCell className="text-center font-mono text-xs font-medium">
+                  <TableCell className="text-center font-mono text-xs font-medium tabular-nums">
                     {formatBand(s.writing)}
                   </TableCell>
-                  <TableCell className="text-center font-mono text-xs font-semibold text-primary">
+                  <TableCell className="text-center font-mono text-xs font-semibold text-primary tabular-nums">
                     {formatBand(s.overall)}
                   </TableCell>
-                  <TableCell className="text-center">
-                    <Badge variant="outline" className="font-mono text-[11px]">
+                  <TableCell className="text-center tabular-nums">
+                    <Badge variant="outline" className="font-mono text-[11px] tabular-nums">
                       Mục tiêu {formatBand(s.targetBand)}
                     </Badge>
                   </TableCell>
@@ -167,7 +159,7 @@ export function ClassAnalyticsTab({
             </TableBody>
           </Table>
         </div>
-      </div>
-    </>
+      </section>
+    </div>
   )
 }

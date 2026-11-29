@@ -110,8 +110,8 @@ export function AddStudentsDialog({
             Nhập nhiều email, cách nhau bởi dấu phẩy hoặc xuống dòng. Hệ thống sẽ thêm từng tài khoản.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-3">
-          <div className="space-y-1.5">
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
             <Label className="text-xs">Danh sách email</Label>
             <Textarea
               value={raw}
@@ -123,11 +123,11 @@ export function AddStudentsDialog({
             />
           </div>
           {results.length > 0 && (
-            <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-xl border border-border p-2">
+            <div className="flex max-h-40 flex-col gap-1.5 overflow-y-auto rounded-lg border border-border p-2">
               {results.map((r, i) => (
                 <div
                   key={i}
-                  className="flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs"
+                  className="flex shrink-0 items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs"
                 >
                   <span className="truncate font-mono text-muted-foreground">{r.email}</span>
                   {r.status === "added" && (

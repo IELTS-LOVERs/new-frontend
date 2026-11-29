@@ -2,8 +2,11 @@ import * as React from "react"
 import { describe, expect, it, vi, beforeEach } from "vitest"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, renderHook } from "@testing-library/react"
-import { useUpdateAssignmentMutation } from "./use-assignments"
-import { updateAssignmentApi } from "@/lib/api/assignments"
+import {
+  useBulkCreateAssignmentMutation,
+  useUpdateAssignmentMutation,
+} from "./use-assignments"
+import { bulkCreateAssignmentsApi, updateAssignmentApi } from "@/lib/api/assignments"
 import { queryKeys } from "@/lib/api/query-keys"
 
 vi.mock("@/lib/api/assignments", async (importOriginal) => {
@@ -11,6 +14,7 @@ vi.mock("@/lib/api/assignments", async (importOriginal) => {
   return {
     ...actual,
     updateAssignmentApi: vi.fn(),
+    bulkCreateAssignmentsApi: vi.fn(),
   }
 })
 
@@ -98,5 +102,62 @@ describe("useUpdateAssignmentMutation", () => {
         await result.current.mutateAsync({ status: "archived" })
       })
     ).rejects.toThrow("Thiếu mã bài tập")
+  })
+})
+
+describe("useBulkCreateAssignmentMutation", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it("gọi bulkCreateAssignmentsApi và invalidate assignments + dashboard", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { mutations: { retry: false } },
+    })
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries")
+    vi.mocked(bulkCreateAssignmentsApi).mockResolvedValueOnce({
+      createdCount: 2,
+      assignments: [
+        {
+          id: "a1",
+          examId: "e1",
+          classId: "c1",
+          studentId: null,
+          deadline: null,
+          status: "active",
+          maxAttempts: 1,
+          shuffleQuestions: false,
+          showScoreAfterSubmit: true,
+        },
+        {
+          id: "a2",
+          examId: "e1",
+          classId: "c2",
+          studentId: null,
+          deadline: null,
+          status: "active",
+          maxAttempts: 1,
+          shuffleQuestions: false,
+          showScoreAfterSubmit: true,
+        },
+      ],
+    })
+
+    const { result } = renderHook(() => useBulkCreateAssignmentMutation(), {
+      wrapper: createWrapper(queryClient),
+    })
+
+    const payload = {
+      examId: "e1",
+      classIds: ["c1", "c2"],
+      maxAttempts: 1,
+    }
+    await act(async () => {
+      await result.current.mutateAsync(payload)
+    })
+
+    expect(bulkCreateAssignmentsApi).toHaveBeenCalledWith(payload)
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["assignments"] })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["dashboard"] })
   })
 })

@@ -11,18 +11,23 @@ import {
   IconUsers,
 } from "@tabler/icons-react"
 import { toast } from "sonner"
+import { WorkspaceHeader } from "@/components/layout/workspace-header"
+import { AssignDialog } from "@/components/shared/assign-dialog"
 import { EmptyState } from "@/components/shared/empty-state"
-import { PageHeader } from "@/components/shared/page-header"
 import { StatCard } from "@/components/shared/stat-card"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
+import { Card, CardContent } from "@/components/ui/card"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useClassesQuery, useDeleteClassMutation } from "@/hooks/use-classes"
 import { ApiError } from "@/lib/api/client"
 import { formatApiError } from "@/lib/api/error-messages"
 import type { ClassSummary } from "@/lib/api/types"
-import { useClassesQuery, useDeleteClassMutation } from "@/hooks/use-classes"
-import { computeClassListStats, filterClasses } from "./class-list-helpers"
 import { ClassListMobileCards } from "./_components/class-list-mobile-cards"
 import { ClassListTable } from "./_components/class-list-table"
 import { CreateClassDialog } from "./_components/create-class-dialog"
@@ -31,6 +36,7 @@ import {
   DeleteClassDialog,
 } from "./_components/delete-class-dialogs"
 import { EditClassDialog } from "./_components/edit-class-dialog"
+import { computeClassListStats, filterClasses } from "./class-list-helpers"
 
 export default function TeacherClassesPage() {
   const [searchQuery, setSearchQuery] = React.useState("")
@@ -43,10 +49,8 @@ export default function TeacherClassesPage() {
     }
   }, [])
 
-  // Data sources
   const classesQuery = useClassesQuery()
 
-  // Dialog states
   const [action, setAction] = useQueryState("action", parseAsString.withDefault(""))
   const [isCreateOpen, setIsCreateOpen] = React.useState(false)
   const lastHandledActionRef = React.useRef("")
@@ -62,6 +66,7 @@ export default function TeacherClassesPage() {
     void setAction(null, { history: "replace" })
   }, [action, setAction])
 
+  const [assigningClassId, setAssigningClassId] = React.useState<string | null>(null)
   const [editingClass, setEditingClass] = React.useState<ClassSummary | null>(null)
   const [deletingClass, setDeletingClass] = React.useState<ClassSummary | null>(null)
   const [deleteBlocked, setDeleteBlocked] = React.useState<ClassSummary | null>(null)
@@ -71,7 +76,6 @@ export default function TeacherClassesPage() {
   const isLoading = classesQuery.isLoading
   const isError = classesQuery.isError
 
-  // Copy code to clipboard with visual feedback
   const copyCode = (classCode: string) => {
     const writeText = navigator.clipboard?.writeText
     if (!writeText) {
@@ -94,7 +98,6 @@ export default function TeacherClassesPage() {
     )
   }
 
-  // Delete class handler
   const handleConfirmDelete = async () => {
     if (!deletingClass) return
     try {
@@ -116,8 +119,8 @@ export default function TeacherClassesPage() {
   const filteredClasses = filterClasses(classes, searchQuery)
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <PageHeader
+    <div className="mx-auto flex max-w-6xl flex-col gap-5">
+      <WorkspaceHeader
         breadcrumbs={[
           { label: "Tổng quan", href: "/teacher" },
           { label: "Lớp học" },
@@ -128,10 +131,10 @@ export default function TeacherClassesPage() {
           <Button
             variant="default"
             size="sm"
-            className="gap-2 font-semibold"
+            className="font-semibold"
             onClick={() => setIsCreateOpen(true)}
           >
-            <IconPlus size={16} />
+            <IconPlus data-icon="inline-start" aria-hidden />
             <span>Tạo lớp học mới</span>
           </Button>
         }
@@ -140,9 +143,9 @@ export default function TeacherClassesPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {isLoading ? (
           <>
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full rounded-lg" />
+            <Skeleton className="h-24 w-full rounded-lg" />
+            <Skeleton className="h-24 w-full rounded-lg" />
           </>
         ) : (
           <>
@@ -170,29 +173,28 @@ export default function TeacherClassesPage() {
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 max-w-md">
-          <IconSearch
-            size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-          />
-          <Input
+        <InputGroup className="max-w-md flex-1 bg-surface">
+          <InputGroupAddon align="inline-start">
+            <IconSearch size={15} className="text-muted-foreground" aria-hidden />
+          </InputGroupAddon>
+          <InputGroupInput
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Tìm theo tên lớp, mã mời hoặc mô tả..."
-            className="h-9 pl-9 pr-8 text-xs bg-card"
+            className="text-xs"
           />
           {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground"
-              aria-label="Xóa tìm kiếm"
-            >
-              ✕
-            </button>
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton
+                onClick={() => setSearchQuery("")}
+                aria-label="Xóa tìm kiếm"
+              >
+                ✕
+              </InputGroupButton>
+            </InputGroupAddon>
           )}
-        </div>
-        <p className="font-mono text-xs text-muted-foreground">
+        </InputGroup>
+        <p className="font-mono text-xs text-muted-foreground tabular-nums">
           Hiển thị{" "}
           <span className="font-semibold text-foreground">{filteredClasses.length}</span> /{" "}
           {classes.length} lớp học
@@ -201,17 +203,19 @@ export default function TeacherClassesPage() {
 
       {isLoading ? (
         <>
-          <Card className="border-border hidden md:block overflow-hidden p-4 space-y-3">
+          <div className="hidden flex-col gap-3 rounded-lg border border-border bg-surface p-4 md:flex">
             {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-14 w-full" />
+              <Skeleton key={i} className="h-12 w-full rounded-md" />
             ))}
-          </Card>
-          <div className="space-y-3 md:hidden">
+          </div>
+          <div className="flex flex-col gap-3 md:hidden">
             {Array.from({ length: 3 }).map((_, i) => (
-              <Card key={i} className="border-border p-4 space-y-3">
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-8 w-full" />
-                <Skeleton className="h-9 w-full" />
+              <Card key={i}>
+                <CardContent className="flex flex-col gap-3">
+                  <Skeleton className="h-10 w-full rounded-md" />
+                  <Skeleton className="h-8 w-full rounded-md" />
+                  <Skeleton className="h-9 w-full rounded-md" />
+                </CardContent>
               </Card>
             ))}
           </div>
@@ -228,10 +232,9 @@ export default function TeacherClassesPage() {
             <Button
               variant="outline"
               size="sm"
-              className="gap-2"
               onClick={() => classesQuery.refetch()}
             >
-              <IconRefresh size={15} />
+              <IconRefresh data-icon="inline-start" aria-hidden />
               Thử lại
             </Button>
           }
@@ -255,9 +258,9 @@ export default function TeacherClassesPage() {
                 variant="default"
                 size="sm"
                 onClick={() => setIsCreateOpen(true)}
-                className="gap-2 font-semibold"
+                className="font-semibold"
               >
-                <IconPlus size={15} />
+                <IconPlus data-icon="inline-start" aria-hidden />
                 <span>Tạo lớp học mới</span>
               </Button>
             )
@@ -269,6 +272,7 @@ export default function TeacherClassesPage() {
             classes={filteredClasses}
             copiedCode={copiedCode}
             onCopyCode={copyCode}
+            onAssign={(cls) => setAssigningClassId(cls.id)}
             onEdit={setEditingClass}
             onDelete={setDeletingClass}
           />
@@ -276,11 +280,20 @@ export default function TeacherClassesPage() {
             classes={filteredClasses}
             copiedCode={copiedCode}
             onCopyCode={copyCode}
+            onAssign={(cls) => setAssigningClassId(cls.id)}
             onEdit={setEditingClass}
             onDelete={setDeletingClass}
           />
         </>
       )}
+
+      <AssignDialog
+        open={assigningClassId !== null}
+        onOpenChange={(open) => {
+          if (!open) setAssigningClassId(null)
+        }}
+        initialClassId={assigningClassId ?? undefined}
+      />
 
       <CreateClassDialog open={isCreateOpen} onOpenChange={setIsCreateOpen} />
 

@@ -125,7 +125,7 @@ describe("NewExamPage (/teacher/exams/new)", () => {
     render(<NewExamPage />)
 
     fireEvent.click(screen.getByRole("button", { name: /Reading Passage lẻ/i }))
-    fireEvent.click(screen.getByRole("button", { name: "Passage 2" }))
+    fireEvent.click(screen.getByRole("radio", { name: "Passage 2" }))
     fireEvent.click(screen.getByRole("button", { name: "Tạo bài luyện tập" }))
 
     await waitFor(() => {

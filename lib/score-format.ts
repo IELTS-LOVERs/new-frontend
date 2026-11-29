@@ -53,6 +53,7 @@ export function isAttemptScoreHidden(
 }
 
 export interface StudentAttemptScoreInput {
+  showScore?: boolean
   status?: SubmissionStatus
   examKind?: ExamKind
   scoringMode?: ExamScoringMode
@@ -107,6 +108,19 @@ export function formatStudentAttemptScore(
   const isPracticeAttempt =
     item.examKind === "practice" || item.exam?.kind === "practice"
   const isRawAttempt = isRawAttemptScoring(item)
+  if (item.showScore === false) {
+    return {
+      isPracticeAttempt,
+      isRawAttempt,
+      hasWritingSkill: item.exam?.skills?.includes("writing") ?? false,
+      isWritingPending: false,
+      isWritingOnlyRaw: false,
+      countTotal: 0,
+      overallText: "Đang ẩn điểm",
+      statusBadge: { status: "warning", label: "Đã nộp · Chưa công bố điểm" },
+    }
+  }
+
   const scores = item.scores ?? {}
 
   const knownSkills =

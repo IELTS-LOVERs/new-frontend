@@ -2,6 +2,24 @@ import { describe, expect, it } from "vitest"
 import { formatStudentAttemptScore, isRawAttemptScoring } from "./score-format"
 
 describe("score-format (F1-20 & F2-03)", () => {
+  it.each(["mock", "practice"] as const)("ẩn điểm %s trên dữ liệu trả về có showScore=false", (examKind) => {
+    const summary = formatStudentAttemptScore({
+      examKind,
+      showScore: false,
+      status: "submitted",
+      scores: { overallBand: 7.5, writingBand: 7 },
+      rawScore: 16,
+      percentage: 80,
+      correctCount: 16,
+      wrongCount: 4,
+      totalPoints: 20,
+    })
+
+    expect(summary.overallText).toBe("Đang ẩn điểm")
+    expect(summary.countTotal).toBe(0)
+    expect(summary.isWritingPending).toBe(false)
+    expect(summary.statusBadge.label).toBe("Đã nộp · Chưa công bố điểm")
+  })
   it("1. định dạng bài thi mock chấm band chuẩn", () => {
     const res = formatStudentAttemptScore({
       status: "submitted",

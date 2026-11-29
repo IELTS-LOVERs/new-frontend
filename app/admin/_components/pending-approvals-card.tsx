@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { useState } from "react"
 import { EmptyState } from "@/components/shared/empty-state"
 import { QueryError } from "@/components/shared/query-states"
 import { UserAvatar } from "@/components/shared/user-avatar"
@@ -18,7 +19,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import type { AccountTier, User } from "@/lib/api/types"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
-import { formatDateShort } from "@/lib/format"
 import { IconCheck, IconCrown, IconUserCheck, IconX } from "@tabler/icons-react"
 import { ROLE_LABEL } from "../users/user-helpers"
 
@@ -45,10 +45,11 @@ export function PendingApprovalsCard({
   onApprove,
   onReject,
 }: PendingApprovalsCardProps) {
+  const [now] = useState(() => Date.now())
   return (
-    <Card>
+    <Card data-testid="admin-pending-approvals-card">
       <CardHeader hasAction>
-        <div className="min-w-0 flex flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1">
           <CardTitle>Tài khoản chờ duyệt</CardTitle>
           <CardDescription>Phê duyệt nhanh đăng ký mới trong hệ thống</CardDescription>
         </div>
@@ -67,7 +68,7 @@ export function PendingApprovalsCard({
         {isLoading ? (
           <div className="flex flex-col gap-2.5">
             {Array.from({ length: 4 }).map((_, idx) => (
-              <Skeleton key={idx} className="h-14 w-full rounded-xl" />
+              <Skeleton key={idx} className="h-14 w-full rounded-lg" />
             ))}
           </div>
         ) : isError ? (
@@ -84,19 +85,21 @@ export function PendingApprovalsCard({
           />
         ) : (
           <ul className="flex flex-col divide-y divide-border">
-            {users.map((u) => (
+            {users.map((u) => {
+              const age = u.createdAt ? Math.max(0, Math.floor((now - Date.parse(u.createdAt)) / 3_600_000)) : null
+              return (
               <li
                 key={u.id}
                 className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
               >
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <UserAvatar fullName={u.fullName} avatarUrl={u.avatarUrl} size="sm" />
-                  <div className="min-w-0 flex-1">
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="truncate text-sm font-medium text-foreground">
                         {u.fullName}
                       </span>
-                      <Badge variant="outline" className="h-5 px-1.5 text-[11px] font-normal">
+                      <Badge variant="categoryBlue" className="h-5 px-1.5 text-[11px] font-normal">
                         {ROLE_LABEL[u.role]}
                       </Badge>
                       {u.pendingClassCode && (
@@ -105,12 +108,12 @@ export function PendingApprovalsCard({
                         </Badge>
                       )}
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                      <span className="truncate font-mono">{u.email}</span>
-                      {u.createdAt && (
-                        <span className="font-mono tabular-nums">
-                          · {formatDateShort(u.createdAt)}
-                        </span>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      <span className="truncate">{u.email}</span>
+                      {age != null && (
+                        <Badge variant={age > 24 ? "warning" : "categoryGray"} className="tabular-nums">
+                          {age > 24 ? "Quá hạn · " : ""}{age ? `Chờ ${age} giờ` : "Chờ dưới 1 giờ"}
+                        </Badge>
                       )}
                     </div>
                   </div>
@@ -123,21 +126,22 @@ export function PendingApprovalsCard({
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="h-7 px-2.5 text-xs font-medium text-[var(--success)] border-[var(--brand-green-border)] hover:bg-[var(--success-bg)]"
+                        className="h-7 border-[var(--brand-green-border)] px-2.5 text-xs font-medium text-[var(--success)] hover:bg-[var(--success-bg)]"
                         disabled={isApprovePending}
                         onClick={() => onApprove(u, "free")}
                       >
-                        Free
+                        Cơ bản
                       </Button>
                       <Button
                         type="button"
                         size="sm"
-                        className="h-7 gap-1 px-2.5 text-xs font-medium"
+                        variant="default"
+                        className="h-7 px-2.5 text-xs font-medium"
                         disabled={isApprovePending}
                         onClick={() => onApprove(u, "premium")}
                       >
-                        <IconCrown size={12} aria-hidden />
-                        Pro
+                        <IconCrown data-icon="inline-start" aria-hidden />
+                        <span>Nâng cao</span>
                       </Button>
                     </>
                   ) : (
@@ -145,19 +149,19 @@ export function PendingApprovalsCard({
                       type="button"
                       size="sm"
                       variant="outline"
-                      className="h-7 gap-1 px-2.5 text-xs font-medium text-[var(--success)] border-[var(--brand-green-border)] hover:bg-[var(--success-bg)]"
+                      className="h-7 border-[var(--brand-green-border)] px-2.5 text-xs font-medium text-[var(--success)] hover:bg-[var(--success-bg)]"
                       disabled={isApprovePending}
                       onClick={() => onApprove(u, "free")}
                     >
-                      <IconCheck size={13} aria-hidden />
-                      Duyệt
+                      <IconCheck data-icon="inline-start" aria-hidden />
+                      <span>Duyệt tài khoản</span>
                     </Button>
                   )}
                   <Button
                     type="button"
                     size="icon-sm"
                     variant="ghost"
-                    className="size-7 text-destructive hover:bg-destructive/10"
+                    className="size-7 text-destructive hover:bg-[var(--danger-bg)]"
                     aria-label={`Từ chối ${u.fullName}`}
                     title="Từ chối"
                     disabled={isApprovePending}
@@ -170,11 +174,12 @@ export function PendingApprovalsCard({
                       })
                     }
                   >
-                    <IconX size={14} aria-hidden />
+                    <IconX aria-hidden />
                   </Button>
                 </div>
               </li>
-            ))}
+              )
+            })}
           </ul>
         )}
       </CardContent>

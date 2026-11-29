@@ -8,6 +8,7 @@ import type {
   CandidateExam,
   ListSubmissionsParams,
   ListSubmissionsResponse,
+  SkillType,
   StartAttemptResponse,
   AttemptRecoveryResponse,
   AttemptScores,
@@ -42,6 +43,9 @@ export interface ListMyAttemptsParams {
   limit?: number
   status?: MyAttemptStatusFilter
   examId?: string
+  examKind?: "practice" | "mock"
+  skill?: SkillType
+  search?: string
 }
 
 export interface MyAttemptItem {
@@ -54,6 +58,9 @@ export interface MyAttemptItem {
   status: SubmissionStatus
   scores: AttemptScores
   suspicious?: boolean
+  showScore?: boolean
+  durationSeconds?: number
+  isLateSubmission?: boolean
   examKind?: "practice" | "mock"
   scoringMode?: "band" | "raw"
   totalPoints?: number
@@ -77,6 +84,9 @@ export async function getMyAttemptsApi(
   if (params.limit) search.set("limit", String(params.limit))
   if (params.status) search.set("status", params.status)
   if (params.examId) search.set("examId", params.examId)
+  if (params.examKind) search.set("examKind", params.examKind)
+  if (params.skill) search.set("skill", params.skill)
+  if (params.search) search.set("search", params.search)
   const qs = search.toString()
   const { data } = await apiClient<ListMyAttemptsResult>(`/api/attempts/my${qs ? `?${qs}` : ""}`)
   return data
@@ -138,6 +148,8 @@ export interface SubmitAttemptResponse {
   submittedAt: string
   scores: AttemptScores
   message?: string
+  showScore?: boolean
+  isLateSubmission?: boolean
 }
 
 export async function submitAttemptApi(attemptId: string): Promise<SubmitAttemptResponse> {
@@ -171,6 +183,9 @@ export async function listSubmissionsApi(
   if (params.suspicious) search.set("suspicious", params.suspicious)
   if (params.studentId) search.set("studentId", params.studentId)
   if (params.examId) search.set("examId", params.examId)
+  if (params.gradingStatus && params.gradingStatus !== "all") {
+    search.set("gradingStatus", params.gradingStatus)
+  }
   const qs = search.toString()
   const { data } = await apiClient<ListSubmissionsResponse>(
     `/api/attempts/submissions${qs ? `?${qs}` : ""}`

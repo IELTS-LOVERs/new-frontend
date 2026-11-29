@@ -3,36 +3,53 @@
 import * as React from "react"
 import Link from "next/link"
 import { parseAsString, useQueryState } from "nuqs"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Skeleton } from "@/components/ui/skeleton"
-import { EmptyState } from "@/components/shared/empty-state"
-import { SubmissionStatusBadge } from "@/components/shared/status-badge"
-import { PageHeader } from "@/components/shared/page-header"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   IconBook,
   IconCalendar,
+  IconClockHour4,
+  IconFilterOff,
   IconPlayerPlay,
   IconRefresh,
 } from "@tabler/icons-react"
-import { formatApiError } from "@/lib/api/error-messages"
-import { useMyAssignmentsQuery } from "@/hooks/use-assignments"
+import { WorkspaceHeader } from "@/components/layout/workspace-header"
+import { EmptyState } from "@/components/shared/empty-state"
 import {
+  StartExamDialog,
+  type StartExamDialogTarget,
+} from "@/components/shared/start-exam-dialog"
+import { SubmissionStatusBadge } from "@/components/shared/status-badge"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useMyAssignmentsQuery } from "@/hooks/use-assignments"
+import { formatApiError } from "@/lib/api/error-messages"
+import type { MyAssignment, SubmissionStatus } from "@/lib/api/types"
+import {
+  deadlineLabel,
   formatBand,
   formatDateShort,
-  deadlineLabel,
   isDeadlineSoon,
+  SKILL_LABEL,
 } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import type { MyAssignment, SubmissionStatus } from "@/lib/api/types"
 
 type TabValue = "todo" | "in_progress" | "done" | "expired"
+
+const VALID_TABS: readonly TabValue[] = ["todo", "in_progress", "done", "expired"]
 
 const TAB_STATUS: Record<TabValue, SubmissionStatus> = {
   todo: "not_started",
   in_progress: "in_progress",
   done: "submitted",
+  expired: "expired",
+}
+
+const STATUS_TO_TAB: Record<SubmissionStatus, TabValue> = {
+  not_started: "todo",
+  in_progress: "in_progress",
+  submitted: "done",
   expired: "expired",
 }
 
@@ -50,7 +67,12 @@ const EMPTY_MESSAGE: Record<TabValue, string> = {
   expired: "Không có đề thi nào đã quá hạn.",
 }
 
-function AssignmentRow({ item }: { item: MyAssignment }) {
+interface AssignmentRowProps {
+  item: MyAssignment
+  onOpenStartDialog: (assignment: MyAssignment) => void
+}
+
+function AssignmentRow({ item, onOpenStartDialog }: AssignmentRowProps) {
   const soon = isDeadlineSoon(item.deadline)
   const hasAttemptResult =
     (item.submissionStatus === "submitted" || item.submissionStatus === "expired") &&
@@ -62,77 +84,105 @@ function AssignmentRow({ item }: { item: MyAssignment }) {
   metaParts.push(`${item.durationMinutes} phút`)
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 gap-3 hover:bg-muted/30 transition-colors">
-      <div className="space-y-1.5 flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <h2 className="font-heading text-sm font-semibold text-foreground truncate">
+    <div className="flex flex-col justify-between gap-3 p-4 transition-colors hover:bg-item-hover sm:flex-row sm:items-center">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="truncate font-heading text-sm font-semibold text-foreground">
             {item.examTitle}
           </h2>
           <SubmissionStatusBadge status={item.submissionStatus} />
+          <Badge variant={item.examKind === "practice" ? "categoryTeal" : "categoryBlue"}>
+            {item.examKind === "practice" ? "Bài luyện tập" : "Đề thi thử"}
+          </Badge>
+          {item.showScore === false && <Badge variant="warning">Ẩn điểm</Badge>}
           {item.submissionStatus === "not_started" && soon && (
-            <Badge variant="warning" className="text-[11px] font-medium">
+            <Badge variant="warning" className="rounded-md text-[11px] font-medium">
               Sắp đến hạn
             </Badge>
           )}
         </div>
 
-        <p className="text-xs text-muted-foreground truncate">{metaParts.join(" • ")}</p>
+        <p className="truncate text-xs text-muted-foreground tabular-nums">
+          {metaParts.join(" · ")}
+        </p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(item.skills ?? []).map((skill) => (
+            <Badge key={skill} variant={skill === "listening" ? "categoryBlue" : skill === "reading" ? "categoryTeal" : "categoryOrange"}>{SKILL_LABEL[skill]}</Badge>
+          ))}
+          {item.maxAttempts != null && item.attemptsUsed != null && (
+            <span className="text-xs text-muted-foreground tabular-nums">Đã dùng {item.attemptsUsed}/{item.maxAttempts} lượt</span>
+          )}
+        </div>
 
         {item.deadline && (
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <IconCalendar size={13} className="shrink-0" aria-hidden />
-            <span className={cn(soon && "text-[var(--warning)] font-medium")}>
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+            <IconCalendar className="size-3.5 shrink-0" aria-hidden />
+            <span className={cn(soon && "font-medium text-[var(--warning)]")}>
               {deadlineLabel(item.deadline)}
             </span>
-            <span className="text-muted-foreground/60">•</span>
+            <span className="text-muted-foreground/60">·</span>
             <span>Hạn chót: {formatDateShort(item.deadline)}</span>
           </div>
         )}
 
-        {hasAttemptResult && item.scores?.overallBand != null && (
-          <div className="text-xs font-medium text-primary">
+        {hasAttemptResult && item.showScore !== false && item.examKind !== "practice" && item.scores?.overallBand != null && (
+          <div className="text-xs font-semibold tracking-[-0.03em] text-primary tabular-nums">
             Điểm tổng: {formatBand(item.scores.overallBand)}
           </div>
         )}
       </div>
 
-      <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+      <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
         {item.submissionStatus === "not_started" && (
-          <Button asChild size="sm" variant="default" className="gap-1.5 text-xs font-medium">
-            <Link href={`/exam/start/${item.id}`}>
-              <IconPlayerPlay size={14} data-icon="inline-start" aria-hidden />
-              <span>Bắt đầu làm</span>
-            </Link>
+          <Button
+            type="button"
+            size="sm"
+            variant="default"
+            onClick={() => onOpenStartDialog(item)}
+          >
+            <IconPlayerPlay data-icon="inline-start" aria-hidden />
+            <span>Bắt đầu làm</span>
           </Button>
         )}
 
-        {item.submissionStatus === "in_progress" && (
-          <Button asChild size="sm" variant="default" className="gap-1.5 text-xs font-medium">
-            <Link href={item.attemptId ? `/exam/${item.attemptId}` : `/exam/start/${item.id}`}>
-              <IconPlayerPlay size={14} data-icon="inline-start" aria-hidden />
+        {item.submissionStatus === "in_progress" &&
+          (item.attemptId ? (
+            <Button asChild size="sm" variant="default">
+              <Link href={`/exam/${item.attemptId}`}>
+                <IconPlayerPlay data-icon="inline-start" aria-hidden />
+                <span>Tiếp tục làm</span>
+              </Link>
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant="default"
+              onClick={() => onOpenStartDialog(item)}
+            >
+              <IconClockHour4 data-icon="inline-start" aria-hidden />
               <span>Tiếp tục làm</span>
-            </Link>
-          </Button>
-        )}
+            </Button>
+          ))}
 
         {item.submissionStatus === "submitted" &&
           (item.attemptId ? (
-            <Button asChild size="sm" variant="outline" className="text-xs font-medium">
+            <Button asChild size="sm" variant="outline">
               <Link href={`/student/results/${item.attemptId}`}>Xem kết quả</Link>
             </Button>
           ) : (
-            <Button size="sm" variant="outline" disabled className="text-xs font-medium">
+            <Button size="sm" variant="outline" disabled>
               Chưa có bài làm
             </Button>
           ))}
 
         {item.submissionStatus === "expired" &&
           (item.attemptId ? (
-            <Button asChild size="sm" variant="outline" className="text-xs font-medium">
+            <Button asChild size="sm" variant="outline">
               <Link href={`/student/results/${item.attemptId}`}>Xem kết quả</Link>
             </Button>
           ) : (
-            <Button size="sm" variant="outline" disabled className="text-xs font-medium opacity-60">
+            <Button size="sm" variant="outline" disabled>
               Đã quá hạn
             </Button>
           ))}
@@ -143,17 +193,17 @@ function AssignmentRow({ item }: { item: MyAssignment }) {
 
 function AssignmentsSkeleton() {
   return (
-    <div className="space-y-3">
-      <Skeleton className="h-10 w-96 rounded-xl" />
-      <div className="rounded-xl border border-border bg-card overflow-hidden divide-y divide-border">
+    <div className="flex flex-col gap-3">
+      <Skeleton className="h-9 w-80 rounded-md" />
+      <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
         {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="flex items-center justify-between p-4 sm:p-5 gap-4">
-            <div className="space-y-2 flex-1">
-              <Skeleton className="h-4 w-64" />
-              <Skeleton className="h-3 w-80" />
-              <Skeleton className="h-3 w-48" />
+          <div key={i} className="flex items-center justify-between gap-4 p-4">
+            <div className="flex flex-1 flex-col gap-2">
+              <Skeleton className="h-4 w-64 rounded-md" />
+              <Skeleton className="h-3 w-80 rounded-md" />
+              <Skeleton className="h-3 w-48 rounded-md" />
             </div>
-            <Skeleton className="h-8 w-28" />
+            <Skeleton className="h-8 w-28 rounded-md" />
           </div>
         ))}
       </div>
@@ -162,16 +212,40 @@ function AssignmentsSkeleton() {
 }
 
 export default function StudentExamsPage() {
-  const [tab, setTab] = useQueryState(
+  const [tabParam, setTabParam] = useQueryState(
     "tab",
-    parseAsString.withDefault("todo").withOptions({ shallow: true })
+    parseAsString.withDefault("").withOptions({ shallow: true })
+  )
+  const [statusParam, setStatusParam] = useQueryState(
+    "status",
+    parseAsString.withDefault("").withOptions({ shallow: true })
+  )
+  const [classIdParam, setClassIdParam] = useQueryState(
+    "classId",
+    parseAsString.withDefault("").withOptions({ shallow: true })
+  )
+  const [kindParam, setKindParam] = useQueryState(
+    "kind",
+    parseAsString.withDefault("").withOptions({ shallow: true })
   )
 
-  const assignmentsQuery = useMyAssignmentsQuery({ kind: "mock" })
+  const [startTarget, setStartTarget] = React.useState<StartExamDialogTarget | null>(null)
 
-  const assignments = (assignmentsQuery.data ?? []).filter(
-    (item) => !item.examKind || item.examKind === "mock"
-  )
+  const queryKind = kindParam === "mock" || kindParam === "practice" ? kindParam : undefined
+
+  const assignmentsQuery = useMyAssignmentsQuery(queryKind ? { kind: queryKind } : {})
+
+  const assignments = React.useMemo(() => {
+    const raw = assignmentsQuery.data ?? []
+    return raw.filter((item) => {
+      if (kindParam === "practice" && item.examKind !== "practice") return false
+      if (kindParam === "mock") {
+        if (item.examKind && item.examKind !== "mock") return false
+      }
+      if (classIdParam && item.classId !== classIdParam) return false
+      return true
+    })
+  }, [assignmentsQuery.data, kindParam, classIdParam])
 
   const counts: Record<TabValue, number> = {
     todo: assignments.filter((a) => a.submissionStatus === "not_started").length,
@@ -180,11 +254,22 @@ export default function StudentExamsPage() {
     expired: assignments.filter((a) => a.submissionStatus === "expired").length,
   }
 
-  const activeTab: TabValue = (["todo", "in_progress", "done", "expired"] as const).includes(
-    tab as TabValue
-  )
-    ? (tab as TabValue)
-    : "todo"
+  const activeTab: TabValue = VALID_TABS.includes(tabParam as TabValue)
+    ? (tabParam as TabValue)
+    : statusParam in STATUS_TO_TAB
+      ? STATUS_TO_TAB[statusParam as SubmissionStatus]
+      : "todo"
+
+  const handleTabChange = (nextTab: string) => {
+    void setTabParam(nextTab === "todo" ? null : nextTab)
+    if (statusParam) {
+      void setStatusParam(null)
+    }
+  }
+
+  const filteredClassName = classIdParam
+    ? assignments.find((a) => a.classId === classIdParam)?.className ?? classIdParam
+    : null
 
   const renderList = (tabValue: TabValue) => {
     const status = TAB_STATUS[tabValue]
@@ -197,7 +282,7 @@ export default function StudentExamsPage() {
           description={EMPTY_MESSAGE[tabValue]}
           action={
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <Button asChild size="sm" variant="default" className="font-semibold">
+              <Button asChild size="sm" variant="default">
                 <Link href="/student/practice">Luyện tập tự do</Link>
               </Button>
               <Button asChild size="sm" variant="outline">
@@ -208,82 +293,117 @@ export default function StudentExamsPage() {
         />
       )
     }
+
     return (
-      <div className="rounded-xl border border-border divide-y divide-border bg-card overflow-hidden">
+      <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--elevation-card)]">
         {items.map((item) => (
-          <AssignmentRow key={item.id} item={item} />
+          <AssignmentRow
+            key={item.id}
+            item={item}
+            onOpenStartDialog={(assignment) =>
+              setStartTarget({ kind: "assignment", assignment })
+            }
+          />
         ))}
       </div>
     )
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <PageHeader
+    <div className="mx-auto flex max-w-6xl flex-col gap-5">
+      <WorkspaceHeader
         breadcrumbs={[
           { label: "Tổng quan", href: "/student" },
-          { label: "Đề thi" },
+          { label: "Bài tập của lớp" },
         ]}
         title="Danh sách đề thi được giao"
-        description="Theo dõi tiến độ làm đề thi chính thức (Đề thi thử) từ giáo viên"
+        description="Theo dõi thời hạn, trạng thái làm bài và bắt đầu đề thi từ giáo viên"
       />
+
+      <div className="flex flex-wrap items-center gap-1" aria-label="Loại bài được giao">
+        {([["all", "Tất cả"], ["mock", "Thi thử Mock"], ["practice", "Luyện tập Practice"]] as const).map(([kind, label]) => (
+          <Button
+            key={kind}
+            variant={(queryKind ?? "all") === kind ? "secondary" : "ghost"}
+            type="button"
+            size="sm"
+            aria-pressed={(queryKind ?? "all") === kind}
+            onClick={() => void setKindParam(kind === "all" ? null : kind)}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+      {classIdParam && (
+        <div className="flex flex-wrap items-center gap-2">
+          {classIdParam && (
+            <Badge variant="secondary" className="gap-1.5 rounded-md">
+              <span>Lớp: {filteredClassName}</span>
+              <button
+                type="button"
+                onClick={() => void setClassIdParam(null)}
+                className="text-muted-foreground hover:text-foreground"
+                aria-label="Xóa lọc lớp"
+              >
+                <IconFilterOff className="size-3.5" aria-hidden />
+              </button>
+            </Badge>
+          )}
+        </div>
+      )}
 
       {assignmentsQuery.isLoading ? (
         <AssignmentsSkeleton />
       ) : assignmentsQuery.isError ? (
-        <div className="rounded-xl border border-border bg-card p-8 text-center space-y-3">
-          <p className="text-sm font-medium text-foreground">Không tải được danh sách đề thi</p>
-          <p className="text-xs text-muted-foreground">
-            {formatApiError(assignmentsQuery.error, "Đã xảy ra lỗi. Vui lòng thử lại.")}
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5 text-xs font-medium"
-            onClick={() => assignmentsQuery.refetch()}
-          >
-            <IconRefresh size={14} />
-            <span>Thử lại</span>
-          </Button>
-        </div>
+        <Alert variant="destructive">
+          <AlertTitle>Không tải được danh sách đề thi</AlertTitle>
+          <AlertDescription className="flex flex-col gap-3">
+            <span>
+              {formatApiError(assignmentsQuery.error, "Đã xảy ra lỗi. Vui lòng thử lại.")}
+            </span>
+            <div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void assignmentsQuery.refetch()}
+              >
+                <IconRefresh data-icon="inline-start" aria-hidden />
+                <span>Thử lại</span>
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
       ) : (
-        <Tabs
-          value={activeTab}
-          onValueChange={(v) => setTab(v === "todo" ? null : v)}
-          className="w-full space-y-4"
-        >
-          <TabsList className="bg-muted/50 p-1">
-            <TabsTrigger value="todo" className="text-xs">
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full gap-4">
+          <TabsList>
+            <TabsTrigger value="todo" className="text-xs tabular-nums">
               Cần làm ({counts.todo})
             </TabsTrigger>
-            <TabsTrigger value="in_progress" className="text-xs">
+            <TabsTrigger value="in_progress" className="text-xs tabular-nums">
               Đang làm ({counts.in_progress})
             </TabsTrigger>
-            <TabsTrigger value="done" className="text-xs">
+            <TabsTrigger value="done" className="text-xs tabular-nums">
               Đã nộp ({counts.done})
             </TabsTrigger>
-            <TabsTrigger value="expired" className="text-xs">
+            <TabsTrigger value="expired" className="text-xs tabular-nums">
               Quá hạn ({counts.expired})
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="todo" className="space-y-3">
-            {renderList("todo")}
-          </TabsContent>
-
-          <TabsContent value="in_progress" className="space-y-3">
-            {renderList("in_progress")}
-          </TabsContent>
-
-          <TabsContent value="done" className="space-y-3">
-            {renderList("done")}
-          </TabsContent>
-
-          <TabsContent value="expired" className="space-y-3">
-            {renderList("expired")}
-          </TabsContent>
+          <TabsContent value="todo">{renderList("todo")}</TabsContent>
+          <TabsContent value="in_progress">{renderList("in_progress")}</TabsContent>
+          <TabsContent value="done">{renderList("done")}</TabsContent>
+          <TabsContent value="expired">{renderList("expired")}</TabsContent>
         </Tabs>
       )}
+
+      <StartExamDialog
+        open={Boolean(startTarget)}
+        onOpenChange={(open) => {
+          if (!open) setStartTarget(null)
+        }}
+        target={startTarget}
+      />
     </div>
   )
 }

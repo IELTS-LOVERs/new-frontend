@@ -195,6 +195,8 @@ describe("TeacherSubmissionDetailPage (/teacher/submissions/[attemptId])", () =>
     render(<TeacherSubmissionDetailPage />)
 
     expect(screen.getByText(/Đánh giá & Nhận xét Writing/i)).toBeTruthy()
+    expect(screen.getByText("Band tổng")).toBeTruthy()
+    expect(screen.queryByText("Overall")).toBeNull()
     expect(screen.getByText("Band 6.0")).toBeTruthy()
     expect(screen.getByText("Overview rõ ràng")).toBeTruthy()
     expect(screen.getByText("Lập luận mạch lạc")).toBeTruthy()
@@ -225,5 +227,27 @@ describe("TeacherSubmissionDetailPage (/teacher/submissions/[attemptId])", () =>
     fireEvent.click(logTab)
 
     expect(screen.getByText("Rời tab / chuyển cửa sổ")).toBeTruthy()
+  })
+
+  it("lọc danh sách câu trả lời theo ToggleGroup (Sai / Đúng / Bỏ trống / Tất cả)", () => {
+    vi.mocked(useAttemptResultQuery).mockReturnValue({
+      data: makeResult(),
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useAttemptResultQuery>)
+
+    render(<TeacherSubmissionDetailPage />)
+
+    expect(screen.getByText("library")).toBeTruthy()
+    expect(screen.getByText("FALSE")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("radio", { name: /Đúng/i }))
+    expect(screen.getByText("library")).toBeTruthy()
+    expect(screen.queryByText("FALSE")).toBeNull()
+
+    fireEvent.click(screen.getByRole("radio", { name: /Sai/i }))
+    expect(screen.getByText("FALSE")).toBeTruthy()
+    expect(screen.queryByText("library")).toBeNull()
   })
 })

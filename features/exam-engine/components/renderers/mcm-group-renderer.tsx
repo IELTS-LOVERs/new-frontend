@@ -98,7 +98,7 @@ export function MCMGroupRenderer({
   const firstQ = group.questions[0]
 
   return (
-    <div className="space-y-4 rounded-xl border border-border bg-card p-5">
+    <div className="space-y-4 rounded-lg border border-border bg-card p-5">
       <div className="space-y-1">
         <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           {formatQuestionRange(group.questions)}
@@ -145,7 +145,7 @@ export function MCMGroupRenderer({
                   }
                 }}
                 className={cn(
-                  "flex w-full cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-2.5 text-left text-xs sm:text-sm transition-colors",
+                  "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md border px-3.5 py-2.5 text-left text-xs transition-colors sm:text-sm",
                   isSelected
                     ? "border-primary bg-primary/5 font-semibold text-primary shadow-2xs"
                     : "border-border text-foreground hover:bg-muted"
@@ -194,9 +194,9 @@ export function MCMGroupRenderer({
                   type="button"
                   onClick={() => onToggleFlag(q.id)}
                   className={cn(
-                    "ml-1",
+                    "ml-1 flex size-8 items-center justify-center rounded-md md:size-auto",
                     isFlag
-                      ? "text-amber-500"
+                      ? "text-[var(--warning)]"
                       : "text-muted-foreground/30 hover:text-muted-foreground"
                   )}
                   title="Đánh dấu câu này"

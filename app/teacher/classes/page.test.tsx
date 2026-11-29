@@ -64,6 +64,28 @@ vi.mock("@/hooks/use-classes", () => ({
   useUpdateClassMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 
+vi.mock("@/components/shared/assign-dialog", () => ({
+  AssignDialog: ({
+    open,
+    onOpenChange,
+    initialClassId,
+  }: {
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    initialClassId?: string
+  }) =>
+    open ? (
+      <div
+        data-testid="assign-dialog"
+        data-initial-class-id={initialClassId ?? ""}
+      >
+        <button type="button" onClick={() => onOpenChange(false)}>
+          Đóng giao bài
+        </button>
+      </div>
+    ) : null,
+}))
+
 const SAMPLE_CLASSES: ClassSummary[] = [
   {
     id: "class-1",
@@ -124,15 +146,17 @@ describe("TeacherClassesPage (/teacher/classes)", () => {
     expect(screen.getByRole("dialog")).toBeTruthy()
   })
 
-  it("hiển thị link 'Giao bài' tới ?action=assign&classId=... và link 'Báo cáo tuần' trong menu thao tác", () => {
+  it("bấm 'Giao bài' mở AssignDialog ngay tại chỗ với initialClassId='class-1' và giữ link 'Báo cáo tuần' trong menu", () => {
     render(<TeacherClassesPage />)
 
-    const assignLinks = screen.getAllByRole("link", { name: "Giao bài" })
-    expect(
-      assignLinks.some(
-        (el) => el.getAttribute("href") === "/teacher/assignments?action=assign&classId=class-1"
-      )
-    ).toBe(true)
+    const assignButtons = screen.getAllByRole("button", { name: "Giao bài" })
+    fireEvent.click(assignButtons[0])
+
+    const dialog = screen.getByTestId("assign-dialog")
+    expect(dialog.getAttribute("data-initial-class-id")).toBe("class-1")
+
+    fireEvent.click(screen.getByRole("button", { name: "Đóng giao bài" }))
+    expect(screen.queryByTestId("assign-dialog")).toBeNull()
 
     const menuButtons = screen.getAllByRole("button", { name: "Thao tác" })
     fireEvent.pointerDown(menuButtons[0])

@@ -6,11 +6,11 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { AttemptReviewView } from "@/features/exam-engine/components/attempt-review-view"
 import { formatApiError } from "@/lib/api/error-messages"
-import { isAttemptScoreHidden } from "@/lib/score-format"
 import type { AttemptResult, AttemptReviewResponse, SkillType } from "@/lib/api/types"
+import { isAttemptScoreHidden } from "@/lib/score-format"
 import { cn } from "@/lib/utils"
-import type { ResultQuestionRow } from "./result-helpers"
 import { ResultDetailTable } from "./result-detail-table"
+import type { ResultQuestionRow } from "./result-helpers"
 
 export interface ResultAnswerExplorerProps {
   attemptId: string
@@ -54,28 +54,28 @@ export function ResultAnswerExplorer({
   const isScoreHidden = isScoreHiddenProp ?? isAttemptScoreHidden(result)
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-muted/50 p-1 w-fit">
+    <div id="answer-explorer" className="flex flex-col gap-4 scroll-mt-16">
+      <div className="flex w-fit flex-wrap items-center gap-1 rounded-lg border border-border bg-bg-subtle p-1">
         <button
           type="button"
           onClick={() => onChangeViewMode("review")}
           className={cn(
-            "flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors",
+            "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
             viewMode === "review"
-              ? "bg-background text-foreground font-semibold border border-border"
+              ? "border border-border bg-surface font-semibold text-foreground shadow-2xs"
               : "text-muted-foreground hover:text-foreground"
           )}
         >
-          <IconEye size={14} />
+          <IconEye size={14} aria-hidden />
           Xem lại bài làm
         </button>
         <button
           type="button"
           onClick={() => onChangeViewMode("details")}
           className={cn(
-            "rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors",
+            "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
             viewMode === "details"
-              ? "bg-background text-foreground font-semibold border border-border"
+              ? "border border-border bg-surface font-semibold text-foreground shadow-2xs"
               : "text-muted-foreground hover:text-foreground"
           )}
         >
@@ -87,10 +87,13 @@ export function ResultAnswerExplorer({
         isReviewLoading ? (
           <DetailSkeleton variant="result" />
         ) : isReviewError || !reviewData ? (
-          <Card className="border-border">
-            <CardContent className="p-6 text-center space-y-3">
+          <Card>
+            <CardContent className="flex flex-col items-center gap-3 py-4 text-center">
               <p className="text-xs text-muted-foreground">
-                {formatApiError(reviewError, "Không tải được nội dung coi lại bài làm.")}
+                {formatApiError(
+                  reviewError,
+                  "Không tải được nội dung coi lại bài làm."
+                )}
               </p>
               <Button size="sm" variant="outline" onClick={onRefetchReview}>
                 Thử lại

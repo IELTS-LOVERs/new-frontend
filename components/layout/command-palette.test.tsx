@@ -1,16 +1,21 @@
 import * as React from "react"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { CommandPalette } from "./command-palette"
 import { useAuthStore } from "@/stores/auth.store"
 import type { User } from "@/lib/api/types"
 
 const mockPush = vi.fn()
+const mockSetTheme = vi.fn()
 const mockUseClassesQuery = vi.fn()
 const mockUseExamsQuery = vi.fn()
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
+}))
+
+vi.mock("next-themes", () => ({
+  useTheme: () => ({ resolvedTheme: "light", setTheme: mockSetTheme }),
 }))
 
 vi.mock("@/hooks/use-classes", () => ({
@@ -24,9 +29,24 @@ vi.mock("@/hooks/use-exams", () => ({
 vi.mock("@/components/ui/dialog", () => ({
   Dialog: ({ open, children }: { open: boolean; children: React.ReactNode }) =>
     open ? <div role="dialog">{children}</div> : null,
+  DialogHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DialogContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DialogTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
+  DialogDescription: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
 }))
+
+beforeAll(() => {
+  if (!Element.prototype.scrollIntoView) {
+    Element.prototype.scrollIntoView = () => {}
+  }
+  if (!globalThis.ResizeObserver) {
+    globalThis.ResizeObserver = class ResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  }
+})
 
 function makeUser(role: User["role"]): User {
   return {
@@ -43,6 +63,7 @@ function makeUser(role: User["role"]): User {
 
 beforeEach(() => {
   mockPush.mockReset()
+  mockSetTheme.mockReset()
   mockUseClassesQuery.mockReset()
   mockUseExamsQuery.mockReset()
   useAuthStore.getState().logout()
@@ -62,7 +83,7 @@ afterEach(() => {
 })
 
 describe("CommandPalette", () => {
-  it("shows Admin, Quick Actions, Teacher pages (including Bộ đề), classes, and exams for admin users", () => {
+  it("shows Admin (including monitoring), Quick Actions, Teacher Materials hubs, classes, and exams for admin", () => {
     useAuthStore.getState().setAuth(makeUser("admin"), "token-a")
     render(<CommandPalette open onOpenChange={vi.fn()} isTeacher />)
 
@@ -72,24 +93,29 @@ describe("CommandPalette", () => {
     expect(screen.getByText("Quản trị")).toBeTruthy()
     expect(screen.getByText("Tổng quan hệ thống")).toBeTruthy()
     expect(screen.getByText("Quản lý người dùng")).toBeTruthy()
+    expect(screen.getByText("Giám sát & Chống gian lận")).toBeTruthy()
     expect(screen.getByText("Hành động nhanh")).toBeTruthy()
     expect(screen.getByText("Tạo đề thi mới")).toBeTruthy()
-    expect(screen.getByText("Bộ đề")).toBeTruthy()
-    expect(screen.getByText("Thống kê & Phân tích")).toBeTruthy()
+    expect(screen.getByText("Đề thi & Bộ đề")).toBeTruthy()
+    expect(screen.getByText("Ngân hàng & Kho tệp")).toBeTruthy()
     expect(screen.getByText("IELTS Foundation 6.5")).toBeTruthy()
     expect(screen.getByText("Cambridge 18 Test 1")).toBeTruthy()
+    expect(screen.getByText("Chuyển giao diện Sáng / Tối")).toBeTruthy()
   })
 
-  it("keeps Admin commands and teacher tools accessible for admin even when isTeacher is false", () => {
+  it("keeps the Admin workspace focused on admin commands", () => {
     useAuthStore.getState().setAuth(makeUser("admin"), "token-a")
     render(<CommandPalette open onOpenChange={vi.fn()} isTeacher={false} />)
 
-    expect(mockUseClassesQuery).toHaveBeenCalledWith(true)
+    expect(mockUseClassesQuery).toHaveBeenCalledWith(false)
+    expect(screen.queryByText("Đề thi & Bộ đề")).toBeNull()
+    expect(screen.getByText("Cài đặt tài khoản")).toBeTruthy()
     expect(screen.getByText("Tổng quan hệ thống")).toBeTruthy()
     expect(screen.getByText("Quản lý người dùng")).toBeTruthy()
+    expect(screen.getByText("Giám sát & Chống gian lận")).toBeTruthy()
   })
 
-  it("omits Admin group for teacher users while keeping teacher tools", () => {
+  it("omits Admin group for teacher users while keeping teacher hubs and quick actions", () => {
     useAuthStore.getState().setAuth(makeUser("teacher"), "token-t")
     render(<CommandPalette open onOpenChange={vi.fn()} isTeacher />)
 
@@ -97,10 +123,11 @@ describe("CommandPalette", () => {
     expect(screen.queryByText("Quản trị")).toBeNull()
     expect(screen.queryByText("Tổng quan hệ thống")).toBeNull()
     expect(screen.getByText("Hành động nhanh")).toBeTruthy()
-    expect(screen.getByText("Bộ đề")).toBeTruthy()
+    expect(screen.getByText("Đề thi & Bộ đề")).toBeTruthy()
+    expect(screen.getByText("Ngân hàng & Kho tệp")).toBeTruthy()
   })
 
-  it("isolates student users from teacher queries and admin/teacher items", () => {
+  it("isolates student users from teacher queries and renders canonical student routes", () => {
     useAuthStore.getState().setAuth(makeUser("student"), "token-s")
     render(<CommandPalette open onOpenChange={vi.fn()} isTeacher />)
 
@@ -108,12 +135,14 @@ describe("CommandPalette", () => {
     expect(mockUseExamsQuery).toHaveBeenCalledWith({ limit: 50 }, false)
     expect(screen.queryByText("Quản trị")).toBeNull()
     expect(screen.queryByText("Hành động nhanh")).toBeNull()
-    expect(screen.queryByText("Ngân hàng câu hỏi")).toBeNull()
-    expect(screen.getByText("Tiến độ")).toBeTruthy()
-    expect(screen.getByText("Hồ sơ")).toBeTruthy()
+    expect(screen.queryByText("Ngân hàng & Kho tệp")).toBeNull()
+    expect(screen.getByText("Bài thi & Bài giao")).toBeTruthy()
+    expect(screen.getByText("Tiến độ & Kết quả")).toBeTruthy()
+    expect(screen.getByText("Hồ sơ & Mục tiêu")).toBeTruthy()
+    expect(screen.getByText("Chuyển giao diện Sáng / Tối")).toBeTruthy()
   })
 
-  it("filters items accent-insensitively and navigates with ArrowDown + Enter", () => {
+  it("filters items accent-insensitively via cmdk and navigates with ArrowDown + Enter", () => {
     const onOpenChange = vi.fn()
     useAuthStore.getState().setAuth(makeUser("admin"), "token-a")
     render(<CommandPalette open onOpenChange={onOpenChange} isTeacher />)
@@ -122,7 +151,7 @@ describe("CommandPalette", () => {
     fireEvent.change(input, { target: { value: "quan ly nguoi dung" } })
 
     expect(screen.getByText("Quản lý người dùng")).toBeTruthy()
-    expect(screen.queryByText("Bộ đề")).toBeNull()
+    expect(screen.queryByText("Đề thi & Bộ đề")).toBeNull()
 
     fireEvent.keyDown(input, { key: "Enter" })
     expect(onOpenChange).toHaveBeenCalledWith(false)
@@ -141,13 +170,13 @@ describe("CommandPalette", () => {
     expect(mockUseExamsQuery).toHaveBeenCalledWith({ limit: 50 }, false)
     expect(screen.queryByText("Quản trị")).toBeNull()
     expect(screen.queryByText("Hành động nhanh")).toBeNull()
-    expect(screen.queryByText("Ngân hàng câu hỏi")).toBeNull()
-    expect(screen.queryByText("Bộ đề")).toBeNull()
+    expect(screen.queryByText("Ngân hàng & Kho tệp")).toBeNull()
+    expect(screen.queryByText("Đề thi & Bộ đề")).toBeNull()
     expect(screen.queryByText("IELTS Foundation 6.5")).toBeNull()
     expect(screen.queryByText("Cambridge 18 Test 1")).toBeNull()
   })
 
-  it("keeps activeIndex at 0 when pressing ArrowDown on empty results before async query data arrives", () => {
+  it("recovers selection when async query data arrives after an empty search", () => {
     const onOpenChange = vi.fn()
     useAuthStore.getState().setAuth(makeUser("teacher"), "token-t")
     mockUseClassesQuery.mockReturnValue({ data: [] })
@@ -172,7 +201,7 @@ describe("CommandPalette", () => {
     expect(mockPush).toHaveBeenCalledWith("/teacher/classes/c99")
   })
 
-  it("clamps activeIndex and keeps the remaining item highlighted and selectable when classes shrink", () => {
+  it("keeps the remaining item highlighted and selectable when classes shrink", () => {
     const onOpenChange = vi.fn()
     useAuthStore.getState().setAuth(makeUser("teacher"), "token-t")
     mockUseClassesQuery.mockReturnValue({
@@ -191,8 +220,8 @@ describe("CommandPalette", () => {
     fireEvent.keyDown(input, { key: "ArrowDown" })
     fireEvent.keyDown(input, { key: "ArrowDown" })
 
-    const thirdButton = screen.getByText("Alpha 3").closest("button")
-    expect(thirdButton?.className).toContain("bg-primary/10")
+    const thirdItem = screen.getByText("Alpha 3").closest('[data-slot="command-item"]')
+    expect(thirdItem?.getAttribute("data-selected")).toBe("true")
 
     mockUseClassesQuery.mockReturnValue({
       data: [{ id: "c1", name: "Alpha 1", code: "A1" }],
@@ -202,26 +231,31 @@ describe("CommandPalette", () => {
     expect(screen.queryByText("Alpha 2")).toBeNull()
     expect(screen.queryByText("Alpha 3")).toBeNull()
 
-    const remainingButton = screen.getByText("Alpha 1").closest("button")
-    expect(remainingButton?.className).toContain("bg-primary/10")
-    expect(remainingButton?.textContent).toContain("↵")
+    const remainingItem = screen.getByText("Alpha 1").closest('[data-slot="command-item"]')
+    expect(remainingItem?.getAttribute("data-selected")).toBe("true")
 
     fireEvent.keyDown(input, { key: "Enter" })
     expect(onOpenChange).toHaveBeenCalledWith(false)
     expect(mockPush).toHaveBeenCalledWith("/teacher/classes/c1")
   })
 
-  it("displays 'Kho tệp' for teacher/admin and matches searches for 'media' and 'kho tep'", () => {
+  it("matches 'media' and 'kho tep' to Ngân hàng & Kho tệp and runs theme toggle", () => {
+    const onOpenChange = vi.fn()
     useAuthStore.getState().setAuth(makeUser("teacher"), "token-t")
-    render(<CommandPalette open onOpenChange={vi.fn()} isTeacher />)
+    render(<CommandPalette open onOpenChange={onOpenChange} isTeacher />)
 
-    expect(screen.getByText("Kho tệp")).toBeTruthy()
     const input = screen.getByPlaceholderText("Tìm trang, lớp, đề thi hoặc hành động...")
 
     fireEvent.change(input, { target: { value: "media" } })
-    expect(screen.getByText("Kho tệp")).toBeTruthy()
+    expect(screen.getByText("Ngân hàng & Kho tệp")).toBeTruthy()
 
     fireEvent.change(input, { target: { value: "kho tep" } })
-    expect(screen.getByText("Kho tệp")).toBeTruthy()
+    expect(screen.getByText("Ngân hàng & Kho tệp")).toBeTruthy()
+
+    fireEvent.change(input, { target: { value: "chuyen giao dien" } })
+    expect(screen.getByText("Chuyển giao diện Sáng / Tối")).toBeTruthy()
+    fireEvent.keyDown(input, { key: "Enter" })
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(mockSetTheme).toHaveBeenCalledWith("dark")
   })
 })

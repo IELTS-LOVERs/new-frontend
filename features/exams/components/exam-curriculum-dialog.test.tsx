@@ -234,7 +234,9 @@ describe("ExamCurriculumDialog", () => {
     const collectionsLink = screen.getByRole("link", {
       name: "Quản lý cây bộ đề",
     })
-    expect(collectionsLink.getAttribute("href")).toBe("/teacher/collections")
+    expect(collectionsLink.getAttribute("href")).toBe(
+      "/teacher/materials/exams?tab=collections"
+    )
   })
 
   it("giữ nguyên curriculum.collectionName cũ không có trong cây bộ đề khi mở dialog", () => {

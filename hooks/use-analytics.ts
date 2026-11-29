@@ -6,6 +6,7 @@ import {
   getStudentProgressApi,
   getClassAnalyticsApi,
   getExamAnalyticsApi,
+  type ClassAnalyticsRange,
 } from "@/lib/api/analytics"
 
 export function useStudentProgressQuery(studentId?: string, enabled = true, limit = 100) {
@@ -17,10 +18,10 @@ export function useStudentProgressQuery(studentId?: string, enabled = true, limi
   })
 }
 
-export function useClassAnalyticsQuery(classId: string, enabled = true) {
+export function useClassAnalyticsQuery(classId: string, enabled = true, range?: ClassAnalyticsRange) {
   return useQuery({
-    queryKey: queryKeys.analytics.class(classId),
-    queryFn: () => getClassAnalyticsApi(classId),
+    queryKey: queryKeys.analytics.class(classId, range),
+    queryFn: () => getClassAnalyticsApi(classId, range),
     enabled: enabled && !!classId,
     staleTime: 60_000,
   })
@@ -37,10 +38,10 @@ export function useClassAnalyticsQueries(classIds: string[], enabled = true) {
   })
 }
 
-export function useExamAnalyticsQuery(examId: string, enabled = true) {
+export function useExamAnalyticsQuery(examId: string, enabled = true, classId?: string) {
   return useQuery({
-    queryKey: queryKeys.analytics.exam(examId),
-    queryFn: () => getExamAnalyticsApi(examId),
+    queryKey: queryKeys.analytics.exam(examId, classId),
+    queryFn: () => getExamAnalyticsApi(examId, classId),
     enabled: enabled && !!examId,
     staleTime: 60_000,
   })

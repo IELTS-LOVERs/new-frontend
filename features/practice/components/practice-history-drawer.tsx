@@ -1,0 +1,179 @@
+"use client"
+
+import * as React from "react"
+import Link from "next/link"
+import { IconArrowRight, IconHistory, IconRefresh } from "@tabler/icons-react"
+import { EmptyState } from "@/components/shared/empty-state"
+import { StatusBadge } from "@/components/shared/status-badge"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet"
+import { Skeleton } from "@/components/ui/skeleton"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import type { PracticeSkill } from "@/features/practice/lib/practice-skill"
+import { useMyAttemptsQuery } from "@/hooks/use-attempts"
+import { formatApiError } from "@/lib/api/error-messages"
+import { SKILL_LABEL, formatDateShort } from "@/lib/format"
+import { formatStudentAttemptScore } from "@/lib/score-format"
+
+export interface PracticeHistoryDrawerProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  activeSkill: PracticeSkill
+}
+
+export function PracticeHistoryDrawer({
+  open,
+  onOpenChange,
+  activeSkill,
+}: PracticeHistoryDrawerProps) {
+  const attemptsQuery = useMyAttemptsQuery(
+    {
+      examKind: "practice",
+      skill: activeSkill,
+      status: "submitted,expired",
+      limit: 20,
+    },
+    open
+  )
+
+  const items = attemptsQuery.data?.items ?? []
+  const skillLabel = SKILL_LABEL[activeSkill]
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="w-full sm:max-w-xl">
+        <SheetHeader className="border-b border-border pb-4">
+          <SheetTitle>Lịch sử luyện tập · {skillLabel}</SheetTitle>
+          <SheetDescription>
+            Các lượt làm bài tự luyện {skillLabel} đã nộp gần nhất của bạn.
+          </SheetDescription>
+        </SheetHeader>
+
+        <div className="flex-1 overflow-y-auto px-5 py-4">
+          {attemptsQuery.isLoading ? (
+            <div className="flex flex-col gap-2.5">
+              {[0, 1, 2, 3, 4].map((idx) => (
+                <Skeleton key={idx} className="h-11 w-full rounded-md" />
+              ))}
+            </div>
+          ) : attemptsQuery.isError ? (
+            <Alert variant="destructive">
+              <AlertTitle>Không tải được lịch sử luyện tập</AlertTitle>
+              <AlertDescription className="flex flex-col gap-3">
+                <span>
+                  {formatApiError(
+                    attemptsQuery.error,
+                    "Vui lòng kiểm tra kết nối và thử lại."
+                  )}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void attemptsQuery.refetch()}
+                  className="w-fit"
+                >
+                  <IconRefresh data-icon="inline-start" aria-hidden />
+                  Thử lại
+                </Button>
+              </AlertDescription>
+            </Alert>
+          ) : items.length === 0 ? (
+            <EmptyState
+              icon={IconHistory}
+              title={`Chưa có lịch sử luyện ${skillLabel}`}
+              description="Hoàn thành một bài tự luyện để xem điểm số và đối chiếu đáp án tại đây."
+            />
+          ) : (
+            <div className="overflow-hidden rounded-lg border border-border bg-surface">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Tên bài luyện</TableHead>
+                    <TableHead className="text-right">Kết quả</TableHead>
+                    <TableHead className="hidden sm:table-cell">Trạng thái</TableHead>
+                    <TableHead className="hidden sm:table-cell text-right">
+                      Ngày nộp
+                    </TableHead>
+                    <TableHead className="text-right">Xem</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {items.map((att) => {
+                    const summary = formatStudentAttemptScore(att)
+                    return (
+                      <TableRow key={att.id}>
+                        <TableCell className="max-w-[180px] truncate font-medium text-foreground">
+                          <Link
+                            href={`/student/results/${att.id}`}
+                            onClick={() => onOpenChange(false)}
+                            className="hover:text-primary transition-colors"
+                            title={att.exam?.title ?? "Bài luyện tập"}
+                          >
+                            {att.exam?.title ?? "Bài luyện tập"}
+                          </Link>
+                        </TableCell>
+                        <TableCell className="text-right text-xs font-semibold tracking-[-0.03em] text-foreground tabular-nums">
+                          {summary.overallText}
+                        </TableCell>
+                        <TableCell className="hidden sm:table-cell">
+                          <StatusBadge
+                            status={summary.statusBadge.status}
+                            label={summary.statusBadge.label}
+                          />
+                        </TableCell>
+                        <TableCell className="hidden sm:table-cell text-right text-xs text-muted-foreground tabular-nums">
+                          {formatDateShort(att.submittedAt)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button variant="ghost" size="sm" asChild>
+                            <Link
+                              href={`/student/results/${att.id}`}
+                              onClick={() => onOpenChange(false)}
+                            >
+                              Chi tiết
+                            </Link>
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </div>
+
+        <SheetFooter className="border-t border-border bg-bg-subtle/40 sm:flex-row sm:items-center sm:justify-between">
+          <span className="text-xs text-muted-foreground">
+            Hiển thị tối đa 20 lượt nộp gần nhất
+          </span>
+          <Button variant="outline" size="sm" asChild>
+            <Link
+              href="/student/progress?tab=history"
+              onClick={() => onOpenChange(false)}
+            >
+              Xem toàn bộ lịch sử
+              <IconArrowRight data-icon="inline-end" aria-hidden />
+            </Link>
+          </Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  )
+}

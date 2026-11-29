@@ -1,0 +1,297 @@
+"use client"
+
+import * as React from "react"
+import {
+  BookOpen,
+  Headphones,
+  Layers,
+  NotebookPen,
+  type KubaiIconComponent,
+} from "kubai-icons-react"
+import type { PracticeCollectionOption } from "@/features/practice/hooks/use-practice-catalog"
+import {
+  PRACTICE_PART_OPTIONS,
+  type PracticeSkill,
+} from "@/features/practice/lib/practice-skill"
+import type { CollectionTreeNode } from "@/lib/api/types"
+import { cn } from "@/lib/utils"
+
+export interface PracticeCatalogSidebarProps {
+  activeSkill: PracticeSkill
+  onSelectSkill: (skill: PracticeSkill) => void
+  subPart: number
+  onSelectSubPart: (part: number) => void
+  collectionName: string
+  collectionOptions: PracticeCollectionOption[]
+  collectionTree: CollectionTreeNode[]
+  onSelectCollectionName: (collection: string) => void
+}
+
+const SKILL_ITEMS: Array<{
+  value: PracticeSkill
+  label: string
+  icon: KubaiIconComponent
+  color: string
+}> = [
+  { value: "reading", label: "Reading", icon: BookOpen, color: "#0F766E" },
+  { value: "listening", label: "Listening", icon: Headphones, color: "#1749B8" },
+  { value: "writing", label: "Writing", icon: NotebookPen, color: "#B83B14" },
+]
+
+function getNodeSkillCount(
+  node: Pick<
+    CollectionTreeNode,
+    "examCount" | "readingCount" | "listeningCount" | "writingCount"
+  >,
+  skill: PracticeSkill
+): number {
+  if (skill === "reading") return node.readingCount ?? node.examCount ?? 0
+  if (skill === "listening") return node.listeningCount ?? node.examCount ?? 0
+  return node.writingCount ?? node.examCount ?? 0
+}
+
+export function PracticeCatalogSidebar({
+  activeSkill,
+  onSelectSkill,
+  subPart,
+  onSelectSubPart,
+  collectionName,
+  collectionOptions,
+  collectionTree,
+  onSelectCollectionName,
+}: PracticeCatalogSidebarProps) {
+  const partOptions = PRACTICE_PART_OPTIONS[activeSkill]
+
+  const visibleTree = React.useMemo(() => {
+    return collectionTree.filter((node) => {
+      const rootCount = getNodeSkillCount(node, activeSkill)
+      const childHasItems = (node.children ?? []).some(
+        (c) => getNodeSkillCount(c, activeSkill) > 0
+      )
+      return rootCount > 0 || childHasItems || (node.children?.length ?? 0) > 0
+    })
+  }, [collectionTree, activeSkill])
+
+  return (
+    <aside
+      aria-label="Bộ lọc danh mục luyện tập"
+      className="hidden lg:sticky lg:top-4 lg:flex lg:flex-col lg:gap-2.5"
+    >
+      {/* Separate compact skill cards */}
+      {SKILL_ITEMS.map(({ value, label, icon: Icon, color }) => {
+        const isActive = activeSkill === value
+        return (
+          <div
+            key={value}
+            className={cn(
+              "rounded-xl border transition-colors",
+              isActive
+                ? "border-primary/35 bg-primary-soft/55"
+                : "border-border bg-surface hover:border-border-strong"
+            )}
+          >
+            <button
+              type="button"
+              onClick={() => onSelectSkill(value)}
+              aria-pressed={isActive}
+              className={cn(
+                "flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-[13px] transition-colors",
+                isActive
+                  ? "font-semibold text-primary"
+                  : "font-medium text-foreground"
+              )}
+            >
+              <Icon
+                variant="color"
+                color={color}
+                className="size-4 shrink-0"
+                aria-hidden
+              />
+              <span className="flex-1">{label}</span>
+            </button>
+
+            {isActive && (
+              <div
+                role="radiogroup"
+                aria-label={`Chọn phần thi ${label}`}
+                className="flex flex-col gap-0.5 px-2.5 pb-2.5"
+              >
+                {partOptions.map((opt) => {
+                  const selected = subPart === opt.value
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => onSelectSubPart(opt.value)}
+                      className={cn(
+                        "flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-xs transition-colors",
+                        selected
+                          ? "font-medium text-primary"
+                          : "text-text-secondary hover:bg-surface/70 hover:text-foreground"
+                      )}
+                    >
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "flex size-3.5 shrink-0 items-center justify-center rounded-full border transition-colors",
+                          selected
+                            ? "border-primary bg-primary"
+                            : "border-border-strong bg-surface"
+                        )}
+                      >
+                        {selected && (
+                          <span className="size-1.5 rounded-full bg-primary-foreground" />
+                        )}
+                      </span>
+                      <span className="truncate">{opt.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        )
+      })}
+
+      {/* Separate compact Collection Group card */}
+      <div className="rounded-xl border border-border bg-surface p-3">
+        <div className="mb-2 flex items-center justify-between gap-2 px-1">
+          <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-foreground">
+            <Layers
+              variant="color"
+              color="#1749B8"
+              className="size-4 shrink-0"
+              aria-hidden
+            />
+            Nhóm bộ đề
+          </h2>
+          {collectionName && (
+            <button
+              type="button"
+              onClick={() => onSelectCollectionName("")}
+              className="text-[11px] font-medium text-primary hover:underline"
+            >
+              Xóa
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-0.5">
+          <button
+            type="button"
+            onClick={() => onSelectCollectionName("")}
+            aria-pressed={!collectionName}
+            className={cn(
+              "flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors",
+              !collectionName
+                ? "bg-primary-soft font-medium text-primary"
+                : "text-text-secondary hover:bg-item-hover hover:text-foreground"
+            )}
+          >
+            <span>Tất cả nhóm</span>
+          </button>
+
+          {visibleTree.length > 0 ? (
+            <div className="mt-0.5 flex flex-col gap-2">
+              {visibleTree.map((node) => {
+                const rootSelected =
+                  collectionName.toLowerCase() === node.name.toLowerCase()
+                const rootCount = getNodeSkillCount(node, activeSkill)
+                const children = node.children ?? []
+
+                return (
+                  <div key={node._id} className="flex flex-col gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onSelectCollectionName(rootSelected ? "" : node.name)
+                      }
+                      aria-pressed={rootSelected}
+                      className={cn(
+                        "flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors",
+                        rootSelected
+                          ? "bg-primary-soft font-medium text-primary"
+                          : "text-foreground hover:bg-item-hover"
+                      )}
+                    >
+                      <span className="truncate">{node.name}</span>
+                      {rootCount > 0 && (
+                        <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                          {rootCount}
+                        </span>
+                      )}
+                    </button>
+
+                    {children.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pl-1.5">
+                        {children.map((child) => {
+                          const childSelected =
+                            collectionName.toLowerCase() ===
+                            child.name.toLowerCase()
+                          const childCount = getNodeSkillCount(
+                            child,
+                            activeSkill
+                          )
+                          return (
+                            <button
+                              key={child._id}
+                              type="button"
+                              onClick={() =>
+                                onSelectCollectionName(
+                                  childSelected ? "" : child.name
+                                )
+                              }
+                              aria-pressed={childSelected}
+                              className={cn(
+                                "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] transition-colors",
+                                childSelected
+                                  ? "border-primary/40 bg-primary-soft font-medium text-primary"
+                                  : "border-border bg-bg-subtle text-text-secondary hover:border-border-strong hover:text-foreground"
+                              )}
+                            >
+                              <span className="truncate">{child.name}</span>
+                              {childCount > 0 && (
+                                <span className="text-[10px] opacity-75 tabular-nums">
+                                  ({childCount})
+                                </span>
+                              )}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            collectionOptions.map((opt) => {
+              const selected =
+                collectionName.toLowerCase() === opt.value.toLowerCase()
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() =>
+                    onSelectCollectionName(selected ? "" : opt.value)
+                  }
+                  aria-pressed={selected}
+                  className={cn(
+                    "flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors",
+                    selected
+                      ? "bg-primary-soft font-medium text-primary"
+                      : "text-text-secondary hover:bg-item-hover hover:text-foreground"
+                  )}
+                >
+                  <span className="truncate">{opt.label}</span>
+                </button>
+              )
+            })
+          )}
+        </div>
+      </div>
+    </aside>
+  )
+}

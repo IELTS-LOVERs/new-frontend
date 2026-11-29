@@ -204,7 +204,7 @@ export function ExamCurriculumDialog({
                   Thuộc bộ đề thi nào
                 </Label>
                 <Link
-                  href="/teacher/collections"
+                  href="/teacher/materials/exams?tab=collections"
                   className="text-[11px] font-medium text-primary hover:underline"
                 >
                   Quản lý cây bộ đề
@@ -263,7 +263,7 @@ export function ExamCurriculumDialog({
                 <p className="text-[11px] text-muted-foreground">
                   Chưa có bộ đề nào trong cây thư mục. Tạo bộ đề mới tại{" "}
                   <Link
-                    href="/teacher/collections"
+                    href="/teacher/materials/exams?tab=collections"
                     className="font-medium text-primary hover:underline"
                   >
                     Quản lý cây bộ đề
@@ -285,7 +285,7 @@ export function ExamCurriculumDialog({
                   value={testNumber}
                   onChange={(e) => setTestNumber(e.target.value)}
                   disabled={mutation.isPending}
-                  className="h-9 text-xs font-mono"
+                  className="h-9 font-mono text-xs tabular-nums"
                 />
               </div>
 
@@ -301,7 +301,7 @@ export function ExamCurriculumDialog({
                   value={part}
                   onChange={(e) => setPart(e.target.value)}
                   disabled={mutation.isPending}
-                  className="h-9 text-xs font-mono"
+                  className="h-9 font-mono text-xs tabular-nums"
                 />
               </div>
 
@@ -316,7 +316,7 @@ export function ExamCurriculumDialog({
                   value={orderIndex}
                   onChange={(e) => setOrderIndex(e.target.value)}
                   disabled={mutation.isPending}
-                  className="h-9 text-xs font-mono"
+                  className="h-9 font-mono text-xs tabular-nums"
                 />
               </div>
             </div>

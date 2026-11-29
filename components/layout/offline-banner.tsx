@@ -20,8 +20,8 @@ export function OfflineBanner() {
   if (!offline) return null
 
   return (
-    <div className="flex items-center justify-center gap-2 bg-destructive px-4 py-2 text-xs font-medium text-white">
-      <IconWifiOff size={14} />
+    <div className="flex items-center justify-center gap-2 bg-destructive px-4 py-2 text-xs font-medium text-destructive-foreground">
+      <IconWifiOff className="size-3.5 shrink-0" aria-hidden />
       Mất kết nối mạng. Dữ liệu đang được lưu an toàn trên máy và sẽ đồng bộ khi có mạng trở lại.
     </div>
   )

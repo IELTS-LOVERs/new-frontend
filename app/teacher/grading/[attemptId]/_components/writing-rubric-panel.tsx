@@ -1,12 +1,20 @@
 "use client"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Label } from "@/components/ui/label"
+import { Input } from "@/components/ui/input"
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/textarea"
-import { IconCircleCheck } from "@tabler/icons-react"
-import { BAND_OPTIONS } from "../grading-helpers"
+import { cn } from "@/lib/utils"
+import { WRITING_ERROR_TAGS, type CriterionScores } from "../grading-helpers"
+import { CriterionCalculator } from "./criterion-calculator"
 
 export interface WritingRubricPanelProps {
   hasTask1: boolean
@@ -22,10 +30,11 @@ export interface WritingRubricPanelProps {
   onTask2CommentChange: (comment: string) => void
   generalFeedback: string
   onGeneralFeedbackChange: (feedback: string) => void
-  hasAnyScore: boolean
-  isPending: boolean
-  onSaveStay: () => void
-  onSubmit: () => void
+  task1Criteria?: CriterionScores
+  task2Criteria?: CriterionScores
+  onCriteriaChange: (task: 1 | 2, scores: CriterionScores, band: string | null) => void
+  errorTags?: string[]
+  onToggleErrorTag: (tag: string) => void
 }
 
 interface TaskScoreCardProps {
@@ -35,6 +44,8 @@ interface TaskScoreCardProps {
   comment: string
   onCommentChange: (comment: string) => void
   commentPlaceholder: string
+  criteria?: CriterionScores
+  onCriteriaChange: (scores: CriterionScores, band: string | null) => void
 }
 
 function TaskScoreCard({
@@ -44,52 +55,70 @@ function TaskScoreCard({
   comment,
   onCommentChange,
   commentPlaceholder,
+  criteria,
+  onCriteriaChange,
 }: TaskScoreCardProps) {
+  const commentId = `task-${taskNumber}-comment`
+
   return (
-    <Card className="border-border">
-      <CardHeader className="p-4 pb-2 border-b border-border">
-        <div className="flex justify-between items-center">
-          <CardTitle className="font-heading text-sm font-bold">
-            Điểm Band Task {taskNumber}
-          </CardTitle>
-          <Badge variant="outline" className="font-mono font-bold text-primary">
+    <Card padding="default">
+      <CardHeader className="border-b border-border pb-3">
+        <CardTitle className="font-heading text-sm font-bold">
+          Điểm Band Task {taskNumber}
+        </CardTitle>
+        <CardAction>
+          <Badge variant="outline" className="font-sans font-bold text-primary tabular-nums">
             {score ? `Band ${score}` : "Chưa chọn"}
           </Badge>
-        </div>
+        </CardAction>
       </CardHeader>
-      <CardContent className="p-4 space-y-3">
-        <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">Chọn Band điểm:</Label>
-          <div className="flex flex-wrap gap-1.5">
-            {BAND_OPTIONS.map((option) => (
-              <button
-                key={option}
-                type="button"
-                onClick={() => onScoreChange(option)}
-                className={`h-7 px-2.5 rounded text-xs font-mono font-semibold transition-colors ${
-                  score === option
-                    ? "bg-primary text-primary-foreground"
-                    : "border border-border bg-card text-foreground hover:bg-muted"
-                }`}
-              >
-                {option}
-              </button>
-            ))}
-          </div>
-        </div>
+      <CardContent className="flex flex-col gap-3">
+        <FieldGroup className="gap-3">
+          <Field className="gap-1.5">
+            <FieldLabel className="text-xs text-muted-foreground">
+              Chọn Band điểm:
+            </FieldLabel>
+            <div className="flex flex-wrap gap-1.5">
+              {["5.0", "5.5", "6.0", "6.5", "7.0", "7.5", "8.0"].map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => onScoreChange(option)}
+                  className={cn(
+                    "h-7 rounded-md px-2 font-sans text-xs font-semibold tabular-nums transition-colors",
+                    score === option
+                      ? "bg-primary text-primary-foreground"
+                      : "border border-border bg-surface text-foreground hover:bg-muted"
+                  )}
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
+          </Field>
 
-        <div>
-          <Label className="text-xs text-muted-foreground mb-1 block">
-            Nhận xét chi tiết Task {taskNumber}:
-          </Label>
-          <Textarea
-            value={comment}
-            onChange={(e) => onCommentChange(e.target.value)}
-            placeholder={commentPlaceholder}
-            rows={3}
-            className="text-xs resize-none"
-          />
-        </div>
+          <Input type="number" min={0} max={9} step={0.5} aria-label={`Nhập Band Task ${taskNumber}`}
+            value={score ?? ""} className="h-8 w-24 tabular-nums"
+            onChange={(event) => {
+              const value = event.target.valueAsNumber
+              if (Number.isFinite(value) && value >= 0 && value <= 9 && Number.isInteger(value * 2)) onScoreChange(value.toFixed(1))
+            }} />
+          <CriterionCalculator taskNumber={taskNumber} criteria={criteria} onCriteriaChange={onCriteriaChange} />
+
+          <Field className="gap-1.5">
+            <FieldLabel htmlFor={commentId} className="text-xs text-muted-foreground">
+              Nhận xét chi tiết Task {taskNumber}:
+            </FieldLabel>
+            <Textarea
+              id={commentId}
+              value={comment}
+              onChange={(e) => onCommentChange(e.target.value)}
+              placeholder={commentPlaceholder}
+              rows={3}
+              className="resize-none text-xs"
+            />
+          </Field>
+        </FieldGroup>
       </CardContent>
     </Card>
   )
@@ -109,29 +138,29 @@ export function WritingRubricPanel({
   onTask2CommentChange,
   generalFeedback,
   onGeneralFeedbackChange,
-  hasAnyScore,
-  isPending,
-  onSaveStay,
-  onSubmit,
+  task1Criteria,
+  task2Criteria,
+  onCriteriaChange,
+  errorTags = [],
+  onToggleErrorTag,
 }: WritingRubricPanelProps) {
   return (
-    <div className="lg:col-span-5 space-y-6">
-      {/* Overall Writing Band Preview Card */}
-      <Card className="border-primary/40 bg-primary/5">
-        <CardHeader className="p-4 pb-2">
-          <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-4">
+      <Card padding="default" className="border-primary/40 bg-primary-soft/50">
+        <CardHeader className="mb-1">
+          <div className="flex items-center justify-between gap-2">
             <CardDescription className="text-xs font-semibold text-primary uppercase">
               Dự kiến Writing Band
             </CardDescription>
-            <span className="text-[10px] text-muted-foreground font-mono">
+            <span className="font-sans text-[10px] text-muted-foreground tabular-nums">
               {hasTask1 && hasTask2 ? "(Task 1 + Task 2 × 2) / 3" : "Theo band Task duy nhất"}
             </span>
           </div>
-          <CardTitle className="font-mono text-4xl font-black text-primary">
+          <CardTitle className="font-sans text-3xl font-bold text-primary tabular-nums">
             {previewOverall ?? "—"}
           </CardTitle>
         </CardHeader>
-        <CardContent className="p-4 pt-0 text-[11px] text-muted-foreground">
+        <CardContent className="text-[11px] text-muted-foreground">
           Chỉ là dự kiến — band chính thức lấy từ kết quả lưu của hệ thống.
         </CardContent>
       </Card>
@@ -139,6 +168,8 @@ export function WritingRubricPanel({
       {hasTask1 && (
         <TaskScoreCard
           taskNumber={1}
+          criteria={task1Criteria}
+          onCriteriaChange={(scores, band) => onCriteriaChange(1, scores, band)}
           score={task1Score}
           onScoreChange={onTask1ScoreChange}
           comment={task1Comment}
@@ -150,6 +181,8 @@ export function WritingRubricPanel({
       {hasTask2 && (
         <TaskScoreCard
           taskNumber={2}
+          criteria={task2Criteria}
+          onCriteriaChange={(scores, band) => onCriteriaChange(2, scores, band)}
           score={task2Score}
           onScoreChange={onTask2ScoreChange}
           comment={task2Comment}
@@ -158,45 +191,37 @@ export function WritingRubricPanel({
         />
       )}
 
-      {/* General Feedback */}
-      <Card className="border-border">
-        <CardHeader className="p-4 pb-2 border-b border-border">
+      <Card padding="default">
+        <CardHeader className="border-b border-border pb-3">
           <CardTitle className="font-heading text-sm font-bold">
             Nhận xét tổng quan của Giáo viên
           </CardTitle>
         </CardHeader>
-        <CardContent className="p-4">
-          <Textarea
-            value={generalFeedback}
-            onChange={(e) => onGeneralFeedbackChange(e.target.value)}
-            placeholder="Lời nhắn động viên hoặc hướng dẫn cải thiện gửi đến học sinh..."
-            rows={3}
-            className="text-xs resize-none"
-          />
+        <CardContent>
+          <Field>
+            <FieldLabel htmlFor="general-feedback" className="sr-only">
+              Nhận xét tổng quan
+            </FieldLabel>
+            <Textarea
+              id="general-feedback"
+              value={generalFeedback}
+              onChange={(e) => onGeneralFeedbackChange(e.target.value)}
+              placeholder="Lời nhắn động viên hoặc hướng dẫn cải thiện gửi đến học sinh..."
+              rows={3}
+              className="resize-none text-xs"
+            />
+          </Field>
         </CardContent>
       </Card>
 
-      {/* Final Action Buttons */}
-      <div className="flex flex-wrap gap-3 pt-2">
-        <Button
-          variant="outline"
-          className="h-10 font-medium"
-          onClick={onSaveStay}
-          disabled={isPending || !hasAnyScore}
-          title={!hasAnyScore ? "Chọn band điểm cho ít nhất 1 task" : "Lưu điểm và ở lại trang này"}
-        >
-          <span>Lưu &amp; ở lại</span>
-        </Button>
-        <Button
-          className="flex-1 font-semibold h-10 gap-2"
-          onClick={onSubmit}
-          disabled={isPending || !hasAnyScore}
-          title={!hasAnyScore ? "Chọn band điểm cho ít nhất 1 task" : undefined}
-        >
-          <IconCircleCheck size={16} />
-          <span>{isPending ? "Đang lưu..." : "Hoàn tất & Lưu đánh giá"}</span>
-        </Button>
-      </div>
+      <fieldset className="flex flex-wrap gap-1.5 border-t pt-3">
+        <legend className="pr-2 text-xs font-semibold">Lỗi cần sửa</legend>
+        {WRITING_ERROR_TAGS.map(([id, label]) => (
+          <Badge key={id} asChild variant={errorTags.includes(id) ? "categoryOrange" : "categoryGray"}>
+            <button type="button" aria-pressed={errorTags.includes(id)} onClick={() => onToggleErrorTag(id)}>{label}</button>
+          </Badge>
+        ))}
+      </fieldset>
     </div>
   )
 }

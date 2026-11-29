@@ -81,19 +81,19 @@ export function SortableExamRow({
         <div className="flex flex-col gap-1 flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <Badge
-              variant={exam.kind === "practice" ? "secondary" : "outline"}
+              variant={exam.kind === "practice" ? "categoryPurple" : "categoryGray"}
               className="text-[10px] font-medium"
             >
               {exam.kind === "practice" ? "Luyện tập" : "Đề thi"}
             </Badge>
             <SkillBadges skills={skills} />
             {partNum !== undefined && (
-              <Badge variant="outline" className="text-xs bg-background">
+              <Badge variant="categoryGray" className="font-sans text-[11px] font-medium tabular-nums">
                 {skills.includes("reading") ? `Passage ${partNum}` : `Part ${partNum}`}
               </Badge>
             )}
             <ExamStatusBadge status={exam.status} />
-            <span className="text-xs text-muted-foreground">
+            <span className="font-sans text-xs tabular-nums text-muted-foreground">
               {exam.durationMinutes}p
             </span>
           </div>

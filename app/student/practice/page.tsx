@@ -1,105 +1,140 @@
 "use client"
 
 import * as React from "react"
-import { useAuthStore } from "@/stores/auth.store"
-import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
-import { usePracticeCatalog } from "@/features/practice/hooks/use-practice-catalog"
-import { PracticeSkillTabs } from "@/features/practice/components/practice-skill-tabs"
-import { PracticeSpeakingPanel } from "@/features/practice/components/practice-speaking-panel"
+import { IconCrown } from "@tabler/icons-react"
+import { WorkspaceHeader } from "@/components/layout/workspace-header"
 import {
-  PracticeCatalogHeader,
-  PracticeCatalogToolbar,
-} from "@/features/practice/components/practice-catalog-toolbar"
-import { PracticeFilterSidebar } from "@/features/practice/components/practice-filter-sidebar"
+  StartExamDialog,
+  type StartExamDialogTarget,
+} from "@/components/shared/start-exam-dialog"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { PracticeCatalogGrid } from "@/features/practice/components/practice-catalog-grid"
+import { PracticeCatalogSidebar } from "@/features/practice/components/practice-catalog-sidebar"
+import { PracticeFilterBar } from "@/features/practice/components/practice-filter-bar"
+import { PracticeHistoryDrawer } from "@/features/practice/components/practice-history-drawer"
 import { PracticeUpgradeDialog } from "@/features/practice/components/practice-upgrade-dialog"
+import { usePracticeCatalog } from "@/features/practice/hooks/use-practice-catalog"
+import type { PracticeCatalogItem } from "@/lib/api/types"
+import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
+import { useAuthStore } from "@/stores/auth.store"
 
 export default function StudentPracticePage() {
   const authUser = useAuthStore((s) => s.user)
   const isPremiumUser =
     authUser?.role !== "student" || authUser?.accountTier === "premium"
+
   const [upgradeModalOpen, setUpgradeModalOpen] = React.useState(false)
+  const [historyOpen, setHistoryOpen] = React.useState(false)
+  const [startTarget, setStartTarget] =
+    React.useState<StartExamDialogTarget | null>(null)
+  const [startDialogOpen, setStartDialogOpen] = React.useState(false)
 
   const catalog = usePracticeCatalog()
 
+  const handleStartPractice = React.useCallback((item: PracticeCatalogItem) => {
+    setStartTarget({
+      kind: "practice",
+      examId: item.examId,
+      previewItem: item,
+    })
+    setStartDialogOpen(true)
+  }, [])
+
+  const headerActions = ENABLE_PREMIUM_TIERS ? (
+    isPremiumUser ? (
+      <Badge variant="pending">
+        <IconCrown aria-hidden />
+        Tài khoản Nâng cao
+      </Badge>
+    ) : (
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => setUpgradeModalOpen(true)}
+      >
+        <IconCrown data-icon="inline-start" aria-hidden />
+        Tài khoản Cơ bản · Nâng cấp
+      </Button>
+    )
+  ) : undefined
+
   return (
-    <div className="mx-auto max-w-7xl space-y-6 pb-20 font-sans">
-      <div className="space-y-1">
-        <h1 className="font-heading text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
-          Kho luyện tập theo kỹ năng
-        </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground">
-          Chọn kỹ năng, bộ đề và dạng bài để tự luyện tập theo tốc độ của bạn.
-        </p>
-      </div>
-      <PracticeSkillTabs
-        activeSkill={catalog.activeSkill}
-        speakingTabActive={catalog.speakingTabActive}
-        isPremiumUser={isPremiumUser}
-        onSelectSkill={catalog.selectSkill}
-        onSelectSpeaking={catalog.activateSpeakingTab}
-        onOpenUpgrade={() => setUpgradeModalOpen(true)}
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 pb-16">
+      <WorkspaceHeader
+        title="Kho Tự luyện"
+        description="Chọn kỹ năng, dạng câu hỏi và bộ đề để tự luyện tập theo tốc độ của bạn."
+        actions={headerActions}
       />
 
-      {ENABLE_PREMIUM_TIERS && catalog.speakingTabActive ? (
-        <PracticeSpeakingPanel
-          isPremiumUser={isPremiumUser}
-          onOpenUpgrade={() => setUpgradeModalOpen(true)}
-          onBackToReading={() => catalog.selectSkill("reading")}
+      <PracticeFilterBar
+        activeSkill={catalog.activeSkill}
+        speakingTabActive={false}
+        onSelectSkill={catalog.selectSkill}
+        onSelectSpeaking={catalog.activateSpeakingTab}
+        subPart={catalog.subPart}
+        onSelectSubPart={catalog.setSubPart}
+        questionType={catalog.questionType}
+        questionTypeOptions={catalog.questionTypeOptions}
+        onSelectQuestionType={catalog.setQuestionType}
+        collectionName={catalog.collectionName}
+        collectionOptions={catalog.collectionOptions}
+        onSelectCollectionName={catalog.setCollectionName}
+        statusFilter={catalog.statusFilter}
+        onSelectStatusFilter={catalog.setStatusFilter}
+        searchInput={catalog.searchInput}
+        onSearchInputChange={catalog.setSearchInput}
+        onSearchSubmit={catalog.submitSearch}
+        onClearSearch={catalog.clearSearch}
+        sortMode={catalog.sortMode}
+        effectiveSortMode={catalog.effectiveSortMode}
+        onSortModeChange={catalog.setSortMode}
+        displayCount={catalog.displayItems.length}
+        activeFilterCount={catalog.activeFilterCount}
+        onResetFilters={catalog.resetFilters}
+        onOpenHistory={() => setHistoryOpen(true)}
+      />
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start">
+        <PracticeCatalogSidebar
+          activeSkill={catalog.activeSkill}
+          onSelectSkill={catalog.selectSkill}
+          subPart={catalog.subPart}
+          onSelectSubPart={catalog.setSubPart}
+          collectionName={catalog.collectionName}
+          collectionOptions={catalog.collectionOptions}
+          collectionTree={catalog.collectionTree}
+          onSelectCollectionName={catalog.setCollectionName}
         />
-      ) : (
-        <>
-          <PracticeCatalogToolbar
-            statusTab={catalog.statusTab}
-            uncompletedCount={catalog.uncompletedCount}
-            completedCount={catalog.completedCount}
-            searchInput={catalog.searchInput}
-            onSelectStatusTab={catalog.setStatusTab}
-            onSearchInputChange={catalog.setSearchInput}
-            onSearchSubmit={catalog.submitSearch}
-          />
 
-          <div className="flex flex-col lg:flex-row items-start gap-6 pt-1">
-            <PracticeFilterSidebar
-              activeSkill={catalog.activeSkill}
-              subPart={catalog.subPart}
-              skillItemsCount={catalog.skillItems.length}
-              bookFacets={catalog.bookFacets}
-              selectedFacet={catalog.selectedFacet}
-              bookGroupKey={catalog.bookGroupKey}
-              bookLabel={catalog.bookLabel}
-              onSelectSkill={catalog.selectSkill}
-              onSelectSubPart={catalog.setSubPart}
-              onSelectBookGroup={catalog.selectBookGroup}
-              onSelectBookLabel={catalog.setBookLabel}
-            />
+        <PracticeCatalogGrid
+          activeSkill={catalog.activeSkill}
+          isLoading={catalog.isLoading}
+          catalogError={catalog.catalogError}
+          displayItems={catalog.displayItems}
+          bookSections={catalog.bookSections}
+          sortedDisplayItems={catalog.sortedDisplayItems}
+          isPremiumUser={isPremiumUser}
+          onSelectSkill={catalog.selectSkill}
+          onResetFilters={catalog.resetFilters}
+          onStartPractice={handleStartPractice}
+          onRequestUpgrade={() => setUpgradeModalOpen(true)}
+          onRetry={catalog.refetch}
+        />
+      </div>
 
-            <div className="flex-1 w-full space-y-4">
-              <PracticeCatalogHeader
-                activeSkill={catalog.activeSkill}
-                subPart={catalog.subPart}
-                displayCount={catalog.displayItems.length}
-                effectiveSortMode={catalog.effectiveSortMode}
-                onSortModeChange={catalog.setSortMode}
-              />
+      <PracticeHistoryDrawer
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        activeSkill={catalog.activeSkill}
+      />
 
-              <PracticeCatalogGrid
-                activeSkill={catalog.activeSkill}
-                isLoading={catalog.isLoading}
-                catalogError={catalog.catalogError}
-                displayItems={catalog.displayItems}
-                bookSections={catalog.bookSections}
-                sortedDisplayItems={catalog.sortedDisplayItems}
-                isPremiumUser={isPremiumUser}
-                onSelectSkill={catalog.selectSkill}
-                onResetFilters={catalog.resetFilters}
-                onRequestUpgrade={() => setUpgradeModalOpen(true)}
-                onRetry={catalog.refetch}
-              />
-            </div>
-          </div>
-        </>
-      )}
+      <StartExamDialog
+        open={startDialogOpen}
+        onOpenChange={setStartDialogOpen}
+        target={startTarget}
+      />
 
       {ENABLE_PREMIUM_TIERS && (
         <PracticeUpgradeDialog

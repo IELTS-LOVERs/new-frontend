@@ -183,7 +183,7 @@ export function DeleteExamDialog({
             {teacherBlocked ? `Không thể xoá ${entityLabel}` : `Xoá ${entityLabel}?`}
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
-            <div className="space-y-2 text-xs text-muted-foreground">
+            <div className="flex flex-col gap-2 text-xs text-muted-foreground">
               {!teacherBlocked && (
                 <p>
                   {entityCap} &quot;{exam?.title}&quot; sẽ bị xoá vĩnh viễn cùng
@@ -193,7 +193,7 @@ export function DeleteExamDialog({
               )}
 
               {blockedByAttempts && (
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2">
                   <p className="font-medium text-destructive">
                     {entityCap} &quot;{exam?.title}&quot; đã có học sinh làm bài
                     nên không thể xoá. Bạn có thể nhân bản {entityLabel} để tạo
@@ -203,14 +203,14 @@ export function DeleteExamDialog({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-8 w-fit gap-1.5 text-xs font-semibold"
+                    className="h-8 w-fit text-xs font-semibold"
                     disabled={cloneMutation.isPending}
                     onClick={(event) => {
                       event.preventDefault()
                       void handleCloneAndClose()
                     }}
                   >
-                    <IconCopy size={14} />
+                    <IconCopy data-icon="inline-start" aria-hidden />
                     {cloneMutation.isPending ? "Đang nhân bản…" : "Nhân bản để tạo bản mới"}
                   </Button>
                 </div>
@@ -289,7 +289,7 @@ export function DeleteExamDialog({
               disabled={deleteMutation.isPending || needsFlags || confirmMismatch}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90 text-xs font-semibold"
             >
-              <IconTrash size={14} className="mr-1" />
+              <IconTrash data-icon="inline-start" aria-hidden />
               {deleteMutation.isPending
                 ? "Đang xoá…"
                 : fetchError

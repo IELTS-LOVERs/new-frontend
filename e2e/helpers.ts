@@ -87,14 +87,24 @@ export async function seedSession(page: Page, token: string, user: unknown) {
 }
 
 /**
- * Ép `document.fullscreenElement` luôn khác null để tránh ResumeGate chặn phòng thi
- * trong môi trường headless (không thể fullscreen thật).
+ * Ép `document.fullscreenElement` luôn khác null và stub `requestFullscreen`/`exitFullscreen`
+ * để tránh ResumeGate chặn phòng thi và tránh Chromium bật OS fullscreen khi test viewport mobile.
  */
 export async function disableFullscreenGate(page: Page) {
   await page.addInitScript(() => {
     Object.defineProperty(document, "fullscreenElement", {
       configurable: true,
       get: () => document.documentElement,
+    })
+    Object.defineProperty(Element.prototype, "requestFullscreen", {
+      configurable: true,
+      writable: true,
+      value: () => Promise.resolve(),
+    })
+    Object.defineProperty(document, "exitFullscreen", {
+      configurable: true,
+      writable: true,
+      value: () => Promise.resolve(),
     })
   })
 }

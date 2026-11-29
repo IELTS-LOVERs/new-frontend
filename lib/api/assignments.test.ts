@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 import { apiClient } from "./client"
 import {
+  bulkCreateAssignmentsApi,
   getAssignmentProgressApi,
   getTeacherAssignmentsApi,
   updateAssignmentApi,
@@ -138,5 +139,54 @@ describe("getTeacherAssignmentsApi & updateAssignmentApi", () => {
       body: JSON.stringify({ deadline: null }),
     })
     expect(res.deadline).toBeNull()
+  })
+
+  it("gọi POST /api/assignments/bulk khi giao hàng loạt cho nhiều lớp", async () => {
+    mockClient.mockResolvedValueOnce({
+      data: {
+        createdCount: 2,
+        assignments: [
+          {
+            id: "a1",
+            examId: "e1",
+            classId: "c1",
+            studentId: null,
+            deadline: "2026-12-01T16:59:00.000Z",
+            status: "active",
+            maxAttempts: 2,
+            shuffleQuestions: true,
+            showScoreAfterSubmit: true,
+          },
+          {
+            id: "a2",
+            examId: "e1",
+            classId: "c2",
+            studentId: null,
+            deadline: "2026-12-01T16:59:00.000Z",
+            status: "active",
+            maxAttempts: 2,
+            shuffleQuestions: true,
+            showScoreAfterSubmit: true,
+          },
+        ],
+      },
+    })
+
+    const payload = {
+      examId: "e1",
+      classIds: ["c1", "c2"],
+      deadline: "2026-12-01T16:59:00.000Z",
+      maxAttempts: 2,
+      shuffleQuestions: true,
+      showScoreAfterSubmit: true,
+    }
+    const res = await bulkCreateAssignmentsApi(payload)
+
+    expect(mockClient).toHaveBeenCalledWith("/api/assignments/bulk", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    })
+    expect(res.createdCount).toBe(2)
+    expect(res.assignments).toHaveLength(2)
   })
 })

@@ -12,18 +12,19 @@ import {
   IconTrash,
   IconX,
 } from "@tabler/icons-react"
+import type { LifecycleTargetUser } from "@/components/shared/user-lifecycle-dialogs"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import type { LifecycleTargetUser } from "@/components/shared/user-lifecycle-dialogs"
-import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import type { AccountTier, UserStatus } from "@/lib/api/types"
 import type { RegisteredStudent } from "@/lib/api/users"
+import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 
 export interface StudentRowActionsProps {
   student: RegisteredStudent
@@ -62,27 +63,28 @@ export function StudentRowActions({
             <Button
               size="sm"
               variant="outline"
-              className="h-7 px-2 text-[11px] font-semibold text-[var(--success)] border-[var(--brand-green-border)] hover:bg-[var(--success-bg)]"
+              className="border-[var(--success-border)] text-[var(--success)] hover:bg-[var(--success-bg)]"
               disabled={isApproving}
               onClick={() => onQuickApprove(student.id, student.fullName, "free")}
             >
-              Duyệt Free
+              Duyệt Cơ bản
             </Button>
             <Button
+              variant="default"
               size="sm"
-              className="h-7 px-2 text-[11px] font-semibold gap-1"
+              className="font-semibold"
               disabled={isApproving}
               onClick={() => onQuickApprove(student.id, student.fullName, "premium")}
             >
-              <IconCrown size={11} />
-              Pro
+              <IconCrown data-icon="inline-start" aria-hidden />
+              <span>Nâng cao</span>
             </Button>
           </>
         ) : (
           <Button
             size="sm"
             variant="outline"
-            className="h-7 px-2.5 text-[11px] font-semibold text-[var(--success)] border-[var(--brand-green-border)] hover:bg-[var(--success-bg)]"
+            className="border-[var(--success-border)] font-semibold text-[var(--success)] hover:bg-[var(--success-bg)]"
             disabled={isApproving}
             onClick={() => onQuickApprove(student.id, student.fullName, "free")}
           >
@@ -92,7 +94,7 @@ export function StudentRowActions({
         <Button
           size="icon-sm"
           variant="ghost"
-          className="size-7 text-destructive hover:bg-destructive/10"
+          className="text-destructive hover:bg-destructive/10"
           title="Từ chối"
           onClick={() =>
             onOpenReject({
@@ -102,7 +104,7 @@ export function StudentRowActions({
             })
           }
         >
-          <IconX size={14} />
+          <IconX aria-hidden />
         </Button>
       </div>
     )
@@ -110,78 +112,88 @@ export function StudentRowActions({
 
   return (
     <div className="flex items-center justify-end gap-1">
-      <Button asChild variant="ghost" size="sm" className="gap-1 text-xs h-7 px-2">
+      <Button asChild variant="ghost" size="sm">
         <Link href={`/teacher/students/${student.id}/progress`}>
-          <IconChartBar size={14} />
-          Tiến độ
+          <IconChartBar data-icon="inline-start" aria-hidden />
+          <span>Tiến độ</span>
         </Link>
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" className="size-7" aria-label={`Thao tác với ${student.fullName}`}>
-            <IconDots size={15} />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Thao tác với ${student.fullName}`}
+          >
+            <IconDots aria-hidden />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-48">
-          {ENABLE_PREMIUM_TIERS && (
-            <DropdownMenuItem
-              onClick={() => onToggleTier(student.id, student.fullName, tier)}
-              disabled={isUpdatingTier}
-            >
-              <IconCrown size={15} />
-              {tier === "premium" ? "Chuyển về gói Free" : "Nâng cấp Premium"}
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem
-            onClick={() =>
-              onOpenWarnings({
-                id: student.id,
-                fullName: student.fullName,
-                email: student.email,
-              })
-            }
-          >
-            <IconAlertTriangle size={15} />
-            Cảnh cáo ({warningsCount})
-          </DropdownMenuItem>
-          {student.status === "rejected" ? (
-            <DropdownMenuItem
-              onClick={() => onQuickApprove(student.id, student.fullName, tier)}
-            >
-              <IconCheck size={15} /> Duyệt hoạt động lại
-            </DropdownMenuItem>
-          ) : (
+        <DropdownMenuContent align="end" className="w-52">
+          <DropdownMenuGroup>
+            {ENABLE_PREMIUM_TIERS && (
+              <DropdownMenuItem
+                onClick={() => onToggleTier(student.id, student.fullName, tier)}
+                disabled={isUpdatingTier}
+              >
+                <IconCrown aria-hidden />
+                {tier === "premium"
+                  ? "Chuyển về Cơ bản"
+                  : "Nâng cấp Nâng cao"}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem
               onClick={() =>
-                onToggleSuspend(student.id, student.fullName, student.status)
+                onOpenWarnings({
+                  id: student.id,
+                  fullName: student.fullName,
+                  email: student.email,
+                })
               }
-              disabled={isUpdatingStatus}
             >
-              {student.status === "active" ? (
-                <>
-                  <IconLock size={15} /> Khoá tài khoản
-                </>
-              ) : (
-                <>
-                  <IconLockOpen size={15} /> Mở khoá tài khoản
-                </>
-              )}
+              <IconAlertTriangle aria-hidden />
+              <span className="tabular-nums">Cảnh cáo ({warningsCount})</span>
             </DropdownMenuItem>
-          )}
+            {student.status === "rejected" ? (
+              <DropdownMenuItem
+                onClick={() => onQuickApprove(student.id, student.fullName, tier)}
+              >
+                <IconCheck aria-hidden /> Duyệt hoạt động lại
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem
+                onClick={() =>
+                  onToggleSuspend(student.id, student.fullName, student.status)
+                }
+                disabled={isUpdatingStatus}
+              >
+                {student.status === "active" ? (
+                  <>
+                    <IconLock aria-hidden /> Khoá tài khoản
+                  </>
+                ) : (
+                  <>
+                    <IconLockOpen aria-hidden /> Mở khoá tài khoản
+                  </>
+                )}
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            onClick={() =>
-              onOpenDelete({
-                id: student.id,
-                fullName: student.fullName,
-                email: student.email,
-                role: "student",
-              })
-            }
-          >
-            <IconTrash size={15} /> Xoá tài khoản
-          </DropdownMenuItem>
+          <DropdownMenuGroup>
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() =>
+                onOpenDelete({
+                  id: student.id,
+                  fullName: student.fullName,
+                  email: student.email,
+                  role: "student",
+                })
+              }
+            >
+              <IconTrash aria-hidden /> Xoá tài khoản
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

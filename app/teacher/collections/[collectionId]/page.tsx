@@ -1,24 +1,18 @@
-"use client"
+import { redirect } from "next/navigation"
+import { buildPreservedQueryUrl } from "@/lib/redirect-utils"
 
-import { useEffect } from "react"
-import { useParams, useRouter } from "next/navigation"
-
-export default function CollectionIdRedirectPage() {
-  const params = useParams()
-  const router = useRouter()
-  const collectionId = params.collectionId as string
-
-  useEffect(() => {
-    if (collectionId) {
-      router.replace(`/teacher/collections?c=${collectionId}`)
-    } else {
-      router.replace("/teacher/collections")
-    }
-  }, [collectionId, router])
-
-  return (
-    <div className="flex items-center justify-center p-12 text-sm text-muted-foreground">
-      Đang chuyển hướng tới trang quản lý bộ đề...
-    </div>
+export default async function TeacherCollectionIdRedirect({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ collectionId: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
+  const [{ collectionId }, resolved] = await Promise.all([params, searchParams])
+  redirect(
+    buildPreservedQueryUrl("/teacher/materials/exams", resolved, {
+      tab: "collections",
+      ...(collectionId ? { c: collectionId } : {}),
+    })
   )
 }

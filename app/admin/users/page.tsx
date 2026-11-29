@@ -2,44 +2,26 @@
 
 import * as React from "react"
 import { parseAsInteger, parseAsString, useQueryState } from "nuqs"
-import { toast } from "sonner"
+import { WorkspaceHeader } from "@/components/layout/workspace-header"
 import { EmptyState } from "@/components/shared/empty-state"
-import { PageHeader } from "@/components/shared/page-header"
 import { QueryError, TableSkeleton } from "@/components/shared/query-states"
 import {
   DeleteUserAlertDialog,
   RejectUserDialog,
   StudentWarningsDialog,
-  type LifecycleTargetUser,
 } from "@/components/shared/user-lifecycle-dialogs"
 import { Button } from "@/components/ui/button"
-import {
-  useApproveUserMutation,
-  useResetUserPasswordMutation,
-  useRevokeUserSessionsMutation,
-  useUpdateUserStatusMutation,
-  useUpdateUserTierMutation,
-  useUsersQuery,
-} from "@/hooks/use-admin"
-import { formatApiError } from "@/lib/api/error-messages"
-import type { AccountTier, User, UserRole, UserStatus } from "@/lib/api/types"
-import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
+import { useUsersQuery } from "@/hooks/use-admin"
+import type { UserRole, UserStatus } from "@/lib/api/types"
 import { IconUser, IconUserPlus } from "@tabler/icons-react"
 import { CreateTeacherDialog } from "./_components/create-teacher-dialog"
 import { ResetPasswordDialog } from "./_components/reset-password-dialog"
-import {
-  RevokeSessionsDialog,
-  SuspendUserDialog,
-} from "./_components/user-status-dialogs"
-import { UsersFilterBar } from "./_components/users-filter-bar"
+import { useAdminUsersActions } from "./_components/use-admin-users-actions"
+import { RevokeSessionsDialog, SuspendUserDialog } from "./_components/user-status-dialogs"
+import { UsersFilterBar, type QuickUserTab } from "./_components/users-filter-bar"
 import { UsersStatsCards } from "./_components/users-stats-cards"
 import { UsersTable } from "./_components/users-table"
-import {
-  computeAdminUserCounts,
-  PAGE_SIZE,
-  randomPassword,
-  validateAdminPassword,
-} from "./user-helpers"
+import { computeAdminUserCounts, PAGE_SIZE, randomPassword } from "./user-helpers"
 
 export default function AdminUsersPage() {
   const [search, setSearch] = useQueryState("search", parseAsString.withDefault(""))
@@ -60,9 +42,7 @@ export default function AdminUsersPage() {
       setSelfCommits(selfCommits.slice(matchIdx + 1))
     } else {
       setSearchInput(search)
-      if (selfCommits.length > 0) {
-        setSelfCommits([])
-      }
+      if (selfCommits.length > 0) setSelfCommits([])
     }
   }
 
@@ -70,20 +50,9 @@ export default function AdminUsersPage() {
   const [prevAction, setPrevAction] = React.useState(action)
   if (prevAction !== action) {
     setPrevAction(action)
-    if (action === "create") {
-      setCreateOpen(true)
-    } else if (prevAction === "create") {
-      setCreateOpen(false)
-    }
+    if (action === "create") setCreateOpen(true)
+    else if (prevAction === "create") setCreateOpen(false)
   }
-
-  const [resetUser, setResetUser] = React.useState<User | null>(null)
-  const [newPassword, setNewPassword] = React.useState("")
-  const [suspendUser, setSuspendUser] = React.useState<User | null>(null)
-  const [revokeUser, setRevokeUser] = React.useState<User | null>(null)
-  const [rejectTarget, setRejectTarget] = React.useState<LifecycleTargetUser | null>(null)
-  const [warningsTarget, setWarningsTarget] = React.useState<LifecycleTargetUser | null>(null)
-  const [deleteTarget, setDeleteTarget] = React.useState<LifecycleTargetUser | null>(null)
 
   React.useEffect(() => {
     const timer = setTimeout(() => {
@@ -99,9 +68,7 @@ export default function AdminUsersPage() {
 
   const handleCreateOpenChange = (nextOpen: boolean) => {
     setCreateOpen(nextOpen)
-    if (!nextOpen && action === "create") {
-      void setAction(null)
-    }
+    if (!nextOpen && action === "create") void setAction(null)
   }
 
   const handleQueryClear = () => {
@@ -113,13 +80,24 @@ export default function AdminUsersPage() {
     }
   }
 
-  const handleRoleChange = (nextRole: string) => {
-    void setRole(nextRole === "all" ? null : nextRole)
+  const handleQuickTabChange = (tab: QuickUserTab) => {
+    if (tab === "all") {
+      void setRole(null)
+      void setStatus(null)
+    } else if (tab === "pending" || tab === "suspended") {
+      void setRole(null)
+      void setStatus(tab)
+    } else {
+      void setRole(tab)
+      void setStatus(null)
+    }
     void setPage(null)
   }
 
-  const handleStatusChange = (nextStatus: string) => {
-    void setStatus(nextStatus === "all" ? null : nextStatus)
+  const handleClearFilters = () => {
+    handleQueryClear()
+    void setRole(null)
+    void setStatus(null)
     void setPage(null)
   }
 
@@ -130,11 +108,7 @@ export default function AdminUsersPage() {
     page: safePage,
     limit: PAGE_SIZE,
   })
-  const updateStatus = useUpdateUserStatusMutation()
-  const resetPassword = useResetUserPasswordMutation()
-  const revokeSessions = useRevokeUserSessionsMutation()
-  const approveUser = useApproveUserMutation()
-  const updateTier = useUpdateUserTierMutation()
+  const actions = useAdminUsersActions()
 
   const filtered = usersQuery.data?.items ?? []
   const meta = usersQuery.data?.meta
@@ -142,139 +116,43 @@ export default function AdminUsersPage() {
   const totalUsers = meta?.total ?? filtered.length
   const counts = computeAdminUserCounts(meta?.summary, meta?.total, filtered)
 
-  const handleQuickApprove = (u: User, tier: AccountTier) => {
-    approveUser.mutate(
-      { id: u.id, accountTier: tier },
-      {
-        onSuccess: () =>
-          toast.success(
-            ENABLE_PREMIUM_TIERS
-              ? `Đã duyệt ${u.fullName} (${tier === "premium" ? "Premium" : "Free"})`
-              : `Đã duyệt tài khoản ${u.fullName}`
-          ),
-        onError: (err) =>
-          toast.error(formatApiError(err, "Không duyệt được tài khoản.")),
-      }
-    )
-  }
-
-  const handleToggleTier = (u: User) => {
-    const nextTier: AccountTier = u.accountTier === "premium" ? "free" : "premium"
-    updateTier.mutate(
-      { id: u.id, accountTier: nextTier },
-      {
-        onSuccess: () =>
-          toast.success(
-            `Đã chuyển ${u.fullName} sang gói ${nextTier === "premium" ? "Premium" : "Free"}`
-          ),
-        onError: (err) =>
-          toast.error(formatApiError(err, "Không đổi được gói.")),
-      }
-    )
-  }
-
-  const handleReset = (user: User) => {
-    setResetUser(user)
-    setNewPassword(randomPassword())
-  }
-
-  const confirmReset = () => {
-    if (!resetUser || resetPassword.isPending) return
-    const passwordError = validateAdminPassword(
-      newPassword,
-      "Mật khẩu mới tối thiểu 8 ký tự"
-    )
-    if (passwordError) {
-      toast.error(passwordError)
-      return
-    }
-    const targetUser = resetUser
-    resetPassword.mutate(
-      { id: targetUser.id, newPassword },
-      {
-        onSuccess: () => {
-          toast.success(`Đã đặt lại mật khẩu cho ${targetUser.fullName}`, {
-            description:
-              "Người dùng đã bị đăng xuất khỏi mọi thiết bị và cần đăng nhập lại.",
-          })
-          setResetUser(null)
-          setNewPassword("")
-        },
-        onError: (error) =>
-          toast.error(formatApiError(error, "Không đặt lại được mật khẩu.")),
-      }
-    )
-  }
-
-  const confirmSuspend = () => {
-    if (!suspendUser || updateStatus.isPending) return
-    const targetUser = suspendUser
-    updateStatus.mutate(
-      { id: targetUser.id, status: "suspended" },
-      {
-        onSuccess: () => {
-          toast.success(`Đã khoá tài khoản ${targetUser.fullName}`)
-          setSuspendUser(null)
-        },
-        onError: (error) =>
-          toast.error(formatApiError(error, "Không khoá được tài khoản.")),
-      }
-    )
-  }
-
-  const activateUser = (u: User) => {
-    updateStatus.mutate(
-      { id: u.id, status: "active" },
-      {
-        onSuccess: () => toast.success(`Đã kích hoạt lại ${u.fullName}`),
-        onError: (error) =>
-          toast.error(formatApiError(error, "Không kích hoạt được tài khoản.")),
-      }
-    )
-  }
-
-  const confirmRevokeSessions = () => {
-    if (!revokeUser || revokeSessions.isPending) return
-    const targetUser = revokeUser
-    revokeSessions.mutate(targetUser.id, {
-      onSuccess: (message) => {
-        toast.success(
-          message || `Đã đăng xuất ${targetUser.fullName} khỏi mọi thiết bị`
-        )
-        setRevokeUser(null)
-      },
-      onError: (error) =>
-        toast.error(formatApiError(error, "Không đăng xuất được người dùng.")),
-    })
-  }
-
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6">
-      <PageHeader
-        breadcrumbs={[
-          { label: "Quản trị", href: "/admin" },
-          { label: "Người dùng" },
-        ]}
+      <WorkspaceHeader
+        breadcrumbs={[{ label: "Quản trị", href: "/admin" }, { label: "Quản lý người dùng" }]}
         title="Quản lý người dùng"
         description="Tạo tài khoản giáo viên, phân quyền và quản lý trạng thái tài khoản."
         actions={
-          <Button className="gap-2 font-semibold" onClick={() => handleCreateOpenChange(true)}>
-            <IconUserPlus size={16} aria-hidden />
-            Tạo tài khoản giáo viên
+          <Button
+            variant="default"
+            size="sm"
+            className="font-semibold"
+            onClick={() => handleCreateOpenChange(true)}
+          >
+            <IconUserPlus data-icon="inline-start" aria-hidden />
+            <span>Tạo tài khoản giáo viên</span>
           </Button>
         }
       />
 
-      <UsersStatsCards counts={counts} />
+      <UsersStatsCards counts={counts} activeCount={meta?.summary?.byStatus.active} />
 
       <UsersFilterBar
         query={searchInput}
         onQueryChange={setSearchInput}
         onQueryClear={handleQueryClear}
         role={role}
-        onRoleChange={handleRoleChange}
+        onRoleChange={(next) => {
+          void setRole(next === "all" ? null : next)
+          void setPage(null)
+        }}
         status={status}
-        onStatusChange={handleStatusChange}
+        onStatusChange={(next) => {
+          void setStatus(next === "all" ? null : next)
+          void setPage(null)
+        }}
+        onQuickTabChange={handleQuickTabChange}
+        onClearFilters={handleClearFilters}
         pendingCount={counts.pending}
       />
 
@@ -294,62 +172,58 @@ export default function AdminUsersPage() {
           page={safePage}
           totalPages={totalPages}
           totalUsers={totalUsers}
-          isApprovePending={approveUser.isPending}
-          isTierPending={updateTier.isPending}
-          isStatusPending={updateStatus.isPending}
+          isApprovePending={actions.isApprovePending}
+          isTierPending={actions.isTierPending}
+          isStatusPending={actions.isStatusPending}
           onPageChange={setPage}
-          onQuickApprove={handleQuickApprove}
-          onToggleTier={handleToggleTier}
-          onOpenWarnings={setWarningsTarget}
-          onOpenResetPassword={handleReset}
-          onOpenRevokeSessions={setRevokeUser}
-          onOpenSuspend={setSuspendUser}
-          onActivate={activateUser}
-          onOpenReject={setRejectTarget}
-          onOpenDelete={setDeleteTarget}
+          onQuickApprove={actions.handleQuickApprove}
+          onToggleTier={actions.handleToggleTier}
+          onOpenWarnings={actions.setWarningsTarget}
+          onOpenResetPassword={actions.handleReset}
+          onOpenRevokeSessions={actions.setRevokeUser}
+          onOpenSuspend={actions.setSuspendUser}
+          onActivate={actions.activateUser}
+          onOpenReject={actions.setRejectTarget}
+          onOpenDelete={actions.setDeleteTarget}
         />
       )}
 
       <CreateTeacherDialog open={createOpen} onOpenChange={handleCreateOpenChange} />
-
       <ResetPasswordDialog
-        user={resetUser}
-        password={newPassword}
-        isPending={resetPassword.isPending}
-        onPasswordChange={setNewPassword}
-        onRegenerate={() => setNewPassword(randomPassword())}
+        user={actions.resetUser}
+        password={actions.newPassword}
+        isPending={actions.isResetPending}
+        onPasswordChange={actions.setNewPassword}
+        onRegenerate={() => actions.setNewPassword(randomPassword())}
         onClose={() => {
-          setResetUser(null)
-          setNewPassword("")
+          actions.setResetUser(null)
+          actions.setNewPassword("")
         }}
-        onConfirm={confirmReset}
+        onConfirm={actions.confirmReset}
       />
-
       <SuspendUserDialog
-        user={suspendUser}
-        isPending={updateStatus.isPending}
-        onClose={() => setSuspendUser(null)}
-        onConfirm={confirmSuspend}
+        user={actions.suspendUser}
+        isPending={actions.isStatusPending}
+        onClose={() => actions.setSuspendUser(null)}
+        onConfirm={actions.confirmSuspend}
       />
-
       <RevokeSessionsDialog
-        user={revokeUser}
-        isPending={revokeSessions.isPending}
-        onClose={() => setRevokeUser(null)}
-        onConfirm={confirmRevokeSessions}
+        user={actions.revokeUser}
+        isPending={actions.isRevokePending}
+        onClose={() => actions.setRevokeUser(null)}
+        onConfirm={actions.confirmRevokeSessions}
       />
-
       <RejectUserDialog
-        user={rejectTarget}
-        onOpenChange={(open) => !open && setRejectTarget(null)}
+        user={actions.rejectTarget}
+        onOpenChange={(open) => !open && actions.setRejectTarget(null)}
       />
       <StudentWarningsDialog
-        student={warningsTarget}
-        onOpenChange={(open) => !open && setWarningsTarget(null)}
+        student={actions.warningsTarget}
+        onOpenChange={(open) => !open && actions.setWarningsTarget(null)}
       />
       <DeleteUserAlertDialog
-        user={deleteTarget}
-        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        user={actions.deleteTarget}
+        onOpenChange={(open) => !open && actions.setDeleteTarget(null)}
       />
     </div>
   )

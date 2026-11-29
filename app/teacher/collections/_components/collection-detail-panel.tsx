@@ -1,22 +1,8 @@
 "use client"
 
-import {
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core"
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable"
+import type { DragEndEvent } from "@dnd-kit/core"
 import {
   IconBook,
-  IconChevronRight,
   IconFolder,
   IconPencil,
   IconPlus,
@@ -25,7 +11,7 @@ import {
 import { EmptyState } from "@/components/shared/empty-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatApiError } from "@/lib/api/error-messages"
 import type {
@@ -35,7 +21,8 @@ import type {
 } from "@/lib/api/types"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import type { CollectionExamGroup } from "../collection-helpers"
-import { SortableExamRow } from "./sortable-exam-row"
+import { CollectionChildrenGrid } from "./collection-children-grid"
+import { CollectionExamListCard } from "./collection-exam-list-card"
 
 export interface CollectionDetailPanelProps {
   activeCol: CollectionDetailResponse["collection"] | undefined
@@ -90,14 +77,9 @@ export function CollectionDetailPanel({
   onRemoveExam,
   onDragEnd,
 }: CollectionDetailPanelProps) {
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  )
-
   if (loadingDetail) {
     return (
-      <div className="space-y-4">
+      <div className="flex flex-col gap-4">
         <Skeleton className="h-10 w-64" />
         <Skeleton className="h-28 w-full" />
         <Skeleton className="h-40 w-full" />
@@ -107,7 +89,7 @@ export function CollectionDetailPanel({
 
   if (isDetailError) {
     return (
-      <Card className="p-8 border border-border/80 text-center space-y-3">
+      <Card padding="default" className="items-center gap-3 text-center">
         <p className="text-sm font-semibold text-foreground">
           Không tải được chi tiết bộ đề
         </p>
@@ -151,23 +133,23 @@ export function CollectionDetailPanel({
 
   return (
     <>
-      <Card className="p-5 border border-border/80">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
+      <div className="border-b border-border pb-4">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">
                 {activeCol.parentId ? "Bộ đề con" : "Bộ đề gốc"}
               </span>
               {ENABLE_PREMIUM_TIERS && activeCol.isPremium && (
                 <Badge
-                  variant="default"
-                  className="px-1.5 py-0 text-[10px] font-bold"
+                  variant="categoryBlue"
+                  className="px-1.5 py-0 text-[10px] font-semibold"
                 >
-                  PRO
+                  Nâng cao
                 </Badge>
               )}
             </div>
-            <h2 className="text-xl font-bold tracking-tight text-foreground">
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">
               {activeCol.name}
             </h2>
             {activeCol.description && (
@@ -179,7 +161,7 @@ export function CollectionDetailPanel({
 
           <div className="flex flex-wrap items-center gap-2">
             {!hasChildren && (
-              <Button onClick={onOpenAddExams} className="gap-1.5 h-8 text-xs">
+              <Button onClick={onOpenAddExams} className="h-8 gap-1.5 text-xs">
                 <IconPlus className="size-4" />
                 Thêm đề vào bộ
               </Button>
@@ -188,7 +170,7 @@ export function CollectionDetailPanel({
               <Button
                 variant={hasChildren || exams.length > 0 ? "default" : "outline"}
                 onClick={() => onOpenCreate(activeCol._id)}
-                className="gap-1.5 h-8 text-xs"
+                className="h-8 gap-1.5 text-xs"
               >
                 <IconPlus className="size-4" />
                 Thêm bộ đề con
@@ -212,64 +194,20 @@ export function CollectionDetailPanel({
             </Button>
           </div>
         </div>
-      </Card>
+      </div>
 
       {hasChildren ? (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-foreground">
               Các bộ đề con ({activeRootNode?.children.length})
             </h3>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {activeRootNode?.children.map((child) => (
-              <Card
-                key={child._id}
-                onClick={() => onSelectCollection(child._id)}
-                className="p-4 cursor-pointer hover:border-primary/50 transition-colors group flex flex-col justify-between"
-              >
-                <div className="space-y-1">
-                  <div className="font-semibold text-sm group-hover:text-primary transition-colors flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 truncate">
-                      <span className="truncate">{child.name}</span>
-                      {ENABLE_PREMIUM_TIERS && child.isPremium && (
-                        <Badge
-                          variant="outline"
-                          className="px-1 py-0 text-[9px] font-bold"
-                        >
-                          PRO
-                        </Badge>
-                      )}
-                    </span>
-                    <IconChevronRight className="size-3.5 shrink-0 text-muted-foreground group-hover:text-primary transition-colors" />
-                  </div>
-                  {child.description && (
-                    <p className="text-xs text-muted-foreground line-clamp-1">
-                      {child.description}
-                    </p>
-                  )}
-                </div>
-
-                <div className="mt-3 pt-2.5 border-t flex items-center justify-between text-xs text-muted-foreground">
-                  <span className="font-medium text-foreground">
-                    {child.examCount} bài thi
-                  </span>
-                  <div className="flex gap-1 text-[11px]">
-                    {child.readingCount > 0 && (
-                      <span>{child.readingCount}R</span>
-                    )}
-                    {child.listeningCount > 0 && (
-                      <span>{child.listeningCount}L</span>
-                    )}
-                    {child.writingCount > 0 && (
-                      <span>{child.writingCount}W</span>
-                    )}
-                  </div>
-                </div>
-              </Card>
-            ))}
-          </div>
+          <CollectionChildrenGrid
+            childrenNodes={activeRootNode?.children ?? []}
+            onSelectCollection={onSelectCollection}
+          />
 
           {exams.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 p-3.5 text-xs text-foreground">
@@ -283,7 +221,7 @@ export function CollectionDetailPanel({
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-7 text-xs bg-background"
+                className="h-7 bg-background text-xs"
                 onClick={() => onOpenMoveDialog(exams.map((ex) => ex._id))}
               >
                 Chuyển tất cả vào bộ con...
@@ -294,7 +232,7 @@ export function CollectionDetailPanel({
       ) : null}
 
       {(!hasChildren || exams.length > 0) && (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-foreground">
               Cơ cấu bài thi ({exams.length} bài)
@@ -329,7 +267,7 @@ export function CollectionDetailPanel({
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="h-7 text-xs gap-1"
+                    className="h-7 gap-1 text-xs"
                     onClick={() => onOpenCreate(activeCol._id)}
                   >
                     <IconPlus className="size-3.5" />
@@ -349,7 +287,7 @@ export function CollectionDetailPanel({
               title="Chưa có đề thi nào trong bộ đề này"
               description="Nhấn 'Thêm đề vào bộ' để đưa bài thi vào quyển này."
               action={
-                <Button onClick={onOpenAddExams} className="gap-1.5 h-8 text-xs">
+                <Button onClick={onOpenAddExams} className="h-8 gap-1.5 text-xs">
                   <IconPlus className="size-4" />
                   Thêm đề vào bộ
                 </Button>
@@ -357,47 +295,16 @@ export function CollectionDetailPanel({
             />
           ) : (
             groupedExams.map((group) => (
-              <Card
+              <CollectionExamListCard
                 key={group.testNumber}
-                className="overflow-hidden border border-border/80"
-              >
-                <CardHeader className="bg-muted/30 py-2.5 px-4 border-b flex flex-row items-center justify-between">
-                  <CardTitle className="text-xs font-semibold flex items-center gap-2">
-                    <span className="inline-block size-2 rounded-full bg-primary" />
-                    Đề số {group.testNumber}
-                    <Badge
-                      variant="outline"
-                      className="text-[10px] font-normal py-0"
-                    >
-                      {group.items.length} bài
-                    </Badge>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="p-0 divide-y divide-border/60">
-                  <DndContext
-                    sensors={sensors}
-                    collisionDetection={closestCenter}
-                    onDragEnd={(e) => onDragEnd(e, group.testNumber)}
-                  >
-                    <SortableContext
-                      items={group.items.map((i) => i._id)}
-                      strategy={verticalListSortingStrategy}
-                    >
-                      {group.items.map((exam) => (
-                        <SortableExamRow
-                          key={exam._id}
-                          exam={exam}
-                          selected={selectedColExamIds.includes(exam._id)}
-                          onToggleSelect={onToggleExamSelect}
-                          onEditPosition={onEditExamPosition}
-                          onMove={(ex) => onOpenMoveDialog([ex._id])}
-                          onRemove={onRemoveExam}
-                        />
-                      ))}
-                    </SortableContext>
-                  </DndContext>
-                </CardContent>
-              </Card>
+                group={group}
+                selectedColExamIds={selectedColExamIds}
+                onToggleExamSelect={onToggleExamSelect}
+                onEditExamPosition={onEditExamPosition}
+                onOpenMoveDialog={onOpenMoveDialog}
+                onRemoveExam={onRemoveExam}
+                onDragEnd={onDragEnd}
+              />
             ))
           )}
         </div>
