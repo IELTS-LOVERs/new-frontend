@@ -169,27 +169,35 @@ test.describe("Flow 14 — Private SeaweedFS Presign, Shell ⌘K & Responsive/Fo
     monitor.assertClean()
   })
 
-  test("LandingHero simulator, CommandPalette (⌘K) Light/Dark, MobileTopBar, Fonts & zero-overflow sweep", async ({
+  test("Landing preview, CommandPalette (⌘K) Light/Dark, MobileTopBar, Fonts & zero-overflow sweep", async ({
     page,
   }) => {
     const monitor = attachPageMonitors(page)
 
-    // 1. Landing page (/) & interactive LandingHero simulator
+    // 1. Landing page (/) & interactive platform preview
     await assertResponsiveAtBothViewports(page, "/", async () => {
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 20_000 })
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible({
+        timeout: 20_000,
+      })
     })
 
-    const simulator = page.locator('[data-ui="hero-exam-preview"]')
+    const simulator = page.getByRole("region", {
+      name: "Bản xem thử phòng thi",
+    })
     await expect(simulator).toBeVisible()
-    await simulator.getByRole("button", { name: "Câu 4" }).click()
-    await simulator.getByRole("radio", { name: "NOT GIVEN", exact: true }).click()
-    await expect(simulator.getByText("Đã chọn: NOT GIVEN")).toBeVisible()
+    const answer = simulator.getByRole("radio", { name: "True", exact: true })
+    await answer.check()
+    await expect(answer).toBeChecked()
 
-    await simulator.getByRole("tab", { name: "Writing", exact: true }).click()
-    const landingWritingInput = simulator.locator("#landing-writing-input")
+    await simulator
+      .getByRole("button", { name: "Writing", exact: true })
+      .click()
+    const landingWritingInput = simulator.getByRole("textbox", {
+      name: "Bài viết của bạn",
+    })
     await expect(landingWritingInput).toBeVisible()
     await landingWritingInput.fill("One two three four")
-    await expect(simulator.getByTestId("landing-word-count")).toHaveText("4 / 250 từ")
+    await expect(simulator.getByRole("status")).toHaveText("4 từ")
 
     // 2. Design system (/design-system) + xác nhận cả 3 họ font (Google Sans, Google Sans Code, Newsreader)
     await loginAs(page, "teacher")
@@ -221,7 +229,7 @@ test.describe("Flow 14 — Private SeaweedFS Presign, Shell ⌘K & Responsive/Fo
       { path: "/teacher/materials/bank", heading: /Ngân hàng & Kho tệp/ },
       { path: "/teacher/submissions", heading: /Bài nộp & Chấm điểm/ },
       { path: "/design-system", heading: /Hệ thống Giao diện Luyện thi IELTS/ },
-      { path: "/", heading: /Luyện IELTS thực chất hơn/ },
+      { path: "/", heading: /IELTS Lovers/i },
     ]
     for (const r of sweepRoutes) {
       await assertResponsiveAtBothViewports(page, r.path, async () => {
