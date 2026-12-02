@@ -1,3 +1,4 @@
+import type { SkillType } from "./common"
 import type { ExamKind, ExamScoringMode, IExamCurriculum } from "./exam"
 
 export type CollectionCategory = string
@@ -10,6 +11,7 @@ export interface CollectionItem {
   bannerUrl?: string
   orderIndex: number
   isPremium?: boolean
+  skills?: SkillType[]
   childCount?: number
   examCount: number
   readingCount: number
@@ -26,6 +28,7 @@ export interface CollectionTreeNode {
   bannerUrl?: string
   orderIndex: number
   isPremium?: boolean
+  skills?: SkillType[]
   examCount: number
   directExamCount: number
   readingCount: number
@@ -39,6 +42,7 @@ export interface CollectionTreeNode {
     bannerUrl?: string
     orderIndex: number
     isPremium?: boolean
+    skills?: SkillType[]
     examCount: number
     readingCount: number
     listeningCount: number
@@ -73,6 +77,7 @@ export interface CollectionDetailResponse {
     bannerUrl?: string
     orderIndex: number
     isPremium?: boolean
+    skills?: SkillType[]
     createdBy: string
     createdAt: string
     updatedAt: string

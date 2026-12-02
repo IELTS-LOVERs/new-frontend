@@ -80,6 +80,10 @@ export interface QuestionItem {
   media?: MediaItem[]
 }
 
+export type WritingTask1Type = "dynamic" | "static" | "maps" | "process"
+export type WritingTask2Type = "opinion" | "discussion" | "two_part_questions"
+export type WritingTaskType = WritingTask1Type | WritingTask2Type
+
 export interface QuestionGroupConfig {
   options?: Array<{ id: string; text: string }>
   maxSelections?: number
@@ -99,6 +103,7 @@ export interface QuestionGroupConfig {
   imageMediaId?: string
   labels?: Array<{ id: string; label: string; xPercent?: number; yPercent?: number }>
   minWords?: number
+  writingTaskType?: WritingTaskType | null
   sampleAnswer?: string
   bandDescriptors?: string
   topics?: Array<{ topicName: string; questions: string[] }>

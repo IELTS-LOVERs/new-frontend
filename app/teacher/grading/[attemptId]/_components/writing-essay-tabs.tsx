@@ -14,7 +14,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { MediaImages } from "@/features/exam-engine/components/exam-media"
 import { RichText } from "@/features/exam-engine/components/rich-text"
 import { RichDocView } from "@/features/rich-text/render"
-import type { WritingTaskGradingView } from "@/lib/api/types"
+import type { WritingTaskGradingView, WritingTaskType } from "@/lib/api/types"
+import { WRITING_TASK_TYPE_LABEL } from "@/lib/format"
 
 export interface WritingEssayTabsProps {
   activeTask: "task1" | "task2"
@@ -45,26 +46,59 @@ function WritingTaskPanel({
     )
   }
 
+  const subtypeLabel =
+    taskData.writingTaskType &&
+    taskData.writingTaskType in WRITING_TASK_TYPE_LABEL
+      ? WRITING_TASK_TYPE_LABEL[taskData.writingTaskType as WritingTaskType]
+      : null
+
   return (
     <div className="flex flex-col gap-4">
       <Card padding="default" className="bg-muted/20">
-        <CardHeader className="mb-2">
+        <CardHeader className="mb-2 flex-row items-center justify-between gap-2">
           <CardTitle className="font-mono text-xs font-semibold tracking-wider text-primary uppercase">
             Đề bài Task {taskNumber}
           </CardTitle>
-        </CardHeader>
-        <CardContent className="text-sm leading-relaxed font-medium text-foreground/90">
-          {taskData.promptDoc ? (
-            <RichDocView
-              doc={taskData.promptDoc}
-              className="text-sm leading-relaxed font-medium text-foreground/90"
-            />
-          ) : (
-            <div className="whitespace-pre-line">
-              <RichText text={taskData.prompt} />
-            </div>
+          {subtypeLabel && (
+            <Badge variant="outline" className="font-mono text-[10px] font-medium">
+              {subtypeLabel}
+            </Badge>
           )}
-          <MediaImages media={taskData.media} className="mt-3" />
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm leading-relaxed text-foreground">
+          {taskData.instructionsDoc ? (
+            <div className="rounded-md border border-border/70 bg-background/70 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+              <RichDocView doc={taskData.instructionsDoc} />
+            </div>
+          ) : taskData.instructions ? (
+            <div className="rounded-md border border-border/70 bg-background/70 px-3 py-2 text-xs leading-relaxed whitespace-pre-line text-muted-foreground">
+              {taskData.instructions}
+            </div>
+          ) : null}
+
+          <div className="text-[15px] leading-relaxed font-semibold text-foreground">
+            {taskData.promptDoc ? (
+              <RichDocView
+                doc={taskData.promptDoc}
+                className="text-[15px] leading-relaxed font-semibold text-foreground"
+              />
+            ) : taskData.prompt ? (
+              <div className="whitespace-pre-line">
+                <RichText text={taskData.prompt} />
+              </div>
+            ) : (
+              <p className="text-xs font-normal text-muted-foreground">
+                Không có nội dung đề bài cho phần này.
+              </p>
+            )}
+          </div>
+
+          <MediaImages
+            media={taskData.media}
+            zoomable
+            imageClassName="mx-auto max-h-[300px] w-auto bg-white p-2 object-contain"
+            className="mt-2"
+          />
         </CardContent>
       </Card>
 

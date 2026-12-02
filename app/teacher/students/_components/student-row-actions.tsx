@@ -9,6 +9,7 @@ import {
   IconDots,
   IconLock,
   IconLockOpen,
+  IconPencil,
   IconTrash,
   IconX,
 } from "@tabler/icons-react"
@@ -39,6 +40,7 @@ export interface StudentRowActionsProps {
   onOpenReject: (user: LifecycleTargetUser) => void
   onOpenWarnings: (user: LifecycleTargetUser) => void
   onOpenDelete: (user: LifecycleTargetUser) => void
+  onOpenTracking?: (student: RegisteredStudent) => void
 }
 
 export function StudentRowActions({
@@ -54,6 +56,7 @@ export function StudentRowActions({
   onOpenReject,
   onOpenWarnings,
   onOpenDelete,
+  onOpenTracking,
 }: StudentRowActionsProps) {
   if (student.status === "pending") {
     return (
@@ -130,6 +133,12 @@ export function StudentRowActions({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
           <DropdownMenuGroup>
+            {onOpenTracking && (
+              <DropdownMenuItem onClick={() => onOpenTracking(student)}>
+                <IconPencil aria-hidden />
+                <span>Hồ sơ & Điểm mốc</span>
+              </DropdownMenuItem>
+            )}
             {ENABLE_PREMIUM_TIERS && (
               <DropdownMenuItem
                 onClick={() => onToggleTier(student.id, student.fullName, tier)}

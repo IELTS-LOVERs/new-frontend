@@ -1,13 +1,17 @@
 "use client"
 
 import type { ExamAudioMode } from "@/features/exam-engine/hooks/use-audio-player"
-import { RichText } from "@/features/exam-engine/components/rich-text"
-import { RichDocView } from "@/features/rich-text/render"
 import { MediaImages } from "@/features/exam-engine/components/exam-media"
 import { GroupRenderer } from "@/features/exam-engine/components/group-renderer"
+import {
+  HighlightControls,
+  HighlightLayer,
+  SelectableHighlightedText,
+} from "@/features/exam-engine/components/highlight-layer"
 import { SharedListeningAudioBar } from "@/features/exam-engine/components/shared-listening-audio-bar"
+import { SelectableRichDoc } from "@/features/rich-text/selectable"
 import type { CandidateExam, CandidateSection } from "@/lib/api/types"
-import type { ExamTheme } from "@/stores/exam-session.store"
+import { useExamSessionStore, type ExamTheme } from "@/stores/exam-session.store"
 
 export interface SectionProps {
   section: CandidateSection
@@ -31,6 +35,7 @@ export interface SectionProps {
 
 export function ListeningSection({
   section,
+  sectionIndex = 0,
   answers,
   flagged,
   onAnswer,
@@ -40,9 +45,21 @@ export function ListeningSection({
   audioScope,
 }: SectionProps) {
   const audioMedia = section.media?.find((m) => m.type === "audio")
+  const highlights = useExamSessionStore((s) => s.highlights)
+  const setHighlights = useExamSessionStore((s) => s.setHighlights)
+  const notesDrawerOpen = useExamSessionStore((s) => s.notesDrawerOpen)
+  const setNotesDrawerOpen = useExamSessionStore((s) => s.setNotesDrawerOpen)
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto">
+    <HighlightLayer
+      sectionIndex={sectionIndex}
+      items={highlights}
+      onItemsChange={setHighlights}
+      notesOpen={notesDrawerOpen}
+      onNotesOpenChange={setNotesDrawerOpen}
+      disabled={false}
+      className="flex h-full flex-col overflow-y-auto [&_mark[data-hl-id]]:!bg-[var(--exam-mark-bg)] [&_mark[data-hl-id]]:!text-[var(--exam-mark-fg)]"
+    >
       {/* Sticky audio player (hidden when shared exam-wide Listening audio is active) */}
       {!hasSharedAudio && audioMedia?.url && (
         <SharedListeningAudioBar
@@ -57,18 +74,25 @@ export function ListeningSection({
 
       {/* Questions */}
       <div className="mx-auto w-full max-w-4xl space-y-8 p-4 sm:p-6 md:p-8">
-        <div className="space-y-1.5 rounded-lg border border-border bg-card p-4 sm:p-5">
-          <h3 className="font-heading text-base font-bold text-foreground sm:text-lg">
-            {section.title}
-          </h3>
+        <div className="space-y-2 rounded-lg border border-border bg-card p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-heading text-base font-bold text-foreground sm:text-lg">
+              {section.title}
+            </h3>
+            <HighlightControls hideNotesOnMobile />
+          </div>
           {section.instructionsDoc ? (
-            <RichDocView
+            <SelectableRichDoc
+              targetId={`listening-sec-${section.part}-instr`}
               doc={section.instructionsDoc}
               className="text-xs text-muted-foreground sm:text-sm"
             />
           ) : (
             <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
-              <RichText text={section.instructions} />
+              <SelectableHighlightedText
+                targetId={`listening-sec-${section.part}-instr`}
+                text={section.instructions ?? ""}
+              />
             </p>
           )}
         </div>
@@ -84,10 +108,11 @@ export function ListeningSection({
               flagged={flagged}
               onAnswer={onAnswer}
               onToggleFlag={onToggleFlag}
+              highlightable
             />
           ))}
         </div>
       </div>
-    </div>
+    </HighlightLayer>
   )
 }

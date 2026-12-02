@@ -1,9 +1,76 @@
 /* ─── Rich text (TipTap editor + student renderer) ───────────────────────── */
 .exam-prose {
     font-family: var(--font-newsreader), var(--font-serif), Georgia, serif;
-    font-size: var(--exam-prose-size, 1rem);
+    font-size: calc(var(--exam-prose-size, 1rem) * var(--exam-zoom, 1));
     line-height: 1.8;
     overflow-wrap: anywhere;
+}
+
+.exam-zoom-scope .text-xs {
+    font-size: calc(0.75rem * var(--exam-zoom, 1));
+    line-height: calc(1.125rem * var(--exam-zoom, 1));
+}
+
+.exam-zoom-scope .text-sm {
+    font-size: calc(0.875rem * var(--exam-zoom, 1));
+    line-height: calc(1.3125rem * var(--exam-zoom, 1));
+}
+
+.exam-zoom-scope .text-base {
+    font-size: calc(1rem * var(--exam-zoom, 1));
+    line-height: calc(1.5rem * var(--exam-zoom, 1));
+}
+
+.exam-zoom-scope .text-lg {
+    font-size: calc(1.125rem * var(--exam-zoom, 1));
+    line-height: calc(1.65rem * var(--exam-zoom, 1));
+}
+
+.exam-zoom-scope .text-\[15px\],
+.exam-zoom-scope .text-\[15px\]\.leading-relaxed {
+    font-size: calc(0.9375rem * var(--exam-zoom, 1));
+    line-height: calc(1.5rem * var(--exam-zoom, 1));
+}
+
+.exam-zoom-scope .text-\[17px\] {
+    font-size: calc(1.0625rem * var(--exam-zoom, 1));
+    line-height: calc(1.7rem * var(--exam-zoom, 1));
+}
+
+@media (min-width: 640px) {
+    .exam-zoom-scope .sm\:text-sm {
+        font-size: calc(0.875rem * var(--exam-zoom, 1));
+        line-height: calc(1.3125rem * var(--exam-zoom, 1));
+    }
+
+    .exam-zoom-scope .sm\:text-base {
+        font-size: calc(1rem * var(--exam-zoom, 1));
+        line-height: calc(1.5rem * var(--exam-zoom, 1));
+    }
+
+    .exam-zoom-scope .sm\:text-lg {
+        font-size: calc(1.125rem * var(--exam-zoom, 1));
+        line-height: calc(1.65rem * var(--exam-zoom, 1));
+    }
+}
+
+@media (min-width: 768px) {
+    .exam-zoom-scope .md\:text-\[17px\] {
+        font-size: calc(1.0625rem * var(--exam-zoom, 1));
+        line-height: calc(1.7rem * var(--exam-zoom, 1));
+    }
+}
+
+.exam-zoom-scope [class*="text-[length:var(--exam-prose-size"] {
+    font-size: calc(var(--exam-prose-size, 1rem) * var(--exam-zoom, 1));
+}
+
+@media (pointer: coarse), (max-width: 767px) {
+    .exam-zoom-scope textarea,
+    .exam-zoom-scope input[type="text"],
+    .exam-zoom-scope input:not([type]) {
+        font-size: max(16px, calc(0.875rem * var(--exam-zoom, 1)));
+    }
 }
 
 .exam-prose > *:first-child {
@@ -29,15 +96,15 @@
 }
 
 .exam-prose h1 {
-    font-size: 1.6rem;
+    font-size: calc(1.6rem * var(--exam-zoom, 1));
 }
 
 .exam-prose h2 {
-    font-size: 1.35rem;
+    font-size: calc(1.35rem * var(--exam-zoom, 1));
 }
 
 .exam-prose h3 {
-    font-size: 1.15rem;
+    font-size: calc(1.15rem * var(--exam-zoom, 1));
 }
 
 .exam-prose ul,

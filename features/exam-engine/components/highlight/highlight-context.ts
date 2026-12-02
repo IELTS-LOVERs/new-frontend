@@ -65,22 +65,25 @@ export function useHighlights(): HighlightApi | null {
   return React.useContext(HighlightContext)
 }
 
-/** Position a popover above a rect, flipping below when close to the top edge. */
+/** Position a popover above a rect, flipping below when close to top edge or on mobile touch. */
 export function anchoredStyle(
   rect: SelectionRect,
   prefer: "above" | "below" = "above"
 ): React.CSSProperties {
   const viewportWidth =
     typeof window === "undefined" ? 1440 : window.innerWidth
+  const viewportHeight =
+    typeof window === "undefined" ? 900 : window.innerHeight
   const center = rect.left + rect.width / 2
   const left = Math.min(
     Math.max(center, POPOVER_WIDTH / 2 + 8),
     viewportWidth - POPOVER_WIDTH / 2 - 8
   )
-  const below = prefer === "below" || rect.top < 72
+  const canPlaceBelow = rect.bottom + 64 < viewportHeight
+  const below = prefer === "below" ? canPlaceBelow : rect.top < 72
   return below
-    ? { left, top: rect.bottom + 10, transform: "translateX(-50%)" }
-    : { left, top: rect.top - 10, transform: "translate(-50%, -100%)" }
+    ? { left, top: Math.min(rect.bottom + 10, viewportHeight - 64), transform: "translateX(-50%)" }
+    : { left, top: Math.max(rect.top - 10, 56), transform: "translate(-50%, -100%)" }
 }
 
 const FLASH_CLASSES = [

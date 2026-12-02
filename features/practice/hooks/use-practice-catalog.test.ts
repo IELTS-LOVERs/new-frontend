@@ -261,8 +261,8 @@ describe("usePracticeCatalog", () => {
       result.current.setStatusFilter("all")
       result.current.selectSkill("writing")
     })
-    expect(result.current.effectiveSortMode).toBe("title_asc")
-    expect(result.current.bookSections).toBeNull()
+    expect(result.current.effectiveSortMode).toBe("group")
+    expect(Array.isArray(result.current.bookSections)).toBe(true)
   })
 
   it("submits search, resets filters, and surfaces query errors", () => {

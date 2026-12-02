@@ -13,10 +13,12 @@ import {
   getStudentWarningsApi,
   issueStudentWarningApi,
   rejectUserApi,
+  updateStudentTrackingApi,
   updateUserStatusApi,
   updateUserTierApi,
   type IssueWarningPayload,
   type ListStudentsParams,
+  type UpdateStudentTrackingPayload,
 } from "@/lib/api/users"
 import type { AccountTier, UserStatus } from "@/lib/api/types"
 
@@ -185,6 +187,26 @@ export function useAddStudentsToClassMutation() {
         queryKey: queryKeys.dashboard.teacher(),
         refetchType: "none",
       })
+    },
+  })
+}
+
+export function useUpdateStudentTrackingMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      studentId,
+      payload,
+    }: {
+      studentId: string
+      payload: UpdateStudentTrackingPayload
+    }) => updateStudentTrackingApi(studentId, payload),
+    onSuccess: (_data, vars) => {
+      queryClient.invalidateQueries({ queryKey: ["users"] })
+      queryClient.invalidateQueries({ queryKey: queryKeys.classes.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.analytics.studentProgress(vars.studentId) })
+      queryClient.invalidateQueries({ queryKey: ["analytics"] })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
     },
   })
 }

@@ -66,11 +66,25 @@ export function PracticeCatalogSidebar({
 
   const visibleTree = React.useMemo(() => {
     return collectionTree.filter((node) => {
+      const nodeMatchesSkill =
+        !node.skills ||
+        node.skills.length === 0 ||
+        node.skills.includes(activeSkill)
       const rootCount = getNodeSkillCount(node, activeSkill)
-      const childHasItems = (node.children ?? []).some(
-        (c) => getNodeSkillCount(c, activeSkill) > 0
+      const childHasItems = (node.children ?? []).some((c) => {
+        const childMatches =
+          !c.skills || c.skills.length === 0
+            ? nodeMatchesSkill
+            : c.skills.includes(activeSkill)
+        return childMatches && (getNodeSkillCount(c, activeSkill) > 0 || Boolean(c.skills?.includes(activeSkill)))
+      })
+      if (!nodeMatchesSkill && !childHasItems) return false
+      return (
+        rootCount > 0 ||
+        childHasItems ||
+        (Boolean(node.skills?.includes(activeSkill)) && (node.children?.length ?? 0) === 0) ||
+        (node.children?.length ?? 0) > 0 && nodeMatchesSkill
       )
-      return rootCount > 0 || childHasItems || (node.children?.length ?? 0) > 0
     })
   }, [collectionTree, activeSkill])
 

@@ -15,10 +15,14 @@ import type {
   SubmissionStatus,
 } from "./types"
 
+export type PracticeTimerMode = "default" | "unlimited" | "custom"
+
 export interface CreateAttemptPayload {
   examId: string
   assignmentId?: string
   practiceMode?: "free" | "premium"
+  timerMode?: PracticeTimerMode
+  customDurationMinutes?: number
 }
 
 export async function startAttemptApi(payload: CreateAttemptPayload): Promise<StartAttemptResponse> {
@@ -54,6 +58,8 @@ export interface MyAttemptItem {
   assignmentId: string | null
   startedAt: string
   expiresAt: string
+  isUnlimitedTime?: boolean
+  customDurationMinutes?: number | null
   submittedAt: string | null
   status: SubmissionStatus
   scores: AttemptScores

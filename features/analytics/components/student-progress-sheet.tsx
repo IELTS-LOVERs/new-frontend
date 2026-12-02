@@ -14,6 +14,7 @@ import {
 import { AreaChart, RadarChart, RadialProgressChart } from "@/components/shared/charts"
 import { QueryError } from "@/components/shared/query-states"
 import { formatBand } from "@/lib/format"
+import { StudentMilestoneCard } from "@/features/students/components/student-milestone-card"
 import { useStudentProgressQuery } from "@/hooks/use-analytics"
 import type { ClassRosterStudent } from "@/lib/api/types"
 
@@ -122,6 +123,18 @@ export function StudentProgressSheet({
               )}
             </div>
           </div>
+
+          {progressQuery.data?.studentTracking && student && (
+            <StudentMilestoneCard
+              student={{
+                id: student.id,
+                fullName: student.fullName,
+                email: student.email,
+              }}
+              tracking={progressQuery.data.studentTracking}
+              compact
+            />
+          )}
 
           <Button asChild className="w-full gap-1.5 font-semibold">
             <Link href={`/teacher/students/${student?.id}/progress`}>

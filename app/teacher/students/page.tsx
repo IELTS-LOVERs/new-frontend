@@ -1,7 +1,14 @@
 "use client"
 
 import Link from "next/link"
-import { IconRefresh, IconUser, IconUsers } from "@tabler/icons-react"
+import {
+  IconAlertTriangle,
+  IconList,
+  IconRefresh,
+  IconTable,
+  IconUser,
+  IconUsers,
+} from "@tabler/icons-react"
 import { WorkspaceHeader } from "@/components/layout/workspace-header"
 import { EmptyState } from "@/components/shared/empty-state"
 import { QueryError, TableSkeleton } from "@/components/shared/query-states"
@@ -11,6 +18,9 @@ import {
   StudentWarningsDialog,
 } from "@/components/shared/user-lifecycle-dialogs"
 import { Button } from "@/components/ui/button"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { StudentFoundationSpreadsheet } from "@/features/students/components/student-foundation-spreadsheet"
+import { StudentTrackingEditDialog } from "@/features/students/components/student-tracking-edit-dialog"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import { StudentBulkAssignBar } from "./_components/student-bulk-assign-bar"
 import { StudentFilterToolbar } from "./_components/student-filter-toolbar"
@@ -60,6 +70,33 @@ export default function TeacherStudentsPage() {
         classesCount={s.classes.length}
       />
 
+      {s.upcomingExamCount > 0 && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--warning-border)] bg-[var(--warning-bg)]/45 px-4 py-2.5 text-xs"
+        >
+          <div className="flex items-center gap-2 text-foreground">
+            <IconAlertTriangle
+              size={15}
+              className="shrink-0 text-[var(--warning)]"
+              aria-hidden
+            />
+            <span>
+              Có <strong className="font-mono tabular-nums">{s.upcomingExamCount}</strong> học viên có lịch thi chính thức trong 2 tháng tới.
+            </span>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={s.toggleExamSoon}
+            className="h-7 bg-surface text-xs font-medium"
+          >
+            {s.examSoonOnly ? "Hiện tất cả học viên" : "Lọc danh sách sắp thi"}
+          </Button>
+        </div>
+      )}
+
       <StudentFilterToolbar
         searchInput={s.searchInput}
         onSearchInputChange={s.setSearchInput}
@@ -77,9 +114,35 @@ export default function TeacherStudentsPage() {
         }}
         unassignedOnly={s.unassignedOnly}
         onToggleUnassigned={s.toggleUnassigned}
+        examSoonOnly={s.examSoonOnly}
+        upcomingExamCount={s.upcomingExamCount}
+        onToggleExamSoon={s.toggleExamSoon}
         hasFilters={s.hasFilters}
         onClearFilters={s.clearFilters}
       />
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          spacing={0}
+          value={s.viewMode}
+          onValueChange={(val) => {
+            if (val === "list" || val === "tracking") s.setViewMode(val)
+          }}
+          aria-label="Chế độ hiển thị danh sách học viên"
+        >
+          <ToggleGroupItem value="list" className="gap-1.5 rounded-l-md px-3 text-xs font-medium">
+            <IconList size={14} aria-hidden />
+            <span>Danh sách tài khoản</span>
+          </ToggleGroupItem>
+          <ToggleGroupItem value="tracking" className="gap-1.5 rounded-r-md px-3 text-xs font-medium">
+            <IconTable size={14} aria-hidden />
+            <span>Bảng điểm cột mốc</span>
+          </ToggleGroupItem>
+        </ToggleGroup>
+      </div>
 
       <StudentBulkAssignBar
         selectedCount={s.selectedStudents.length}
@@ -120,6 +183,46 @@ export default function TeacherStudentsPage() {
             ) : undefined
           }
         />
+      ) : s.viewMode === "tracking" ? (
+        <div className="flex flex-col gap-4">
+          <StudentFoundationSpreadsheet students={s.students} />
+          {s.totalPages > 1 && (
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-muted-foreground tabular-nums">
+                Trang{" "}
+                <span className="font-mono font-semibold text-foreground">{s.page}</span>/
+                <span className="font-mono">{s.totalPages}</span> ·{" "}
+                <span className="font-mono">{s.meta?.total ?? 0}</span> học sinh
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={s.page <= 1}
+                  onClick={() => {
+                    s.setSelected(new Set())
+                    s.setPage(Math.max(1, s.page - 1))
+                  }}
+                >
+                  Trang trước
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={s.page >= s.totalPages}
+                  onClick={() => {
+                    s.setSelected(new Set())
+                    s.setPage(Math.min(s.totalPages, s.page + 1))
+                  }}
+                >
+                  Trang sau
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
       ) : (
         <StudentTable
           students={s.students}
@@ -135,6 +238,7 @@ export default function TeacherStudentsPage() {
           onOpenReject={s.setRejectTarget}
           onOpenWarnings={s.setWarningsTarget}
           onOpenDelete={s.setDeleteTarget}
+          onOpenTracking={s.setTrackingTarget}
           isApproving={s.approveUser.isPending}
           isUpdatingTier={s.updateTier.isPending}
           isUpdatingStatus={s.updateStatus.isPending}
@@ -145,6 +249,14 @@ export default function TeacherStudentsPage() {
             s.setSelected(new Set())
             s.setPage(next)
           }}
+        />
+      )}
+
+      {s.trackingTarget && (
+        <StudentTrackingEditDialog
+          open={Boolean(s.trackingTarget)}
+          onOpenChange={(open) => !open && s.setTrackingTarget(null)}
+          student={s.trackingTarget}
         />
       )}
 

@@ -1,6 +1,7 @@
 import { apiClient } from "./client"
 import type {
   AccountTier,
+  StudentMilestoneEntry,
   StudentWarning,
   User,
   UserRole,
@@ -75,13 +76,21 @@ export interface ListStudentsParams {
   search?: string
   /** Chỉ lấy học sinh chưa thuộc lớp nào. */
   unassigned?: boolean
+  forClassPicker?: boolean
+  examSoon?: boolean
+  includeUpcomingCount?: boolean
+  excludeClassId?: string
   page?: number
   limit?: number
 }
 
+export interface StudentsListMeta extends PaginatedMeta {
+  upcomingExamCount?: number
+}
+
 export interface ListStudentsResult {
   items: RegisteredStudent[]
-  meta?: PaginatedMeta
+  meta?: StudentsListMeta
 }
 
 /**
@@ -97,13 +106,48 @@ export async function getRegisteredStudentsApi(
   if (params.accountTier) search.set("accountTier", params.accountTier)
   if (params.search) search.set("search", params.search)
   if (params.unassigned) search.set("unassigned", "true")
+  if (params.forClassPicker) search.set("forClassPicker", "true")
+  if (params.examSoon) search.set("examSoon", "true")
+  if (params.includeUpcomingCount) search.set("includeUpcomingCount", "true")
+  if (params.excludeClassId) search.set("excludeClassId", params.excludeClassId)
   if (params.page) search.set("page", String(params.page))
   if (params.limit) search.set("limit", String(params.limit))
   const qs = search.toString()
   const { data, meta } = await apiClient<RegisteredStudent[]>(
     `/api/users/students${qs ? `?${qs}` : ""}`
   )
-  return { items: data, meta: meta as PaginatedMeta | undefined }
+  return { items: data, meta: meta as StudentsListMeta | undefined }
+}
+
+export interface UpdateStudentTrackingPayload {
+  phone?: string | null
+  parentPhone?: string | null
+  classLevelLabel?: string | null
+  targetBand?: number | null
+  examDate?: string | null
+  tuitionFee?: string | null
+  academicNotes?: string | null
+  milestoneTests?: Array<{
+    milestoneKey: StudentMilestoneEntry["milestoneKey"]
+    label?: string
+    testDate?: string | null
+    listening?: number | null
+    reading?: number | null
+    writing?: number | null
+    speaking?: number | null
+    notes?: string
+  }>
+}
+
+export async function updateStudentTrackingApi(
+  id: string,
+  payload: UpdateStudentTrackingPayload
+): Promise<User> {
+  const { data } = await apiClient<User>(`/api/users/${id}/tracking`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  })
+  return data
 }
 
 export interface CreateUserPayload {

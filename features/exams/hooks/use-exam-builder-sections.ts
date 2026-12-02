@@ -17,6 +17,12 @@ import {
   isDefaultSectionTitle,
   renumberEverything,
 } from "@/features/exams/lib/exam-builder-helpers"
+import {
+  DEFAULT_WRITING_TASK_1_INSTRUCTIONS,
+  DEFAULT_WRITING_TASK_2_INSTRUCTIONS,
+  defaultWritingInstructions,
+  ensureWritingSectionGroup,
+} from "@/features/exams/lib/writing-authoring"
 import type { BuilderSnapshot } from "./use-exam-builder-persistence"
 
 interface UseExamBuilderSectionsArgs {
@@ -117,9 +123,37 @@ export function useExamBuilderSections({
         const nextTitle = isDefaultSectionTitle(targetSection.skill, targetSection.title)
           ? defaultSectionTitle(targetSection.skill, nextPart)
           : targetSection.title
-        const nextSections = prev.sections.map((s, idx) =>
-          idx === index ? { ...s, part: nextPart, title: nextTitle } : s
-        )
+        const nextSections = prev.sections.map((s, idx) => {
+          if (idx !== index) return s
+          if (s.skill !== "writing") {
+            return { ...s, part: nextPart, title: nextTitle }
+          }
+          const isTask2 = nextPart === 2
+          const currentInstr = (s.instructions ?? "").trim()
+          const isDefaultInstr =
+            !currentInstr ||
+            currentInstr === DEFAULT_WRITING_TASK_1_INSTRUCTIONS.trim() ||
+            currentInstr === DEFAULT_WRITING_TASK_2_INSTRUCTIONS.trim()
+          const nextInstr = isDefaultInstr
+            ? defaultWritingInstructions(nextPart)
+            : s.instructions
+          const synced = ensureWritingSectionGroup({
+            ...s,
+            part: nextPart,
+            title: nextTitle,
+            instructions: nextInstr,
+          })
+          const grp = synced.questionGroups?.[0]
+          if (grp) {
+            grp.groupType = isTask2 ? "writing_task_2" : "writing_task_1"
+            grp.config = {
+              ...(grp.config ?? {}),
+              minWords: isTask2 ? 250 : 150,
+              writingTaskType: null,
+            }
+          }
+          return synced
+        })
         const shouldSyncCurriculum =
           prev.kind === "practice" &&
           nextSections.length === 1 &&
@@ -154,16 +188,18 @@ export function useExamBuilderSections({
           return prev
         }
         const nextPart = sameSkill.length + 1
-        const newSection: BuilderSection = {
+        const baseSection: BuilderSection = {
           skill,
           part: nextPart,
           title: defaultSectionTitle(skill, nextPart),
-          instructions: "",
+          instructions: skill === "writing" ? defaultWritingInstructions(nextPart) : "",
           passageText: "",
           transcript: "",
           media: [],
           questionGroups: [],
         }
+        const newSection =
+          skill === "writing" ? ensureWritingSectionGroup(baseSection) : baseSection
         const nextSections = renumberEverything([...prev.sections, newSection])
         nextActiveIdx = nextSections.length - 1
         return { ...prev, sections: nextSections }

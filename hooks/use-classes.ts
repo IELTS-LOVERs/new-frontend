@@ -10,8 +10,10 @@ import {
   updateClassApi,
   deleteClassApi,
   addStudentToClassApi,
+  batchAddStudentsToClassApi,
   removeStudentFromClassApi,
   leaveClassApi,
+  type BatchAddStudentsPayload,
 } from "@/lib/api/classes"
 
 export function useClassesQuery(enabled = true) {
@@ -85,6 +87,20 @@ export function useAddStudentMutation(classId: string) {
       queryClient.invalidateQueries({ queryKey: queryKeys.classes.detail(classId) })
       queryClient.invalidateQueries({ queryKey: queryKeys.classes.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
+    },
+  })
+}
+
+export function useBatchAddStudentsMutation(classId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: BatchAddStudentsPayload) =>
+      batchAddStudentsToClassApi(classId, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.classes.detail(classId) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.classes.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacher() })
+      queryClient.invalidateQueries({ queryKey: ["users"] })
     },
   })
 }

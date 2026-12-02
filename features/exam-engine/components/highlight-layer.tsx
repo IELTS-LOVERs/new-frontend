@@ -218,14 +218,14 @@ export function HighlightLayer({
     return () => window.cancelAnimationFrame(raf)
   }, [pendingFocusId])
 
-  // ─── Selection → floating tooltip ─────────────────────────────────────────
+  // ─── Selection → floating tooltip (desktop mouse + mobile touch selection) ───────
   React.useEffect(() => {
-    const onMouseUp = (event: MouseEvent) => {
+    let selectionTimer: ReturnType<typeof setTimeout> | null = null
+
+    const inspectSelection = () => {
       if (disabled) return
       const container = containerRef.current
-      const target = event.target as Node | null
-      if (!container || !target || !container.contains(target)) return
-      if ((target as HTMLElement).closest?.(`[${POPOVER_ATTR}]`)) return
+      if (!container) return
 
       const selection = window.getSelection()
       if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
@@ -248,7 +248,24 @@ export function HighlightLayer({
       })
     }
 
-    const onMouseDown = (event: MouseEvent) => {
+    const onMouseUp = (event: MouseEvent) => {
+      if (disabled) return
+      const container = containerRef.current
+      const target = event.target as Node | null
+      if (!container || !target || !container.contains(target)) return
+      if ((target as HTMLElement).closest?.(`[${POPOVER_ATTR}]`)) return
+      inspectSelection()
+    }
+
+    const onTouchEnd = (event: TouchEvent) => {
+      if (disabled) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest?.(`[${POPOVER_ATTR}]`)) return
+      if (selectionTimer) clearTimeout(selectionTimer)
+      selectionTimer = setTimeout(inspectSelection, 140)
+    }
+
+    const onPointerDown = (event: PointerEvent) => {
       const target = event.target as HTMLElement | null
       if (target?.closest?.(`[${POPOVER_ATTR}]`)) return
       setTooltip(null)
@@ -256,16 +273,26 @@ export function HighlightLayer({
     }
 
     const onSelectionChange = () => {
+      if (selectionTimer) clearTimeout(selectionTimer)
       const selection = window.getSelection()
-      if (!selection || selection.isCollapsed) setTooltip(null)
+      if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
+        setTooltip(null)
+        return
+      }
+      // On mobile touch browsers, dragging selection handles emits selectionchange
+      // continuously; debounce to surface the Highlight/Note bar smoothly.
+      selectionTimer = setTimeout(inspectSelection, 180)
     }
 
     document.addEventListener("mouseup", onMouseUp)
-    document.addEventListener("mousedown", onMouseDown)
+    document.addEventListener("touchend", onTouchEnd, { passive: true })
+    document.addEventListener("pointerdown", onPointerDown)
     document.addEventListener("selectionchange", onSelectionChange)
     return () => {
+      if (selectionTimer) clearTimeout(selectionTimer)
       document.removeEventListener("mouseup", onMouseUp)
-      document.removeEventListener("mousedown", onMouseDown)
+      document.removeEventListener("touchend", onTouchEnd)
+      document.removeEventListener("pointerdown", onPointerDown)
       document.removeEventListener("selectionchange", onSelectionChange)
     }
   }, [disabled])

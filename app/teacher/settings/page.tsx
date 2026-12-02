@@ -45,6 +45,20 @@ export default function TeacherSettingsPage() {
   const [confirmPassword, setConfirmPassword] = React.useState("")
   const [passwordError, setPasswordError] = React.useState<string | null>(null)
 
+  const saveAvatar = (avatarMediaId: string | null) => {
+    updateMe.mutate(
+      { avatarMediaId },
+      {
+        onSuccess: () =>
+          toast.success(
+            avatarMediaId ? "Đã cập nhật ảnh đại diện" : "Đã xoá ảnh đại diện"
+          ),
+        onError: (error) =>
+          toast.error(formatApiError(error, "Không cập nhật được ảnh đại diện.")),
+      }
+    )
+  }
+
   const saveProfile = (e: React.FormEvent) => {
     e.preventDefault()
     updateMe.mutate(
@@ -157,9 +171,11 @@ export default function TeacherSettingsPage() {
         fullName={fullName}
         phone={phone}
         email={current?.email ?? ""}
+        avatarUrl={current?.avatarUrl}
         isPending={updateMe.isPending}
         onFullNameChange={setFullName}
         onPhoneChange={setPhone}
+        onAvatarUpdate={saveAvatar}
         onSubmit={saveProfile}
       />
 

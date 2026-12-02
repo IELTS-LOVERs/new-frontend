@@ -15,7 +15,10 @@ import { ApiError } from "@/lib/api/client"
 import { formatApiError } from "@/lib/api/error-messages"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import type { AccountTier, UserStatus } from "@/lib/api/types"
+import type { RegisteredStudent } from "@/lib/api/users"
 import { STUDENT_PAGE_SIZE, summarizeBulkAssignResult } from "../student-helpers"
+
+export type StudentPageViewMode = "list" | "tracking"
 
 export function useTeacherStudentsState() {
   const [searchInput, setSearchInput] = React.useState("")
@@ -23,6 +26,11 @@ export function useTeacherStudentsState() {
   const [statusFilter, setStatusFilter] = React.useState<"all" | UserStatus>("all")
   const [tierFilter, setTierFilter] = React.useState<"all" | AccountTier>("all")
   const [unassignedOnly, setUnassignedOnly] = React.useState(false)
+  const [examSoonOnly, setExamSoonOnly] = React.useState(() => {
+    if (typeof window === "undefined") return false
+    return new URLSearchParams(window.location.search).get("examSoon") === "1"
+  })
+  const [viewMode, setViewMode] = React.useState<StudentPageViewMode>("list")
   const [page, setPage] = React.useState(1)
   const [selected, setSelected] = React.useState<Set<string>>(new Set())
   const [targetClassId, setTargetClassId] = React.useState("")
@@ -30,6 +38,7 @@ export function useTeacherStudentsState() {
   const [rejectTarget, setRejectTarget] = React.useState<LifecycleTargetUser | null>(null)
   const [warningsTarget, setWarningsTarget] = React.useState<LifecycleTargetUser | null>(null)
   const [deleteTarget, setDeleteTarget] = React.useState<LifecycleTargetUser | null>(null)
+  const [trackingTarget, setTrackingTarget] = React.useState<RegisteredStudent | null>(null)
 
   React.useEffect(() => {
     const nextSearch = searchInput.trim()
@@ -48,10 +57,14 @@ export function useTeacherStudentsState() {
       ENABLE_PREMIUM_TIERS && tierFilter !== "all" ? tierFilter : undefined,
     search: search || undefined,
     unassigned: unassignedOnly || undefined,
+    examSoon: examSoonOnly || undefined,
     page,
     limit: STUDENT_PAGE_SIZE,
   })
-  const totalsQuery = useRegisteredStudentsQuery({ limit: 1 })
+  const totalsQuery = useRegisteredStudentsQuery({
+    limit: 1,
+    includeUpcomingCount: true,
+  })
   const pendingQuery = useRegisteredStudentsQuery({ status: "pending", limit: 1 })
   const unassignedQuery = useRegisteredStudentsQuery({ unassigned: true, limit: 1 })
   const classesQuery = useClassesQuery()
@@ -64,6 +77,7 @@ export function useTeacherStudentsState() {
   const meta = studentsQuery.data?.meta
   const totalPages = meta?.totalPages ?? 1
   const totalStudents = totalsQuery.data?.meta?.total ?? 0
+  const upcomingExamCount = totalsQuery.data?.meta?.upcomingExamCount ?? 0
   const pendingCount = pendingQuery.data?.meta?.total ?? 0
   const unassignedCount = unassignedQuery.data?.meta?.total ?? 0
   const classes = classesQuery.data ?? []
@@ -74,6 +88,7 @@ export function useTeacherStudentsState() {
   const hasFilters =
     Boolean(search) ||
     unassignedOnly ||
+    examSoonOnly ||
     statusFilter !== "all" ||
     (ENABLE_PREMIUM_TIERS && tierFilter !== "all")
 
@@ -104,12 +119,19 @@ export function useTeacherStudentsState() {
     setSelected(new Set())
   }
 
+  const toggleExamSoon = () => {
+    setExamSoonOnly((value) => !value)
+    setPage(1)
+    setSelected(new Set())
+  }
+
   const clearFilters = () => {
     setSearchInput("")
     setSearch("")
     setStatusFilter("all")
     setTierFilter("all")
     setUnassignedOnly(false)
+    setExamSoonOnly(false)
     setPage(1)
     setSelected(new Set())
   }
@@ -227,6 +249,9 @@ export function useTeacherStudentsState() {
     tierFilter,
     setTierFilter,
     unassignedOnly,
+    examSoonOnly,
+    viewMode,
+    setViewMode,
     page,
     setPage,
     selected,
@@ -239,11 +264,14 @@ export function useTeacherStudentsState() {
     setWarningsTarget,
     deleteTarget,
     setDeleteTarget,
+    trackingTarget,
+    setTrackingTarget,
     studentsQuery,
     students,
     meta,
     totalPages,
     totalStudents,
+    upcomingExamCount,
     pendingCount,
     unassignedCount,
     classes,
@@ -257,6 +285,7 @@ export function useTeacherStudentsState() {
     toggleOne,
     toggleAll,
     toggleUnassigned,
+    toggleExamSoon,
     clearFilters,
     handleQuickApprove,
     handleToggleTier,

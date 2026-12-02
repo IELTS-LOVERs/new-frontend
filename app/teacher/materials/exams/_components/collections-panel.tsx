@@ -147,6 +147,8 @@ export function CollectionsPanel({ createRootTrigger = 0 }: CollectionsPanelProp
         onDescriptionChange={s.setFormColDesc}
         isPremium={s.formColIsPremium}
         onIsPremiumChange={s.setFormColIsPremium}
+        skills={s.formColSkills}
+        onSkillsChange={s.setFormColSkills}
         isPending={s.createMutation.isPending || s.updateMutation.isPending}
         onSubmit={s.handleSaveCollection}
       />

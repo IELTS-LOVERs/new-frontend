@@ -18,8 +18,10 @@ import type {
   CollectionDetailExam,
   CollectionDetailResponse,
   CollectionTreeNode,
+  SkillType,
 } from "@/lib/api/types"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
+import { SKILL_LABEL } from "@/lib/format"
 import type { CollectionExamGroup } from "../collection-helpers"
 import { CollectionChildrenGrid } from "./collection-children-grid"
 import { CollectionExamListCard } from "./collection-exam-list-card"
@@ -45,7 +47,8 @@ export interface CollectionDetailPanelProps {
     name: string,
     parentId?: string | null,
     description?: string,
-    isPremium?: boolean
+    isPremium?: boolean,
+    skills?: SkillType[]
   ) => void
   onOpenAddExams: () => void
   onOpenMoveDialog: (examIds: string[]) => void
@@ -140,6 +143,11 @@ export function CollectionDetailPanel({
               <span className="text-xs text-muted-foreground">
                 {activeCol.parentId ? "Bộ đề con" : "Bộ đề gốc"}
               </span>
+              {activeCol.skills && activeCol.skills.length > 0 && (
+                <Badge variant="neutral" className="px-1.5 py-0 text-[10px] font-semibold">
+                  {activeCol.skills.map((sk) => SKILL_LABEL[sk]).join(" · ")}
+                </Badge>
+              )}
               {ENABLE_PREMIUM_TIERS && activeCol.isPremium && (
                 <Badge
                   variant="categoryBlue"
@@ -181,12 +189,13 @@ export function CollectionDetailPanel({
               size="icon"
               className="size-8"
               onClick={() =>
-                onOpenEdit(
+                  onOpenEdit(
                   activeCol._id,
                   activeCol.name,
                   activeCol.parentId,
                   activeCol.description,
-                  activeCol.isPremium
+                  activeCol.isPremium,
+                  activeCol.skills
                 )
               }
             >

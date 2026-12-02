@@ -71,7 +71,7 @@ function applyMarks(
     wrapped = (
       <span
         style={{
-          ...(fontSize ? { fontSize } : {}),
+          ...(fontSize ? { fontSize: `calc(${fontSize} * var(--exam-zoom, 1))` } : {}),
           ...(lineHeight ? { lineHeight } : {}),
         }}
       >

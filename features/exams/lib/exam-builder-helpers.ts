@@ -12,6 +12,7 @@ import {
   alignTemplatePlaceholders,
   alignRichDocPlaceholders,
 } from "@/features/questions/lib/completion-template"
+import { ensureWritingSectionGroup } from "./writing-authoring"
 import type {
   CreateExamSectionPayload,
   QuestionItemPayload,
@@ -230,7 +231,7 @@ export function toLocalExam(detail: TeacherExamDetail): BuilderExam {
             mediaIds: q.mediaIds,
           })),
         }))
-        return {
+        const rawSection: BuilderSection = {
           id: s.id,
           skill: s.skill,
           part: s.part,
@@ -244,6 +245,7 @@ export function toLocalExam(detail: TeacherExamDetail): BuilderExam {
           media: s.media ?? [],
           questionGroups,
         }
+        return s.skill === "writing" ? ensureWritingSectionGroup(rawSection) : rawSection
       }),
   }
 }
@@ -259,39 +261,44 @@ export function toIsoOrUndefined(value: string): string | undefined {
 
 // Convert local BuilderExam / CandidateExam -> PUT payload
 export function toUpdatePayload(exam: BuilderExam | CandidateExam, openAt: string, closeAt: string) {
-  const sections: CreateExamSectionPayload[] = exam.sections.map((s) => ({
-    _id: isValidObjectId(s.id) ? s.id : undefined,
-    skill: s.skill,
-    part: s.part,
-    title: s.title,
-    instructions: s.instructions ?? "",
-    instructionsDoc: s.instructionsDoc ?? undefined,
-    passageText: s.skill === "reading" ? (s.passageText ?? "") : undefined,
-    passageDoc: s.skill === "reading" ? (s.passageDoc ?? undefined) : undefined,
-    transcript: s.skill === "listening" ? (s.transcript ?? "") : undefined,
-    mediaIds:
-      (s.media ?? []).length > 0 ? (s.media ?? []).map((m) => m.id) : (s.mediaIds ?? []),
-    questionGroups: (s.questionGroups ?? []).map((g) => ({
-      _id: isValidObjectId(g.id) ? g.id : undefined,
-      groupType: g.groupType,
-      instructions: g.instructions ?? "",
-      instructionsDoc: g.instructionsDoc ?? undefined,
-      config: g.config ?? {},
-      questions: g.questions.map(
-        (q) =>
-          ({
-            _id: isValidObjectId(q.id) ? q.id : undefined,
-            questionNumber: q.questionNumber,
-            prompt: q.prompt ?? "",
-            promptDoc: q.promptDoc ?? undefined,
-            acceptedAnswers: (q as BuilderQuestionItem).acceptedAnswers ?? [],
-            points: q.points ?? 1,
-            explanation: (q as BuilderQuestionItem).explanation ?? undefined,
-            mediaIds: q.mediaIds,
-          }) as QuestionItemPayload
-      ),
-    })),
-  }))
+  const sections: CreateExamSectionPayload[] = exam.sections.map((raw) => {
+    const s = raw.skill === "writing" ? ensureWritingSectionGroup(raw as BuilderSection) : raw
+    return {
+      _id: isValidObjectId(s.id) ? s.id : undefined,
+      skill: s.skill,
+      part: s.part,
+      title: s.title,
+      instructions: s.instructions ?? "",
+      instructionsDoc: s.instructionsDoc ?? undefined,
+      passageText:
+        s.skill === "reading" || s.skill === "writing" ? (s.passageText ?? "") : undefined,
+      passageDoc:
+        s.skill === "reading" || s.skill === "writing" ? (s.passageDoc ?? undefined) : undefined,
+      transcript: s.skill === "listening" ? (s.transcript ?? "") : undefined,
+      mediaIds:
+        (s.media ?? []).length > 0 ? (s.media ?? []).map((m) => m.id) : (s.mediaIds ?? []),
+      questionGroups: (s.questionGroups ?? []).map((g) => ({
+        _id: isValidObjectId(g.id) ? g.id : undefined,
+        groupType: g.groupType,
+        instructions: g.instructions ?? "",
+        instructionsDoc: g.instructionsDoc ?? undefined,
+        config: g.config ?? {},
+        questions: g.questions.map(
+          (q) =>
+            ({
+              _id: isValidObjectId(q.id) ? q.id : undefined,
+              questionNumber: q.questionNumber,
+              prompt: q.prompt ?? "",
+              promptDoc: q.promptDoc ?? undefined,
+              acceptedAnswers: (q as BuilderQuestionItem).acceptedAnswers ?? [],
+              points: q.points ?? 1,
+              explanation: (q as BuilderQuestionItem).explanation ?? undefined,
+              mediaIds: q.mediaIds,
+            }) as QuestionItemPayload
+        ),
+      })),
+    }
+  })
   return {
     title: exam.title,
     description: exam.description ?? undefined,

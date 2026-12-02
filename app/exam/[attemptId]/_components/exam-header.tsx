@@ -6,7 +6,10 @@ import {
   IconChevronDown,
   IconCircleCheck,
   IconClockHour4,
+  IconInfinity,
+  IconMinus,
   IconNote,
+  IconPlus,
 } from "@tabler/icons-react"
 import { BrandLogo } from "@/components/layout/brand-logo"
 import { Button } from "@/components/ui/button"
@@ -20,6 +23,8 @@ import { cn } from "@/lib/utils"
 import { SKILL_LABEL, formatDuration } from "@/lib/format"
 import type { CandidateSection } from "@/lib/api/types"
 import {
+  MAX_EXAM_ZOOM,
+  MIN_EXAM_ZOOM,
   getExamThemeClass,
   type ExamProseSize,
   type ExamTheme,
@@ -56,10 +61,16 @@ export interface ExamHeaderProps {
   onSelectSection: (index: number) => void
   saveStatus: SaveStatus
   secondsLeft: number
+  elapsedSeconds?: number
+  isUnlimitedTime?: boolean
   theme: ExamTheme
   onSelectTheme: (theme: ExamTheme) => void
-  proseSize: ExamProseSize
-  onSelectProseSize: (size: ExamProseSize) => void
+  zoomPercent?: number
+  onZoomIn?: () => void
+  onZoomOut?: () => void
+  onResetZoom?: () => void
+  proseSize?: ExamProseSize
+  onSelectProseSize?: (size: ExamProseSize) => void
   showNotesButton?: boolean
   notesCount?: number
   onOpenNotes?: () => void
@@ -74,10 +85,14 @@ export function ExamHeader({
   onSelectSection,
   saveStatus,
   secondsLeft,
+  elapsedSeconds = 0,
+  isUnlimitedTime = false,
   theme,
   onSelectTheme,
-  proseSize,
-  onSelectProseSize,
+  zoomPercent = 100,
+  onZoomIn,
+  onZoomOut,
+  onResetZoom,
   showNotesButton = false,
   notesCount = 0,
   onOpenNotes,
@@ -149,22 +164,73 @@ export function ExamHeader({
         </div>
 
         {/* Timer */}
-        <div className="flex min-h-11 items-center gap-1 rounded-md border border-border bg-subtle px-2 py-1 font-mono text-xs font-semibold tabular-nums md:min-h-8 sm:gap-1.5 sm:px-2.5 sm:text-sm">
-          <IconClockHour4 size={15} className="text-primary" />
-          <span
-            className={cn(
-              "tabular-nums",
-              secondsLeft <= 60
-                ? "font-bold text-destructive"
-                : secondsLeft <= 300
-                  ? "text-destructive"
-                  : secondsLeft <= 600
-                    ? "text-[var(--warning)]"
-                    : "text-foreground"
-            )}
+        <div
+          className="flex min-h-11 items-center gap-1 rounded-md border border-border bg-subtle px-2 py-1 font-mono text-xs font-semibold tabular-nums md:min-h-8 sm:gap-1.5 sm:px-2.5 sm:text-sm"
+          title={isUnlimitedTime ? "Chế độ tự do (không giới hạn thời gian)" : undefined}
+        >
+          {isUnlimitedTime ? (
+            <>
+              <IconInfinity size={15} className="text-primary" aria-hidden />
+              <span className="text-foreground tabular-nums">
+                {formatDuration(elapsedSeconds)}
+              </span>
+            </>
+          ) : (
+            <>
+              <IconClockHour4 size={15} className="text-primary" aria-hidden />
+              <span
+                className={cn(
+                  "tabular-nums",
+                  secondsLeft <= 60
+                    ? "font-bold text-destructive"
+                    : secondsLeft <= 300
+                      ? "text-destructive"
+                      : secondsLeft <= 600
+                        ? "text-[var(--warning)]"
+                        : "text-foreground"
+                )}
+              >
+                {formatDuration(secondsLeft)}
+              </span>
+            </>
+          )}
+        </div>
+
+        {/* Inline Browser-like Zoom Stepper (- 100% +) */}
+        <div
+          className="hidden items-center overflow-hidden rounded-md border border-border bg-subtle sm:flex"
+          role="group"
+          aria-label="Thu phóng nội dung bài thi"
+        >
+          <button
+            type="button"
+            onClick={onZoomOut}
+            disabled={zoomPercent <= MIN_EXAM_ZOOM}
+            aria-label="Thu nhỏ chữ"
+            title="Thu nhỏ (-10%)"
+            className="flex h-8 w-7 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
           >
-            {formatDuration(secondsLeft)}
-          </span>
+            <IconMinus size={13} />
+          </button>
+          <button
+            type="button"
+            onClick={onResetZoom}
+            aria-label="Đặt lại tỷ lệ 100%"
+            title="Nhấn để đặt lại 100%"
+            className="h-8 border-x border-border bg-surface px-2 font-mono text-[11px] font-semibold tabular-nums text-foreground transition-colors hover:bg-muted"
+          >
+            {zoomPercent}%
+          </button>
+          <button
+            type="button"
+            onClick={onZoomIn}
+            disabled={zoomPercent >= MAX_EXAM_ZOOM}
+            aria-label="Phóng to chữ"
+            title="Phóng to (+10%)"
+            className="flex h-8 w-7 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
+          >
+            <IconPlus size={13} />
+          </button>
         </div>
 
         {showNotesButton && onOpenNotes && (
@@ -244,30 +310,50 @@ export function ExamHeader({
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-xs font-semibold text-foreground">Cỡ chữ</p>
-              <ToggleGroup
-                type="single"
-                variant="outline"
-                spacing={0}
-                value={proseSize}
-                onValueChange={(val) => {
-                  if (val === "s" || val === "m" || val === "l") {
-                    onSelectProseSize(val)
-                  }
-                }}
-                aria-label="Cỡ chữ"
-                className="w-full"
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-foreground">Thu phóng</p>
+                <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                  {MIN_EXAM_ZOOM}% – {MAX_EXAM_ZOOM}%
+                </span>
+              </div>
+              <div
+                className="flex items-center overflow-hidden rounded-md border border-border bg-subtle"
+                role="group"
+                aria-label="Thu phóng nội dung"
               >
-                <ToggleGroupItem value="s" className="min-h-9 flex-1 text-xs">
-                  S
-                </ToggleGroupItem>
-                <ToggleGroupItem value="m" className="min-h-9 flex-1 text-xs">
-                  M
-                </ToggleGroupItem>
-                <ToggleGroupItem value="l" className="min-h-9 flex-1 text-xs">
-                  L
-                </ToggleGroupItem>
-              </ToggleGroup>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={onZoomOut}
+                  disabled={zoomPercent <= MIN_EXAM_ZOOM}
+                  aria-label="Thu nhỏ"
+                  className="h-9 flex-1 rounded-none px-3"
+                >
+                  <IconMinus size={14} />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={onResetZoom}
+                  aria-label="Đặt lại 100%"
+                  className="h-9 min-w-20 rounded-none border-x border-border bg-surface px-3 font-mono text-xs font-semibold tabular-nums"
+                >
+                  {zoomPercent}%
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={onZoomIn}
+                  disabled={zoomPercent >= MAX_EXAM_ZOOM}
+                  aria-label="Phóng to"
+                  className="h-9 flex-1 rounded-none px-3"
+                >
+                  <IconPlus size={14} />
+                </Button>
+              </div>
             </div>
           </PopoverContent>
         </Popover>

@@ -20,7 +20,7 @@ import {
 } from "@/hooks/use-collections"
 import { formatApiError } from "@/lib/api/error-messages"
 import { queryKeys } from "@/lib/api/query-keys"
-import type { CollectionDetailExam } from "@/lib/api/types"
+import type { CollectionDetailExam, SkillType } from "@/lib/api/types"
 import type { EditingCollectionNode } from "@/app/teacher/collections/_components/collection-form-dialog"
 import type { DeletingCollectionTarget } from "@/app/teacher/collections/_components/collection-tree-panel"
 import {
@@ -79,6 +79,7 @@ export function useCollectionsActions() {
   const [formColParentId, setFormColParentId] = React.useState<string>("root")
   const [formColDesc, setFormColDesc] = React.useState("")
   const [formColIsPremium, setFormColIsPremium] = React.useState(false)
+  const [formColSkills, setFormColSkills] = React.useState<SkillType[]>([])
 
   const [selectedColExamIds, setSelectedColExamIds] = React.useState<string[]>([])
   const [moveDialogOpen, setMoveDialogOpen] = React.useState(false)
@@ -125,6 +126,8 @@ export function useCollectionsActions() {
     setFormColParentId(defaultParentId || "root")
     setFormColDesc("")
     setFormColIsPremium(false)
+    const parentNode = defaultParentId ? tree.find((n) => n._id === defaultParentId) : undefined
+    setFormColSkills(parentNode?.skills ? [...parentNode.skills] : [])
     setColDialogOpen(true)
   }
 
@@ -133,13 +136,15 @@ export function useCollectionsActions() {
     name: string,
     parentId?: string | null,
     description?: string,
-    isPremium?: boolean
+    isPremium?: boolean,
+    skills?: SkillType[]
   ) => {
-    setEditingNode({ id, name, parentId, description, isPremium })
+    setEditingNode({ id, name, parentId, description, isPremium, skills })
     setFormColName(name)
     setFormColParentId(parentId || "root")
     setFormColDesc(description || "")
     setFormColIsPremium(Boolean(isPremium))
+    setFormColSkills(skills ? [...skills] : [])
     setColDialogOpen(true)
   }
 
@@ -159,6 +164,7 @@ export function useCollectionsActions() {
             parentId,
             description: formColDesc.trim() || null,
             isPremium: formColIsPremium,
+            skills: formColSkills,
           },
         })
         toast.success("Cập nhật bộ đề thành công")
@@ -168,6 +174,7 @@ export function useCollectionsActions() {
           parentId,
           description: formColDesc.trim() || undefined,
           isPremium: formColIsPremium,
+          skills: formColSkills,
         })
         queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.materialsSummary() })
         toast.success("Tạo bộ đề thành công")
@@ -297,6 +304,8 @@ export function useCollectionsActions() {
     setFormColDesc,
     formColIsPremium,
     setFormColIsPremium,
+    formColSkills,
+    setFormColSkills,
     deletingCol,
     setDeletingCol,
     addDialogOpen,

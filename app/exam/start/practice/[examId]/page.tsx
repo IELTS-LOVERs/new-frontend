@@ -109,6 +109,10 @@ function PracticeLobbyInner() {
                 lobby.clearPremiumBlocked()
                 lobby.setPracticeMode(mode)
               },
+              timerMode: lobby.timerMode,
+              onTimerModeChange: lobby.setTimerMode,
+              customDurationMinutes: lobby.customDurationMinutes,
+              onCustomDurationMinutesChange: lobby.setCustomDurationMinutes,
               premiumBlockedMessage: lobby.premiumBlockedMessage,
               onSwitchToFree: () => {
                 lobby.clearPremiumBlocked()

@@ -1,4 +1,4 @@
-import type { SkillType } from "./common"
+import type { SkillType, StudentMilestoneEntry } from "./common"
 import type { ExamKind, ExamScoringMode } from "./exam"
 import type { ExamItemAnalysisRow } from "./product-intelligence"
 import type { AttemptScores, SubmissionStatus } from "./attempt"
@@ -40,6 +40,15 @@ export interface ClassDetail extends ClassSummary {
     email: string
     fullName: string
     targetBand?: number | null
+    phone?: string | null
+    parentPhone?: string | null
+    classLevelLabel?: string | null
+    tuitionFee?: string | null
+    academicNotes?: string | null
+    examDate?: string | null
+    daysToExam?: number | null
+    isExamWithinTwoMonths?: boolean
+    milestoneTests?: StudentMilestoneEntry[]
   }>
 }
 
@@ -48,6 +57,9 @@ export interface ClassRosterStudent {
   fullName: string
   email: string
   targetBand?: number | null
+  examDate?: string | null
+  daysToExam?: number | null
+  isExamWithinTwoMonths?: boolean
   attemptsCount: number
   listening?: number | null
   reading?: number | null

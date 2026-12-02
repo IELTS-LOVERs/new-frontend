@@ -5,7 +5,11 @@ import { useParams } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { ListeningSection } from "@/features/exam-engine/components/listening-section"
 import { ReadingSection } from "@/features/exam-engine/components/reading-section"
-import { SharedListeningAudioBar } from "@/features/exam-engine/components/shared-listening-audio-bar"
+import {
+  SequentialListeningAudioBar,
+  SharedListeningAudioBar,
+  type SequentialListeningTrack,
+} from "@/features/exam-engine/components/shared-listening-audio-bar"
 import { SubmitReviewDialog } from "@/features/exam-engine/components/submit-review-dialog"
 import { WritingSection } from "@/features/exam-engine/components/writing-section"
 import { useExamRoomController } from "@/features/exam-engine/hooks/use-exam-room-controller"
@@ -45,6 +49,21 @@ function RealExamEngine({
 }) {
   const c = useExamRoomController(attemptId)
 
+  const sequentialListeningTracks = React.useMemo<SequentialListeningTrack[]>(() => {
+    if (!c.exam || c.exam.kind === "practice" || c.exam.listeningAudio?.url) {
+      return []
+    }
+    const list = c.exam.sections
+      .filter((sec) => sec.skill === "listening")
+      .map((sec) => ({
+        part: sec.part,
+        title: sec.title,
+        audio: sec.media?.find((m) => m.type === "audio" && Boolean(m.url)),
+      }))
+      .filter((t): t is SequentialListeningTrack => Boolean(t.audio?.url))
+    return list.length > 1 ? list : []
+  }, [c.exam])
+
   if (c.recoveryStatus === "loading") return <ExamLoadingState />
   if (c.recoveryStatus === "error") {
     return (
@@ -62,7 +81,11 @@ function RealExamEngine({
   const themeClass = getExamThemeClass(c.ui.theme)
   const proseStyle = {
     "--exam-prose-size": EXAM_PROSE_SIZE_PX[c.ui.proseSize],
+    "--exam-zoom": String((c.ui.zoomPercent ?? 100) / 100),
   } as React.CSSProperties
+
+  const hasExamSharedAudio = Boolean(c.exam.listeningAudio?.url)
+  const hasSequentialAudio = sequentialListeningTracks.length > 1
 
   return (
     <div
@@ -80,10 +103,14 @@ function RealExamEngine({
         onSelectSection={c.setActiveSectionIndex}
         saveStatus={c.saveStatus}
         secondsLeft={c.secondsLeft}
+        elapsedSeconds={c.elapsedSeconds}
+        isUnlimitedTime={c.isUnlimitedTime}
         theme={c.ui.theme}
         onSelectTheme={c.setUITheme}
-        proseSize={c.ui.proseSize}
-        onSelectProseSize={c.setUIProseSize}
+        zoomPercent={c.ui.zoomPercent}
+        onZoomIn={c.zoomIn}
+        onZoomOut={c.zoomOut}
+        onResetZoom={c.resetZoom}
         showNotesButton={c.showNotesButton}
         notesCount={c.notesCount}
         onOpenNotes={() => c.setNotesDrawerOpen(true)}
@@ -99,17 +126,25 @@ function RealExamEngine({
       )}
 
       <main
+        style={proseStyle}
         className={cn(
-          "flex min-h-0 flex-1 flex-col overflow-hidden",
+          "exam-zoom-scope flex min-h-0 flex-1 flex-col overflow-hidden",
           c.selectionBlocked && "exam-no-select"
         )}
       >
         <h2 className="sr-only">{c.currentSection.title}</h2>
+        {c.currentSection.skill === "listening" && hasExamSharedAudio && (
+          <SharedListeningAudioBar
+            audioMedia={c.exam.listeningAudio}
+            audioMode={c.exam.kind === "practice" ? "practice" : "exam"}
+            audioScope={attemptId}
+          />
+        )}
         {c.currentSection.skill === "listening" &&
-          Boolean(c.exam.listeningAudio?.url) && (
-            <SharedListeningAudioBar
-              audioMedia={c.exam.listeningAudio}
-              audioMode={c.exam.kind === "practice" ? "practice" : "exam"}
+          !hasExamSharedAudio &&
+          hasSequentialAudio && (
+            <SequentialListeningAudioBar
+              tracks={sequentialListeningTracks}
               audioScope={attemptId}
             />
           )}
@@ -123,7 +158,7 @@ function RealExamEngine({
               onAnswer={(qid, v) => c.setAnswer(qid, v)}
               onToggleFlag={c.toggleFlag}
               uiTheme={c.ui.theme}
-              hasSharedAudio={Boolean(c.exam.listeningAudio?.url)}
+              hasSharedAudio={hasExamSharedAudio || hasSequentialAudio}
               audioMode={c.exam.kind === "practice" ? "practice" : "exam"}
               audioScope={attemptId}
             />

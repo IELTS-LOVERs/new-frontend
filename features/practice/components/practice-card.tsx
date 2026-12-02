@@ -32,7 +32,16 @@ export function PracticeCard({
 }: PracticeCardProps) {
   const Heading = headingLevel === 4 ? "h4" : "h3"
   const isListening = item.skills.includes("listening")
-  const primarySkill = isListening ? "listening" : "reading"
+  const isWriting =
+    item.skills.includes("writing") &&
+    !isListening &&
+    !item.skills.includes("reading")
+  const primarySkill = isWriting ? "writing" : isListening ? "listening" : "reading"
+  const badgeVariant = isWriting
+    ? "categoryOrange"
+    : isListening
+      ? "categoryBlue"
+      : "categoryTeal"
   const partInfo = getExamPartInfo(item, primarySkill)
   const questionTags = getPracticeQuestionTypeShortTags(item.questionTypes, 3)
 
@@ -46,7 +55,9 @@ export function PracticeCard({
 
   const collectionLabel = item.curriculum?.collectionName?.trim() || null
   const isLockedPremium = ENABLE_PREMIUM_TIERS && item.isPremium && !isPremiumUser
-  const durationLabel = `${item.durationMinutes} phút · ${item.questionCount} câu`
+  const durationLabel = isWriting
+    ? `${item.durationMinutes} phút · ${Math.max(1, item.questionCount || (item.sections?.length ?? 1))} bài viết`
+    : `${item.durationMinutes} phút · ${item.questionCount} câu`
 
   return (
     <article
@@ -68,7 +79,7 @@ export function PracticeCard({
             {durationLabel}
           </div>
           <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5">
-            <Badge variant={isListening ? "categoryBlue" : "categoryTeal"}>
+            <Badge variant={badgeVariant}>
               {partInfo.badgeLabel}
             </Badge>
           </div>
@@ -88,7 +99,7 @@ export function PracticeCard({
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
-              <Badge variant={isListening ? "categoryBlue" : "categoryTeal"}>
+              <Badge variant={badgeVariant}>
                 {partInfo.badgeLabel}
               </Badge>
               {collectionLabel && (
@@ -162,32 +173,50 @@ export function PracticeCard({
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-surface px-4 py-2.5">
         {item.progress.status === "completed" ? (
           <>
-            <Badge
-              variant={item.progress.showScore === false ? "warning" : "success"}
-              withDot
-              className="tabular-nums"
-              title={
-                item.progress.showScore !== false && item.progress.correctCount !== undefined
-                  ? `Đúng ${item.progress.correctCount} · Sai ${item.progress.wrongCount ?? 0} · Bỏ trống ${item.progress.blankCount ?? 0}`
-                  : undefined
-              }
-            >
-              {item.progress.showScore === false
-                ? "Chưa công bố điểm"
-                : item.progress.correctCount !== undefined
-                ? `${item.progress.correctCount}/${
-                    (item.progress.correctCount ?? 0) +
-                    (item.progress.wrongCount ?? 0) +
-                    (item.progress.blankCount ?? 0)
-                  }`
-                : item.progress.rawScore !== undefined
-                  ? `${item.progress.rawScore}/${
-                      item.progress.totalPoints ??
-                      item.totalPoints ??
-                      item.questionCount
+            {isWriting && item.progress.showScore !== false ? (
+              <Badge
+                variant={
+                  item.progress.writingReviewStatus === "graded" &&
+                  item.progress.latestWritingBand != null
+                    ? "success"
+                    : "pending"
+                }
+                withDot
+                className="tabular-nums"
+              >
+                {item.progress.writingReviewStatus === "graded" &&
+                item.progress.latestWritingBand != null
+                  ? `Band ${item.progress.latestWritingBand.toFixed(1)}`
+                  : "Chờ chấm"}
+              </Badge>
+            ) : (
+              <Badge
+                variant={item.progress.showScore === false ? "warning" : "success"}
+                withDot
+                className="tabular-nums"
+                title={
+                  item.progress.showScore !== false && item.progress.correctCount !== undefined
+                    ? `Đúng ${item.progress.correctCount} · Sai ${item.progress.wrongCount ?? 0} · Bỏ trống ${item.progress.blankCount ?? 0}`
+                    : undefined
+                }
+              >
+                {item.progress.showScore === false
+                  ? "Chưa công bố điểm"
+                  : item.progress.correctCount !== undefined
+                  ? `${item.progress.correctCount}/${
+                      (item.progress.correctCount ?? 0) +
+                      (item.progress.wrongCount ?? 0) +
+                      (item.progress.blankCount ?? 0)
                     }`
-                  : "Đã hoàn thành"}
-            </Badge>
+                  : item.progress.rawScore !== undefined
+                    ? `${item.progress.rawScore}/${
+                        item.progress.totalPoints ??
+                        item.totalPoints ??
+                        item.questionCount
+                      }`
+                    : "Đã hoàn thành"}
+              </Badge>
+            )}
             <div className="flex items-center gap-1.5">
               {item.progress.attemptId && (
                 <Button variant="outline" size="sm" asChild>

@@ -54,6 +54,7 @@ describe("useExamSessionStore", () => {
     expect(s.notesDrawerOpen).toBe(false)
     expect(s.ui).toEqual({
       fontScale: 1,
+      zoomPercent: 100,
       proseSize: "m",
       theme: "white",
       splitRatio: 50,
@@ -178,17 +179,26 @@ describe("useExamSessionStore", () => {
     useExamSessionStore.getState().setNotesDrawerOpen(true)
     expect(useExamSessionStore.getState().ui).toEqual({
       fontScale: 1.25,
+      zoomPercent: 100,
       proseSize: "l",
       theme: "cream",
       splitRatio: 70,
     })
     expect(useExamSessionStore.getState().notesDrawerOpen).toBe(true)
 
+    useExamSessionStore.getState().zoomIn()
+    expect(useExamSessionStore.getState().ui.zoomPercent).toBe(110)
+    useExamSessionStore.getState().zoomOut()
+    useExamSessionStore.getState().zoomOut()
+    expect(useExamSessionStore.getState().ui.zoomPercent).toBe(90)
+    useExamSessionStore.getState().resetZoom()
+    expect(useExamSessionStore.getState().ui.zoomPercent).toBe(100)
+
     useExamSessionStore.getState().setUITheme("dark")
     useExamSessionStore.getState().setUIProseSize("s")
     expect(useExamSessionStore.getState().ui.theme).toBe("dark")
     expect(useExamSessionStore.getState().ui.proseSize).toBe("s")
-    expect(EXAM_PROSE_SIZE_PX).toEqual({ s: "15px", m: "17px", l: "19px" })
+    expect(EXAM_PROSE_SIZE_PX).toEqual({ s: "15px", m: "17px", l: "21px" })
     expect(getExamThemeClass("white")).toBe("exam-theme-white")
     expect(getExamThemeClass("cream")).toBe("exam-theme-cream")
     expect(getExamThemeClass("dark")).toBe("exam-theme-dark")

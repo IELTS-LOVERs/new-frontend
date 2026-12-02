@@ -2,8 +2,13 @@
 
 import * as React from "react"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
-import { IconPhoto, IconRefresh } from "@tabler/icons-react"
+import { IconPhoto, IconRefresh, IconZoomIn } from "@tabler/icons-react"
 import type { MediaItem } from "@/lib/api/types"
 
 /**
@@ -19,14 +24,17 @@ export function ExamImage({
   src,
   alt,
   className,
+  zoomable = false,
 }: {
   src: string
   alt: string
   className?: string
+  zoomable?: boolean
 }) {
   const [reloadKey, setReloadKey] = React.useState(0)
   const [failed, setFailed] = React.useState(false)
   const [mixedContent, setMixedContent] = React.useState(false)
+  const [zoomOpen, setZoomOpen] = React.useState(false)
   const [prevSrc, setPrevSrc] = React.useState(src)
 
   // Reset retry state when the API hands us a new presigned URL.
@@ -35,6 +43,7 @@ export function ExamImage({
     setReloadKey(0)
     setFailed(false)
     setMixedContent(false)
+    setZoomOpen(false)
   }
 
   const retry = () => {
@@ -76,7 +85,7 @@ export function ExamImage({
       ? `${src}${src.includes("?") ? "&" : "?"}_retry=${reloadKey}`
       : src
 
-  return (
+  const imgEl = (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       key={reloadKey}
@@ -84,7 +93,7 @@ export function ExamImage({
       alt={alt}
       loading="eager"
       decoding="async"
-      className={className}
+      className={cn(className, zoomable && "cursor-zoom-in")}
       onError={() => {
         if (reloadKey < 1) {
           setReloadKey(reloadKey + 1)
@@ -99,6 +108,41 @@ export function ExamImage({
       }}
     />
   )
+
+  if (!zoomable) return imgEl
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setZoomOpen(true)}
+        className="group relative block w-full cursor-zoom-in rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        aria-label={`Phóng to ${alt}`}
+      >
+        {imgEl}
+        <span className="pointer-events-none absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-md border border-border bg-background/90 px-2 py-0.5 text-[10px] font-medium text-foreground shadow-xs opacity-85 transition-opacity group-hover:opacity-100">
+          <IconZoomIn className="size-3" aria-hidden />
+          Phóng to
+        </span>
+      </button>
+
+      <Dialog open={zoomOpen} onOpenChange={setZoomOpen}>
+        <DialogContent className="max-w-4xl p-3 sm:p-5">
+          <DialogTitle className="text-xs font-medium text-muted-foreground">
+            {alt}
+          </DialogTitle>
+          <div className="max-h-[80vh] overflow-auto rounded-md bg-white p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={url}
+              alt={alt}
+              className="mx-auto max-h-[75vh] w-auto object-contain"
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
 }
 
 /**
@@ -108,9 +152,13 @@ export function ExamImage({
 export function MediaImages({
   media,
   className,
+  imageClassName,
+  zoomable = false,
 }: {
   media?: MediaItem[]
   className?: string
+  imageClassName?: string
+  zoomable?: boolean
 }) {
   const images = (media ?? []).filter((m) => m.type === "image")
   if (images.length === 0) return null
@@ -121,7 +169,8 @@ export function MediaImages({
           key={m.id}
           src={m.url}
           alt={m.originalName || "Hình ảnh minh hoạ"}
-          className="w-full rounded-lg border border-border"
+          zoomable={zoomable}
+          className={cn("w-full rounded-lg border border-border", imageClassName)}
         />
       ))}
     </div>

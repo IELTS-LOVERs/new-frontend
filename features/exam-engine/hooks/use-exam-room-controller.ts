@@ -42,6 +42,9 @@ export function useExamRoomController(attemptId: string) {
   const setPhase = useExamSessionStore((s) => s.setPhase)
   const setUITheme = useExamSessionStore((s) => s.setUITheme)
   const setUIProseSize = useExamSessionStore((s) => s.setUIProseSize)
+  const zoomIn = useExamSessionStore((s) => s.zoomIn)
+  const zoomOut = useExamSessionStore((s) => s.zoomOut)
+  const resetZoom = useExamSessionStore((s) => s.resetZoom)
   const setNotesDrawerOpen = useExamSessionStore((s) => s.setNotesDrawerOpen)
 
   const [isSubmitOpen, setIsSubmitOpen] = React.useState(false)
@@ -82,7 +85,7 @@ export function useExamRoomController(attemptId: string) {
     void handleSubmitRef.current(true)
   }, [])
 
-  const { secondsLeft } = useExamTimer(handleExpire)
+  const { secondsLeft, elapsedSeconds, isUnlimitedTime } = useExamTimer(handleExpire)
 
   const { flush } = useAutosave(attemptId, {
     onFatal: () => void handleSubmitRef.current(true),
@@ -325,8 +328,13 @@ export function useExamRoomController(attemptId: string) {
     toggleFlag,
     setUITheme,
     setUIProseSize,
+    zoomIn,
+    zoomOut,
+    resetZoom,
     setNotesDrawerOpen,
     secondsLeft,
+    elapsedSeconds,
+    isUnlimitedTime,
     isSubmitOpen,
     setIsSubmitOpen,
     setIsDisplaySettingsOpen,
@@ -346,7 +354,9 @@ export function useExamRoomController(attemptId: string) {
     totalQuestions: allQuestions.length,
     notesCount,
     showNotesButton:
-      currentSection?.skill === "reading" || notesCount > 0,
+      currentSection?.skill === "reading" ||
+      currentSection?.skill === "listening" ||
+      notesCount > 0,
     selectionBlocked,
   }
 }

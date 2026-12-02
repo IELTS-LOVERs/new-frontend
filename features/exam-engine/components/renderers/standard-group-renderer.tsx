@@ -255,16 +255,34 @@ export function StandardGroupRenderer({
                             ? "Đã chọn đáp án, không thể đổi"
                             : undefined
                         }
-                        className="h-11! max-w-full font-mono text-sm font-medium sm:text-base md:h-9!"
+                        className="h-11! w-full max-w-full justify-between text-left font-sans text-sm font-medium md:h-9!"
                       >
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className={themeClass}>
-                        <SelectGroup>
-                          <SelectItem value="__none__">— Chọn đáp án —</SelectItem>
+                      <SelectContent
+                        position="popper"
+                        className={cn(
+                          themeClass,
+                          "w-(--radix-select-trigger-width) max-w-[calc(100vw-1.5rem)]"
+                        )}
+                      >
+                        <SelectGroup className="p-0.5">
+                          <SelectItem
+                            value="__none__"
+                            className="border-b border-border/40 text-muted-foreground"
+                          >
+                            — Chọn đáp án —
+                          </SelectItem>
                           {matchPool.map((m) => (
-                            <SelectItem key={m.id} value={m.id} className="font-mono">
-                              {m.id}: {m.text}
+                            <SelectItem
+                              key={m.id}
+                              value={m.id}
+                              className="border-b border-border/35 last:border-b-0"
+                            >
+                              <span className="font-mono font-semibold text-primary">
+                                {m.id}:
+                              </span>{" "}
+                              {m.text}
                             </SelectItem>
                           ))}
                         </SelectGroup>
@@ -292,16 +310,34 @@ export function StandardGroupRenderer({
                             ? "Đã chọn đáp án, không thể đổi"
                             : undefined
                         }
-                        className="h-11! max-w-full font-mono text-sm font-medium sm:text-base md:h-9!"
+                        className="h-11! w-full max-w-full justify-between text-left font-sans text-sm font-medium md:h-9!"
                       >
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className={themeClass}>
-                        <SelectGroup>
-                          <SelectItem value="__none__">— Chọn từ khóa —</SelectItem>
+                      <SelectContent
+                        position="popper"
+                        className={cn(
+                          themeClass,
+                          "w-(--radix-select-trigger-width) max-w-[calc(100vw-1.5rem)]"
+                        )}
+                      >
+                        <SelectGroup className="p-0.5">
+                          <SelectItem
+                            value="__none__"
+                            className="border-b border-border/40 text-muted-foreground"
+                          >
+                            — Chọn từ khóa —
+                          </SelectItem>
                           {optionsPool.map((opt) => (
-                            <SelectItem key={opt.id} value={opt.id} className="font-mono">
-                              {opt.id}: {opt.text}
+                            <SelectItem
+                              key={opt.id}
+                              value={opt.id}
+                              className="border-b border-border/35 last:border-b-0"
+                            >
+                              <span className="font-mono font-semibold text-primary">
+                                {opt.id}:
+                              </span>{" "}
+                              {opt.text}
                             </SelectItem>
                           ))}
                         </SelectGroup>
@@ -329,16 +365,34 @@ export function StandardGroupRenderer({
                             ? "Đã chọn đáp án, không thể đổi"
                             : undefined
                         }
-                        className="h-11! max-w-full font-mono text-sm font-medium sm:text-base md:h-9!"
+                        className="h-11! w-full max-w-full justify-between text-left font-sans text-sm font-medium md:h-9!"
                       >
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className={themeClass}>
-                        <SelectGroup>
-                          <SelectItem value="__none__">— Chọn nhãn —</SelectItem>
+                      <SelectContent
+                        position="popper"
+                        className={cn(
+                          themeClass,
+                          "w-(--radix-select-trigger-width) max-w-[calc(100vw-1.5rem)]"
+                        )}
+                      >
+                        <SelectGroup className="p-0.5">
+                          <SelectItem
+                            value="__none__"
+                            className="border-b border-border/40 text-muted-foreground"
+                          >
+                            — Chọn nhãn —
+                          </SelectItem>
                           {labelsPool.map((l) => (
-                            <SelectItem key={l.id} value={l.id} className="font-mono">
-                              {l.id}: {l.label || l.id}
+                            <SelectItem
+                              key={l.id}
+                              value={l.id}
+                              className="border-b border-border/35 last:border-b-0"
+                            >
+                              <span className="font-mono font-semibold text-primary">
+                                {l.id}:
+                              </span>{" "}
+                              {l.label || l.id}
                             </SelectItem>
                           ))}
                         </SelectGroup>

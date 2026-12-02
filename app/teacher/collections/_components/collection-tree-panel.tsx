@@ -22,8 +22,9 @@ import {
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatApiError } from "@/lib/api/error-messages"
-import type { CollectionTreeNode } from "@/lib/api/types"
+import type { CollectionTreeNode, SkillType } from "@/lib/api/types"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
+import { SKILL_LABEL } from "@/lib/format"
 
 export interface DeletingCollectionTarget {
   id: string
@@ -48,7 +49,8 @@ export interface CollectionTreePanelProps {
     name: string,
     parentId?: string | null,
     description?: string,
-    isPremium?: boolean
+    isPremium?: boolean,
+    skills?: SkillType[]
   ) => void
   onRequestDelete: (target: DeletingCollectionTarget) => void
 }
@@ -153,6 +155,14 @@ export function CollectionTreePanel({
                   <div className="flex items-center gap-2 truncate">
                     <IconFolder className="size-3.5 shrink-0" />
                     <span className="truncate">{root.name}</span>
+                    {root.skills && root.skills.length > 0 && (
+                      <Badge
+                        variant={isSelected ? "secondary" : "neutral"}
+                        className="px-1 py-0 text-[9px] font-semibold"
+                      >
+                        {root.skills.map((sk) => SKILL_LABEL[sk]).join("·")}
+                      </Badge>
+                    )}
                     {ENABLE_PREMIUM_TIERS && root.isPremium && (
                       <Badge
                         variant={isSelected ? "secondary" : "categoryBlue"}
@@ -197,7 +207,8 @@ export function CollectionTreePanel({
                               root.name,
                               null,
                               root.description,
-                              root.isPremium
+                              root.isPremium,
+                              root.skills
                             )
                           }
                         >
@@ -277,7 +288,8 @@ export function CollectionTreePanel({
                                       child.name,
                                       root._id,
                                       child.description,
-                                      child.isPremium
+                                      child.isPremium,
+                                      child.skills
                                     )
                                   }
                                 >

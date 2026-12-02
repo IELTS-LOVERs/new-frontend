@@ -2,12 +2,14 @@
 
 import Link from "next/link"
 import {
+  IconAlertTriangle,
   IconChartBar,
   IconChecklist,
   IconDots,
   IconUserMinus,
   IconUserPlus,
 } from "@tabler/icons-react"
+import { computeExamAlertDisplay } from "@/features/students/lib/milestone-helpers"
 import { EmptyState } from "@/components/shared/empty-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -84,7 +86,25 @@ export function ClassRosterTable({
               onClick={() => onSelectStudent(student)}
             >
               <TableCell className="font-medium text-foreground">
-                {student.fullName}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span>{student.fullName}</span>
+                  {(() => {
+                    const alert = computeExamAlertDisplay(
+                      student.examDate,
+                      student.daysToExam
+                    )
+                    if (!alert.isUpcoming || !alert.badgeText) return null
+                    return (
+                      <Badge
+                        variant={alert.isUrgent ? "overdue" : "warning"}
+                        className="h-4 gap-0.5 px-1.5 text-[10px] font-semibold tabular-nums"
+                      >
+                        <IconAlertTriangle size={10} aria-hidden />
+                        <span>{alert.badgeText}</span>
+                      </Badge>
+                    )
+                  })()}
+                </div>
               </TableCell>
               <TableCell className="font-mono text-xs text-muted-foreground">
                 {student.email}

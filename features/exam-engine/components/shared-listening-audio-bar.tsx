@@ -36,6 +36,12 @@ export interface SharedListeningAudioBarProps {
   fallbackTitle?: string
   /** Optional suffix appended to `audioScope` for playback memory key (defaults to `":shared-listening"`). */
   scopeSuffix?: string
+  /** Optional autoplay override (used when advancing between sequential parts). */
+  autoplayOverride?: boolean
+  /** Optional callback invoked when track ends naturally. */
+  onTrackEnded?: () => void
+  /** Optional header badge/pills rendered above track title. */
+  trackBadge?: React.ReactNode
   /** Optional class override (e.g. inside review pane). */
   className?: string
 }
@@ -51,6 +57,9 @@ export function SharedListeningAudioBar({
   audioScope,
   fallbackTitle = "Audio chung toàn bài Listening",
   scopeSuffix = ":shared-listening",
+  autoplayOverride,
+  onTrackEnded,
+  trackBadge,
   className,
 }: SharedListeningAudioBarProps) {
   const isPractice = audioMode === "practice"
@@ -63,9 +72,10 @@ export function SharedListeningAudioBar({
     : undefined
   const audio = useExamAudioPlayer(audioMedia?.url ?? null, {
     mode: audioMode,
-    autoplay: !isPractice,
+    autoplay: autoplayOverride ?? !isPractice,
     scope: resolvedScope,
     mediaId: audioMedia?.id,
+    onEnded: onTrackEnded,
   })
 
   if (!audioMedia?.url) return null
@@ -178,6 +188,7 @@ export function SharedListeningAudioBar({
                 )}
               />
               <span className="truncate text-xs font-medium text-foreground">
+                {trackBadge}
                 {audioMedia.originalName || fallbackTitle}
               </span>
             </span>
@@ -263,5 +274,52 @@ export function SharedListeningAudioBar({
         </div>
       </div>
     </div>
+  )
+}
+
+export interface SequentialListeningTrack {
+  part: number
+  title: string
+  audio: MediaItem
+}
+
+/**
+ * Exam-mode sequential Listening player: plays Part 1 → Part 4 continuously
+ * without restarting when the candidate navigates across different Parts.
+ */
+export function SequentialListeningAudioBar({
+  tracks,
+  audioScope,
+  className,
+}: {
+  tracks: SequentialListeningTrack[]
+  audioScope?: string
+  className?: string
+}) {
+  const [trackIndex, setTrackIndex] = React.useState(0)
+  const safeIndex = Math.min(trackIndex, Math.max(0, tracks.length - 1))
+  const current = tracks[safeIndex]
+
+  if (!current?.audio?.url) return null
+
+  return (
+    <SharedListeningAudioBar
+      key={`${current.part}-${current.audio.id}`}
+      audioMedia={current.audio}
+      audioMode="exam"
+      audioScope={audioScope}
+      scopeSuffix={`:seq-part-${current.part}`}
+      fallbackTitle={current.title || `Listening Part ${current.part}`}
+      autoplayOverride
+      onTrackEnded={() => {
+        setTrackIndex((prev) => (prev + 1 < tracks.length ? prev + 1 : prev))
+      }}
+      trackBadge={
+        <span className="mr-2 inline-flex items-center rounded bg-primary-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold text-primary tabular-nums">
+          Part {current.part} · {safeIndex + 1}/{tracks.length}
+        </span>
+      }
+      className={className}
+    />
   )
 }

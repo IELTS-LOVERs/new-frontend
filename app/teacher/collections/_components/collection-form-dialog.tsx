@@ -22,8 +22,9 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import type { CollectionTreeNode } from "@/lib/api/types"
+import type { CollectionTreeNode, SkillType } from "@/lib/api/types"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
+import { SKILL_LABEL } from "@/lib/format"
 
 export interface EditingCollectionNode {
   id?: string
@@ -31,6 +32,7 @@ export interface EditingCollectionNode {
   parentId?: string | null
   description?: string
   isPremium?: boolean
+  skills?: SkillType[]
 }
 
 export interface CollectionFormDialogProps {
@@ -46,9 +48,13 @@ export interface CollectionFormDialogProps {
   onDescriptionChange: (value: string) => void
   isPremium: boolean
   onIsPremiumChange: (value: boolean) => void
+  skills?: SkillType[]
+  onSkillsChange?: (skills: SkillType[]) => void
   isPending: boolean
   onSubmit: (e: React.FormEvent) => void
 }
+
+const COLLECTION_SKILL_OPTIONS: SkillType[] = ["listening", "reading", "writing"]
 
 export function CollectionFormDialog({
   open,
@@ -63,9 +69,19 @@ export function CollectionFormDialog({
   onDescriptionChange,
   isPremium,
   onIsPremiumChange,
+  skills = [],
+  onSkillsChange,
   isPending,
   onSubmit,
 }: CollectionFormDialogProps) {
+  const toggleSkill = (skill: SkillType) => {
+    if (!onSkillsChange) return
+    if (skills.includes(skill)) {
+      onSkillsChange(skills.filter((s) => s !== skill))
+    } else {
+      onSkillsChange([...skills, skill])
+    }
+  }
   return (
     <Dialog
       open={open}
@@ -157,6 +173,43 @@ export function CollectionFormDialog({
                 rows={2}
               />
             </div>
+
+            {onSkillsChange && (
+              <div className="space-y-1.5">
+                <Label className="text-xs">Phạm vi kỹ năng (Bộ đề riêng)</Label>
+                <div className="flex flex-wrap gap-1.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={skills.length === 0 ? "default" : "outline"}
+                    disabled={isPending}
+                    className="h-7 px-2.5 text-[11px]"
+                    onClick={() => onSkillsChange([])}
+                  >
+                    Tất cả kỹ năng
+                  </Button>
+                  {COLLECTION_SKILL_OPTIONS.map((skill) => {
+                    const active = skills.includes(skill)
+                    return (
+                      <Button
+                        key={skill}
+                        type="button"
+                        size="sm"
+                        variant={active ? "default" : "outline"}
+                        disabled={isPending}
+                        className="h-7 px-2.5 text-[11px]"
+                        onClick={() => toggleSkill(skill)}
+                      >
+                        {SKILL_LABEL[skill]}
+                      </Button>
+                    )
+                  })}
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  Chọn riêng <span className="font-medium">Writing</span> để tách bộ đề Writing khỏi Reading / Listening khi chọn ở trang Luyện tập &amp; Trình soạn đề.
+                </p>
+              </div>
+            )}
 
             {ENABLE_PREMIUM_TIERS && (
               <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/20 p-3">

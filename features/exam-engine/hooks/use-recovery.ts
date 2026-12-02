@@ -53,7 +53,10 @@ export function useExamRecovery(attemptId: string | null) {
         }
 
         // Merge: server answers trước
-        init(attemptId!, server.exam, server.remainingSeconds, server.revision)
+        init(attemptId!, server.exam, server.remainingSeconds, server.revision, {
+          isUnlimitedTime: server.isUnlimitedTime,
+          startedAt: server.startedAt,
+        })
         for (const a of server.answers) {
           setAnswer(a.questionId, a.value)
           // mark synced ngay

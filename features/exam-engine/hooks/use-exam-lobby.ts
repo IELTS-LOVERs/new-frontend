@@ -12,7 +12,7 @@ import {
 } from "@/hooks/use-attempts"
 import { requestFullscreenSafe } from "@/features/exam-engine/lib/fullscreen"
 import { SOUND_CHECK_AUDIO_URL } from "@/features/exam-engine/lib/sound-check"
-import { getExamDetailApi, type MyAttemptItem } from "@/lib/api/attempts"
+import { getExamDetailApi, type MyAttemptItem, type PracticeTimerMode } from "@/lib/api/attempts"
 import { ApiError } from "@/lib/api/client"
 import { formatApiError } from "@/lib/api/error-messages"
 import { queryKeys } from "@/lib/api/query-keys"
@@ -492,6 +492,42 @@ export function usePracticeLobby({
     [exam]
   )
 
+  const [timerState, setTimerState] = React.useState<{
+    key: string
+    mode: PracticeTimerMode
+    customMinutes: number
+  } | null>(null)
+
+  const defaultMinutes = exam?.durationMinutes ?? 20
+  const timerMode: PracticeTimerMode =
+    timerState?.key === targetKey ? timerState.mode : "default"
+  const customDurationMinutes =
+    timerState?.key === targetKey ? timerState.customMinutes : defaultMinutes
+
+  const setTimerMode = React.useCallback(
+    (mode: PracticeTimerMode) => {
+      setTimerState((prev) => ({
+        key: targetKey,
+        mode,
+        customMinutes:
+          prev?.key === targetKey ? prev.customMinutes : defaultMinutes,
+      }))
+    },
+    [targetKey, defaultMinutes]
+  )
+
+  const setCustomDurationMinutes = React.useCallback(
+    (minutes: number) => {
+      const clamped = Math.min(300, Math.max(1, Math.round(minutes)))
+      setTimerState((prev) => ({
+        key: targetKey,
+        mode: prev?.key === targetKey ? prev.mode : "custom",
+        customMinutes: Number.isFinite(clamped) ? clamped : defaultMinutes,
+      }))
+    },
+    [targetKey, defaultMinutes]
+  )
+
   const isLoading = examQuery.isLoading
   const errorMessage = examQuery.error
     ? formatApiError(examQuery.error, "Không tải được thông tin bài luyện tập.")
@@ -508,6 +544,8 @@ export function usePracticeLobby({
       const result = await startAttemptMutation.mutateAsync({
         examId: exam.id,
         practiceMode,
+        timerMode,
+        ...(timerMode === "custom" ? { customDurationMinutes } : {}),
       })
       const targetUrl = `/exam/${result.attemptId}`
       onNavigate?.(targetUrl)
@@ -520,6 +558,8 @@ export function usePracticeLobby({
   }, [
     exam,
     practiceMode,
+    timerMode,
+    customDurationMinutes,
     startAttemptMutation,
     onNavigate,
     router,
@@ -532,6 +572,10 @@ export function usePracticeLobby({
     sectionSummary,
     practiceMode,
     setPracticeMode: setSelectedPracticeMode,
+    timerMode,
+    setTimerMode,
+    customDurationMinutes,
+    setCustomDurationMinutes,
     premiumBlockedMessage,
     clearPremiumBlocked: () => setPremiumBlockedMessage(null),
     activePracticeAttempt,

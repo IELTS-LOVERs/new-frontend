@@ -3,6 +3,7 @@ import type {
   CollectionDetailResponse,
   CollectionItem,
   CollectionTreeNode,
+  SkillType,
 } from "./types"
 import type { PaginatedMeta } from "./assignments"
 
@@ -25,6 +26,7 @@ export interface CreateCollectionPayload {
   bannerUrl?: string
   orderIndex?: number
   isPremium?: boolean
+  skills?: SkillType[]
 }
 
 export interface UpdateCollectionPayload {
@@ -34,6 +36,7 @@ export interface UpdateCollectionPayload {
   bannerUrl?: string | null
   orderIndex?: number
   isPremium?: boolean
+  skills?: SkillType[]
 }
 
 export interface MoveExamsBetweenCollectionsPayload {

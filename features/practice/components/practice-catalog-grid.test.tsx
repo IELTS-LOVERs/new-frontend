@@ -66,17 +66,18 @@ describe("PracticeCatalogGrid", () => {
     expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0)
   })
 
-  it("renders horizontal Writing Card-Rows and triggers onStartPractice", () => {
+  it("renders Writing PracticeCards (with banner support) and triggers onStartPractice", () => {
     const onStartPractice = vi.fn()
     const writingItem = {
       examId: "w-1",
       title: "Line Graph: Renewable Energy",
+      bannerUrl: "https://cdn.example.com/writing-banner.jpg",
       durationMinutes: 20,
-      questionCount: 0,
+      questionCount: 1,
       kind: "practice" as const,
       skills: ["writing" as const],
       sections: [{ skill: "writing" as const, part: 1 }],
-      questionTypes: ["writing_task_1"],
+      questionTypes: ["writing_task_1", "dynamic"],
       curriculum: { collectionName: "Cambridge 19" },
       progress: { status: "not_started" as const },
     }
@@ -92,8 +93,9 @@ describe("PracticeCatalogGrid", () => {
     )
 
     expect(
-      container.querySelector('[data-slot="practice-writing-row"]')
+      container.querySelector('[data-slot="practice-card"]')
     ).toBeTruthy()
+    expect(screen.getByAltText("Line Graph: Renewable Energy")).toBeTruthy()
     expect(screen.getByText("Line Graph: Renewable Energy")).toBeTruthy()
     expect(screen.getByText("Cambridge 19")).toBeTruthy()
 

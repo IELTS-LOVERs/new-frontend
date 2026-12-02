@@ -44,7 +44,7 @@ describe("RichDocView", () => {
     expect(container.querySelector("ul li")?.textContent).toBe("item")
 
     const sized = container.querySelector("span[style]") as HTMLElement | null
-    expect(sized?.style.fontSize).toBe("28px")
+    expect(sized?.style.fontSize).toBe("calc(28px * var(--exam-zoom, 1))")
   })
 
   it("never injects authored HTML as markup", () => {

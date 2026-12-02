@@ -14,6 +14,7 @@ import type {
 import { RichTextFormatBar } from "@/features/exam-engine/components/rich-text-format-bar"
 import { SectionMetaCard } from "./section-meta-card"
 import { SectionGroupsSection } from "./section-groups-section"
+import { WritingTaskEditorCard } from "./writing-task-editor-card"
 
 export interface ExamSectionEditorPanelProps {
   workspaceRef: React.RefObject<HTMLDivElement | null>
@@ -101,6 +102,22 @@ export function ExamSectionEditorPanel({
             </p>
           </CardContent>
         </Card>
+      ) : active.skill === "writing" ? (
+        <WritingTaskEditorCard
+          exam={exam}
+          active={active}
+          activeIndex={activeIndex}
+          activeImages={activeImages}
+          examReadonly={examReadonly}
+          passagePreview={passagePreview}
+          onTogglePassagePreview={onTogglePassagePreview}
+          skillIcon={skillIcon}
+          onRequestRemoveSection={onRequestRemoveSection}
+          onUpdateSection={onUpdateSection}
+          onUpdateSectionPart={onUpdateSectionPart}
+          onRemoveSectionMedia={onRemoveSectionMedia}
+          onOpenImagePicker={onOpenImagePicker}
+        />
       ) : (
         <>
           <SectionMetaCard

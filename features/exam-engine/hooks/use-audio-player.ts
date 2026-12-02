@@ -23,6 +23,8 @@ export interface ExamAudioPlayerOptions {
   scope?: string
   /** ID cố định của media để giữ nguyên memoryKey khi presigned URL xoay vòng. */
   mediaId?: string
+  /** Called once when the current audio naturally reaches the end. */
+  onEnded?: () => void
 }
 
 /**
@@ -118,6 +120,10 @@ export function useExamAudioPlayer(
 
   const initialVolume = options?.initialVolume ?? DEFAULT_VOLUME
   const autoplay = options?.autoplay ?? false
+  const onEndedRef = React.useRef(options?.onEnded)
+  React.useEffect(() => {
+    onEndedRef.current = options?.onEnded
+  }, [options?.onEnded])
 
   React.useEffect(() => {
     if (!src) return
@@ -204,6 +210,7 @@ export function useExamAudioPlayer(
       endedFlag = true
       setEnded(true)
       setIsPlaying(false)
+      onEndedRef.current?.()
     }
     const onError = () => setError("Không tải được audio. Vui lòng thử lại.")
     const onPlay = () => {

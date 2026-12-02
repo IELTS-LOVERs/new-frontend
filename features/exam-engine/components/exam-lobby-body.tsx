@@ -24,7 +24,7 @@ import {
   IconRefresh,
   IconVolume,
 } from "@tabler/icons-react"
-import type { MyAttemptItem } from "@/lib/api/attempts"
+import type { MyAttemptItem, PracticeTimerMode } from "@/lib/api/attempts"
 import type { AttemptResult, CandidateExam, MyAssignment } from "@/lib/api/types"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import { formatDate, SKILL_LABEL } from "@/lib/format"
@@ -48,6 +48,10 @@ export interface ExamLobbyAssignmentProps {
 export interface ExamLobbyPracticeProps {
   practiceMode?: "free" | "premium"
   onPracticeModeChange?: (mode: "free" | "premium") => void
+  timerMode?: PracticeTimerMode
+  onTimerModeChange?: (mode: PracticeTimerMode) => void
+  customDurationMinutes?: number
+  onCustomDurationMinutesChange?: (minutes: number) => void
   premiumBlockedMessage?: string | null
   onSwitchToFree?: () => void
   activePracticeAttempt: MyAttemptItem | null
@@ -438,6 +442,10 @@ export function ExamLobbyBody({
     const {
       practiceMode,
       onPracticeModeChange,
+      timerMode = "default",
+      onTimerModeChange,
+      customDurationMinutes = exam.durationMinutes,
+      onCustomDurationMinutesChange,
       premiumBlockedMessage,
       onSwitchToFree,
       activePracticeAttempt,
@@ -446,6 +454,77 @@ export function ExamLobbyBody({
 
     return (
       <div className="flex flex-col gap-4">
+        {!activePracticeAttempt && onTimerModeChange && (
+          <Field>
+            <FieldLabel>Thời gian luyện tập</FieldLabel>
+            <div className="flex flex-col gap-2.5">
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                spacing={0}
+                value={timerMode}
+                onValueChange={(value) => {
+                  if (
+                    value === "default" ||
+                    value === "unlimited" ||
+                    value === "custom"
+                  ) {
+                    onTimerModeChange(value)
+                  }
+                }}
+              >
+                <ToggleGroupItem value="default" className="text-xs">
+                  Mặc định ({exam.durationMinutes}p)
+                </ToggleGroupItem>
+                <ToggleGroupItem value="unlimited" className="text-xs">
+                  Không giới hạn (∞)
+                </ToggleGroupItem>
+                <ToggleGroupItem value="custom" className="text-xs">
+                  Tuỳ chọn phút
+                </ToggleGroupItem>
+              </ToggleGroup>
+
+              {timerMode === "custom" && onCustomDurationMinutesChange && (
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/25 p-2.5">
+                  <label
+                    htmlFor="practice-custom-minutes"
+                    className="text-xs font-medium text-muted-foreground"
+                  >
+                    Số phút:
+                  </label>
+                  <input
+                    id="practice-custom-minutes"
+                    type="number"
+                    min={1}
+                    max={300}
+                    inputMode="numeric"
+                    value={customDurationMinutes}
+                    onChange={(e) => {
+                      const val = Number(e.target.value)
+                      if (Number.isFinite(val)) onCustomDurationMinutesChange(val)
+                    }}
+                    className="h-8 w-20 rounded-md border border-border bg-surface px-2.5 font-mono text-xs font-semibold tabular-nums text-foreground"
+                  />
+                  <div className="flex flex-wrap gap-1">
+                    {[15, 20, 30, 40, 60].map((preset) => (
+                      <Button
+                        key={preset}
+                        type="button"
+                        size="sm"
+                        variant={customDurationMinutes === preset ? "default" : "outline"}
+                        className="h-7 px-2 font-mono text-[11px] tabular-nums"
+                        onClick={() => onCustomDurationMinutesChange(preset)}
+                      >
+                        {preset}p
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </Field>
+        )}
+
         {ENABLE_PREMIUM_TIERS && onPracticeModeChange && (
           <Field>
             <FieldLabel>Chế độ luyện tập</FieldLabel>
@@ -726,7 +805,11 @@ export function ExamLobbyBody({
                   <span>Thời lượng</span>
                 </span>
                 <span className="font-mono font-semibold tabular-nums text-foreground">
-                  {exam.durationMinutes} phút
+                  {isPractice && practiceState.timerMode === "unlimited"
+                    ? "Không giới hạn (∞)"
+                    : isPractice && practiceState.timerMode === "custom"
+                      ? `${practiceState.customDurationMinutes ?? exam.durationMinutes} phút (tuỳ chọn)`
+                      : `${exam.durationMinutes} phút`}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">

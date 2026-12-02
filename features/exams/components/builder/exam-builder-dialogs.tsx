@@ -41,6 +41,8 @@ export function ExamBuilderDialogs({ state }: { state: ExamBuilderState }) {
         open={curriculumOpen}
         onOpenChange={setCurriculumOpen}
         examId={examId}
+        examTitle={exam.title}
+        examSkills={Array.from(new Set(exam.sections.map((s) => s.skill)))}
         curriculum={exam.curriculum}
         onSuccess={handleCurriculumSynced}
       />

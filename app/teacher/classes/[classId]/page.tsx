@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { StudentProgressSheet } from "@/features/analytics/components/student-progress-sheet"
+import { StudentFoundationSpreadsheet } from "@/features/students/components/student-foundation-spreadsheet"
 import { formatApiError } from "@/lib/api/error-messages"
 import { formatBand } from "@/lib/format"
 import { AddStudentsDialog } from "./_components/add-students-dialog"
@@ -138,6 +139,9 @@ export default function ClassDetailPage() {
           <TabsTrigger value="assignments" className="text-xs tabular-nums">
             Bài tập ({s.assignments.length})
           </TabsTrigger>
+          <TabsTrigger value="tracking" className="text-xs">
+            Bảng điểm
+          </TabsTrigger>
           <TabsTrigger value="analytics" className="text-xs">
             Thống kê lớp
           </TabsTrigger>
@@ -161,6 +165,27 @@ export default function ClassDetailPage() {
             assignments={s.assignments}
             isLoading={s.assignmentsQuery.isLoading}
             onOpenAssign={() => s.setAssignOpen(true)}
+          />
+        </TabsContent>
+
+        <TabsContent value="tracking">
+          <StudentFoundationSpreadsheet
+            students={(s.klass.students ?? []).map((st) => ({
+              id: st.id,
+              fullName: st.fullName,
+              email: st.email,
+              phone: st.phone ?? null,
+              parentPhone: st.parentPhone ?? null,
+              classLevelLabel: st.classLevelLabel ?? null,
+              targetBand: st.targetBand ?? null,
+              examDate: st.examDate ?? null,
+              daysToExam: st.daysToExam ?? null,
+              isExamWithinTwoMonths: st.isExamWithinTwoMonths ?? false,
+              tuitionFee: st.tuitionFee ?? null,
+              academicNotes: st.academicNotes ?? null,
+              milestoneTests: st.milestoneTests ?? [],
+            }))}
+            emptyMessage="Lớp chưa có học sinh để hiển thị bảng điểm mốc."
           />
         </TabsContent>
 

@@ -67,6 +67,30 @@ export async function addStudentToClassApi(id: string, email: string): Promise<A
   return data
 }
 
+export interface BatchAddStudentsPayload {
+  studentIds?: string[]
+  emails?: string[]
+}
+
+export interface BatchAddStudentsResponse {
+  message: string
+  addedCount: number
+  alreadyEnrolledCount: number
+  notFoundEmails: string[]
+  addedStudents: Array<{ id: string; email: string; fullName: string }>
+}
+
+export async function batchAddStudentsToClassApi(
+  id: string,
+  payload: BatchAddStudentsPayload
+): Promise<BatchAddStudentsResponse> {
+  const { data } = await apiClient<BatchAddStudentsResponse>(`/api/classes/${id}/students/batch`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  })
+  return data
+}
+
 export async function removeStudentFromClassApi(id: string, studentId: string): Promise<string> {
   const { data } = await apiClient<{ message: string }>(
     `/api/classes/${id}/students/${studentId}`,

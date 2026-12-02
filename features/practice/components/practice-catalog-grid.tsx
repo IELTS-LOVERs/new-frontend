@@ -16,7 +16,6 @@ import type { PracticeBookSection } from "@/features/practice/lib/practice-group
 import type { PracticeSkill } from "@/features/practice/lib/practice-skill"
 import type { PracticeCatalogItem } from "@/lib/api/types"
 import { PracticeCard } from "./practice-card"
-import { PracticeWritingRow } from "./practice-writing-row"
 
 export interface PracticeCatalogGridProps {
   activeSkill: PracticeSkill
@@ -48,23 +47,6 @@ export function PracticeCatalogGrid({
   onRetry,
 }: PracticeCatalogGridProps) {
   if (isLoading) {
-    if (activeSkill === "writing") {
-      return (
-        <div className="flex flex-col gap-3">
-          {[0, 1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
-            >
-              <Skeleton className="h-4 w-32 rounded-md" />
-              <Skeleton className="h-5 w-2/3 rounded-md" />
-              <Skeleton className="h-3 w-40 rounded-md" />
-            </div>
-          ))}
-        </div>
-      )
-    }
-
     return (
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -145,22 +127,6 @@ export function PracticeCatalogGrid({
           </Button>
         }
       />
-    )
-  }
-
-  if (activeSkill === "writing") {
-    return (
-      <div className="flex flex-col gap-3">
-        {sortedDisplayItems.map((item) => (
-          <PracticeWritingRow
-            key={item.examId}
-            item={item}
-            isPremiumUser={isPremiumUser}
-            onStartPractice={onStartPractice}
-            onRequestUpgrade={onRequestUpgrade}
-          />
-        ))}
-      </div>
     )
   }
 

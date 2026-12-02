@@ -113,19 +113,23 @@ describe("ExamHeader", () => {
     expect(screen.getByText("Lỗi lưu")).toBeTruthy()
   })
 
-  it("mở Popover 'Aa Hiển thị' với ToggleGroup nền đọc (Trắng/Giấy dịu mắt/Tối) và cỡ chữ (S/M/L), nút Ghi chú và Nộp bài", () => {
+  it("mở Popover 'Aa Hiển thị' với ToggleGroup nền đọc (Trắng/Giấy dịu mắt/Tối) và nút thu phóng (-/100%/+), nút Ghi chú và Nộp bài", () => {
     const onSelectTheme = vi.fn()
-    const onSelectProseSize = vi.fn()
+    const onZoomIn = vi.fn()
+    const onZoomOut = vi.fn()
+    const onResetZoom = vi.fn()
     const onOpenNotes = vi.fn()
     const onOpenSubmit = vi.fn()
 
     renderHeader({
       theme: "cream",
-      proseSize: "m",
+      zoomPercent: 100,
       showNotesButton: true,
       notesCount: 3,
       onSelectTheme,
-      onSelectProseSize,
+      onZoomIn,
+      onZoomOut,
+      onResetZoom,
       onOpenNotes,
       onOpenSubmit,
     })
@@ -139,8 +143,14 @@ describe("ExamHeader", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Tối" }))
     expect(onSelectTheme).toHaveBeenCalledWith("dark")
 
-    fireEvent.click(screen.getByRole("radio", { name: "L" }))
-    expect(onSelectProseSize).toHaveBeenCalledWith("l")
+    fireEvent.click(screen.getByRole("button", { name: "Phóng to" }))
+    expect(onZoomIn).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByRole("button", { name: "Thu nhỏ" }))
+    expect(onZoomOut).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByRole("button", { name: "Đặt lại 100%" }))
+    expect(onResetZoom).toHaveBeenCalledTimes(1)
 
     fireEvent.click(screen.getByRole("button", { name: "Nộp bài" }))
     expect(onOpenSubmit).toHaveBeenCalledTimes(1)

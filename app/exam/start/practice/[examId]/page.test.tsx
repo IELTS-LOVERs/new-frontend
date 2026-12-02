@@ -140,6 +140,7 @@ describe("PracticeLobbyPage (/exam/start/practice/[examId])", () => {
       expect(mockStartMutateAsync).toHaveBeenCalledWith({
         examId: "exam-p1",
         practiceMode: undefined,
+        timerMode: "default",
       })
       expect(mockReplace).toHaveBeenCalledWith("/exam/att-new")
     })

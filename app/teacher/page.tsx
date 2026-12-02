@@ -2,13 +2,14 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { IconArrowRight, IconPlus } from "@tabler/icons-react"
+import { IconArrowRight, IconCalendarEvent, IconPlus } from "@tabler/icons-react"
 import { WorkspaceHeader } from "@/components/layout/workspace-header"
 import { DashboardSkeleton, QueryError } from "@/components/shared/query-states"
 import { StudentWarningsDialog } from "@/components/shared/student-warnings-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { formatShortExamDate } from "@/features/students/lib/milestone-helpers"
 import { useTeacherDashboardQuery } from "@/hooks/use-dashboard"
 import type { TeacherDashboardStats } from "@/lib/api/types"
 import { deadlineLabel, formatBand, formatDate, SKILL_LABEL } from "@/lib/format"
@@ -65,6 +66,8 @@ export default function TeacherDashboardPage() {
   const risks = stats?.atRiskStudents ?? []
   const missed = stats?.topMissedQuestions ?? []
   const recent = stats?.recentSubmissions ?? []
+  const upcomingExams = stats?.upcomingExamStudents ?? []
+  const upcomingExamTotal = stats?.upcomingExamCount ?? upcomingExams.length
   const needsReview = stats?.suspiciousAttemptsCount ?? recent.filter((row) => row.suspicious).length
   const pending = stats?.pendingGradingCount ?? 0
   const firstAssignment = assignments[0]
@@ -114,6 +117,60 @@ export default function TeacherDashboardPage() {
               </Link>
             ))}
           </section>
+
+          {upcomingExams.length > 0 && (
+            <section id="sap-thi" aria-label="Lịch thi sắp tới trong 2 tháng" className="flex flex-col gap-3 scroll-mt-16">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+                <div className="flex items-center gap-2">
+                  <IconCalendarEvent size={16} className="text-[var(--warning)]" aria-hidden />
+                  <h2 className="text-sm font-semibold">Lịch thi chính thức trong 2 tháng tới</h2>
+                  <Badge variant="warning" className="tabular-nums">
+                    {upcomingExamTotal} học viên
+                  </Badge>
+                </div>
+                <Link
+                  href="/teacher/students?examSoon=1"
+                  className="text-xs font-medium text-primary hover:underline"
+                >
+                  Xem tất cả →
+                </Link>
+              </div>
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {upcomingExams.map((item) => {
+                  const metaParts = [
+                    item.classLevelLabel || item.classNames[0],
+                    `Ngày thi ${formatShortExamDate(item.examDate)}`,
+                    item.targetBand != null ? `Aim ${formatBand(item.targetBand)}` : null,
+                    item.parentPhone ? `PH: ${item.parentPhone}` : null,
+                  ].filter(Boolean)
+                  return (
+                    <li
+                      key={item.studentId}
+                      className="flex flex-col gap-1.5 rounded-lg border border-border bg-surface p-3 shadow-[var(--elevation-card)]"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <Link
+                          href={`/teacher/students/${item.studentId}/progress`}
+                          className="truncate text-sm font-semibold text-foreground hover:text-primary hover:underline"
+                        >
+                          {item.fullName}
+                        </Link>
+                        <Badge
+                          variant={item.daysToExam <= 14 ? "overdue" : "warning"}
+                          className="shrink-0 text-[11px] font-semibold tabular-nums"
+                        >
+                          {item.daysToExam === 0 ? "Thi hôm nay" : `Còn ${item.daysToExam} ngày`}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground tabular-nums">
+                        {metaParts.join(" · ")}
+                      </p>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )}
 
           <div className="grid min-w-0 gap-x-7 gap-y-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <section id="bai-giao" className="min-w-0 scroll-mt-16">

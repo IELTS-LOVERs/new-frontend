@@ -2,11 +2,39 @@ export type UserRole = "student" | "teacher" | "admin"
 export type UserStatus = "pending" | "active" | "inactive" | "suspended" | "rejected"
 export type AccountTier = "free" | "premium"
 
+export const MILESTONE_KEYS = [
+  "entrance",
+  "midterm_1",
+  "final_1",
+  "midterm_2",
+  "final_course",
+] as const
+
+export type MilestoneKey = (typeof MILESTONE_KEYS)[number]
+
+export interface StudentMilestoneEntry {
+  milestoneKey: MilestoneKey
+  label?: string | null
+  testDate?: string | null
+  listening?: number | null
+  reading?: number | null
+  writing?: number | null
+  speaking?: number | null
+  notes?: string | null
+}
+
 export interface User {
   id: string
   email: string
   fullName: string
   phone?: string | null
+  parentPhone?: string | null
+  classLevelLabel?: string | null
+  tuitionFee?: string | null
+  academicNotes?: string | null
+  milestoneTests?: StudentMilestoneEntry[]
+  daysToExam?: number | null
+  isExamWithinTwoMonths?: boolean
   role: UserRole
   targetBand?: number | null
   examDate?: string | null

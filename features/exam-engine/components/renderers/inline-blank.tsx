@@ -96,18 +96,35 @@ export function InlineBlank({
             aria-label={`Câu ${q.questionNumber}`}
             title={answerLocked ? "Đã chọn đáp án, không thể đổi" : undefined}
             className={cn(
-              "h-11! font-mono text-base font-medium md:h-8!",
+              "h-11! max-w-[calc(100vw-3rem)] font-sans text-base font-medium md:h-8!",
               compact ? "px-2" : "px-2.5"
             )}
           >
             <SelectValue />
           </SelectTrigger>
-          <SelectContent className={themeClass}>
-            <SelectGroup>
-              <SelectItem value="__clear__">[{q.questionNumber}]</SelectItem>
+          <SelectContent
+            position="popper"
+            className={cn(
+              themeClass,
+              "min-w-[min(15rem,calc(100vw-1.5rem))] max-w-[min(26rem,calc(100vw-1.5rem))]"
+            )}
+          >
+            <SelectGroup className="p-0.5">
+              <SelectItem
+                value="__clear__"
+                className="border-b border-border/40 font-mono text-muted-foreground"
+              >
+                [{q.questionNumber}]
+              </SelectItem>
               {ctx.optionsPool.map((opt) => (
-                <SelectItem key={opt.id} value={opt.id} className="font-mono">
-                  {opt.id}
+                <SelectItem
+                  key={opt.id}
+                  value={opt.id}
+                  className="border-b border-border/35 last:border-b-0"
+                >
+                  <span className="font-mono font-semibold text-primary">
+                    {opt.id}
+                  </span>
                   {opt.text && opt.text !== opt.id ? ` - ${opt.text}` : ""}
                 </SelectItem>
               ))}

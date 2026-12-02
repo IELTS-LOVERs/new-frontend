@@ -1,6 +1,6 @@
 "use client"
 
-import { IconAlertTriangle, IconSearch } from "@tabler/icons-react"
+import { IconAlertTriangle, IconCalendarEvent, IconSearch } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import {
   InputGroup,
@@ -30,6 +30,9 @@ export interface StudentFilterToolbarProps {
   onTierFilterChange: (value: "all" | AccountTier) => void
   unassignedOnly: boolean
   onToggleUnassigned: () => void
+  examSoonOnly?: boolean
+  upcomingExamCount?: number
+  onToggleExamSoon?: () => void
   hasFilters: boolean
   onClearFilters: () => void
 }
@@ -44,6 +47,9 @@ export function StudentFilterToolbar({
   onTierFilterChange,
   unassignedOnly,
   onToggleUnassigned,
+  examSoonOnly = false,
+  upcomingExamCount = 0,
+  onToggleExamSoon,
   hasFilters,
   onClearFilters,
 }: StudentFilterToolbarProps) {
@@ -145,6 +151,29 @@ export function StudentFilterToolbar({
         <IconAlertTriangle data-icon="inline-start" aria-hidden />
         <span>Chưa vào lớp</span>
       </Button>
+
+      {onToggleExamSoon && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onToggleExamSoon}
+          aria-pressed={examSoonOnly}
+          className={cn(
+            "gap-1.5 text-xs font-medium",
+            examSoonOnly &&
+              "border-[var(--status-error)]/40 bg-[var(--status-error-muted)] text-[var(--status-error-foreground)]"
+          )}
+        >
+          <IconCalendarEvent data-icon="inline-start" aria-hidden />
+          <span>Sắp thi (≤ 2 tháng)</span>
+          {upcomingExamCount > 0 && (
+            <span className="rounded-sm bg-surface/80 px-1 py-0.5 font-mono text-[10px] leading-none font-semibold text-foreground tabular-nums">
+              {upcomingExamCount}
+            </span>
+          )}
+        </Button>
+      )}
 
       {hasFilters && (
         <Button variant="ghost" size="sm" onClick={onClearFilters}>

@@ -21,12 +21,18 @@ import {
   type PracticeSkill,
 } from "@/features/practice/lib/practice-skill"
 import { formatApiError } from "@/lib/api/error-messages"
-import { QUESTION_GROUP_TYPE_LABEL } from "@/lib/format"
+import {
+  QUESTION_GROUP_TYPE_LABEL,
+  WRITING_TASK_1_TYPES,
+  WRITING_TASK_2_TYPES,
+  WRITING_TASK_TYPE_LABEL,
+} from "@/lib/format"
 import type {
   CollectionTreeNode,
   PracticeCatalogItem,
   PracticeProgressStatus,
   QuestionGroupType,
+  WritingTaskType,
 } from "@/lib/api/types"
 
 export type PracticeStatusFilter = "all" | PracticeProgressStatus
@@ -38,7 +44,7 @@ export interface PracticeCollectionOption {
 }
 
 export interface PracticeQuestionTypeOption {
-  value: QuestionGroupType
+  value: QuestionGroupType | WritingTaskType
   label: string
 }
 
@@ -256,11 +262,19 @@ export function usePracticeCatalog(
     }
 
     for (const root of tree) {
+      const rootMatchesSkill =
+        !root.skills ||
+        root.skills.length === 0 ||
+        root.skills.includes(activeSkill)
       if (root.children && root.children.length > 0) {
         for (const child of root.children) {
-          pushOpt(child.name)
+          const childMatches =
+            !child.skills || child.skills.length === 0
+              ? rootMatchesSkill
+              : child.skills.includes(activeSkill)
+          if (childMatches) pushOpt(child.name)
         }
-      } else {
+      } else if (rootMatchesSkill) {
         pushOpt(root.name)
       }
     }
@@ -270,9 +284,26 @@ export function usePracticeCatalog(
     }
 
     return opts
-  }, [tree, rawDbItems])
+  }, [tree, rawDbItems, activeSkill])
 
   const questionTypeOptions = React.useMemo<PracticeQuestionTypeOption[]>(() => {
+    if (activeSkill === "writing") {
+      const list: PracticeQuestionTypeOption[] = []
+      if (subPart !== 2) {
+        list.push({ value: "writing_task_1", label: "Task 1 (Tổng quát)" })
+        for (const t of WRITING_TASK_1_TYPES) {
+          list.push({ value: t.value, label: `Task 1 · ${t.label}` })
+        }
+      }
+      if (subPart !== 1) {
+        list.push({ value: "writing_task_2", label: "Task 2 (Tổng quát)" })
+        for (const t of WRITING_TASK_2_TYPES) {
+          list.push({ value: t.value, label: `Task 2 · ${t.label}` })
+        }
+      }
+      return list
+    }
+
     const baseTypes = SKILL_QUESTION_TYPES[activeSkill]
     const seen = new Set<string>(baseTypes)
     const result: PracticeQuestionTypeOption[] = baseTypes.map((type) => ({
@@ -282,19 +313,25 @@ export function usePracticeCatalog(
 
     for (const item of rawDbItems) {
       for (const rawType of item.questionTypes ?? []) {
-        if (!seen.has(rawType) && rawType in QUESTION_GROUP_TYPE_LABEL) {
-          seen.add(rawType)
-          const typed = rawType as QuestionGroupType
-          result.push({
-            value: typed,
-            label: QUESTION_GROUP_TYPE_LABEL[typed],
-          })
+        if (!seen.has(rawType)) {
+          if (rawType in WRITING_TASK_TYPE_LABEL) {
+            seen.add(rawType)
+            const typed = rawType as WritingTaskType
+            result.push({ value: typed, label: WRITING_TASK_TYPE_LABEL[typed] })
+          } else if (rawType in QUESTION_GROUP_TYPE_LABEL) {
+            seen.add(rawType)
+            const typed = rawType as QuestionGroupType
+            result.push({
+              value: typed,
+              label: QUESTION_GROUP_TYPE_LABEL[typed],
+            })
+          }
         }
       }
     }
 
     return result
-  }, [activeSkill, rawDbItems])
+  }, [activeSkill, subPart, rawDbItems])
 
   const displayItems = React.useMemo(() => {
     const trimmedSearch = searchQuery.trim().toLowerCase()
@@ -349,16 +386,12 @@ export function usePracticeCatalog(
   ])
 
   const effectiveSortMode: PracticeCatalogSortMode =
-    activeSkill === "writing" && sortMode === "group"
-      ? "title_asc"
-      : collectionName && sortMode === "group"
-        ? "curriculum"
-        : sortMode
+    collectionName && sortMode === "group" ? "curriculum" : sortMode
 
   const bookSections = React.useMemo(() => {
-    if (activeSkill === "writing" || effectiveSortMode !== "group") return null
+    if (effectiveSortMode !== "group") return null
     return groupPracticeItemsByBook(displayItems, "title_asc", collectionLookup)
-  }, [displayItems, activeSkill, effectiveSortMode, collectionLookup])
+  }, [displayItems, effectiveSortMode, collectionLookup])
 
   const sortedDisplayItems = React.useMemo(() => {
     const mode = effectiveSortMode === "group" ? "title_asc" : effectiveSortMode

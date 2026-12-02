@@ -32,6 +32,9 @@ export async function getAttemptGradingViewApi(attemptId: string): Promise<Attem
     writingTasks: (data.writingTasks ?? []).map((task) => ({
       ...task,
       promptDoc: task.promptDoc ?? null,
+      instructions: task.instructions ?? null,
+      instructionsDoc: task.instructionsDoc ?? null,
+      writingTaskType: task.writingTaskType ?? null,
       media: task.media ?? [],
     })),
   }

@@ -7,6 +7,7 @@ import {
 } from "@tabler/icons-react"
 import type { CreateExamSectionPayload } from "@/lib/api/exams"
 import type { SkillType } from "@/lib/api/types"
+import { defaultWritingInstructions } from "@/features/exams/lib/writing-authoring"
 
 export interface ExamTemplate {
   id: string
@@ -40,12 +41,30 @@ export function readingSection(part: number): CreateExamSectionPayload {
 }
 
 export function writingSection(part: number): CreateExamSectionPayload {
+  const isTask2 = part === 2
+  const instructions = defaultWritingInstructions(part)
   return {
     skill: "writing" as SkillType,
     part,
     title: `Writing Task ${part}`,
-    instructions: part === 1 ? "Write at least 150 words." : "Write at least 250 words.",
+    instructions,
+    passageText: "",
     mediaIds: [],
+    questionGroups: [
+      {
+        groupType: isTask2 ? "writing_task_2" : "writing_task_1",
+        instructions,
+        config: { minWords: isTask2 ? 250 : 150 },
+        questions: [
+          {
+            questionNumber: 1,
+            prompt: "",
+            acceptedAnswers: [],
+            points: 1,
+          },
+        ],
+      },
+    ],
   }
 }
 

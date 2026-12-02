@@ -10,6 +10,14 @@ import type { CandidateSection } from "@/lib/api/types"
 
 const mockIsMobile = vi.fn(() => false)
 
+if (!globalThis.ResizeObserver) {
+  globalThis.ResizeObserver = class ResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+}
+
 vi.mock("@/hooks/use-mobile", () => ({
   useIsMobile: () => mockIsMobile(),
 }))
@@ -114,17 +122,17 @@ describe("WritingSection", () => {
     // Chuyển sang Khung 4 đoạn
     fireEvent.click(screen.getByRole("radio", { name: "Khung 4 đoạn" }))
 
-    const slot1 = screen.getByLabelText("1. Mở bài") as HTMLTextAreaElement
-    const slot2 = screen.getByLabelText(
-      "2. Tổng quan / Thân bài 1"
-    ) as HTMLTextAreaElement
-    const slot3 = screen.getByLabelText("3. Thân bài 2") as HTMLTextAreaElement
-    const slot4 = screen.getByLabelText("4. Kết luận") as HTMLTextAreaElement
+    const slot1 = screen.getByLabelText("1. Introduction") as HTMLTextAreaElement
+    const slot2 = screen.getByLabelText("2. Overview") as HTMLTextAreaElement
+    const slot3 = screen.getByLabelText("3. Body 1") as HTMLTextAreaElement
+    const slot4 = screen.getByLabelText("4. Body 2") as HTMLTextAreaElement
+    const slot5 = screen.getByLabelText("5. Body 3") as HTMLTextAreaElement
 
     expect(slot1.value).toBe("Para 1")
     expect(slot2.value).toBe("Para 2 words")
     expect(slot3.value).toBe("Para 3")
-    expect(slot4.value).toBe("Para 4\n\nPara 5 extra")
+    expect(slot4.value).toBe("Para 4")
+    expect(slot5.value).toBe("Para 5 extra")
 
     fireEvent.change(slot1, { target: { value: "Updated intro here" } })
     expect(screen.getByText("13 từ")).toBeTruthy()
@@ -145,7 +153,7 @@ describe("WritingSection", () => {
     expect(screen.queryByRole("radio", { name: "Khung 4 đoạn" })).toBeNull()
   })
 
-  it("hiển thị segmented tab Đề bài | Bài viết trên mobile (< md)", () => {
+  it("hiển thị split-screen dọc (Đề bài + Bài viết cùng lúc) trên mobile cho cả Task 1 và Task 2", () => {
     mockIsMobile.mockReturnValue(true)
 
     render(
@@ -161,16 +169,12 @@ describe("WritingSection", () => {
 
     expect(screen.getByText("Chart prompt")).toBeTruthy()
     expect(
-      screen.queryByPlaceholderText(/Bắt đầu gõ bài viết Task 1/)
-    ).toBeNull()
-
-    fireEvent.click(screen.getByRole("radio", { name: "Bài viết" }))
-    expect(
       screen.getByPlaceholderText(/Bắt đầu gõ bài viết Task 1/)
     ).toBeTruthy()
+    expect(screen.queryByRole("radio", { name: "Bài viết" })).toBeNull()
   })
 
-  it("bảo toàn vị trí ô trống giữa trong Khung 4 đoạn qua vòng lặp đổi chế độ và đổi Task", () => {
+  it("hỗ trợ bật/tắt Body 3 và bảo toàn vị trí ô trống giữa trong Khung 4 đoạn qua vòng lặp đổi chế độ và đổi Task", () => {
     function RoundTripHarness() {
       const [task, setTask] = React.useState<"task1" | "task2">("task1")
       const [answers, setAnswers] = React.useState<
@@ -196,12 +200,18 @@ describe("WritingSection", () => {
     render(<RoundTripHarness />)
 
     fireEvent.click(screen.getByRole("radio", { name: "Khung 4 đoạn" }))
-    fireEvent.change(screen.getByLabelText("1. Mở bài"), {
+    fireEvent.change(screen.getByLabelText("1. Introduction"), {
       target: { value: "Intro" },
     })
-    fireEvent.change(screen.getByLabelText("4. Kết luận"), {
+    fireEvent.change(screen.getByLabelText("4. Body 2"), {
       target: { value: "Conclusion" },
     })
+
+    // Bật Body 3 tuỳ chọn
+    fireEvent.click(screen.getByRole("button", { name: "Thêm Body 3" }))
+    expect(screen.getByLabelText("5. Body 3")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Ẩn Body 3" }))
+    expect(screen.queryByLabelText("5. Body 3")).toBeNull()
 
     // Vòng lặp Khung 4 đoạn -> Viết tự do -> Khung 4 đoạn (không sửa ở Viết tự do)
     fireEvent.click(screen.getByRole("radio", { name: "Viết tự do" }))
@@ -211,34 +221,34 @@ describe("WritingSection", () => {
     expect(freeTextarea.value).toBe("Intro\n\nConclusion")
 
     fireEvent.click(screen.getByRole("radio", { name: "Khung 4 đoạn" }))
-    expect((screen.getByLabelText("1. Mở bài") as HTMLTextAreaElement).value).toBe(
+    expect((screen.getByLabelText("1. Introduction") as HTMLTextAreaElement).value).toBe(
       "Intro"
     )
     expect(
-      (screen.getByLabelText("2. Tổng quan / Thân bài 1") as HTMLTextAreaElement)
+      (screen.getByLabelText("2. Overview") as HTMLTextAreaElement)
         .value
     ).toBe("")
-    expect((screen.getByLabelText("3. Thân bài 2") as HTMLTextAreaElement).value).toBe(
+    expect((screen.getByLabelText("3. Body 1") as HTMLTextAreaElement).value).toBe(
       ""
     )
-    expect((screen.getByLabelText("4. Kết luận") as HTMLTextAreaElement).value).toBe(
+    expect((screen.getByLabelText("4. Body 2") as HTMLTextAreaElement).value).toBe(
       "Conclusion"
     )
 
     // Đổi sang Task 2 rồi quay lại Task 1 -> slot 4 vẫn giữ nguyên
     fireEvent.click(screen.getByRole("button", { name: "Writing Task 2" }))
-    fireEvent.change(screen.getByLabelText("1. Mở bài"), {
+    fireEvent.change(screen.getByLabelText("1. Introduction"), {
       target: { value: "Task 2 intro" },
     })
     fireEvent.click(screen.getByRole("button", { name: "Writing Task 1" }))
-    expect((screen.getByLabelText("1. Mở bài") as HTMLTextAreaElement).value).toBe(
+    expect((screen.getByLabelText("1. Introduction") as HTMLTextAreaElement).value).toBe(
       "Intro"
     )
     expect(
-      (screen.getByLabelText("2. Tổng quan / Thân bài 1") as HTMLTextAreaElement)
+      (screen.getByLabelText("2. Overview") as HTMLTextAreaElement)
         .value
     ).toBe("")
-    expect((screen.getByLabelText("4. Kết luận") as HTMLTextAreaElement).value).toBe(
+    expect((screen.getByLabelText("4. Body 2") as HTMLTextAreaElement).value).toBe(
       "Conclusion"
     )
 
@@ -249,14 +259,14 @@ describe("WritingSection", () => {
       { target: { value: "\n\n\nIntro\n\nBody\n\nConclusion" } }
     )
     fireEvent.click(screen.getByRole("radio", { name: "Khung 4 đoạn" }))
-    expect((screen.getByLabelText("1. Mở bài") as HTMLTextAreaElement).value).toBe(
+    expect((screen.getByLabelText("1. Introduction") as HTMLTextAreaElement).value).toBe(
       "Intro"
     )
     expect(
-      (screen.getByLabelText("2. Tổng quan / Thân bài 1") as HTMLTextAreaElement)
+      (screen.getByLabelText("2. Overview") as HTMLTextAreaElement)
         .value
     ).toBe("Body")
-    expect((screen.getByLabelText("3. Thân bài 2") as HTMLTextAreaElement).value).toBe(
+    expect((screen.getByLabelText("3. Body 1") as HTMLTextAreaElement).value).toBe(
       "Conclusion"
     )
   })

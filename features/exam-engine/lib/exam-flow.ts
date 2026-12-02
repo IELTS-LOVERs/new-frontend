@@ -84,6 +84,8 @@ export interface WritingQuestionView {
   prompt: string
   promptDoc?: RichDoc | null
   content?: string
+  instructionsDoc?: RichDoc | null
+  writingTaskType?: string | null
   media?: MediaItem[]
 }
 
@@ -95,11 +97,17 @@ export function findWritingQuestion(
   const group = (section.questionGroups ?? []).find((g) => g.groupType === task)
   const q = group?.questions[0]
   if (!q) return undefined
+  const writingTaskType =
+    typeof group?.config?.writingTaskType === "string"
+      ? group.config.writingTaskType
+      : null
   return {
     id: q.id,
     prompt: q.prompt,
     promptDoc: q.promptDoc ?? null,
-    content: group?.instructions || undefined,
+    content: group?.instructions || section.instructions || undefined,
+    instructionsDoc: group?.instructionsDoc ?? section.instructionsDoc ?? null,
+    writingTaskType,
     // Group-level image (e.g. Task 1 chart) first, then per-question media.
     media: [...(group?.media ?? []), ...(q.media ?? [])],
   }

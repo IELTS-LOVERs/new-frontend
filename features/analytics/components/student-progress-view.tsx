@@ -11,6 +11,7 @@ import { ProgressHistoryTable } from "@/features/analytics/components/progress-h
 import { ProgressTrendChartCard } from "@/features/analytics/components/progress-trend-chart-card"
 import { StudentInsights } from "@/features/analytics/components/student-insights"
 import { PracticeHeatmap } from "@/features/practice/components/practice-heatmap"
+import { StudentMilestoneCard } from "@/features/students/components/student-milestone-card"
 import { formatApiError } from "@/lib/api/error-messages"
 import type {
   PracticeHeatmapResponse,
@@ -153,6 +154,18 @@ export function StudentProgressView({
       />
 
       {hasProgress && <ProgressHeaderStrip analytics={analytics} streak={heatmap?.streak} />}
+
+      {!isStudent && analytics.studentTracking && (
+        <StudentMilestoneCard
+          student={{
+            id: analytics.student.id,
+            fullName: analytics.student.fullName,
+            email: analytics.student.email,
+          }}
+          tracking={analytics.studentTracking}
+          canEdit
+        />
+      )}
 
       {!hasProgress ? (
         <EmptyState

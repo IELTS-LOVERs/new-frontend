@@ -22,6 +22,8 @@ export interface StartAttemptResponse {
   startedAt: string
   expiresAt: string
   remainingSeconds: number
+  isUnlimitedTime?: boolean
+  customDurationMinutes?: number | null
   status: "in_progress"
   exam: CandidateExam
   /** Content revision of the exam when this attempt was started/resumed. */
@@ -30,8 +32,11 @@ export interface StartAttemptResponse {
 
 export interface AttemptRecoveryResponse {
   attemptId: string
+  startedAt?: string
   status: "in_progress" | "submitted" | "expired"
   remainingSeconds: number
+  isUnlimitedTime?: boolean
+  customDurationMinutes?: number | null
   answers: Array<{ questionId: string; value: string }>
   exam: CandidateExam
   /** Current content revision of the exam. */
@@ -43,6 +48,7 @@ export interface AttemptRevisionResponse {
   revision: number
   status: "in_progress" | "submitted" | "expired"
   remainingSeconds: number
+  isUnlimitedTime?: boolean
 }
 
 /** Full exam content response used after a revision change. */
@@ -50,6 +56,7 @@ export interface AttemptExamResponse {
   exam: CandidateExam
   revision: number
   remainingSeconds: number
+  isUnlimitedTime?: boolean
   updatedAt: string
 }
 
@@ -277,6 +284,9 @@ export interface WritingTaskGradingView {
   task: 1 | 2
   prompt: string
   promptDoc?: RichDoc | null
+  instructions?: string | null
+  instructionsDoc?: RichDoc | null
+  writingTaskType?: string | null
   media?: MediaItem[]
   studentContent: string
   wordCount: number

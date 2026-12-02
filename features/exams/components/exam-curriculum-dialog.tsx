@@ -24,9 +24,10 @@ import {
 } from "@/components/ui/select"
 import { toast } from "sonner"
 import { formatApiError } from "@/lib/api/error-messages"
+import { createCollectionApi } from "@/lib/api/collections"
 import { useUpdateExamCurriculumMutation } from "@/hooks/use-practice"
 import { useCollectionTreeQuery } from "@/hooks/use-collections"
-import type { IExamCurriculum } from "@/lib/api/types"
+import type { IExamCurriculum, SkillType } from "@/lib/api/types"
 
 const NONE_COLLECTION_VALUE = "__none__"
 
@@ -35,6 +36,7 @@ interface ExamCurriculumDialogProps {
   onOpenChange: (open: boolean) => void
   examId: string
   examTitle?: string
+  examSkills?: SkillType[]
   curriculum?: IExamCurriculum
   onSuccess?: (curriculum: IExamCurriculum) => void
 }
@@ -44,6 +46,7 @@ export function ExamCurriculumDialog({
   onOpenChange,
   examId,
   examTitle,
+  examSkills,
   curriculum,
   onSuccess,
 }: ExamCurriculumDialogProps) {
@@ -55,6 +58,10 @@ export function ExamCurriculumDialog({
     initialCollectionName
   )
   const [hasEditedCollection, setHasEditedCollection] = React.useState(false)
+  const [quickCreateOpen, setQuickCreateOpen] = React.useState(false)
+  const [quickColName, setQuickColName] = React.useState("")
+  const [quickCreating, setQuickCreating] = React.useState(false)
+  const [extraCollections, setExtraCollections] = React.useState<string[]>([])
   const [testNumber, setTestNumber] = React.useState<string>(
     curriculum?.testNumber ? String(curriculum.testNumber) : "1"
   )
@@ -85,13 +92,38 @@ export function ExamCurriculumDialog({
   }
 
   // Fetch real collections tree from database
-  const { data: treeData } = useCollectionTreeQuery(open)
+  const treeQuery = useCollectionTreeQuery(open)
+  const treeData = treeQuery.data
   const isTreeLoaded = treeData !== undefined
-  const tree = React.useMemo(() => treeData ?? [], [treeData])
+  const rawTree = React.useMemo(() => treeData ?? [], [treeData])
+
+  const tree = React.useMemo(() => {
+    if (!examSkills || examSkills.length === 0) return rawTree
+    const matchesSkill = (nodeSkills?: SkillType[]) =>
+      !nodeSkills ||
+      nodeSkills.length === 0 ||
+      nodeSkills.some((sk) => examSkills.includes(sk))
+
+    return rawTree
+      .map((root) => {
+        const filteredChildren = (root.children ?? []).filter((c) => matchesSkill(c.skills))
+        if ((root.children?.length ?? 0) > 0) {
+          if (filteredChildren.length === 0 && !matchesSkill(root.skills)) return null
+          return { ...root, children: filteredChildren }
+        }
+        return matchesSkill(root.skills) ? root : null
+      })
+      .filter((node): node is NonNullable<typeof node> => node !== null)
+  }, [rawTree, examSkills])
 
   const { selectableCollectionMap, selectableExactValues } = React.useMemo(() => {
     const byNormalized = new Map<string, string>()
     const exactValues = new Set<string>()
+    for (const extra of extraCollections) {
+      exactValues.add(extra)
+      const key = extra.trim().toLowerCase()
+      if (key && !byNormalized.has(key)) byNormalized.set(key, extra)
+    }
     for (const root of tree) {
       const hasChildren = Boolean(root.children && root.children.length > 0)
       if (!hasChildren) {
@@ -114,7 +146,7 @@ export function ExamCurriculumDialog({
       selectableCollectionMap: byNormalized,
       selectableExactValues: exactValues,
     }
-  }, [tree])
+  }, [tree, extraCollections])
 
   const trimmedCollectionName = collectionName.trim()
   const canonicalMatch = trimmedCollectionName
@@ -161,6 +193,37 @@ export function ExamCurriculumDialog({
       onOpenChange(false)
     } catch (err) {
       toast.error(formatApiError(err, "Không thể cập nhật bộ đề."))
+    }
+  }
+
+  const handleQuickCreateCollection = async () => {
+    const trimmed = quickColName.trim()
+    if (!trimmed) {
+      toast.error("Vui lòng nhập tên bộ đề mới")
+      return
+    }
+    setQuickCreating(true)
+    try {
+      const scopedSkills =
+        examSkills && examSkills.length === 1 ? examSkills : undefined
+      const created = await createCollectionApi({
+        name: trimmed,
+        ...(scopedSkills ? { skills: scopedSkills } : {}),
+      })
+      setExtraCollections((prev) =>
+        prev.includes(created.name) ? prev : [...prev, created.name]
+      )
+      setHasEditedCollection(true)
+      setCollectionName(created.name)
+      setSelectGeneration((g) => g + 1)
+      setQuickColName("")
+      setQuickCreateOpen(false)
+      void treeQuery?.refetch?.()
+      toast.success(`Đã tạo bộ đề "${created.name}"`)
+    } catch (err) {
+      toast.error(formatApiError(err, "Không thể tạo bộ đề mới."))
+    } finally {
+      setQuickCreating(false)
     }
   }
 
@@ -237,6 +300,20 @@ export function ExamCurriculumDialog({
                         {trimmedCollectionName} (Chưa có trong cây bộ đề)
                       </SelectItem>
                     )}
+                    {extraCollections
+                      .filter(
+                        (name) =>
+                          !tree.some(
+                            (r) =>
+                              r.name === name ||
+                              r.children?.some((c) => c.name === name)
+                          )
+                      )
+                      .map((name) => (
+                        <SelectItem key={`extra-${name}`} value={name}>
+                          {name}
+                        </SelectItem>
+                      ))}
                     {tree
                       .filter((root) => !root.children || root.children.length === 0)
                       .map((root) => (
@@ -271,6 +348,54 @@ export function ExamCurriculumDialog({
                   .
                 </p>
               )}
+
+              <div className="pt-0.5">
+                {quickCreateOpen ? (
+                  <div className="flex items-center gap-1.5">
+                    <Input
+                      value={quickColName}
+                      onChange={(e) => setQuickColName(e.target.value)}
+                      placeholder={
+                        examSkills?.includes("writing") && examSkills.length === 1
+                          ? "VD: Bộ đề Writing Forecast..."
+                          : "Tên bộ đề mới..."
+                      }
+                      disabled={quickCreating}
+                      className="h-8 text-xs"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={quickCreating}
+                      className="h-8 px-2.5 text-xs"
+                      onClick={() => void handleQuickCreateCollection()}
+                    >
+                      {quickCreating ? "Đang tạo..." : "Tạo"}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={quickCreating}
+                      className="h-8 px-2 text-xs"
+                      onClick={() => setQuickCreateOpen(false)}
+                    >
+                      Huỷ
+                    </Button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setQuickCreateOpen(true)}
+                    className="cursor-pointer text-[11px] font-medium text-primary hover:underline"
+                  >
+                    + Tạo nhanh bộ đề mới
+                    {examSkills?.includes("writing") && examSkills.length === 1
+                      ? " (riêng cho Writing)"
+                      : ""}
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-3 gap-3">

@@ -9,8 +9,11 @@ import { useExamSessionStore } from "@/stores/exam-session.store"
  */
 export function useExamTimer(onExpire?: () => void) {
   const deadlineMono = useExamSessionStore((s) => s.deadlineMono)
+  const isUnlimitedTime = useExamSessionStore((s) => s.isUnlimitedTime)
+  const startedAtMs = useExamSessionStore((s) => s.startedAtMs)
   const phase = useExamSessionStore((s) => s.phase)
   const [secondsLeft, setSecondsLeft] = React.useState<number>(0)
+  const [elapsedSeconds, setElapsedSeconds] = React.useState<number>(0)
   const expiredRef = React.useRef(false)
   const onExpireRef = React.useRef(onExpire)
 
@@ -19,6 +22,17 @@ export function useExamTimer(onExpire?: () => void) {
   }, [onExpire])
 
   React.useEffect(() => {
+    if (isUnlimitedTime) {
+      expiredRef.current = false
+      const anchor = startedAtMs ?? Date.now()
+      const tickElapsed = () => {
+        setElapsedSeconds(Math.max(0, Math.floor((Date.now() - anchor) / 1000)))
+      }
+      tickElapsed()
+      const id = setInterval(tickElapsed, 1000)
+      return () => clearInterval(id)
+    }
+
     if (deadlineMono === null) return
     expiredRef.current = false
 
@@ -34,7 +48,12 @@ export function useExamTimer(onExpire?: () => void) {
     tick()
     const id = setInterval(tick, 250)
     return () => clearInterval(id)
-  }, [deadlineMono])
+  }, [deadlineMono, isUnlimitedTime, startedAtMs])
 
-  return { secondsLeft, isActive: phase === "active" }
+  return {
+    secondsLeft,
+    elapsedSeconds,
+    isUnlimitedTime,
+    isActive: phase === "active",
+  }
 }

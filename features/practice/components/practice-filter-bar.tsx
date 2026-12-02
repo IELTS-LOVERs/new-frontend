@@ -257,31 +257,35 @@ export function PracticeFilterBar({
                         </Select>
                       </Field>
 
-                      {activeSkill !== "writing" && (
-                        <Field>
-                          <FieldLabel>Dạng câu hỏi</FieldLabel>
-                          <Select
-                            value={questionType || "all"}
-                            onValueChange={(val) =>
-                              onSelectQuestionType(val === "all" ? "" : val)
-                            }
-                          >
-                            <SelectTrigger className="w-full">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectGroup>
-                                <SelectItem value="all">Tất cả dạng câu hỏi</SelectItem>
-                                {questionTypeOptions.map((opt) => (
-                                  <SelectItem key={opt.value} value={opt.value}>
-                                    {opt.label}
-                                  </SelectItem>
-                                ))}
-                              </SelectGroup>
-                            </SelectContent>
-                          </Select>
-                        </Field>
-                      )}
+                      <Field>
+                        <FieldLabel>
+                          {activeSkill === "writing" ? "Dạng bài Writing" : "Dạng câu hỏi"}
+                        </FieldLabel>
+                        <Select
+                          value={questionType || "all"}
+                          onValueChange={(val) =>
+                            onSelectQuestionType(val === "all" ? "" : val)
+                          }
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectGroup>
+                              <SelectItem value="all">
+                                {activeSkill === "writing"
+                                  ? "Tất cả dạng bài Writing"
+                                  : "Tất cả dạng câu hỏi"}
+                              </SelectItem>
+                              {questionTypeOptions.map((opt) => (
+                                <SelectItem key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
+                      </Field>
 
                       <Field>
                         <FieldLabel>Bộ đề</FieldLabel>
@@ -434,32 +438,36 @@ export function PracticeFilterBar({
               Hiển thị <strong className="text-foreground">{displayCount}</strong> bài
             </span>
 
-            {activeSkill !== "writing" && (
-              <div className="hidden items-center gap-1.5 lg:flex">
-                <Select
-                  value={questionType || "all"}
-                  onValueChange={(val) =>
-                    onSelectQuestionType(val === "all" ? "" : val)
-                  }
-                >
-                  <SelectTrigger size="sm" className="w-44 bg-surface text-xs">
-                    <SelectValue placeholder="Dạng câu hỏi" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectItem value="all" className="text-xs">
-                        Tất cả dạng câu hỏi
+            <div className="hidden items-center gap-1.5 lg:flex">
+              <Select
+                value={questionType || "all"}
+                onValueChange={(val) =>
+                  onSelectQuestionType(val === "all" ? "" : val)
+                }
+              >
+                <SelectTrigger size="sm" className="w-48 bg-surface text-xs">
+                  <SelectValue
+                    placeholder={
+                      activeSkill === "writing" ? "Dạng bài Writing" : "Dạng câu hỏi"
+                    }
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="all" className="text-xs">
+                      {activeSkill === "writing"
+                        ? "Tất cả dạng bài Writing"
+                        : "Tất cả dạng câu hỏi"}
+                    </SelectItem>
+                    {questionTypeOptions.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                        {opt.label}
                       </SelectItem>
-                      {questionTypeOptions.map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value} className="text-xs">
-                          {opt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
 
             <div className="hidden items-center gap-2 md:flex">
               <span className="text-muted-foreground">Sắp xếp:</span>
@@ -474,11 +482,9 @@ export function PracticeFilterBar({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    {activeSkill !== "writing" && (
-                      <SelectItem value="group" className="text-xs">
-                        Theo nhóm bộ đề
-                      </SelectItem>
-                    )}
+                    <SelectItem value="group" className="text-xs">
+                      Theo nhóm bộ đề
+                    </SelectItem>
                     <SelectItem value="curriculum" className="text-xs">
                       Theo thứ tự bộ đề
                     </SelectItem>

@@ -1,6 +1,29 @@
 import { format, formatDistanceToNow, isValid, parseISO } from "date-fns"
 import { vi } from "date-fns/locale"
-import type { QuestionGroupType, SkillType } from "@/lib/api/types"
+import type { QuestionGroupType, SkillType, WritingTaskType } from "@/lib/api/types"
+
+export const WRITING_TASK_1_TYPES: Array<{ value: WritingTaskType; label: string }> = [
+  { value: "dynamic", label: "Dynamic chart" },
+  { value: "static", label: "Static chart" },
+  { value: "maps", label: "Maps" },
+  { value: "process", label: "Process" },
+]
+
+export const WRITING_TASK_2_TYPES: Array<{ value: WritingTaskType; label: string }> = [
+  { value: "opinion", label: "Opinion" },
+  { value: "discussion", label: "Discussion" },
+  { value: "two_part_questions", label: "Two-part questions" },
+]
+
+export const WRITING_TASK_TYPE_LABEL: Record<WritingTaskType, string> = {
+  dynamic: "Dynamic chart",
+  static: "Static chart",
+  maps: "Maps",
+  process: "Process",
+  opinion: "Opinion",
+  discussion: "Discussion",
+  two_part_questions: "Two-part questions",
+}
 
 export * from "./score-format"
 

@@ -1,9 +1,17 @@
 "use client"
 
 import * as React from "react"
+import { IconMinus, IconPlus } from "@tabler/icons-react"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+} from "@/components/ui/resizable"
 import { Textarea } from "@/components/ui/textarea"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { WRITING_TASK_TYPE_LABEL } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { countWords, findWritingQuestion } from "@/features/exam-engine/lib/exam-flow"
 import { RichDocView } from "@/features/rich-text/render"
@@ -11,14 +19,16 @@ import { RichText } from "@/features/exam-engine/components/rich-text"
 import { ExamImage, MediaImages } from "@/features/exam-engine/components/exam-media"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useExamSessionStore } from "@/stores/exam-session.store"
-import type { CandidateExam, CandidateSection } from "@/lib/api/types"
+import type { CandidateExam, CandidateSection, WritingTaskType } from "@/lib/api/types"
 
 export const WRITING_PARAGRAPH_LABELS = [
-  "Mở bài",
-  "Tổng quan / Thân bài 1",
-  "Thân bài 2",
-  "Kết luận",
+  "Introduction",
+  "Overview",
+  "Body 1",
+  "Body 2",
 ] as const
+
+export const WRITING_OPTIONAL_BODY3_LABEL = "Body 3"
 
 export function splitWritingParagraphs(
   text: string
@@ -34,8 +44,23 @@ export function splitWritingParagraphs(
   ]
 }
 
+export function splitWritingParagraphsWithBody3(
+  text: string
+): [string, string, string, string, string] {
+  const trimmed = text.replace(/^(?:\r?\n)+|(?:\r?\n)+$/g, "")
+  if (!trimmed) return ["", "", "", "", ""]
+  const parts = trimmed.split(/(?:\r?\n){2,}/)
+  return [
+    parts[0] ?? "",
+    parts[1] ?? "",
+    parts[2] ?? "",
+    parts[3] ?? "",
+    parts.slice(4).join("\n\n"),
+  ]
+}
+
 export function serializeWritingParagraphs(
-  slots: readonly [string, string, string, string]
+  slots: readonly string[]
 ): string {
   return slots
     .map((s) => s.trim())
@@ -61,18 +86,10 @@ export function WritingSection({
   onSwitchTask,
   onAnswer,
   examKind,
-  mobilePane: controlledMobilePane,
-  onMobilePaneChange,
 }: WritingSectionProps) {
   const storeKind = useExamSessionStore((s) => s.exam?.kind)
   const isPractice = (examKind ?? storeKind) === "practice"
   const isMobile = useIsMobile()
-
-  const [internalMobilePane, setInternalMobilePane] = React.useState<
-    "left" | "right"
-  >("left")
-  const activeMobilePane = controlledMobilePane ?? internalMobilePane
-  const setMobilePane = onMobilePaneChange ?? setInternalMobilePane
 
   const [editorMode, setEditorMode] = React.useState<"free" | "structured">(
     "free"
@@ -81,8 +98,7 @@ export function WritingSection({
 
   const task1Q = findWritingQuestion(section, "writing_task_1")
   const task2Q = findWritingQuestion(section, "writing_task_2")
-  // Đề luyện tập Writing có thể chỉ có Task 1 hoặc chỉ Task 2; mặc định
-  // "task1" không được để trống editor khi section thiếu task đó.
+  // Single-task Writing practice can contain only Task 1 or only Task 2.
   const effectiveTask: "task1" | "task2" =
     writingTask === "task1" && !task1Q && task2Q ? "task2" : writingTask
   const currentQ = effectiveTask === "task1" ? task1Q : task2Q
@@ -90,21 +106,51 @@ export function WritingSection({
   const wordCount = countWords(text)
   const minWords = effectiveTask === "task1" ? 150 : 250
 
+  const [body3EnabledByQ, setBody3EnabledByQ] = React.useState<Record<string, boolean>>({})
   const [slotDrafts, setSlotDrafts] = React.useState<
     Record<
       string,
-      { slots: [string, string, string, string]; serialized: string }
+      { slots: string[]; serialized: string }
     >
   >({})
 
   const currentQId = currentQ?.id
+  const hasFiveNaturalParagraphs = React.useMemo(() => {
+    const trimmed = text.replace(/^(?:\r?\n)+|(?:\r?\n)+$/g, "")
+    if (!trimmed) return false
+    return trimmed.split(/(?:\r?\n){2,}/).length >= 5
+  }, [text])
+
+  const body3Visible = Boolean(
+    currentQId && (body3EnabledByQ[currentQId] ?? hasFiveNaturalParagraphs)
+  )
+
   const cachedDraft = currentQId ? slotDrafts[currentQId] : undefined
-  const slots = React.useMemo<[string, string, string, string]>(() => {
+  const slots = React.useMemo<string[]>(() => {
     if (cachedDraft && cachedDraft.serialized === text) {
-      return cachedDraft.slots
+      return body3Visible
+        ? [
+            cachedDraft.slots[0] ?? "",
+            cachedDraft.slots[1] ?? "",
+            cachedDraft.slots[2] ?? "",
+            cachedDraft.slots[3] ?? "",
+            cachedDraft.slots[4] ?? "",
+          ]
+        : [
+            cachedDraft.slots[0] ?? "",
+            cachedDraft.slots[1] ?? "",
+            cachedDraft.slots[2] ?? "",
+            cachedDraft.slots.slice(3).filter(Boolean).join("\n\n"),
+          ]
     }
-    return splitWritingParagraphs(text)
-  }, [cachedDraft, text])
+    return body3Visible
+      ? splitWritingParagraphsWithBody3(text)
+      : splitWritingParagraphs(text)
+  }, [cachedDraft, text, body3Visible])
+
+  const visibleSlotLabels = body3Visible
+    ? ([...WRITING_PARAGRAPH_LABELS, WRITING_OPTIONAL_BODY3_LABEL] as const)
+    : WRITING_PARAGRAPH_LABELS
 
   const handleEditorModeChange = (val: string) => {
     if (val !== "free" && val !== "structured") return
@@ -113,7 +159,7 @@ export function WritingSection({
 
   const handleSlotChange = (idx: number, val: string) => {
     if (!currentQ) return
-    const next = [...slots] as [string, string, string, string]
+    const next = [...slots]
     next[idx] = val
     const serialized = serializeWritingParagraphs(next)
     setSlotDrafts((prev) => ({
@@ -121,6 +167,38 @@ export function WritingSection({
       [currentQ.id]: { slots: next, serialized },
     }))
     onAnswer(currentQ.id, serialized)
+  }
+
+  const handleToggleBody3 = () => {
+    if (!currentQ) return
+    const nextVisible = !body3Visible
+    setBody3EnabledByQ((prev) => ({ ...prev, [currentQ.id]: nextVisible }))
+    if (nextVisible) {
+      const nextSlots = [
+        slots[0] ?? "",
+        slots[1] ?? "",
+        slots[2] ?? "",
+        slots[3] ?? "",
+        "",
+      ]
+      setSlotDrafts((prev) => ({
+        ...prev,
+        [currentQ.id]: { slots: nextSlots, serialized: text },
+      }))
+    } else {
+      const merged4 = [
+        slots[0] ?? "",
+        slots[1] ?? "",
+        slots[2] ?? "",
+        [slots[3], slots[4]].filter((s) => Boolean(s?.trim())).join("\n\n"),
+      ]
+      const serialized = serializeWritingParagraphs(merged4)
+      setSlotDrafts((prev) => ({
+        ...prev,
+        [currentQ.id]: { slots: merged4, serialized },
+      }))
+      onAnswer(currentQ.id, serialized)
+    }
   }
 
   const handleFreeTextChange = (val: string) => {
@@ -136,82 +214,118 @@ export function WritingSection({
     onAnswer(currentQ.id, val)
   }
 
+  const subtypeLabel =
+    currentQ?.writingTaskType &&
+    currentQ.writingTaskType in WRITING_TASK_TYPE_LABEL
+      ? WRITING_TASK_TYPE_LABEL[currentQ.writingTaskType as WritingTaskType]
+      : null
+
   const promptPane = (
     <div
       className={cn(
-        "space-y-4 overflow-y-auto bg-card p-4 sm:p-6 md:h-full md:w-1/2 md:space-y-6 md:p-8",
-        isMobile ? "min-h-0 flex-1 w-full" : "h-1/2 w-full"
+        "space-y-4 overflow-y-auto bg-card p-4 sm:p-6 md:h-full md:w-1/2 md:space-y-5 md:p-8",
+        isMobile ? "h-full w-full" : "h-1/2 w-full"
       )}
     >
-      <div className="flex flex-wrap gap-2 border-b border-border pb-3">
-        {task1Q && (
-          <button
-            type="button"
-            onClick={() => onSwitchTask("task1")}
-            className={cn(
-              "min-h-11 rounded-md px-4 py-2 text-xs font-bold transition-colors md:min-h-9",
-              effectiveTask === "task1"
-                ? "bg-primary text-primary-foreground shadow-xs"
-                : "border border-border bg-muted/20 text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Writing Task 1
-          </button>
-        )}
-        {task2Q && (
-          <button
-            type="button"
-            onClick={() => onSwitchTask("task2")}
-            className={cn(
-              "min-h-11 rounded-md px-4 py-2 text-xs font-bold transition-colors md:min-h-9",
-              effectiveTask === "task2"
-                ? "bg-primary text-primary-foreground shadow-xs"
-                : "border border-border bg-muted/20 text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Writing Task 2
-          </button>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+        <div className="flex flex-wrap gap-2">
+          {task1Q && (
+            <button
+              type="button"
+              onClick={() => onSwitchTask("task1")}
+              className={cn(
+                "min-h-10 rounded-md px-3.5 py-1.5 text-xs font-bold transition-colors md:min-h-9",
+                effectiveTask === "task1"
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "border border-border bg-muted/20 text-muted-foreground hover:text-foreground"
+              )}
+            >
+              Writing Task 1
+            </button>
+          )}
+          {task2Q && (
+            <button
+              type="button"
+              onClick={() => onSwitchTask("task2")}
+              className={cn(
+                "min-h-10 rounded-md px-3.5 py-1.5 text-xs font-bold transition-colors md:min-h-9",
+                effectiveTask === "task2"
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "border border-border bg-muted/20 text-muted-foreground hover:text-foreground"
+              )}
+            >
+              Writing Task 2
+            </button>
+          )}
+        </div>
+
+        {subtypeLabel && (
+          <Badge variant="outline" className="font-mono text-[11px] font-medium">
+            {subtypeLabel}
+          </Badge>
         )}
       </div>
 
       {currentQ && (
         <div className="space-y-4">
-          <div className="rounded-lg border border-border bg-muted/20 p-4">
-            <h3 className="mb-1 font-heading text-sm font-bold text-foreground">
-              {effectiveTask === "task1"
-                ? "Hướng dẫn Task 1"
-                : "Hướng dẫn Task 2"}
-            </h3>
-            {currentQ.promptDoc ? (
+          <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-heading text-sm font-bold text-foreground sm:text-base">
+                {effectiveTask === "task1"
+                  ? "Writing Task 1"
+                  : "Writing Task 2"}
+              </h3>
+              <span className="font-mono text-xs text-muted-foreground">
+                {effectiveTask === "task1"
+                  ? "Nên dành ~20 phút · ≥ 150 từ"
+                  : "Nên dành ~40 phút · ≥ 250 từ"}
+              </span>
+            </div>
+
+            {currentQ.instructionsDoc ? (
               <RichDocView
-                doc={currentQ.promptDoc}
-                className="text-xs leading-relaxed font-medium text-muted-foreground"
+                doc={currentQ.instructionsDoc}
+                className="text-sm leading-relaxed text-muted-foreground"
               />
-            ) : (
-              <p className="text-xs leading-relaxed font-medium whitespace-pre-line text-muted-foreground">
-                <RichText text={currentQ.prompt} />
-              </p>
-            )}
-            {currentQ.content ? (
-              <p className="text-xs leading-relaxed font-medium whitespace-pre-line text-muted-foreground">
+            ) : currentQ.content ? (
+              <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
                 <RichText text={currentQ.content} />
               </p>
             ) : null}
+
+            <div className="rounded-md border border-border bg-surface p-3.5 sm:p-4">
+              {currentQ.promptDoc ? (
+                <RichDocView
+                  doc={currentQ.promptDoc}
+                  className="text-[15px] leading-relaxed font-semibold text-foreground sm:text-base"
+                />
+              ) : (
+                <p className="text-[15px] leading-relaxed font-semibold whitespace-pre-line text-foreground sm:text-base">
+                  <RichText text={currentQ.prompt} />
+                </p>
+              )}
+            </div>
           </div>
+
           {currentQ.media?.map((m) =>
             m.type === "image" ? (
               <ExamImage
                 key={m.id}
                 src={m.url}
                 alt={m.originalName ?? "Hình ảnh đề bài"}
-                className="rounded-lg border border-border"
+                zoomable
+                className="mx-auto max-h-[320px] w-auto rounded-lg border border-border bg-white p-2 object-contain"
               />
             ) : null
           )}
         </div>
       )}
 
-      <MediaImages media={section.media} />
+      <MediaImages
+        media={section.media}
+        zoomable
+        imageClassName="mx-auto max-h-[320px] w-auto bg-white p-2 object-contain"
+      />
     </div>
   )
 
@@ -219,11 +333,11 @@ export function WritingSection({
     <div
       className={cn(
         "flex flex-col bg-background md:h-full md:w-1/2",
-        isMobile ? "min-h-0 flex-1 w-full" : "h-1/2 w-full"
+        isMobile ? "h-full w-full" : "h-1/2 w-full"
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/20 px-4 py-2.5 sm:px-6 sm:py-3">
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/20 px-4 py-2 sm:px-6 sm:py-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <span className="font-mono text-sm font-bold tabular-nums text-foreground">
             {wordCount} từ
           </span>
@@ -249,13 +363,13 @@ export function WritingSection({
           >
             <ToggleGroupItem
               value="free"
-              className="min-h-11 px-2.5 text-xs md:min-h-8"
+              className="min-h-9 px-2.5 text-xs md:min-h-8"
             >
               Viết tự do
             </ToggleGroupItem>
             <ToggleGroupItem
               value="structured"
-              className="min-h-11 px-2.5 text-xs md:min-h-8"
+              className="min-h-9 px-2.5 text-xs md:min-h-8"
             >
               Khung 4 đoạn
             </ToggleGroupItem>
@@ -263,11 +377,11 @@ export function WritingSection({
         )}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+      <div className="min-h-0 flex-1 overflow-y-auto p-3.5 sm:p-6">
         {currentQ ? (
           effectiveEditorMode === "structured" ? (
             <div className="space-y-4">
-              {WRITING_PARAGRAPH_LABELS.map((label, idx) => {
+              {visibleSlotLabels.map((label, idx) => {
                 const slotValue = slots[idx] ?? ""
                 const slotWords = countWords(slotValue)
                 return (
@@ -290,13 +404,35 @@ export function WritingSection({
                       id={`writing-slot-${currentQ.id}-${idx}`}
                       value={slotValue}
                       onChange={(e) => handleSlotChange(idx, e.target.value)}
-                      placeholder={`Nhập nội dung ${label.toLowerCase()}...`}
+                      placeholder={`Enter ${label}...`}
                       spellCheck={false}
                       className="min-h-24 w-full resize-y border-border font-serif text-[length:var(--exam-prose-size,1rem)] leading-[1.8] select-text"
                     />
                   </div>
                 )
               })}
+
+              <div className="flex justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleToggleBody3}
+                  className="h-8 gap-1.5 text-xs"
+                >
+                  {body3Visible ? (
+                    <>
+                      <IconMinus className="size-3.5" aria-hidden />
+                      Ẩn Body 3
+                    </>
+                  ) : (
+                    <>
+                      <IconPlus className="size-3.5" aria-hidden />
+                      Thêm Body 3
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
           ) : (
             <Textarea
@@ -304,7 +440,7 @@ export function WritingSection({
               onChange={(e) => handleFreeTextChange(e.target.value)}
               placeholder={`Bắt đầu gõ bài viết ${effectiveTask === "task1" ? "Task 1" : "Task 2"} của bạn tại đây...`}
               spellCheck={false}
-              className="h-full min-h-[260px] w-full resize-none border-0 font-serif text-[length:var(--exam-prose-size,1rem)] leading-[1.8] select-text focus-visible:ring-0"
+              className="h-full min-h-[200px] w-full resize-none border-0 font-serif text-[length:var(--exam-prose-size,1rem)] leading-[1.8] select-text focus-visible:ring-0"
             />
           )
         ) : (
@@ -319,35 +455,28 @@ export function WritingSection({
   return (
     <div className="flex h-full flex-col overflow-hidden">
       {isMobile ? (
-        <>
-          <div className="sticky top-0 z-20 flex shrink-0 items-center justify-center border-b border-border bg-surface px-3 py-1.5">
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              spacing={0}
-              value={activeMobilePane}
-              onValueChange={(val) => {
-                if (val === "left" || val === "right") setMobilePane(val)
-              }}
-              aria-label="Chuyển khung Writing"
-              className="w-full"
-            >
-              <ToggleGroupItem
-                value="left"
-                className="min-h-11 flex-1 text-xs font-semibold"
-              >
-                Đề bài
-              </ToggleGroupItem>
-              <ToggleGroupItem
-                value="right"
-                className="min-h-11 flex-1 text-xs font-semibold"
-              >
-                Bài viết
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </div>
-          {activeMobilePane === "left" ? promptPane : editorPane}
-        </>
+        <ResizablePanelGroup orientation="vertical" className="h-full w-full">
+          <ResizablePanel
+            defaultSize={42}
+            minSize={20}
+            className="overflow-hidden border-b border-border bg-card"
+          >
+            {promptPane}
+          </ResizablePanel>
+
+          <ResizableHandle
+            withHandle
+            aria-label="Kéo để chỉnh tỷ lệ đề bài và bài viết"
+          />
+
+          <ResizablePanel
+            defaultSize={58}
+            minSize={28}
+            className="overflow-hidden bg-background"
+          >
+            {editorPane}
+          </ResizablePanel>
+        </ResizablePanelGroup>
       ) : (
         <div className="flex h-full flex-row divide-x divide-border">
           {promptPane}

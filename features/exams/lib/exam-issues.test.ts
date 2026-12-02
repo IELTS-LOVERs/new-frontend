@@ -317,7 +317,7 @@ describe("computeExamIssues", () => {
     expect(computeExamIssues(withRichDocOnly)).toEqual([])
   })
 
-  it("warns when writing section does not have exactly 1 writing_task group", () => {
+  it("warns when writing section lacks a writing prompt", () => {
     const exam = makeExam({
       sections: [
         {
@@ -338,7 +338,7 @@ describe("computeExamIssues", () => {
       ],
     })
     expect(computeExamIssues(exam)).toEqual([
-      { level: "warning", message: "Writing Task 1 cần đúng 1 nhóm writing_task.", sectionIndex: 0 },
+      { level: "warning", message: "Writing Task 1 chưa nhập nội dung đề bài Writing.", sectionIndex: 0 },
     ])
   })
 

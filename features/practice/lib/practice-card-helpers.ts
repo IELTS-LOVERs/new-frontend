@@ -1,5 +1,5 @@
-import { QUESTION_GROUP_TYPE_LABEL } from "@/lib/format"
-import type { PracticeCatalogItem, QuestionGroupType } from "@/lib/api/types"
+import { QUESTION_GROUP_TYPE_LABEL, WRITING_TASK_TYPE_LABEL } from "@/lib/format"
+import type { PracticeCatalogItem, QuestionGroupType, WritingTaskType } from "@/lib/api/types"
 import type { PracticeSkill } from "./practice-skill"
 
 export interface ExamPartInfo {
@@ -85,6 +85,8 @@ export function getExamPartInfo(
 }
 
 export function formatPracticeQuestionTypeLabel(type: string): string {
+  const writingLabel = WRITING_TASK_TYPE_LABEL[type as WritingTaskType]
+  if (writingLabel) return writingLabel
   const known = QUESTION_GROUP_TYPE_LABEL[type as QuestionGroupType]
   if (known) return known
   return type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
@@ -136,7 +138,19 @@ const SHORT_QUESTION_TYPE_LABELS: Partial<Record<QuestionGroupType, string>> = {
   writing_task_2: "Task 2",
 }
 
+const SHORT_WRITING_SUBTYPE_LABELS: Record<WritingTaskType, string> = {
+  dynamic: "Dynamic",
+  static: "Static",
+  maps: "Maps",
+  process: "Process",
+  opinion: "Opinion",
+  discussion: "Discussion",
+  two_part_questions: "Two-part",
+}
+
 export function formatPracticeQuestionTypeShortLabel(type: string): string {
+  const writingShort = SHORT_WRITING_SUBTYPE_LABELS[type as WritingTaskType]
+  if (writingShort) return writingShort
   const short = SHORT_QUESTION_TYPE_LABELS[type as QuestionGroupType]
   if (short) return short
   return formatPracticeQuestionTypeLabel(type)

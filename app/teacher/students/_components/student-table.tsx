@@ -14,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { computeExamAlertDisplay } from "@/features/students/lib/milestone-helpers"
 import type { AccountTier, UserStatus } from "@/lib/api/types"
 import type { RegisteredStudent } from "@/lib/api/users"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
@@ -35,6 +36,7 @@ export interface StudentTableProps {
   onOpenReject: (user: LifecycleTargetUser) => void
   onOpenWarnings: (user: LifecycleTargetUser) => void
   onOpenDelete: (user: LifecycleTargetUser) => void
+  onOpenTracking?: (student: RegisteredStudent) => void
   isApproving: boolean
   isUpdatingTier: boolean
   isUpdatingStatus: boolean
@@ -58,6 +60,7 @@ export function StudentTable({
   onOpenReject,
   onOpenWarnings,
   onOpenDelete,
+  onOpenTracking,
   isApproving,
   isUpdatingTier,
   isUpdatingStatus,
@@ -124,6 +127,27 @@ export function StudentTable({
                           <p className="truncate font-medium text-foreground">
                             {student.fullName}
                           </p>
+                          {student.classLevelLabel && (
+                            <Badge variant="outline" className="h-4 px-1.5 text-[10px]">
+                              {student.classLevelLabel}
+                            </Badge>
+                          )}
+                          {(() => {
+                            const examAlert = computeExamAlertDisplay(
+                              student.examDate,
+                              student.daysToExam
+                            )
+                            if (!examAlert.isUpcoming || !examAlert.badgeText) return null
+                            return (
+                              <Badge
+                                variant={examAlert.isUrgent ? "overdue" : "warning"}
+                                className="h-4 gap-0.5 px-1.5 text-[10px] font-semibold tabular-nums"
+                              >
+                                <IconAlertTriangle size={10} aria-hidden />
+                                <span>{examAlert.badgeText}</span>
+                              </Badge>
+                            )
+                          })()}
                           {student.pendingClassCode && (
                             <Badge
                               variant="outline"
@@ -135,6 +159,7 @@ export function StudentTable({
                         </div>
                         <p className="text-[11px] text-muted-foreground tabular-nums">
                           {student.phone || "Chưa có số điện thoại"}
+                          {student.parentPhone ? ` · PH: ${student.parentPhone}` : ""}
                         </p>
                       </div>
                     </div>
@@ -236,6 +261,7 @@ export function StudentTable({
                       onOpenReject={onOpenReject}
                       onOpenWarnings={onOpenWarnings}
                       onOpenDelete={onOpenDelete}
+                      onOpenTracking={onOpenTracking}
                     />
                   </TableCell>
                 </TableRow>

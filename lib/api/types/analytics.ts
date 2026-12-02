@@ -1,4 +1,4 @@
-import type { SkillType } from "./common"
+import type { SkillType, StudentMilestoneEntry } from "./common"
 import type { ClassAnalyticsIntelligence, ExamAnalyticsIntelligence, ExamItemAnalysisRow, StudentProgressIntelligence } from "./product-intelligence"
 
 export interface ClassStudentAnalyticsRow {
@@ -38,6 +38,19 @@ export interface ExamAnalytics extends ExamAnalyticsIntelligence {
   hardestQuestions: ExamItemAnalysisRow[]
 }
 
+export interface StudentTrackingSummary {
+  phone: string | null
+  parentPhone: string | null
+  classLevelLabel: string | null
+  targetBand: number | null
+  examDate: string | null
+  daysToExam: number | null
+  isExamWithinTwoMonths: boolean
+  tuitionFee: string | null
+  academicNotes: string | null
+  milestoneTests: StudentMilestoneEntry[]
+}
+
 export interface StudentProgressAnalytics extends StudentProgressIntelligence {
   studentId: string
   student: {
@@ -45,6 +58,7 @@ export interface StudentProgressAnalytics extends StudentProgressIntelligence {
     fullName: string
     email: string
   }
+  studentTracking?: StudentTrackingSummary
   targetBand: number | null
   latest: {
     listening?: number | null

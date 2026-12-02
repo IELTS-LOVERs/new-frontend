@@ -132,8 +132,25 @@ export interface ResultDiagnostics {
   }
 }
 
+export interface UpcomingExamStudentAlert {
+  studentId: string
+  fullName: string
+  email: string
+  targetBand: number | null
+  examDate: string | null
+  daysToExam: number
+  parentPhone: string | null
+  phone: string | null
+  classLevelLabel: string | null
+  classIds: string[]
+  classNames: string[]
+  rollingBand: number | null
+}
+
 export interface TeacherDashboardIntelligence {
   suspiciousAttemptsCount?: number
+  upcomingExamCount?: number
+  upcomingExamStudents?: UpcomingExamStudentAlert[]
   classSummaries?: Array<{
     classId: string
     name: string

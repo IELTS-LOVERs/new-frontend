@@ -52,6 +52,37 @@ export const EXAM_PROSE_SIZE_PX: Record<ExamProseSize, string> = {
   l: "21px",
 }
 
+export const MIN_EXAM_ZOOM = 80
+export const MAX_EXAM_ZOOM = 150
+export const STEP_EXAM_ZOOM = 10
+const ZOOM_STORAGE_KEY = "ielts_exam_zoom_pct"
+
+export function clampExamZoom(value: number): number {
+  const rounded = Math.round(value / STEP_EXAM_ZOOM) * STEP_EXAM_ZOOM
+  return Math.min(MAX_EXAM_ZOOM, Math.max(MIN_EXAM_ZOOM, rounded))
+}
+
+function readStoredZoomPercent(): number {
+  if (typeof window === "undefined") return 100
+  try {
+    const raw = window.localStorage.getItem(ZOOM_STORAGE_KEY)
+    if (!raw) return 100
+    const parsed = Number(raw)
+    return Number.isFinite(parsed) ? clampExamZoom(parsed) : 100
+  } catch {
+    return 100
+  }
+}
+
+function persistZoomPercent(pct: number): void {
+  if (typeof window === "undefined") return
+  try {
+    window.localStorage.setItem(ZOOM_STORAGE_KEY, String(pct))
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
 export function getExamThemeClass(theme: ExamTheme): string {
   if (theme === "cream") return "exam-theme-cream"
   if (theme === "dark") return "exam-theme-dark"
@@ -60,6 +91,7 @@ export function getExamThemeClass(theme: ExamTheme): string {
 
 export interface ExamUIState {
   fontScale: number
+  zoomPercent: number
   proseSize: ExamProseSize
   theme: ExamTheme
   splitRatio: number
@@ -85,6 +117,8 @@ interface ExamSessionState {
   phase: ExamPhase
   /** performance.now() tại thời điểm hết giờ (server-side deadline, sync qua remainingSeconds) */
   deadlineMono: number | null
+  isUnlimitedTime: boolean
+  startedAtMs: number | null
   answers: Record<string, LocalAnswer>
   flagged: Record<string, true>
   highlights: ExamHighlightItem[]
@@ -103,7 +137,8 @@ interface ExamSessionState {
     attemptId: string,
     exam: CandidateExam,
     remainingSeconds: number,
-    revision?: number
+    revision?: number,
+    options?: { isUnlimitedTime?: boolean; startedAt?: string | null }
   ) => void
   /** Swap in new exam content without touching answers, flags, highlights or the deadline. */
   applyExamUpdate: (exam: CandidateExam, revision: number) => ExamUpdateSummary
@@ -122,6 +157,10 @@ interface ExamSessionState {
   increaseFontScale: () => void
   decreaseFontScale: () => void
   resetFontScale: () => void
+  setZoomPercent: (pct: number) => void
+  zoomIn: () => void
+  zoomOut: () => void
+  resetZoom: () => void
   setUIProseSize: (proseSize: ExamProseSize) => void
   setUITheme: (theme: ExamUIState["theme"]) => void
   setSplitRatio: (ratio: number) => void
@@ -134,6 +173,8 @@ const initialState = {
   exam: null,
   phase: "loading" as ExamPhase,
   deadlineMono: null,
+  isUnlimitedTime: false,
+  startedAtMs: null as number | null,
   answers: {},
   flagged: {},
   highlights: [] as ExamHighlightItem[],
@@ -142,7 +183,13 @@ const initialState = {
   saveStatus: "idle" as SaveStatus,
   lastSavedAt: null,
   audio: {},
-  ui: { fontScale: 1, proseSize: "m", theme: "white", splitRatio: 50 } as ExamUIState,
+  ui: {
+    fontScale: 1,
+    zoomPercent: readStoredZoomPercent(),
+    proseSize: "m",
+    theme: "white",
+    splitRatio: 50,
+  } as ExamUIState,
   notesDrawerOpen: false,
   examRevision: 0,
 }
@@ -150,11 +197,17 @@ const initialState = {
 export const useExamSessionStore = create<ExamSessionState>()((set, get) => ({
   ...initialState,
 
-  init: (attemptId, exam, remainingSeconds, revision = 0) =>
+  init: (attemptId, exam, remainingSeconds, revision = 0, options) => {
+    const isUnlimited = Boolean(options?.isUnlimitedTime)
+    const parsedStartedAt = options?.startedAt
+      ? new Date(options.startedAt).getTime()
+      : NaN
     set({
       attemptId,
       exam,
-      deadlineMono: performance.now() + remainingSeconds * 1000,
+      deadlineMono: isUnlimited ? null : performance.now() + remainingSeconds * 1000,
+      isUnlimitedTime: isUnlimited,
+      startedAtMs: Number.isFinite(parsedStartedAt) ? parsedStartedAt : Date.now(),
       phase: "active",
       answers: {},
       flagged: {},
@@ -166,7 +219,8 @@ export const useExamSessionStore = create<ExamSessionState>()((set, get) => ({
       audio: {},
       notesDrawerOpen: false,
       examRevision: revision,
-    }),
+    })
+  },
 
   applyExamUpdate: (exam, revision) => {
     const state = get()
@@ -292,9 +346,11 @@ export const useExamSessionStore = create<ExamSessionState>()((set, get) => ({
   setSaveStatus: (saveStatus) => set({ saveStatus }),
 
   resyncTimer: (serverRemainingSeconds) =>
-    set({
-      deadlineMono: performance.now() + serverRemainingSeconds * 1000,
-    }),
+    set((state) =>
+      state.isUnlimitedTime
+        ? state
+        : { deadlineMono: performance.now() + serverRemainingSeconds * 1000 }
+    ),
 
   setAudioPosition: (sectionIndex, position) =>
     set((state) => ({
@@ -319,6 +375,27 @@ export const useExamSessionStore = create<ExamSessionState>()((set, get) => ({
     })),
   resetFontScale: () =>
     set((state) => ({ ui: { ...state.ui, fontScale: 1 } })),
+  setZoomPercent: (pct) => {
+    const next = clampExamZoom(pct)
+    persistZoomPercent(next)
+    set((state) => ({ ui: { ...state.ui, zoomPercent: next } }))
+  },
+  zoomIn: () =>
+    set((state) => {
+      const next = clampExamZoom(state.ui.zoomPercent + STEP_EXAM_ZOOM)
+      persistZoomPercent(next)
+      return { ui: { ...state.ui, zoomPercent: next } }
+    }),
+  zoomOut: () =>
+    set((state) => {
+      const next = clampExamZoom(state.ui.zoomPercent - STEP_EXAM_ZOOM)
+      persistZoomPercent(next)
+      return { ui: { ...state.ui, zoomPercent: next } }
+    }),
+  resetZoom: () => {
+    persistZoomPercent(100)
+    set((state) => ({ ui: { ...state.ui, zoomPercent: 100 } }))
+  },
   setUIProseSize: (proseSize) =>
     set((state) => ({ ui: { ...state.ui, proseSize } })),
   setUITheme: (theme) => set((state) => ({ ui: { ...state.ui, theme } })),

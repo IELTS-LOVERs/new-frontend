@@ -109,10 +109,16 @@ export function computeExamIssues(
       const writingGroups = groups.filter(
         (g) => g.groupType === "writing_task_1" || g.groupType === "writing_task_2"
       )
-      if (writingGroups.length !== 1) {
+      const q = writingGroups[0]?.questions?.[0]
+      const hasPrompt =
+        Boolean(section.passageText?.trim()) ||
+        !isRichDocEmpty(section.passageDoc) ||
+        Boolean(q?.prompt?.trim()) ||
+        !isRichDocEmpty(q?.promptDoc)
+      if (!hasPrompt) {
         list.push({
           level: "warning",
-          message: `${section.title} cần đúng 1 nhóm writing_task.`,
+          message: `${section.title} chưa nhập nội dung đề bài Writing.`,
           sectionIndex: index,
         })
       }
