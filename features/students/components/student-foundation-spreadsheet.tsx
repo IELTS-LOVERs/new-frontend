@@ -410,11 +410,11 @@ export function StudentFoundationSpreadsheet({
       >
         <table className="w-full min-w-[1380px] border-separate border-spacing-0 text-xs">
           <thead>
-            <tr className="bg-subtle text-left text-[11px] text-foreground">
+            <tr className="bg-muted text-left text-[11px] text-foreground">
               <th
                 scope="col"
                 rowSpan={2}
-                className="sticky left-0 z-20 w-[220px] min-w-[220px] max-w-[220px] border-r border-b border-border bg-subtle px-3 py-2 font-semibold shadow-[4px_0_8px_-4px_rgb(17_22_31/0.08)]"
+                className="sticky left-0 z-30 w-[220px] min-w-[220px] max-w-[220px] border-r border-b border-border bg-muted px-3 py-2 font-semibold"
               >
                 <div className="w-[196px]">Học viên</div>
               </th>
@@ -536,13 +536,13 @@ export function StudentFoundationSpreadsheet({
                 <tr
                   key={student.id}
                   className={cn(
-                    "group transition-colors hover:bg-subtle/40",
+                    "group transition-colors hover:bg-muted/40",
                     isEditing && isDirty && "bg-primary-soft/20"
                   )}
                 >
                   <th
                     scope="row"
-                    className="sticky left-0 z-10 w-[220px] min-w-[220px] max-w-[220px] border-r border-b border-border bg-surface px-3 py-2 text-left align-middle font-normal shadow-[4px_0_8px_-4px_rgb(17_22_31/0.08)] group-last:border-b-0 group-hover:bg-subtle/40"
+                    className="sticky left-0 z-20 w-[220px] min-w-[220px] max-w-[220px] border-r border-b border-border bg-surface px-3 py-2 text-left align-middle font-normal group-last:border-b-0 group-hover:bg-muted"
                   >
                     <div className="w-[196px] min-w-0">
                       <Link

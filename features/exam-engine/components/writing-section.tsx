@@ -18,6 +18,7 @@ import {
   dedupeMediaItems,
   findWritingQuestion,
 } from "@/features/exam-engine/lib/exam-flow"
+import { partitionWritingInstructions } from "@/features/exam-engine/lib/writing-layout"
 import { RichDocView } from "@/features/rich-text/render"
 import { RichText } from "@/features/exam-engine/components/rich-text"
 import { MediaImages } from "@/features/exam-engine/components/exam-media"
@@ -281,6 +282,16 @@ export function WritingSection({
     [currentQ?.media, section.media]
   )
 
+  const instructionLayout = React.useMemo(
+    () =>
+      partitionWritingInstructions(
+        effectiveTask,
+        currentQ?.content,
+        currentQ?.instructionsDoc
+      ),
+    [effectiveTask, currentQ?.content, currentQ?.instructionsDoc]
+  )
+
   const promptPane = (
     <div className="h-full w-full space-y-4 overflow-y-auto bg-card p-4 sm:p-6 md:space-y-5 md:p-8">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
@@ -324,21 +335,25 @@ export function WritingSection({
 
       {currentQ && (
         <div className="space-y-4">
-          <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-heading text-sm font-bold text-foreground sm:text-base">
-                {effectiveTask === "task1"
-                  ? "Writing Task 1"
-                  : "Writing Task 2"}
-              </h3>
-              <span className="font-mono text-xs text-muted-foreground">
-                {effectiveTask === "task1"
-                  ? "Nên dành ~20 phút · ≥ 150 từ"
-                  : "Nên dành ~40 phút · ≥ 250 từ"}
-              </span>
-            </div>
+          <div className="rounded-lg border border-border bg-muted/40 px-4 py-3">
+            <h3 className="font-heading text-sm font-bold text-foreground sm:text-base">
+              {effectiveTask === "task1"
+                ? "Writing Task 1"
+                : "Writing Task 2"}
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+              {instructionLayout.headerGuidance}
+            </p>
+          </div>
 
-            <div className="rounded-md border border-border bg-surface p-3.5 sm:p-4">
+          <div className="space-y-3">
+            {instructionLayout.leadIn && (
+              <p className="text-sm font-medium text-foreground">
+                {instructionLayout.leadIn}
+              </p>
+            )}
+
+            <div className="rounded-lg border border-border bg-surface p-4 sm:p-5">
               {currentQ.promptDoc ? (
                 <RichDocView
                   doc={currentQ.promptDoc}
@@ -351,14 +366,14 @@ export function WritingSection({
               )}
             </div>
 
-            {currentQ.instructionsDoc ? (
+            {instructionLayout.afterPromptDoc ? (
               <RichDocView
-                doc={currentQ.instructionsDoc}
+                doc={instructionLayout.afterPromptDoc}
                 className="text-sm leading-relaxed text-muted-foreground"
               />
-            ) : currentQ.content ? (
+            ) : instructionLayout.afterPrompt ? (
               <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
-                <RichText text={currentQ.content} />
+                <RichText text={instructionLayout.afterPrompt} />
               </p>
             ) : null}
           </div>
@@ -506,7 +521,7 @@ export function WritingSection({
           <ResizableHandle
             withHandle
             aria-label="Kéo để chỉnh tỷ lệ đề bài và bài viết"
-            className="cursor-row-resize touch-none bg-muted/90 transition-colors hover:bg-muted active:bg-primary/15 aria-[orientation=horizontal]:h-5 aria-[orientation=horizontal]:border-y aria-[orientation=horizontal]:border-border aria-[orientation=horizontal]:after:h-10 [&>div]:h-1.5 [&>div]:w-12 [&>div]:rounded-full [&>div]:bg-border-strong"
+            className="touch-none bg-border/80 transition-colors hover:bg-primary/50 aria-[orientation=horizontal]:h-2.5 aria-[orientation=horizontal]:after:h-7"
           />
 
           <ResizablePanel
@@ -530,7 +545,7 @@ export function WritingSection({
           <ResizableHandle
             withHandle
             aria-label="Kéo để chỉnh tỷ lệ đề bài và bài viết"
-            className="w-2 touch-none bg-border/60 transition-colors hover:bg-primary/40 active:bg-primary/60"
+            className="touch-none bg-border/80 transition-colors hover:bg-primary/50 aria-[orientation=vertical]:w-2 aria-[orientation=vertical]:after:w-6"
           />
 
           <ResizablePanel

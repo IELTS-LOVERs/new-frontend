@@ -48,6 +48,7 @@ import {
 import { RichText } from "@/features/exam-engine/components/rich-text"
 import { RichTextEditor } from "@/features/rich-text/lazy-editor"
 import { RichDocView } from "@/features/rich-text/render"
+import { partitionWritingInstructions } from "@/features/exam-engine/lib/writing-layout"
 import { RICH_EDITOR_ENABLED } from "@/features/rich-text/feature-flag"
 import { ExamImage } from "@/features/exam-engine/components/exam-media"
 
@@ -271,24 +272,45 @@ export function WritingTaskEditorCard({
           )}
 
           {passagePreview ? (
-            <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-4 text-sm leading-relaxed">
-              <div className="rounded-md border border-border bg-surface p-3 font-medium text-foreground">
-                {promptDoc ? (
-                  <RichDocView doc={promptDoc} />
-                ) : promptText ? (
-                  <p className="whitespace-pre-line">
-                    <RichText text={promptText} />
-                  </p>
-                ) : (
-                  <span className="text-muted-foreground">Chưa nhập đề bài.</span>
-                )}
-              </div>
-              {instructions && (
-                <p className="whitespace-pre-line text-xs text-muted-foreground">
-                  {instructions}
-                </p>
-              )}
-            </div>
+            (() => {
+              const previewLayout = partitionWritingInstructions(
+                isTask2 ? "task2" : "task1",
+                instructions
+              )
+              return (
+                <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-4 text-sm leading-relaxed">
+                  <div className="rounded-md border border-border bg-muted/40 px-3 py-2">
+                    <p className="font-heading text-xs font-bold text-foreground">
+                      {isTask2 ? "Writing Task 2" : "Writing Task 1"}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {previewLayout.headerGuidance}
+                    </p>
+                  </div>
+                  {previewLayout.leadIn && (
+                    <p className="text-xs font-medium text-foreground">
+                      {previewLayout.leadIn}
+                    </p>
+                  )}
+                  <div className="rounded-md border border-border bg-surface p-3 font-medium text-foreground">
+                    {promptDoc ? (
+                      <RichDocView doc={promptDoc} />
+                    ) : promptText ? (
+                      <p className="whitespace-pre-line">
+                        <RichText text={promptText} />
+                      </p>
+                    ) : (
+                      <span className="text-muted-foreground">Chưa nhập đề bài.</span>
+                    )}
+                  </div>
+                  {previewLayout.afterPrompt && (
+                    <p className="whitespace-pre-line text-xs text-muted-foreground">
+                      {previewLayout.afterPrompt}
+                    </p>
+                  )}
+                </div>
+              )
+            })()
           ) : RICH_EDITOR_ENABLED ? (
             <RichTextEditor
               key={`writing-prompt-${active.id ?? activeIndex}-${active.part}`}

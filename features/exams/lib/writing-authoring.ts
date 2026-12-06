@@ -2,10 +2,10 @@ import { createClientId } from "@/lib/utils"
 import type { BuilderQuestionGroup, BuilderSection } from "@/lib/api/types"
 
 export const DEFAULT_WRITING_TASK_1_INSTRUCTIONS =
-  "Summarise the information by selecting and reporting the main features and make comparisons where relevant.\n\nWrite at least 150 words."
+  "Summarise the information by selecting and reporting the main features, and make comparisons where relevant."
 
 export const DEFAULT_WRITING_TASK_2_INSTRUCTIONS =
-  "You should spend about 40 minutes on this task.\n\nWrite about the following topic:\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience.\n\nWrite at least 250 words."
+  "Give reasons for your answer and include any relevant examples from your own knowledge or experience."
 
 export function defaultWritingInstructions(part: number): string {
   return part === 2

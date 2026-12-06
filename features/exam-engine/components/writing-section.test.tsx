@@ -322,7 +322,7 @@ describe("WritingSection", () => {
       name: "Kéo để chỉnh tỷ lệ đề bài và bài viết",
     })
     expect(sep.className).toContain("touch-none")
-    expect(sep.className).toContain("aria-[orientation=horizontal]:h-5")
+    expect(sep.className).toContain("aria-[orientation=horizontal]:h-2.5")
 
     // Đề bài nằm phía trên hướng dẫn (Task 2)
     rerender(
@@ -365,5 +365,64 @@ describe("WritingSection", () => {
     fireEvent.click(screen.getByRole("button", { name: /Thêm Body 3/i }))
     expect(screen.getByLabelText("4. Body 3")).toBeTruthy()
     expect(screen.getByLabelText("5. Conclusion")).toBeTruthy()
+  })
+
+  it("hiển thị bố cục chuẩn IELTS Task 2: dòng thời gian trên cùng, 'Write about the following topic:' nằm trên ô câu hỏi, hướng dẫn ở dưới và không lặp boilerplate cũ", () => {
+    const legacyTask2Section: CandidateSection = {
+      ...writingSection,
+      questionGroups: [
+        {
+          id: "g2-legacy",
+          groupType: "writing_task_2",
+          config: {},
+          instructions:
+            "You should spend about 40 minutes on this task.\n\nWrite about the following topic:\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience.\n\nWrite at least 250 words.",
+          questions: [
+            {
+              id: "q2-legacy",
+              questionNumber: 1,
+              prompt: "Factors outside the family are becoming more influential.",
+            },
+          ],
+        },
+      ],
+    }
+
+    render(
+      <WritingSection
+        section={legacyTask2Section}
+        answers={{}}
+        writingTask="task2"
+        onSwitchTask={vi.fn()}
+        onAnswer={vi.fn()}
+      />
+    )
+
+    const headerGuide = screen.getByText(
+      "You should spend about 40 minutes on this task. Write at least 250 words."
+    )
+    const leadIn = screen.getByText("Write about the following topic:")
+    const prompt = screen.getByText(
+      "Factors outside the family are becoming more influential."
+    )
+    const footerGuide = screen.getByText(
+      "Give reasons for your answer and include any relevant examples from your own knowledge or experience."
+    )
+
+    // Đúng thứ tự chuẩn IELTS: headerGuide -> leadIn -> prompt -> footerGuide
+    expect(
+      Boolean(headerGuide.compareDocumentPosition(leadIn) & Node.DOCUMENT_POSITION_FOLLOWING)
+    ).toBe(true)
+    expect(
+      Boolean(leadIn.compareDocumentPosition(prompt) & Node.DOCUMENT_POSITION_FOLLOWING)
+    ).toBe(true)
+    expect(
+      Boolean(prompt.compareDocumentPosition(footerGuide) & Node.DOCUMENT_POSITION_FOLLOWING)
+    ).toBe(true)
+
+    // "Write about the following topic:" nằm ngoài ô câu hỏi và chỉ xuất hiện đúng 1 lần
+    expect(screen.getAllByText(/Write about the following topic/i)).toHaveLength(1)
+    expect(leadIn.closest("div")?.contains(prompt)).toBe(true)
+    expect(prompt.closest(".bg-surface")?.contains(leadIn)).toBe(false)
   })
 })

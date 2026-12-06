@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { MediaImages } from "@/features/exam-engine/components/exam-media"
 import { RichText } from "@/features/exam-engine/components/rich-text"
 import { RichDocView } from "@/features/rich-text/render"
+import { partitionWritingInstructions } from "@/features/exam-engine/lib/writing-layout"
 import type { WritingTaskGradingView, WritingTaskType } from "@/lib/api/types"
 import { WRITING_TASK_TYPE_LABEL } from "@/lib/format"
 
@@ -52,13 +53,24 @@ function WritingTaskPanel({
       ? WRITING_TASK_TYPE_LABEL[taskData.writingTaskType as WritingTaskType]
       : null
 
+  const instructionLayout = partitionWritingInstructions(
+    taskNumber === 1 ? "task1" : "task2",
+    taskData.instructions,
+    taskData.instructionsDoc
+  )
+
   return (
     <div className="flex flex-col gap-4">
       <Card padding="default" className="bg-muted/20">
         <CardHeader className="mb-2 flex-row items-center justify-between gap-2">
-          <CardTitle className="font-mono text-xs font-semibold tracking-wider text-primary uppercase">
-            Đề bài Task {taskNumber}
-          </CardTitle>
+          <div>
+            <CardTitle className="font-mono text-xs font-semibold tracking-wider text-primary uppercase">
+              Đề bài Task {taskNumber}
+            </CardTitle>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {instructionLayout.headerGuidance}
+            </p>
+          </div>
           {subtypeLabel && (
             <Badge variant="outline" className="font-mono text-[10px] font-medium">
               {subtypeLabel}
@@ -66,7 +78,13 @@ function WritingTaskPanel({
           )}
         </CardHeader>
         <CardContent className="space-y-3 text-sm leading-relaxed text-foreground">
-          <div className="text-[15px] leading-relaxed font-semibold text-foreground">
+          {instructionLayout.leadIn && (
+            <p className="text-xs font-medium text-foreground">
+              {instructionLayout.leadIn}
+            </p>
+          )}
+
+          <div className="rounded-md border border-border bg-surface p-3 text-[15px] leading-relaxed font-semibold text-foreground">
             {taskData.promptDoc ? (
               <RichDocView
                 doc={taskData.promptDoc}
@@ -83,13 +101,13 @@ function WritingTaskPanel({
             )}
           </div>
 
-          {taskData.instructionsDoc ? (
-            <div className="rounded-md border border-border/70 bg-background/70 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-              <RichDocView doc={taskData.instructionsDoc} />
+          {instructionLayout.afterPromptDoc ? (
+            <div className="text-xs leading-relaxed text-muted-foreground">
+              <RichDocView doc={instructionLayout.afterPromptDoc} />
             </div>
-          ) : taskData.instructions ? (
-            <div className="rounded-md border border-border/70 bg-background/70 px-3 py-2 text-xs leading-relaxed whitespace-pre-line text-muted-foreground">
-              {taskData.instructions}
+          ) : instructionLayout.afterPrompt ? (
+            <div className="text-xs leading-relaxed whitespace-pre-line text-muted-foreground">
+              {instructionLayout.afterPrompt}
             </div>
           ) : null}
 
