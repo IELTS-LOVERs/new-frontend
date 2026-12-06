@@ -66,16 +66,6 @@ function WritingTaskPanel({
           )}
         </CardHeader>
         <CardContent className="space-y-3 text-sm leading-relaxed text-foreground">
-          {taskData.instructionsDoc ? (
-            <div className="rounded-md border border-border/70 bg-background/70 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-              <RichDocView doc={taskData.instructionsDoc} />
-            </div>
-          ) : taskData.instructions ? (
-            <div className="rounded-md border border-border/70 bg-background/70 px-3 py-2 text-xs leading-relaxed whitespace-pre-line text-muted-foreground">
-              {taskData.instructions}
-            </div>
-          ) : null}
-
           <div className="text-[15px] leading-relaxed font-semibold text-foreground">
             {taskData.promptDoc ? (
               <RichDocView
@@ -92,6 +82,16 @@ function WritingTaskPanel({
               </p>
             )}
           </div>
+
+          {taskData.instructionsDoc ? (
+            <div className="rounded-md border border-border/70 bg-background/70 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+              <RichDocView doc={taskData.instructionsDoc} />
+            </div>
+          ) : taskData.instructions ? (
+            <div className="rounded-md border border-border/70 bg-background/70 px-3 py-2 text-xs leading-relaxed whitespace-pre-line text-muted-foreground">
+              {taskData.instructions}
+            </div>
+          ) : null}
 
           <MediaImages
             media={taskData.media}

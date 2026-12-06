@@ -270,4 +270,100 @@ describe("WritingSection", () => {
       "Conclusion"
     )
   })
+
+  it("chống lặp ảnh khi ảnh nằm trùng ở section/group/question, đưa đề bài lên trước hướng dẫn và có thanh kéo touch-none", () => {
+    mockIsMobile.mockReturnValue(true)
+    const duplicateImg = {
+      id: "img-chart-1",
+      url: "https://cdn.example.com/chart.png?sig=abc",
+      type: "image" as const,
+      originalName: "chart.png",
+    }
+
+    const sectionWithDuplicates: CandidateSection = {
+      ...writingSection,
+      media: [duplicateImg],
+      questionGroups: writingSection.questionGroups?.map((g, idx) =>
+        idx === 0
+          ? {
+              ...g,
+              media: [duplicateImg],
+              questions: g.questions.map((q) => ({
+                ...q,
+                media: [{ ...duplicateImg, url: "https://cdn.example.com/chart.png?sig=xyz" }],
+              })),
+            }
+          : g
+      ),
+    }
+
+    const { rerender } = render(
+      <WritingSection
+        section={sectionWithDuplicates}
+        answers={{}}
+        writingTask="task1"
+        onSwitchTask={vi.fn()}
+        onAnswer={vi.fn()}
+      />
+    )
+
+    // 1 ảnh trùng ở 3 nơi chỉ render đúng 1 lần
+    expect(screen.getAllByAltText("chart.png")).toHaveLength(1)
+
+    // Đề bài nằm phía trên hướng dẫn (Task 1)
+    const prompt1 = screen.getByText("Chart prompt")
+    const instr1 = screen.getByText("Summarise the information.")
+    expect(
+      Boolean(prompt1.compareDocumentPosition(instr1) & Node.DOCUMENT_POSITION_FOLLOWING)
+    ).toBe(true)
+
+    // Thanh kéo phân chia touch-none dễ kéo
+    const sep = screen.getByRole("separator", {
+      name: "Kéo để chỉnh tỷ lệ đề bài và bài viết",
+    })
+    expect(sep.className).toContain("touch-none")
+    expect(sep.className).toContain("aria-[orientation=horizontal]:h-5")
+
+    // Đề bài nằm phía trên hướng dẫn (Task 2)
+    rerender(
+      <WritingSection
+        section={sectionWithDuplicates}
+        answers={{}}
+        writingTask="task2"
+        onSwitchTask={vi.fn()}
+        onAnswer={vi.fn()}
+      />
+    )
+    const prompt2 = screen.getByText("Essay prompt")
+    const instr2 = screen.getByText("Write an essay.")
+    expect(
+      Boolean(prompt2.compareDocumentPosition(instr2) & Node.DOCUMENT_POSITION_FOLLOWING)
+    ).toBe(true)
+  })
+
+  it("hiển thị khung 4 đoạn Task 2 là Introduction, Body 1, Body 2, Conclusion và chèn Body 3 trước Conclusion", () => {
+    const onAnswer = vi.fn()
+    render(
+      <WritingSection
+        section={writingSection}
+        answers={{}}
+        writingTask="task2"
+        examKind="practice"
+        onSwitchTask={vi.fn()}
+        onAnswer={onAnswer}
+      />
+    )
+
+    fireEvent.click(screen.getByRole("radio", { name: "Khung 4 đoạn" }))
+
+    expect(screen.getByLabelText("1. Introduction")).toBeTruthy()
+    expect(screen.getByLabelText("2. Body 1")).toBeTruthy()
+    expect(screen.getByLabelText("3. Body 2")).toBeTruthy()
+    expect(screen.getByLabelText("4. Conclusion")).toBeTruthy()
+    expect(screen.queryByLabelText(/Overview/i)).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: /Thêm Body 3/i }))
+    expect(screen.getByLabelText("4. Body 3")).toBeTruthy()
+    expect(screen.getByLabelText("5. Conclusion")).toBeTruthy()
+  })
 })

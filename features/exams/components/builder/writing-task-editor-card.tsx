@@ -272,11 +272,6 @@ export function WritingTaskEditorCard({
 
           {passagePreview ? (
             <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-4 text-sm leading-relaxed">
-              {instructions && (
-                <p className="whitespace-pre-line text-xs text-muted-foreground">
-                  {instructions}
-                </p>
-              )}
               <div className="rounded-md border border-border bg-surface p-3 font-medium text-foreground">
                 {promptDoc ? (
                   <RichDocView doc={promptDoc} />
@@ -288,6 +283,11 @@ export function WritingTaskEditorCard({
                   <span className="text-muted-foreground">Chưa nhập đề bài.</span>
                 )}
               </div>
+              {instructions && (
+                <p className="whitespace-pre-line text-xs text-muted-foreground">
+                  {instructions}
+                </p>
+              )}
             </div>
           ) : RICH_EDITOR_ENABLED ? (
             <RichTextEditor

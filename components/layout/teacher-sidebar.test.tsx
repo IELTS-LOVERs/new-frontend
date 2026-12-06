@@ -231,4 +231,16 @@ describe("TeacherSidebarContent", () => {
     expect(screen.getByText("Tổng quan & Phân tích")).toBeTruthy()
     expect(screen.getByText("Học liệu")).toBeTruthy()
   })
+
+  it("shows Chuyển sang Quản trị link to /admin only for admin users", () => {
+    useAuthStore.getState().setAuth(makeUser("teacher"), "token-t")
+    const { unmount } = render(<TeacherSidebarContent />)
+    expect(screen.queryByRole("link", { name: "Chuyển sang Quản trị" })).toBeNull()
+    unmount()
+
+    useAuthStore.getState().setAuth(makeUser("admin"), "token-a")
+    render(<TeacherSidebarContent />)
+    const adminSwitch = screen.getByRole("link", { name: "Chuyển sang Quản trị" })
+    expect(adminSwitch.getAttribute("href")).toBe("/admin")
+  })
 })

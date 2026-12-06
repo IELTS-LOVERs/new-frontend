@@ -17,7 +17,7 @@ import { formatBand } from "@/lib/format"
 import { AddStudentsDialog } from "./_components/add-students-dialog"
 import { ClassAnalyticsTab } from "./_components/class-analytics-tab"
 import { ClassAssignmentsTab } from "./_components/class-assignments-tab"
-import { ClassMetadataDialog } from "./_components/class-metadata-dialog"
+import { ClassMetadataDialog, formatClassScheduleSummary } from "./_components/class-metadata-dialog"
 import { ClassSpeakingDialog } from "./_components/class-speaking-dialog"
 import { ClassDetailHeader } from "./_components/class-detail-header"
 import { ClassRosterTable } from "./_components/class-roster-table"
@@ -107,6 +107,10 @@ export default function ClassDetailPage() {
       <section className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
         <p className="text-sm tabular-nums text-muted-foreground">
           {s.klass.level ? `${s.klass.level} · ` : ""}Mục tiêu Band {formatBand(s.klass.targetBand)}
+          {(() => {
+            const scheduleText = formatClassScheduleSummary(s.klass.schedule)
+            return scheduleText ? ` · ${scheduleText}` : ""
+          })()}
         </p>
         <div className="flex flex-wrap gap-1.5">
           <Button type="button" variant="ghost" size="sm" onClick={() => setOpenDialog("settings")}><IconSettings aria-hidden /> Cài đặt lớp</Button>

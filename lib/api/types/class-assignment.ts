@@ -3,6 +3,12 @@ import type { ExamKind, ExamScoringMode } from "./exam"
 import type { ExamItemAnalysisRow } from "./product-intelligence"
 import type { AttemptScores, SubmissionStatus } from "./attempt"
 
+export interface ClassScheduleSession {
+  dayOfWeek: number
+  startTime?: string
+  endTime?: string
+}
+
 export interface ClassMetadata {
   targetBand?: number | null
   level?: string | null
@@ -10,6 +16,7 @@ export interface ClassMetadata {
     daysOfWeek?: number[]
     startTime?: string
     endTime?: string
+    sessions?: ClassScheduleSession[]
     timezone?: string
     nextSessionAt?: string
   } | null

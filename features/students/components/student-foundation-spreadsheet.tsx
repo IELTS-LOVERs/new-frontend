@@ -408,15 +408,15 @@ export function StudentFoundationSpreadsheet({
         aria-label="Bảng điểm các cột mốc của học viên"
         className="overflow-x-auto rounded-lg border border-border bg-surface shadow-[var(--elevation-card)]"
       >
-        <table className="w-full min-w-[1380px] border-collapse text-xs">
+        <table className="w-full min-w-[1380px] border-separate border-spacing-0 text-xs">
           <thead>
-            <tr className="border-b border-border bg-subtle text-left text-[11px] text-foreground">
+            <tr className="bg-subtle text-left text-[11px] text-foreground">
               <th
                 scope="col"
                 rowSpan={2}
-                className="sticky left-0 z-20 min-w-[184px] max-w-[220px] border-r border-border bg-subtle px-3 py-2 font-semibold shadow-[4px_0_8px_-4px_rgb(17_22_31/0.08)]"
+                className="sticky left-0 z-20 w-[220px] min-w-[220px] max-w-[220px] border-r border-b border-border bg-subtle px-3 py-2 font-semibold shadow-[4px_0_8px_-4px_rgb(17_22_31/0.08)]"
               >
-                Học viên
+                <div className="w-[196px]">Học viên</div>
               </th>
               {MILESTONE_DEFINITIONS.map((def) => {
                 const firstDate = students
@@ -428,7 +428,7 @@ export function StudentFoundationSpreadsheet({
                     key={def.key}
                     scope="colgroup"
                     colSpan={4}
-                    className="border-r border-border px-2 py-1.5 text-center font-semibold"
+                    className="border-r border-b border-border px-2 py-1.5 text-center font-semibold"
                   >
                     {isEditing ? (
                       <div className="flex items-center justify-center gap-1.5">
@@ -458,14 +458,14 @@ export function StudentFoundationSpreadsheet({
               <th
                 scope="col"
                 rowSpan={2}
-                className="min-w-[78px] border-r border-border px-2 py-2 text-center font-semibold"
+                className="min-w-[78px] border-r border-b border-border px-2 py-2 text-center font-semibold"
               >
                 Lớp
               </th>
               <th
                 scope="col"
                 rowSpan={2}
-                className="min-w-[72px] border-r border-border px-2 py-2 text-center font-semibold"
+                className="min-w-[72px] border-r border-b border-border px-2 py-2 text-center font-semibold"
               >
                 Mục tiêu
               </th>
@@ -473,7 +473,7 @@ export function StudentFoundationSpreadsheet({
                 scope="col"
                 rowSpan={2}
                 className={cn(
-                  "border-r border-border px-2 py-2 text-center font-semibold",
+                  "border-r border-b border-border px-2 py-2 text-center font-semibold",
                   isEditing ? "min-w-[124px]" : "min-w-[96px]"
                 )}
               >
@@ -482,33 +482,33 @@ export function StudentFoundationSpreadsheet({
               <th
                 scope="col"
                 rowSpan={2}
-                className="min-w-[84px] border-r border-border px-2 py-2 text-center font-semibold"
+                className="min-w-[84px] border-r border-b border-border px-2 py-2 text-center font-semibold"
               >
                 Học phí
               </th>
               <th
                 scope="col"
                 rowSpan={2}
-                className="min-w-[120px] border-r border-border px-2 py-2 font-semibold"
+                className="min-w-[120px] border-r border-b border-border px-2 py-2 font-semibold"
               >
                 SĐT
               </th>
               <th
                 scope="col"
                 rowSpan={2}
-                className="min-w-[150px] px-2.5 py-2 font-semibold"
+                className="min-w-[150px] border-b border-border px-2.5 py-2 font-semibold"
               >
                 Ghi chú
               </th>
             </tr>
-            <tr className="border-b border-border bg-muted/45 text-center text-[10px] text-muted-foreground">
+            <tr className="bg-muted/45 text-center text-[10px] text-muted-foreground">
               {MILESTONE_DEFINITIONS.map((def) =>
                 MILESTONE_SKILL_DEFINITIONS.map((sk, skIdx) => (
                   <th
                     key={`${def.key}-${sk.key}`}
                     scope="col"
                     className={cn(
-                      "w-[48px] border-r border-border/50 px-1 py-1 font-sans font-semibold tracking-[-0.03em]",
+                      "w-[48px] border-r border-b border-border border-r-border/50 px-1 py-1 font-sans font-semibold tracking-[-0.03em]",
                       skIdx === MILESTONE_SKILL_DEFINITIONS.length - 1 &&
                         "border-r-border"
                     )}
@@ -521,7 +521,7 @@ export function StudentFoundationSpreadsheet({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-border bg-surface">
+          <tbody className="bg-surface">
             {students.map((student) => {
               const draft = getDraft(student)
               const milestoneRecord = draftToMilestoneRecord(draft.milestones)
@@ -542,28 +542,34 @@ export function StudentFoundationSpreadsheet({
                 >
                   <th
                     scope="row"
-                    className="sticky left-0 z-10 border-r border-border bg-surface px-3 py-2 text-left align-middle font-normal shadow-[4px_0_8px_-4px_rgb(17_22_31/0.08)] group-hover:bg-subtle/40"
+                    className="sticky left-0 z-10 w-[220px] min-w-[220px] max-w-[220px] border-r border-b border-border bg-surface px-3 py-2 text-left align-middle font-normal shadow-[4px_0_8px_-4px_rgb(17_22_31/0.08)] group-last:border-b-0 group-hover:bg-subtle/40"
                   >
-                    <Link
-                      href={`/teacher/students/${student.id}/progress`}
-                      className="block truncate font-semibold text-foreground hover:text-primary hover:underline"
-                    >
-                      {student.fullName}
-                    </Link>
-                    {student.email && (
-                      <p className="truncate text-[11px] text-muted-foreground">
-                        {student.email}
-                      </p>
-                    )}
-                    {student.classes && student.classes.length > 0 && (
-                      <div className="mt-0.5 flex flex-wrap gap-1">
-                        {student.classes.slice(0, 2).map((cls) => (
-                          <Badge key={cls.id} variant="neutral" className="h-4 px-1 text-[10px]">
-                            {cls.name}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
+                    <div className="w-[196px] min-w-0">
+                      <Link
+                        href={`/teacher/students/${student.id}/progress`}
+                        title={student.fullName}
+                        className="block truncate font-semibold text-foreground hover:text-primary hover:underline"
+                      >
+                        {student.fullName}
+                      </Link>
+                      {student.email && (
+                        <p
+                          title={student.email}
+                          className="truncate text-[11px] text-muted-foreground"
+                        >
+                          {student.email}
+                        </p>
+                      )}
+                      {student.classes && student.classes.length > 0 && (
+                        <div className="mt-0.5 flex flex-wrap gap-1">
+                          {student.classes.slice(0, 2).map((cls) => (
+                            <Badge key={cls.id} variant="neutral" className="h-4 px-1 text-[10px]">
+                              {cls.name}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </th>
 
                   {MILESTONE_DEFINITIONS.map((def) =>
@@ -586,7 +592,7 @@ export function StudentFoundationSpreadsheet({
                               : `${def.label} · ${sk.label}`
                           }
                           className={cn(
-                            "border-r border-border/50 align-middle",
+                            "border-r border-b border-border border-r-border/50 align-middle group-last:border-b-0",
                             isEditing ? "p-1" : "px-1 py-1.5 text-center",
                             skIdx === MILESTONE_SKILL_DEFINITIONS.length - 1 &&
                               "border-r-border"
@@ -655,7 +661,7 @@ export function StudentFoundationSpreadsheet({
                     })
                   )}
 
-                  <td className="border-r border-border px-2 py-1.5 text-center align-middle">
+                  <td className="border-r border-b border-border px-2 py-1.5 text-center align-middle group-last:border-b-0">
                     {isEditing ? (
                       <input
                         aria-label={`Lớp của ${student.fullName}`}
@@ -679,7 +685,7 @@ export function StudentFoundationSpreadsheet({
                     )}
                   </td>
 
-                  <td className="border-r border-border px-2 py-1.5 text-center align-middle">
+                  <td className="border-r border-b border-border px-2 py-1.5 text-center align-middle group-last:border-b-0">
                     {isEditing ? (
                       <input
                         type="number"
@@ -704,7 +710,7 @@ export function StudentFoundationSpreadsheet({
                     )}
                   </td>
 
-                  <td className="border-r border-border px-2 py-1.5 text-center align-middle">
+                  <td className="border-r border-b border-border px-2 py-1.5 text-center align-middle group-last:border-b-0">
                     {isEditing ? (
                       <div className="flex flex-col items-center gap-1">
                         <DatePicker
@@ -750,7 +756,7 @@ export function StudentFoundationSpreadsheet({
                     )}
                   </td>
 
-                  <td className="border-r border-border px-2 py-1.5 text-center align-middle">
+                  <td className="border-r border-b border-border px-2 py-1.5 text-center align-middle group-last:border-b-0">
                     {isEditing ? (
                       <input
                         aria-label={`Học phí của ${student.fullName}`}
@@ -774,7 +780,7 @@ export function StudentFoundationSpreadsheet({
                     )}
                   </td>
 
-                  <td className="border-r border-border px-2 py-1.5 align-middle">
+                  <td className="border-r border-b border-border px-2 py-1.5 align-middle group-last:border-b-0">
                     {isEditing ? (
                       <div className="flex flex-col gap-1">
                         <input
@@ -818,7 +824,7 @@ export function StudentFoundationSpreadsheet({
                     )}
                   </td>
 
-                  <td className="px-2.5 py-1.5 align-middle">
+                  <td className="border-b border-border px-2.5 py-1.5 align-middle group-last:border-b-0">
                     {isEditing ? (
                       <input
                         aria-label={`Ghi chú của ${student.fullName}`}

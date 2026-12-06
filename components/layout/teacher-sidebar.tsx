@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
+  IconArrowsExchange,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconPlus,
@@ -412,6 +413,46 @@ export function TeacherSidebarContent({ onNavigate, isMobile = false }: TeacherS
           </div>
         ))}
       </nav>
+
+      {isAdmin && (
+        <div className={cn("px-2 pb-2", collapsed && "flex justify-center")}>
+          {collapsed ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  asChild
+                  variant="outline"
+                  size="icon"
+                  className="size-9 rounded-md border-border bg-surface text-text-secondary hover:border-border-strong hover:text-primary"
+                >
+                  <Link
+                    href="/admin"
+                    onClick={onNavigate}
+                    aria-label="Chuyển sang Quản trị"
+                  >
+                    <IconArrowsExchange size={16} aria-hidden />
+                  </Link>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                Chuyển sang Quản trị
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="w-full justify-between gap-2 rounded-md border-border bg-surface px-2.5 text-xs font-medium text-text-secondary hover:border-border-strong hover:text-primary"
+            >
+              <Link href="/admin" onClick={onNavigate}>
+                <span className="truncate">Chuyển sang Quản trị</span>
+                <IconArrowsExchange size={15} className="shrink-0" aria-hidden />
+              </Link>
+            </Button>
+          )}
+        </div>
+      )}
 
       {/* User profile footer */}
       <SidebarUserFooter

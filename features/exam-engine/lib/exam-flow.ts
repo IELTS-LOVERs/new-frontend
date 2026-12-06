@@ -89,6 +89,28 @@ export interface WritingQuestionView {
   media?: MediaItem[]
 }
 
+/**
+ * Deduplicate media items by `id` or normalized URL path (ignoring query string
+ * differences on presigned URLs) while preserving first-seen order.
+ */
+export function dedupeMediaItems(
+  items: ReadonlyArray<MediaItem> | undefined | null
+): MediaItem[] {
+  const seenIds = new Set<string>()
+  const seenUrls = new Set<string>()
+  const result: MediaItem[] = []
+  for (const item of items ?? []) {
+    if (!item) continue
+    const normalizedUrl = item.url ? item.url.split("?")[0] : ""
+    if (item.id && seenIds.has(item.id)) continue
+    if (normalizedUrl && seenUrls.has(normalizedUrl)) continue
+    if (item.id) seenIds.add(item.id)
+    if (normalizedUrl) seenUrls.add(normalizedUrl)
+    result.push(item)
+  }
+  return result
+}
+
 /** Locate the (optional) writing task question inside a writing section. */
 export function findWritingQuestion(
   section: CandidateSection,
@@ -108,8 +130,8 @@ export function findWritingQuestion(
     content: group?.instructions || section.instructions || undefined,
     instructionsDoc: group?.instructionsDoc ?? section.instructionsDoc ?? null,
     writingTaskType,
-    // Group-level image (e.g. Task 1 chart) first, then per-question media.
-    media: [...(group?.media ?? []), ...(q.media ?? [])],
+    // Group-level image (e.g. Task 1 chart) first, then per-question media, deduplicated.
+    media: dedupeMediaItems([...(group?.media ?? []), ...(q.media ?? [])]),
   }
 }
 

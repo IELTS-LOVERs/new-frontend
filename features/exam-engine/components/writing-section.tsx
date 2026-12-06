@@ -13,22 +13,55 @@ import { Textarea } from "@/components/ui/textarea"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { WRITING_TASK_TYPE_LABEL } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { countWords, findWritingQuestion } from "@/features/exam-engine/lib/exam-flow"
+import {
+  countWords,
+  dedupeMediaItems,
+  findWritingQuestion,
+} from "@/features/exam-engine/lib/exam-flow"
 import { RichDocView } from "@/features/rich-text/render"
 import { RichText } from "@/features/exam-engine/components/rich-text"
-import { ExamImage, MediaImages } from "@/features/exam-engine/components/exam-media"
+import { MediaImages } from "@/features/exam-engine/components/exam-media"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useExamSessionStore } from "@/stores/exam-session.store"
 import type { CandidateExam, CandidateSection, WritingTaskType } from "@/lib/api/types"
 
-export const WRITING_PARAGRAPH_LABELS = [
+export const WRITING_TASK1_PARAGRAPH_LABELS = [
   "Introduction",
   "Overview",
   "Body 1",
   "Body 2",
 ] as const
 
+export const WRITING_TASK2_PARAGRAPH_LABELS = [
+  "Introduction",
+  "Body 1",
+  "Body 2",
+  "Conclusion",
+] as const
+
+export const WRITING_PARAGRAPH_LABELS = WRITING_TASK1_PARAGRAPH_LABELS
+
 export const WRITING_OPTIONAL_BODY3_LABEL = "Body 3"
+
+export function getWritingParagraphLabels(
+  task: "task1" | "task2",
+  includeBody3: boolean
+): readonly string[] {
+  if (task === "task2") {
+    return includeBody3
+      ? ([
+          "Introduction",
+          "Body 1",
+          "Body 2",
+          WRITING_OPTIONAL_BODY3_LABEL,
+          "Conclusion",
+        ] as const)
+      : WRITING_TASK2_PARAGRAPH_LABELS
+  }
+  return includeBody3
+    ? ([...WRITING_TASK1_PARAGRAPH_LABELS, WRITING_OPTIONAL_BODY3_LABEL] as const)
+    : WRITING_TASK1_PARAGRAPH_LABELS
+}
 
 export function splitWritingParagraphs(
   text: string
@@ -100,7 +133,11 @@ export function WritingSection({
   const task2Q = findWritingQuestion(section, "writing_task_2")
   // Single-task Writing practice can contain only Task 1 or only Task 2.
   const effectiveTask: "task1" | "task2" =
-    writingTask === "task1" && !task1Q && task2Q ? "task2" : writingTask
+    writingTask === "task1" && !task1Q && task2Q
+      ? "task2"
+      : writingTask === "task2" && !task2Q && task1Q
+        ? "task1"
+        : writingTask
   const currentQ = effectiveTask === "task1" ? task1Q : task2Q
   const text = currentQ ? (answers[currentQ.id]?.value ?? "") : ""
   const wordCount = countWords(text)
@@ -148,9 +185,7 @@ export function WritingSection({
       : splitWritingParagraphs(text)
   }, [cachedDraft, text, body3Visible])
 
-  const visibleSlotLabels = body3Visible
-    ? ([...WRITING_PARAGRAPH_LABELS, WRITING_OPTIONAL_BODY3_LABEL] as const)
-    : WRITING_PARAGRAPH_LABELS
+  const visibleSlotLabels = getWritingParagraphLabels(effectiveTask, body3Visible)
 
   const handleEditorModeChange = (val: string) => {
     if (val !== "free" && val !== "structured") return
@@ -174,24 +209,41 @@ export function WritingSection({
     const nextVisible = !body3Visible
     setBody3EnabledByQ((prev) => ({ ...prev, [currentQ.id]: nextVisible }))
     if (nextVisible) {
-      const nextSlots = [
-        slots[0] ?? "",
-        slots[1] ?? "",
-        slots[2] ?? "",
-        slots[3] ?? "",
-        "",
-      ]
+      const nextSlots =
+        effectiveTask === "task2"
+          ? [
+              slots[0] ?? "",
+              slots[1] ?? "",
+              slots[2] ?? "",
+              "",
+              slots[3] ?? "",
+            ]
+          : [
+              slots[0] ?? "",
+              slots[1] ?? "",
+              slots[2] ?? "",
+              slots[3] ?? "",
+              "",
+            ]
       setSlotDrafts((prev) => ({
         ...prev,
         [currentQ.id]: { slots: nextSlots, serialized: text },
       }))
     } else {
-      const merged4 = [
-        slots[0] ?? "",
-        slots[1] ?? "",
-        slots[2] ?? "",
-        [slots[3], slots[4]].filter((s) => Boolean(s?.trim())).join("\n\n"),
-      ]
+      const merged4 =
+        effectiveTask === "task2"
+          ? [
+              slots[0] ?? "",
+              slots[1] ?? "",
+              [slots[2], slots[3]].filter((s) => Boolean(s?.trim())).join("\n\n"),
+              slots[4] ?? "",
+            ]
+          : [
+              slots[0] ?? "",
+              slots[1] ?? "",
+              slots[2] ?? "",
+              [slots[3], slots[4]].filter((s) => Boolean(s?.trim())).join("\n\n"),
+            ]
       const serialized = serializeWritingParagraphs(merged4)
       setSlotDrafts((prev) => ({
         ...prev,
@@ -220,13 +272,17 @@ export function WritingSection({
       ? WRITING_TASK_TYPE_LABEL[currentQ.writingTaskType as WritingTaskType]
       : null
 
+  const taskImages = React.useMemo(
+    () =>
+      dedupeMediaItems([
+        ...(currentQ?.media ?? []),
+        ...(section.media ?? []),
+      ]).filter((m) => m.type === "image"),
+    [currentQ?.media, section.media]
+  )
+
   const promptPane = (
-    <div
-      className={cn(
-        "space-y-4 overflow-y-auto bg-card p-4 sm:p-6 md:h-full md:w-1/2 md:space-y-5 md:p-8",
-        isMobile ? "h-full w-full" : "h-1/2 w-full"
-      )}
-    >
+    <div className="h-full w-full space-y-4 overflow-y-auto bg-card p-4 sm:p-6 md:space-y-5 md:p-8">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
         <div className="flex flex-wrap gap-2">
           {task1Q && (
@@ -282,17 +338,6 @@ export function WritingSection({
               </span>
             </div>
 
-            {currentQ.instructionsDoc ? (
-              <RichDocView
-                doc={currentQ.instructionsDoc}
-                className="text-sm leading-relaxed text-muted-foreground"
-              />
-            ) : currentQ.content ? (
-              <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
-                <RichText text={currentQ.content} />
-              </p>
-            ) : null}
-
             <div className="rounded-md border border-border bg-surface p-3.5 sm:p-4">
               {currentQ.promptDoc ? (
                 <RichDocView
@@ -305,37 +350,31 @@ export function WritingSection({
                 </p>
               )}
             </div>
+
+            {currentQ.instructionsDoc ? (
+              <RichDocView
+                doc={currentQ.instructionsDoc}
+                className="text-sm leading-relaxed text-muted-foreground"
+              />
+            ) : currentQ.content ? (
+              <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
+                <RichText text={currentQ.content} />
+              </p>
+            ) : null}
           </div>
 
-          {currentQ.media?.map((m) =>
-            m.type === "image" ? (
-              <ExamImage
-                key={m.id}
-                src={m.url}
-                alt={m.originalName ?? "Hình ảnh đề bài"}
-                zoomable
-                className="mx-auto max-h-[320px] w-auto rounded-lg border border-border bg-white p-2 object-contain"
-              />
-            ) : null
-          )}
+          <MediaImages
+            media={taskImages}
+            zoomable
+            imageClassName="mx-auto max-h-[320px] w-auto bg-white p-2 object-contain"
+          />
         </div>
       )}
-
-      <MediaImages
-        media={section.media}
-        zoomable
-        imageClassName="mx-auto max-h-[320px] w-auto bg-white p-2 object-contain"
-      />
     </div>
   )
 
   const editorPane = (
-    <div
-      className={cn(
-        "flex flex-col bg-background md:h-full md:w-1/2",
-        isMobile ? "h-full w-full" : "h-1/2 w-full"
-      )}
-    >
+    <div className="flex h-full w-full flex-col bg-background">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/20 px-4 py-2 sm:px-6 sm:py-3">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <span className="font-mono text-sm font-bold tabular-nums text-foreground">
@@ -458,8 +497,8 @@ export function WritingSection({
         <ResizablePanelGroup orientation="vertical" className="h-full w-full">
           <ResizablePanel
             defaultSize={42}
-            minSize={20}
-            className="overflow-hidden border-b border-border bg-card"
+            minSize={18}
+            className="overflow-hidden bg-card"
           >
             {promptPane}
           </ResizablePanel>
@@ -467,21 +506,41 @@ export function WritingSection({
           <ResizableHandle
             withHandle
             aria-label="Kéo để chỉnh tỷ lệ đề bài và bài viết"
+            className="cursor-row-resize touch-none bg-muted/90 transition-colors hover:bg-muted active:bg-primary/15 aria-[orientation=horizontal]:h-5 aria-[orientation=horizontal]:border-y aria-[orientation=horizontal]:border-border aria-[orientation=horizontal]:after:h-10 [&>div]:h-1.5 [&>div]:w-12 [&>div]:rounded-full [&>div]:bg-border-strong"
           />
 
           <ResizablePanel
             defaultSize={58}
-            minSize={28}
+            minSize={22}
             className="overflow-hidden bg-background"
           >
             {editorPane}
           </ResizablePanel>
         </ResizablePanelGroup>
       ) : (
-        <div className="flex h-full flex-row divide-x divide-border">
-          {promptPane}
-          {editorPane}
-        </div>
+        <ResizablePanelGroup orientation="horizontal" className="h-full w-full">
+          <ResizablePanel
+            defaultSize={50}
+            minSize={28}
+            className="overflow-hidden border-r border-border bg-card"
+          >
+            {promptPane}
+          </ResizablePanel>
+
+          <ResizableHandle
+            withHandle
+            aria-label="Kéo để chỉnh tỷ lệ đề bài và bài viết"
+            className="w-2 touch-none bg-border/60 transition-colors hover:bg-primary/40 active:bg-primary/60"
+          />
+
+          <ResizablePanel
+            defaultSize={50}
+            minSize={28}
+            className="overflow-hidden bg-background"
+          >
+            {editorPane}
+          </ResizablePanel>
+        </ResizablePanelGroup>
       )}
     </div>
   )

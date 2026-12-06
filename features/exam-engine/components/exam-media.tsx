@@ -7,6 +7,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { dedupeMediaItems } from "@/features/exam-engine/lib/exam-flow"
 import { cn } from "@/lib/utils"
 import { IconPhoto, IconRefresh, IconZoomIn } from "@tabler/icons-react"
 import type { MediaItem } from "@/lib/api/types"
@@ -160,7 +161,9 @@ export function MediaImages({
   imageClassName?: string
   zoomable?: boolean
 }) {
-  const images = (media ?? []).filter((m) => m.type === "image")
+  const images = dedupeMediaItems(
+    (media ?? []).filter((m) => m.type === "image")
+  )
   if (images.length === 0) return null
   return (
     <div className={cn("space-y-3", className)}>
