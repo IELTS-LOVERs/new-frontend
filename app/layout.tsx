@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next"
-import { Google_Sans, Google_Sans_Code, Newsreader } from "next/font/google"
 import Script from "next/script"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -45,29 +44,8 @@ export const viewport: Viewport = {
   ],
 }
 
-const googleSans = Google_Sans({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-sans",
-  display: "swap",
-})
-
-const googleSansCode = Google_Sans_Code({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-mono",
-  display: "swap",
-})
-
-const newsreaderSerif = Newsreader({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-newsreader",
-  display: "swap",
-})
+const GOOGLE_FONTS_HREF =
+  "https://fonts.googleapis.com/css2?family=Google+Sans:ital,wght@0,400..700;1,400..700&family=Google+Sans+Code:ital,wght@0,400..700;1,400..700&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&display=swap"
 
 export default function RootLayout({
   children,
@@ -79,12 +57,18 @@ export default function RootLayout({
       lang="vi"
       suppressHydrationWarning
       className={cn(
-        "antialiased font-sans [--font-heading:var(--font-sans)]",
-        googleSansCode.variable,
-        googleSans.variable,
-        newsreaderSerif.variable
+        "antialiased font-sans [--font-heading:var(--font-sans)]"
       )}
     >
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
+      </head>
       <body>
         <Script id="taste-hero-enter" strategy="beforeInteractive">
           {`document.documentElement.classList.add('m-enter');setTimeout(function(){document.documentElement.classList.add('m-enter-done');},700);`}
