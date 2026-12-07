@@ -15,6 +15,7 @@ import {
   type BlankRenderContext,
 } from "./inline-blank"
 import { renderRichDocNodeWithBlanks } from "./rich-doc-template-renderer"
+import { useRichMedia } from "./shared-text"
 
 export function extractFlowDocStepNodes(doc: RichDoc): RichTextNodeJSON[] {
   const steps: RichTextNodeJSON[] = []
@@ -56,6 +57,7 @@ export function FlowChartRenderer({
     [templateDoc]
   )
 
+  const resolvedRichMedia = useRichMedia()
   const matched = new Set<number>()
   const ctx: BlankRenderContext = {
     questions: group.questions,
@@ -67,6 +69,7 @@ export function FlowChartRenderer({
     matched,
     highlightable,
     highlightPrefix: `grp-${group.id}-flow`,
+    richMedia: resolvedRichMedia,
   }
 
   const stepNodes =

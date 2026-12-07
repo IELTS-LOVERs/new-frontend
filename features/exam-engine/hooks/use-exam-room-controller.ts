@@ -21,7 +21,13 @@ import { useExamTimer } from "@/features/exam-engine/hooks/use-exam-timer"
 import { useExamRecovery } from "@/features/exam-engine/hooks/use-recovery"
 import { useSubmitAttemptMutation } from "@/hooks/use-attempts"
 import { formatApiError } from "@/lib/api/error-messages"
+import type { WritingTelemetryDelta } from "@/lib/api/types"
 import { useExamSessionStore } from "@/stores/exam-session.store"
+
+export interface WritingTelemetryBridge {
+  consumeDeltas: () => WritingTelemetryDelta[]
+  restoreDeltas: (deltas: WritingTelemetryDelta[]) => void
+}
 
 export function useExamRoomController(attemptId: string) {
   const router = useRouter()
@@ -67,6 +73,13 @@ export function useExamRoomController(attemptId: string) {
   const handleSubmitRef = React.useRef<(auto?: boolean) => Promise<void>>(
     async () => {}
   )
+  const telemetryBridgeRef = React.useRef<WritingTelemetryBridge | null>(null)
+  const registerWritingTelemetryBridge = React.useCallback(
+    (bridge: WritingTelemetryBridge | null) => {
+      telemetryBridgeRef.current = bridge
+    },
+    []
+  )
 
   const {
     status: recoveryStatus,
@@ -89,6 +102,8 @@ export function useExamRoomController(attemptId: string) {
 
   const { flush } = useAutosave(attemptId, {
     onFatal: () => void handleSubmitRef.current(true),
+    consumeWritingTelemetry: () => telemetryBridgeRef.current?.consumeDeltas() ?? [],
+    restoreWritingTelemetry: (deltas) => telemetryBridgeRef.current?.restoreDeltas(deltas),
   })
 
   const isMock = exam?.kind === "mock"
@@ -194,12 +209,28 @@ export function useExamRoomController(attemptId: string) {
     handleSubmitRef.current = handleSubmit
   })
 
+  const currentSection = exam
+    ? (exam.sections[activeSectionIndex] ?? exam.sections[0])
+    : null
+  const isSectionSwitchLocked = Boolean(
+    exam?.kind === "mock" && currentSection?.skill === "speaking"
+  )
+
+  const guardedSetActiveSectionIndex = React.useCallback(
+    (index: number) => {
+      if (isSectionSwitchLocked) return
+      setActiveSectionIndex(index)
+    },
+    [isSectionSwitchLocked, setActiveSectionIndex]
+  )
+
   // Keyboard shortcuts: `[` (previous section) and `]` (next section)
   React.useEffect(() => {
     const canNavigateSections =
       (phase === "active" || phase === "offline") &&
       !isSubmitOpen &&
       !isDisplaySettingsOpen &&
+      !isSectionSwitchLocked &&
       (exam?.sections.length ?? 0) > 1
 
     if (!canNavigateSections || !exam) return
@@ -207,6 +238,7 @@ export function useExamRoomController(attemptId: string) {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return
       if (e.key !== "[" && e.key !== "]") return
+      if (isSectionSwitchLocked) return
 
       const target = e.target
       if (target instanceof Element) {
@@ -247,6 +279,7 @@ export function useExamRoomController(attemptId: string) {
     phase,
     isSubmitOpen,
     isDisplaySettingsOpen,
+    isSectionSwitchLocked,
     exam,
     activeSectionIndex,
     setActiveSectionIndex,
@@ -290,9 +323,6 @@ export function useExamRoomController(attemptId: string) {
     }
   }, [pendingScrollQuestionId, activeSectionIndex, mobilePane])
 
-  const currentSection = exam
-    ? (exam.sections[activeSectionIndex] ?? exam.sections[0])
-    : null
   const allQuestions = React.useMemo(
     () => (exam ? buildExamQuestionIndex(exam) : []),
     [exam]
@@ -323,7 +353,8 @@ export function useExamRoomController(attemptId: string) {
     saveStatus,
     ui,
     activeSectionIndex,
-    setActiveSectionIndex,
+    setActiveSectionIndex: guardedSetActiveSectionIndex,
+    isSectionSwitchLocked,
     setAnswer,
     toggleFlag,
     setUITheme,
@@ -358,5 +389,6 @@ export function useExamRoomController(attemptId: string) {
       currentSection?.skill === "listening" ||
       notesCount > 0,
     selectionBlocked,
+    registerWritingTelemetryBridge,
   }
 }

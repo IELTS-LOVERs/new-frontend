@@ -8,6 +8,7 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     clearMocks: true,
+    setupFiles: ["./vitest.setup.ts"],
     include: [
       "middleware.test.ts",
       "app/**/*.test.{ts,tsx}",

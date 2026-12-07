@@ -36,11 +36,13 @@ export default function TeacherStudentsPage() {
     <div className="mx-auto flex max-w-7xl flex-col gap-5">
       <WorkspaceHeader
         breadcrumbs={[{ label: "Học viên" }]}
-        title="Học viên đã đăng ký"
+        title={s.isGrader ? "Học viên trong phạm vi" : "Học viên đã đăng ký"}
         description={
-          ENABLE_PREMIUM_TIERS
-            ? "Duyệt tài khoản mới, phân loại Cơ bản/Nâng cao, gửi cảnh cáo và thêm học viên vào lớp."
-            : "Duyệt tài khoản mới, gửi cảnh cáo và thêm học viên vào lớp."
+          s.isGrader
+            ? "Danh sách học viên được phân công chấm bài (chỉ xem)."
+            : ENABLE_PREMIUM_TIERS
+              ? "Duyệt tài khoản mới, phân loại Cơ bản/Nâng cao, gửi cảnh cáo và thêm học viên vào lớp."
+              : "Duyệt tài khoản mới, gửi cảnh cáo và thêm học viên vào lớp."
         }
         actions={
           <div className="flex items-center gap-2">
@@ -56,7 +58,7 @@ export default function TeacherStudentsPage() {
             <Button asChild variant="outline" size="sm">
               <Link href="/teacher/classes">
                 <IconUser data-icon="inline-start" aria-hidden />
-                <span>Quản lý lớp học</span>
+                <span>{s.isGrader ? "Lớp được phân công" : "Quản lý lớp học"}</span>
               </Link>
             </Button>
           </div>
@@ -68,6 +70,7 @@ export default function TeacherStudentsPage() {
         pendingCount={s.pendingCount}
         unassignedCount={s.unassignedCount}
         classesCount={s.classes.length}
+        readOnly={s.isGrader}
       />
 
       {s.upcomingExamCount > 0 && (
@@ -119,40 +122,45 @@ export default function TeacherStudentsPage() {
         onToggleExamSoon={s.toggleExamSoon}
         hasFilters={s.hasFilters}
         onClearFilters={s.clearFilters}
+        readOnly={s.isGrader}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
-          spacing={0}
-          value={s.viewMode}
-          onValueChange={(val) => {
-            if (val === "list" || val === "tracking") s.setViewMode(val)
-          }}
-          aria-label="Chế độ hiển thị danh sách học viên"
-        >
-          <ToggleGroupItem value="list" className="gap-1.5 rounded-l-md px-3 text-xs font-medium">
-            <IconList size={14} aria-hidden />
-            <span>Danh sách tài khoản</span>
-          </ToggleGroupItem>
-          <ToggleGroupItem value="tracking" className="gap-1.5 rounded-r-md px-3 text-xs font-medium">
-            <IconTable size={14} aria-hidden />
-            <span>Bảng điểm cột mốc</span>
-          </ToggleGroupItem>
-        </ToggleGroup>
-      </div>
+      {!s.isGrader && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            spacing={0}
+            value={s.viewMode}
+            onValueChange={(val) => {
+              if (val === "list" || val === "tracking") s.setViewMode(val)
+            }}
+            aria-label="Chế độ hiển thị danh sách học viên"
+          >
+            <ToggleGroupItem value="list" className="gap-1.5 rounded-l-md px-3 text-xs font-medium">
+              <IconList size={14} aria-hidden />
+              <span>Danh sách tài khoản</span>
+            </ToggleGroupItem>
+            <ToggleGroupItem value="tracking" className="gap-1.5 rounded-r-md px-3 text-xs font-medium">
+              <IconTable size={14} aria-hidden />
+              <span>Bảng điểm cột mốc</span>
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+      )}
 
-      <StudentBulkAssignBar
-        selectedCount={s.selectedStudents.length}
-        classes={s.classes}
-        targetClassId={s.targetClassId}
-        onTargetClassChange={s.setTargetClassId}
-        isPending={s.addStudents.isPending}
-        onAddSelected={() => void s.handleAddSelected()}
-        onClearSelection={() => s.setSelected(new Set())}
-      />
+      {!s.isGrader && (
+        <StudentBulkAssignBar
+          selectedCount={s.selectedStudents.length}
+          classes={s.classes}
+          targetClassId={s.targetClassId}
+          onTargetClassChange={s.setTargetClassId}
+          isPending={s.addStudents.isPending}
+          onAddSelected={() => void s.handleAddSelected()}
+          onClearSelection={() => s.setSelected(new Set())}
+        />
+      )}
 
       {s.studentsQuery.isLoading ? (
         <TableSkeleton rows={6} />
@@ -183,7 +191,7 @@ export default function TeacherStudentsPage() {
             ) : undefined
           }
         />
-      ) : s.viewMode === "tracking" ? (
+      ) : !s.isGrader && s.viewMode === "tracking" ? (
         <div className="flex flex-col gap-4">
           <StudentFoundationSpreadsheet students={s.students} />
           {s.totalPages > 1 && (
@@ -249,29 +257,34 @@ export default function TeacherStudentsPage() {
             s.setSelected(new Set())
             s.setPage(next)
           }}
+          readOnly={s.isGrader}
         />
       )}
 
-      {s.trackingTarget && (
-        <StudentTrackingEditDialog
-          open={Boolean(s.trackingTarget)}
-          onOpenChange={(open) => !open && s.setTrackingTarget(null)}
-          student={s.trackingTarget}
-        />
-      )}
+      {!s.isGrader && (
+        <>
+          {s.trackingTarget && (
+            <StudentTrackingEditDialog
+              open={Boolean(s.trackingTarget)}
+              onOpenChange={(open) => !open && s.setTrackingTarget(null)}
+              student={s.trackingTarget}
+            />
+          )}
 
-      <RejectUserDialog
-        user={s.rejectTarget}
-        onOpenChange={(open) => !open && s.setRejectTarget(null)}
-      />
-      <StudentWarningsDialog
-        student={s.warningsTarget}
-        onOpenChange={(open) => !open && s.setWarningsTarget(null)}
-      />
-      <DeleteUserAlertDialog
-        user={s.deleteTarget}
-        onOpenChange={(open) => !open && s.setDeleteTarget(null)}
-      />
+          <RejectUserDialog
+            user={s.rejectTarget}
+            onOpenChange={(open) => !open && s.setRejectTarget(null)}
+          />
+          <StudentWarningsDialog
+            student={s.warningsTarget}
+            onOpenChange={(open) => !open && s.setWarningsTarget(null)}
+          />
+          <DeleteUserAlertDialog
+            user={s.deleteTarget}
+            onOpenChange={(open) => !open && s.setDeleteTarget(null)}
+          />
+        </>
+      )}
     </div>
   )
 }

@@ -11,16 +11,20 @@ import {
   LayoutDashboard,
   ClipboardCheck,
   BookOpen,
+  BookMarked,
   ChartBar,
   GraduationCap,
+  Route,
   type KubaiIconComponent,
 } from "kubai-icons-react"
 import {
   LayoutDashboard as LayoutDashboardLine,
   ClipboardCheck as ClipboardCheckLine,
   BookOpen as BookOpenLine,
+  BookMarked as BookMarkedLine,
   ChartBar as ChartBarLine,
   GraduationCap as GraduationCapLine,
+  Route as RouteLine,
 } from "kubai-icons-react/line"
 import { SidebarNavIcon } from "@/components/layout/sidebar-nav-icon"
 import { BrandLogo } from "@/components/layout/brand-logo"
@@ -39,6 +43,7 @@ import {
 import { useAuthStore } from "@/stores/auth.store"
 import { useSidebarStore } from "@/stores/sidebar.store"
 import { useMyAssignmentsQuery } from "@/hooks/use-assignments"
+import { useVocabularyStatsQuery } from "@/features/vocabulary/hooks/use-vocabulary"
 
 interface StudentNavItem {
   label: string
@@ -81,6 +86,10 @@ export function StudentSidebarContent({
   ).length
   const assignmentsBadge = pendingCount > 0 ? String(pendingCount) : undefined
 
+  const vocabStatsQuery = useVocabularyStatsQuery(user?.role === "student")
+  const dueTodayCount = vocabStatsQuery.data?.dueToday ?? 0
+  const vocabDueBadge = dueTodayCount > 0 ? String(dueTodayCount) : undefined
+
   const navItems: StudentNavItem[] = [
     {
       label: "Tổng quan",
@@ -105,6 +114,21 @@ export function StudentSidebarContent({
       icon: BookOpen,
       lineIcon: BookOpenLine,
       iconColor: "#0D9488",
+    },
+    {
+      label: "Lộ trình học",
+      href: "/student/plan",
+      icon: Route,
+      lineIcon: RouteLine,
+      iconColor: "#0284C7",
+    },
+    {
+      label: "Sổ từ vựng",
+      href: "/student/vocabulary",
+      icon: BookMarked,
+      lineIcon: BookMarkedLine,
+      iconColor: "#1749B8",
+      badge: vocabDueBadge,
     },
     {
       label: "Tiến độ & Kết quả",

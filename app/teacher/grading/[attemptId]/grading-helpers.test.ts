@@ -4,6 +4,7 @@ import {
   clearGradingDraft,
   computeCriterionBand,
   computePreviewOverall,
+  getCriteriaCommentsPayload,
   getGradingDraftStorageKey,
   getNextPendingAttempt,
   GRADING_QUICK_SAVE_STORAGE_KEY,
@@ -225,5 +226,122 @@ describe("grading-helpers", () => {
     expect(loadQuickSavePreference()).toBe(true)
     saveQuickSavePreference(false)
     expect(loadQuickSavePreference()).toBe(false)
+  })
+
+  it("saves and restores task1CriteriaComments and task2CriteriaComments in draft", () => {
+    const draft: GradingDraft = {
+      task1Score: "6.5",
+      task1Comment: "",
+      task2Score: "7.0",
+      task2Comment: "",
+      generalFeedback: "",
+      task1CriteriaComments: {
+        taskAchievement: "Good overview",
+        coherence: "Clear progression",
+        lexical: "",
+        grammar: "Few slips",
+      },
+      task2CriteriaComments: {
+        taskAchievement: "Relevant ideas",
+        coherence: "",
+        lexical: "Precise collocations",
+        grammar: "",
+      },
+    }
+
+    saveGradingDraft("att-cc", draft)
+    expect(loadGradingDraft("att-cc")).toEqual(draft)
+  })
+
+  it("hydrates task1 and task2 criteriaComments in writingReviewToDraft", () => {
+    const hydrated = writingReviewToDraft({
+      task1: {
+        score: 6.5,
+        criteriaComments: {
+          ta: "Clear trend comparison",
+          cc: "Good linking",
+          lr: "Varied verbs",
+          gra: "Accurate passive",
+        },
+      },
+      task2: {
+        score: 7.0,
+        criteriaComments: {
+          tr: "Balanced stance",
+          cc: "Cohesive paragraphs",
+        },
+      },
+    })
+
+    expect(hydrated?.task1CriteriaComments).toEqual({
+      taskAchievement: "Clear trend comparison",
+      coherence: "Good linking",
+      lexical: "Varied verbs",
+      grammar: "Accurate passive",
+    })
+    expect(hydrated?.task2CriteriaComments).toEqual({
+      taskAchievement: "Balanced stance",
+      coherence: "Cohesive paragraphs",
+      lexical: "",
+      grammar: "",
+    })
+  })
+
+  it("getCriteriaCommentsPayload trims values, omits empty unless previously set, and maps ta/tr", () => {
+    expect(getCriteriaCommentsPayload(1, undefined)).toBeUndefined()
+    expect(
+      getCriteriaCommentsPayload(1, {
+        taskAchievement: "   ",
+        coherence: "",
+        lexical: "",
+        grammar: "",
+      })
+    ).toBeUndefined()
+
+    expect(
+      getCriteriaCommentsPayload(1, {
+        taskAchievement: "  Overview clear  ",
+        coherence: "",
+        lexical: "Good range",
+        grammar: " ",
+      })
+    ).toEqual({
+      ta: "Overview clear",
+      cc: "",
+      lr: "Good range",
+      gra: "",
+    })
+
+    expect(
+      getCriteriaCommentsPayload(2, {
+        taskAchievement: "Clear position",
+        coherence: "Logical",
+        lexical: "Natural",
+        grammar: "Complex",
+      })
+    ).toEqual({
+      tr: "Clear position",
+      cc: "Logical",
+      lr: "Natural",
+      gra: "Complex",
+    })
+
+    expect(
+      getCriteriaCommentsPayload(
+        2,
+        {
+          taskAchievement: "",
+          coherence: "",
+          lexical: "",
+          grammar: "",
+        },
+        true
+      )
+    ).toEqual({
+      tr: "",
+      cc: "",
+      lr: "",
+      gra: "",
+    })
   })
 })

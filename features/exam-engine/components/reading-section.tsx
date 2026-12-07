@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { QueryClientContext } from "@tanstack/react-query"
 import { Badge } from "@/components/ui/badge"
 import {
   ResizableHandle,
@@ -16,10 +17,97 @@ import {
 } from "@/features/exam-engine/components/highlight-layer"
 import { SelectableRichDoc } from "@/features/rich-text/selectable"
 import { MediaImages } from "@/features/exam-engine/components/exam-media"
+import { InlineLookupProvider } from "@/features/dictionary/components/inline-lookup-provider"
 import { GroupRenderer } from "@/features/exam-engine/components/group-renderer"
+import { VocabularyCardPopover } from "@/features/lesson-flow/components/vocabulary-card-popover"
+import { usePreLessonQuery } from "@/features/lesson-flow/hooks/use-lesson"
+import { getPreLessonApi } from "@/lib/api/lesson"
+import type { SerializedLessonCard } from "@/lib/api/types"
 import type { SectionProps } from "./listening-section"
 
-export function ReadingSection({
+const MAX_PRE_LESSON_CACHE = 50
+const preLessonCardsCache = new Map<string, SerializedLessonCard[]>()
+
+function getCachedCards(examId: string): SerializedLessonCard[] | undefined {
+  const existing = preLessonCardsCache.get(examId)
+  if (!existing) return undefined
+  // Promote to most-recently-used
+  preLessonCardsCache.delete(examId)
+  preLessonCardsCache.set(examId, existing)
+  return existing
+}
+
+function setCachedCards(examId: string, cards: SerializedLessonCard[]): void {
+  if (preLessonCardsCache.has(examId)) {
+    preLessonCardsCache.delete(examId)
+  } else if (preLessonCardsCache.size >= MAX_PRE_LESSON_CACHE) {
+    const oldestKey = preLessonCardsCache.keys().next().value
+    if (oldestKey !== undefined) {
+      preLessonCardsCache.delete(oldestKey)
+    }
+  }
+  preLessonCardsCache.set(examId, cards)
+}
+
+export type ReadingSectionProps = SectionProps & {
+  vocabCards?: SerializedLessonCard[]
+}
+
+export function ReadingSection(props: ReadingSectionProps) {
+  const queryClient = React.useContext(QueryClientContext)
+  if (queryClient) {
+    return <ReadingSectionWithQuery {...props} />
+  }
+  return <ReadingSectionStandalone {...props} />
+}
+
+function ReadingSectionWithQuery(props: ReadingSectionProps) {
+  const storeExam = useExamSessionStore((s) => s.exam)
+  const isPractice = storeExam?.kind === "practice"
+  const examId = storeExam?.id ?? ""
+  const preLessonQuery = usePreLessonQuery(
+    examId,
+    Boolean(isPractice && examId && !props.vocabCards)
+  )
+  const cards = React.useMemo(
+    () => props.vocabCards ?? preLessonQuery.data?.preVocabulary?.cards ?? [],
+    [props.vocabCards, preLessonQuery.data]
+  )
+  return <ReadingSectionBody {...props} resolvedCards={cards} />
+}
+
+function ReadingSectionStandalone(props: ReadingSectionProps) {
+  const storeExam = useExamSessionStore((s) => s.exam)
+  const isPractice = storeExam?.kind === "practice"
+  const examId = storeExam?.id ?? ""
+  const [fetchedCards, setFetchedCards] = React.useState<SerializedLessonCard[]>([])
+
+  React.useEffect(() => {
+    if (!isPractice || !examId || props.vocabCards) return
+    if (getCachedCards(examId)) return
+    let cancelled = false
+    getPreLessonApi(examId)
+      .then((res) => {
+        if (cancelled) return
+        const list = res.preVocabulary?.cards ?? []
+        setCachedCards(examId, list)
+        setFetchedCards(list)
+      })
+      .catch(() => {
+        // Gracefully no-op if exam has no pre-lesson or access is unavailable
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isPractice, examId, props.vocabCards])
+
+  const cards =
+    props.vocabCards ??
+    (examId ? (getCachedCards(examId) ?? fetchedCards) : fetchedCards)
+  return <ReadingSectionBody {...props} resolvedCards={cards} />
+}
+
+function ReadingSectionBody({
   section,
   sectionIndex = 0,
   answers,
@@ -27,12 +115,40 @@ export function ReadingSection({
   onAnswer,
   onToggleFlag,
   selectionDisabled = false,
-}: SectionProps) {
+  richMedia,
+  vocabCards: propVocabCards,
+  resolvedCards,
+}: ReadingSectionProps & { resolvedCards: SerializedLessonCard[] }) {
   const highlights = useExamSessionStore((s) => s.highlights)
   const setHighlights = useExamSessionStore((s) => s.setHighlights)
   const notesDrawerOpen = useExamSessionStore((s) => s.notesDrawerOpen)
   const setNotesDrawerOpen = useExamSessionStore((s) => s.setNotesDrawerOpen)
+  const storeExam = useExamSessionStore((s) => s.exam)
+  const storeRichMedia = storeExam?.richMedia
+  const resolvedRichMedia = richMedia ?? storeRichMedia
   const isMobile = useIsMobile()
+  const isPractice = storeExam?.kind === "practice"
+
+  const vocabTargets = React.useMemo(
+    () =>
+      isPractice || propVocabCards
+        ? resolvedCards.map((c) => ({ id: c.id || c._id, word: c.word }))
+        : [],
+    [isPractice, propVocabCards, resolvedCards]
+  )
+  const [selectedVocabCard, setSelectedVocabCard] =
+    React.useState<SerializedLessonCard | null>(null)
+  const [vocabPopoverOpen, setVocabPopoverOpen] = React.useState(false)
+
+  const handleVocabCardClick = React.useCallback(
+    (cardId: string) => {
+      const found = resolvedCards.find((c) => (c.id || c._id) === cardId)
+      if (!found) return
+      setSelectedVocabCard(found)
+      setVocabPopoverOpen(true)
+    },
+    [resolvedCards]
+  )
 
   const passageContent = React.useMemo(
     () => (
@@ -57,7 +173,13 @@ export function ReadingSection({
 
         <div className="exam-prose space-y-6 whitespace-pre-line text-foreground/95 select-text tracking-normal [&_mark[data-hl-id]]:!bg-[var(--exam-mark-bg)] [&_mark[data-hl-id]]:!text-[var(--exam-mark-fg)]">
           {section.passageDoc ? (
-            <SelectableRichDoc targetId="passage" doc={section.passageDoc} />
+            <SelectableRichDoc
+              targetId="passage"
+              doc={section.passageDoc}
+              richMedia={resolvedRichMedia}
+              vocabCards={vocabTargets}
+              onVocabCardClick={handleVocabCardClick}
+            />
           ) : (
             <SelectableHighlightedText
               targetId="passage"
@@ -73,6 +195,9 @@ export function ReadingSection({
       section.media,
       section.passageDoc,
       section.passageText,
+      resolvedRichMedia,
+      vocabTargets,
+      handleVocabCardClick,
     ]
   )
 
@@ -86,6 +211,7 @@ export function ReadingSection({
           <SelectableRichDoc
             targetId="reading-sec-instr"
             doc={section.instructionsDoc}
+            richMedia={resolvedRichMedia}
             className="text-xs text-muted-foreground sm:text-sm"
           />
         ) : (
@@ -108,6 +234,7 @@ export function ReadingSection({
             onAnswer={onAnswer}
             onToggleFlag={onToggleFlag}
             highlightable
+            richMedia={resolvedRichMedia}
           />
         ))}
       </div>
@@ -115,68 +242,79 @@ export function ReadingSection({
   )
 
   return (
-    <HighlightLayer
-      sectionIndex={sectionIndex}
-      items={highlights}
-      onItemsChange={setHighlights}
-      notesOpen={notesDrawerOpen}
-      onNotesOpenChange={setNotesDrawerOpen}
-      disabled={false}
-      className="h-full [&_mark[data-hl-id]]:!bg-[var(--exam-mark-bg)] [&_mark[data-hl-id]]:!text-[var(--exam-mark-fg)]"
+    <InlineLookupProvider
+      enabled={isPractice && !selectionDisabled}
+      sourceContext={storeExam?.id ? { examId: storeExam.id } : undefined}
     >
-      {isMobile ? (
-        <ResizablePanelGroup
-          orientation="vertical"
-          className="h-full w-full"
-        >
-          <ResizablePanel
-            defaultSize={52}
-            minSize={25}
-            className="overflow-y-auto overflow-x-hidden border-b border-border bg-card"
+      <HighlightLayer
+        sectionIndex={sectionIndex}
+        items={highlights}
+        onItemsChange={setHighlights}
+        notesOpen={notesDrawerOpen}
+        onNotesOpenChange={setNotesDrawerOpen}
+        disabled={false}
+        className="h-full [&_mark[data-hl-id]]:!bg-[var(--exam-mark-bg)] [&_mark[data-hl-id]]:!text-[var(--exam-mark-fg)]"
+      >
+        {isMobile ? (
+          <ResizablePanelGroup
+            orientation="vertical"
+            className="h-full w-full"
           >
-            {passageContent}
-          </ResizablePanel>
+            <ResizablePanel
+              defaultSize={52}
+              minSize={25}
+              className="overflow-y-auto overflow-x-hidden border-b border-border bg-card"
+            >
+              {passageContent}
+            </ResizablePanel>
 
-          <ResizableHandle
-            withHandle
-            className="touch-none bg-border/80 transition-colors hover:bg-primary/50 aria-[orientation=horizontal]:h-2.5 aria-[orientation=horizontal]:after:h-7"
-          />
+            <ResizableHandle
+              withHandle
+              className="touch-none bg-border/80 transition-colors hover:bg-primary/50 aria-[orientation=horizontal]:h-2.5 aria-[orientation=horizontal]:after:h-7"
+            />
 
-          <ResizablePanel
-            defaultSize={48}
-            minSize={25}
-            className="overflow-y-auto overflow-x-hidden bg-muted/10"
+            <ResizablePanel
+              defaultSize={48}
+              minSize={25}
+              className="overflow-y-auto overflow-x-hidden bg-muted/10"
+            >
+              {questionsContent}
+            </ResizablePanel>
+          </ResizablePanelGroup>
+        ) : (
+          <ResizablePanelGroup
+            orientation="horizontal"
+            className="h-full w-full"
           >
-            {questionsContent}
-          </ResizablePanel>
-        </ResizablePanelGroup>
-      ) : (
-        <ResizablePanelGroup
-          orientation="horizontal"
-          className="h-full w-full"
-        >
-          <ResizablePanel
-            defaultSize={50}
-            minSize={25}
-            className="overflow-y-auto border-r border-border bg-card"
-          >
-            {passageContent}
-          </ResizablePanel>
+            <ResizablePanel
+              defaultSize={50}
+              minSize={25}
+              className="overflow-y-auto border-r border-border bg-card"
+            >
+              {passageContent}
+            </ResizablePanel>
 
-          <ResizableHandle
-            withHandle
-            className="touch-none bg-border/80 transition-colors hover:bg-primary/50 aria-[orientation=vertical]:w-2 aria-[orientation=vertical]:after:w-6"
-          />
+            <ResizableHandle
+              withHandle
+              className="touch-none bg-border/80 transition-colors hover:bg-primary/50 aria-[orientation=vertical]:w-2 aria-[orientation=vertical]:after:w-6"
+            />
 
-          <ResizablePanel
-            defaultSize={50}
-            minSize={25}
-            className="overflow-y-auto bg-muted/10"
-          >
-            {questionsContent}
-          </ResizablePanel>
-        </ResizablePanelGroup>
-      )}
-    </HighlightLayer>
+            <ResizablePanel
+              defaultSize={50}
+              minSize={25}
+              className="overflow-y-auto bg-muted/10"
+            >
+              {questionsContent}
+            </ResizablePanel>
+          </ResizablePanelGroup>
+        )}
+        <VocabularyCardPopover
+          card={selectedVocabCard}
+          open={vocabPopoverOpen}
+          onOpenChange={setVocabPopoverOpen}
+          examId={storeExam?.id}
+        />
+      </HighlightLayer>
+    </InlineLookupProvider>
   )
 }

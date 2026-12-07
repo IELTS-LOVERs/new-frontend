@@ -4,6 +4,25 @@ import type { GroupTypeMasterySummary, SpeakingEvaluationItem, StudentProgressIn
 
 export type PracticeProgressStatus = "not_started" | "in_progress" | "completed"
 
+export type PracticeCatalogSkill = SkillType
+
+export interface SkillPracticeCounts {
+  listening: number
+  reading: number
+  writing: number
+  speaking: number
+}
+
+export type PracticeCatalogSort =
+  | "curriculum"
+  | "group"
+  | "date_desc"
+  | "date_asc"
+  | "title_asc"
+  | "title_desc"
+  | "newest"
+  | "popular"
+
 export interface PracticeCatalogProgress {
   status: PracticeProgressStatus
   attemptId?: string
@@ -36,15 +55,27 @@ export interface PracticeCatalogItem extends ExamMetadata {
   isPremium?: boolean
   hasPostSubmissionResources?: boolean
   curriculum?: IExamCurriculum
-  skills: SkillType[]
+  skills: PracticeCatalogSkill[]
   parts?: number[]
   sections?: Array<{
-    skill: SkillType
+    skill: PracticeCatalogSkill
     part: number
     title?: string
   }>
   questionTypes?: string[]
+  totalAttempts?: number
+  topicTags?: string[]
+  previewQuestions?: string[]
   progress: PracticeCatalogProgress
+}
+
+export interface PracticeTopicItem {
+  tag: string
+  count: number
+}
+
+export interface PracticeTopicsResponse {
+  items: PracticeTopicItem[]
 }
 
 export interface PracticeCatalogResponse {
@@ -66,6 +97,8 @@ export interface PracticeHeatmapDay {
   reading: number
   /** Writing practice attempts on that day (teacher-graded). */
   writing?: number
+  /** Speaking practice attempts on that day. */
+  speaking?: number
   attemptsCount?: number
 }
 
@@ -89,6 +122,8 @@ export interface WeeklyReportDayCell {
   reading: number
   /** Writing practice attempts on that day (teacher-graded). */
   writing?: number
+  /** Speaking practice attempts on that day. */
+  speaking?: number
   practiceCount: number
   mockCount: number
 }

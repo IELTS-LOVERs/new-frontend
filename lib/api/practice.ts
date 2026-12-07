@@ -1,20 +1,28 @@
 import { apiClient, downloadCsv } from "./client"
 import type {
   PracticeCatalogResponse,
+  PracticeCatalogSkill,
+  PracticeCatalogSort,
   PracticeHeatmapResponse,
   PracticeProgressStatus,
+  PracticeTopicsResponse,
   QuestionGroupType,
   WeeklyReportResponse,
   IndividualWeeklyReport,
   IExamCurriculum,
   IExamPostSubmissionResources,
+  WritingTaskType,
 } from "./types"
 
 export interface PracticeCatalogParams {
   collectionName?: string
-  skill?: string
+  skill?: PracticeCatalogSkill | string
   part?: number
-  questionType?: QuestionGroupType
+  questionType?: QuestionGroupType | WritingTaskType | string
+  questionTypes?: string[]
+  writingTaskType?: WritingTaskType | string
+  topic?: string
+  sort?: PracticeCatalogSort | string
   status?: PracticeProgressStatus
   search?: string
   page?: number
@@ -27,8 +35,22 @@ export async function getPracticeCatalogApi(
   const search = new URLSearchParams()
   if (params.collectionName) search.set("collectionName", params.collectionName)
   if (params.skill) search.set("skill", params.skill)
-  if (params.part && params.part > 0) search.set("part", String(params.part))
-  if (params.questionType) search.set("questionType", params.questionType)
+  if (params.part !== undefined && (params.part === -1 || params.part > 0)) {
+    search.set("part", String(params.part))
+  }
+  if (params.writingTaskType) {
+    search.set("writingTaskType", params.writingTaskType)
+  }
+  const normalizedTypes = (params.questionTypes ?? [])
+    .map((item) => item.trim())
+    .filter(Boolean)
+  if (normalizedTypes.length > 0) {
+    search.set("questionTypes", normalizedTypes.join(","))
+  } else if (params.questionType) {
+    search.set("questionType", params.questionType)
+  }
+  if (params.topic?.trim()) search.set("topic", params.topic.trim())
+  if (params.sort) search.set("sort", params.sort)
   if (params.status) search.set("status", params.status)
   if (params.search) search.set("search", params.search)
   if (params.page && params.page > 0) search.set("page", String(params.page))
@@ -36,6 +58,18 @@ export async function getPracticeCatalogApi(
   const qs = search.toString()
   const { data } = await apiClient<PracticeCatalogResponse>(
     `/api/practice/catalog${qs ? `?${qs}` : ""}`
+  )
+  return data
+}
+
+export async function getPracticeTopicsApi(
+  skill?: PracticeCatalogSkill | string
+): Promise<PracticeTopicsResponse> {
+  const search = new URLSearchParams()
+  if (skill) search.set("skill", skill)
+  const qs = search.toString()
+  const { data } = await apiClient<PracticeTopicsResponse>(
+    `/api/practice/topics${qs ? `?${qs}` : ""}`
   )
   return data
 }

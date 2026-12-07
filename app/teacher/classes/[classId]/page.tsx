@@ -88,6 +88,7 @@ export default function ClassDetailPage() {
     <div className="mx-auto flex max-w-7xl flex-col gap-5">
       <ClassDetailHeader
         klass={s.klass}
+        readOnly={s.isGrader}
         onCopyCode={() => s.copy(s.klass!.code, `Đã sao chép mã lớp ${s.klass!.code}`)}
         onExportCsv={s.handleExportCSV}
         onCopyInvite={() => {
@@ -112,10 +113,12 @@ export default function ClassDetailPage() {
             return scheduleText ? ` · ${scheduleText}` : ""
           })()}
         </p>
-        <div className="flex flex-wrap gap-1.5">
-          <Button type="button" variant="ghost" size="sm" onClick={() => setOpenDialog("settings")}><IconSettings aria-hidden /> Cài đặt lớp</Button>
-          <Button type="button" variant="outline" size="sm" disabled={!s.roster.length} onClick={() => setOpenDialog("speaking")}><IconMicrophone aria-hidden /> Ghi nhận điểm Speaking</Button>
-        </div>
+        {!s.isGrader && (
+          <div className="flex flex-wrap gap-1.5">
+            <Button type="button" variant="ghost" size="sm" onClick={() => setOpenDialog("settings")}><IconSettings aria-hidden /> Cài đặt lớp</Button>
+            <Button type="button" variant="outline" size="sm" disabled={!s.roster.length} onClick={() => setOpenDialog("speaking")}><IconMicrophone aria-hidden /> Ghi nhận điểm Speaking</Button>
+          </div>
+        )}
       </section>
 
       <dl className="grid grid-cols-2 overflow-hidden rounded-lg border sm:grid-cols-3 xl:flex xl:divide-x">
@@ -132,20 +135,28 @@ export default function ClassDetailPage() {
         ))}
       </dl>
 
-      {openDialog === "settings" && <ClassMetadataDialog klass={s.klass} onClose={() => setOpenDialog(null)} />}
-      {openDialog === "speaking" && <ClassSpeakingDialog klass={s.klass} onClose={() => setOpenDialog(null)} />}
+      {!s.isGrader && openDialog === "settings" && <ClassMetadataDialog klass={s.klass} onClose={() => setOpenDialog(null)} />}
+      {!s.isGrader && openDialog === "speaking" && <ClassSpeakingDialog klass={s.klass} onClose={() => setOpenDialog(null)} />}
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v)} className="flex flex-col gap-4">
+      <Tabs
+        value={s.isGrader && (tab === "assignments" || tab === "tracking") ? "students" : tab}
+        onValueChange={(v) => setTab(v)}
+        className="flex flex-col gap-4"
+      >
         <TabsList className="h-auto w-fit max-w-full flex-wrap">
           <TabsTrigger value="students" className="text-xs tabular-nums">
             Học sinh ({s.roster.length})
           </TabsTrigger>
-          <TabsTrigger value="assignments" className="text-xs tabular-nums">
-            Bài tập ({s.assignments.length})
-          </TabsTrigger>
-          <TabsTrigger value="tracking" className="text-xs">
-            Bảng điểm
-          </TabsTrigger>
+          {!s.isGrader && (
+            <TabsTrigger value="assignments" className="text-xs tabular-nums">
+              Bài tập ({s.assignments.length})
+            </TabsTrigger>
+          )}
+          {!s.isGrader && (
+            <TabsTrigger value="tracking" className="text-xs">
+              Bảng điểm
+            </TabsTrigger>
+          )}
           <TabsTrigger value="analytics" className="text-xs">
             Thống kê lớp
           </TabsTrigger>
@@ -154,6 +165,7 @@ export default function ClassDetailPage() {
         <TabsContent value="students">
           <ClassRosterTable
             roster={s.roster}
+            readOnly={s.isGrader}
             onOpenAddStudents={() => s.setAddOpen(true)}
             onSelectStudent={s.setProgressStudent}
             onAssignStudent={(studentId) => {
@@ -164,34 +176,38 @@ export default function ClassDetailPage() {
           />
         </TabsContent>
 
-        <TabsContent value="assignments">
-          <ClassAssignmentsTab
-            assignments={s.assignments}
-            isLoading={s.assignmentsQuery.isLoading}
-            onOpenAssign={() => s.setAssignOpen(true)}
-          />
-        </TabsContent>
+        {!s.isGrader && (
+          <TabsContent value="assignments">
+            <ClassAssignmentsTab
+              assignments={s.assignments}
+              isLoading={s.assignmentsQuery.isLoading}
+              onOpenAssign={() => s.setAssignOpen(true)}
+            />
+          </TabsContent>
+        )}
 
-        <TabsContent value="tracking">
-          <StudentFoundationSpreadsheet
-            students={(s.klass.students ?? []).map((st) => ({
-              id: st.id,
-              fullName: st.fullName,
-              email: st.email,
-              phone: st.phone ?? null,
-              parentPhone: st.parentPhone ?? null,
-              classLevelLabel: st.classLevelLabel ?? null,
-              targetBand: st.targetBand ?? null,
-              examDate: st.examDate ?? null,
-              daysToExam: st.daysToExam ?? null,
-              isExamWithinTwoMonths: st.isExamWithinTwoMonths ?? false,
-              tuitionFee: st.tuitionFee ?? null,
-              academicNotes: st.academicNotes ?? null,
-              milestoneTests: st.milestoneTests ?? [],
-            }))}
-            emptyMessage="Lớp chưa có học sinh để hiển thị bảng điểm mốc."
-          />
-        </TabsContent>
+        {!s.isGrader && (
+          <TabsContent value="tracking">
+            <StudentFoundationSpreadsheet
+              students={(s.klass.students ?? []).map((st) => ({
+                id: st.id,
+                fullName: st.fullName,
+                email: st.email,
+                phone: st.phone ?? null,
+                parentPhone: st.parentPhone ?? null,
+                classLevelLabel: st.classLevelLabel ?? null,
+                targetBand: st.targetBand ?? null,
+                examDate: st.examDate ?? null,
+                daysToExam: st.daysToExam ?? null,
+                isExamWithinTwoMonths: st.isExamWithinTwoMonths ?? false,
+                tuitionFee: st.tuitionFee ?? null,
+                academicNotes: st.academicNotes ?? null,
+                milestoneTests: st.milestoneTests ?? [],
+              }))}
+              emptyMessage="Lớp chưa có học sinh để hiển thị bảng điểm mốc."
+            />
+          </TabsContent>
+        )}
 
         <TabsContent value="analytics">
           <ClassAnalyticsTab
@@ -205,26 +221,32 @@ export default function ClassDetailPage() {
         </TabsContent>
       </Tabs>
 
-      <AddStudentsDialog open={s.addOpen} onOpenChange={s.setAddOpen} classId={classId} />
+      {!s.isGrader && (
+        <>
+          <AddStudentsDialog open={s.addOpen} onOpenChange={s.setAddOpen} classId={classId} />
 
-      <AssignDialog
-        open={s.assignOpen}
-        onOpenChange={s.setAssignOpen}
-        initialClassId={classId}
-        initialStudentId={s.assignTarget}
-      />
+          <AssignDialog
+            open={s.assignOpen}
+            onOpenChange={s.setAssignOpen}
+            initialClassId={classId}
+            initialStudentId={s.assignTarget}
+          />
+        </>
+      )}
 
       <StudentProgressSheet
         student={s.progressStudent}
         onClose={() => s.setProgressStudent(null)}
       />
 
-      <RemoveStudentDialog
-        target={s.removeTarget}
-        isPending={s.removeMutation.isPending}
-        onClose={() => s.setRemoveTarget(null)}
-        onConfirm={s.handleConfirmRemove}
-      />
+      {!s.isGrader && (
+        <RemoveStudentDialog
+          target={s.removeTarget}
+          isPending={s.removeMutation.isPending}
+          onClose={() => s.setRemoveTarget(null)}
+          onConfirm={s.handleConfirmRemove}
+        />
+      )}
     </div>
   )
 }

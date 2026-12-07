@@ -16,6 +16,7 @@ import type { UserRole, UserStatus } from "@/lib/api/types"
 import { IconUser, IconUserPlus } from "@tabler/icons-react"
 import { CreateTeacherDialog } from "./_components/create-teacher-dialog"
 import { ResetPasswordDialog } from "./_components/reset-password-dialog"
+import { TeacherPermissionDialog } from "./_components/teacher-permission-dialog"
 import { useAdminUsersActions } from "./_components/use-admin-users-actions"
 import { RevokeSessionsDialog, SuspendUserDialog } from "./_components/user-status-dialogs"
 import { UsersFilterBar, type QuickUserTab } from "./_components/users-filter-bar"
@@ -179,6 +180,7 @@ export default function AdminUsersPage() {
           onQuickApprove={actions.handleQuickApprove}
           onToggleTier={actions.handleToggleTier}
           onOpenWarnings={actions.setWarningsTarget}
+          onOpenTeacherPermission={actions.setPermissionTeacher}
           onOpenResetPassword={actions.handleReset}
           onOpenRevokeSessions={actions.setRevokeUser}
           onOpenSuspend={actions.setSuspendUser}
@@ -224,6 +226,11 @@ export default function AdminUsersPage() {
       <DeleteUserAlertDialog
         user={actions.deleteTarget}
         onOpenChange={(open) => !open && actions.setDeleteTarget(null)}
+      />
+      <TeacherPermissionDialog
+        teacher={actions.permissionTeacher}
+        open={Boolean(actions.permissionTeacher)}
+        onOpenChange={(open) => !open && actions.setPermissionTeacher(null)}
       />
     </div>
   )

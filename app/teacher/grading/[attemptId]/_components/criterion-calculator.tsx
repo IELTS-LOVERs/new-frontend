@@ -30,9 +30,15 @@ export interface CriterionCalculatorProps {
   taskNumber: 1 | 2
   criteria?: CriterionScores
   onCriteriaChange: (scores: CriterionScores, band: string | null) => void
+  disabled?: boolean
 }
 
-export function CriterionCalculator({ taskNumber, criteria = EMPTY_CRITERION_SCORES, onCriteriaChange }: CriterionCalculatorProps) {
+export function CriterionCalculator({
+  taskNumber,
+  criteria = EMPTY_CRITERION_SCORES,
+  onCriteriaChange,
+  disabled = false,
+}: CriterionCalculatorProps) {
   const [open, setOpen] = React.useState(false)
 
   const computedBand = React.useMemo(() => computeCriterionBand(criteria), [criteria])
@@ -92,8 +98,9 @@ export function CriterionCalculator({ taskNumber, criteria = EMPTY_CRITERION_SCO
                   <Select
                     value={criteria[f.key]}
                     onValueChange={(val) => updateCriterion(f.key, val)}
+                    disabled={disabled}
                   >
-                    <SelectTrigger id={selectId} size="sm" aria-label={`Task ${taskNumber} ${f.code}`}>
+                    <SelectTrigger id={selectId} size="sm" aria-label={`Task ${taskNumber} ${f.code}`} disabled={disabled}>
                       <SelectValue placeholder="Chọn" />
                     </SelectTrigger>
                     <SelectContent>
@@ -121,6 +128,7 @@ export function CriterionCalculator({ taskNumber, criteria = EMPTY_CRITERION_SCO
               type="button"
               variant="ghost"
               size="sm"
+              disabled={disabled}
               onClick={() => onCriteriaChange(EMPTY_CRITERION_SCORES, null)}
               className="h-7 px-2 text-[11px]"
             >

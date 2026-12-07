@@ -25,6 +25,7 @@ import {
   IconTrash,
 } from "@tabler/icons-react"
 import { formatApiError } from "@/lib/api/error-messages"
+import { DiscussionPanel } from "@/features/discussions/components/discussion-panel"
 import { ExamCurriculumDialog } from "@/features/exams/components/exam-curriculum-dialog"
 import {
   useReopenExamMutation,
@@ -52,7 +53,16 @@ export default function TeacherExamDetailPage() {
   const user = useAuthStore((state) => state.user)
   const isAdmin = user?.role === "admin"
   const isPractice = examQuery.data?.kind === "practice"
-  const effectiveTab = isPractice && tab === "assignments" ? "overview" : tab
+  const canShowDiscussions =
+    isPractice &&
+    examQuery.data?.purpose !== "placement" &&
+    examQuery.data?.discussionEnabled !== false
+  const effectiveTab =
+    isPractice && tab === "assignments"
+      ? "overview"
+      : !canShowDiscussions && tab === "discussions"
+        ? "overview"
+        : tab
   const assignmentsQuery = useTeacherAssignmentsQuery(
     { examId, limit: 100 },
     Boolean(examQuery.data && examQuery.data.kind !== "practice")
@@ -165,7 +175,7 @@ export default function TeacherExamDetailPage() {
             <IconRefresh data-icon="inline-start" aria-hidden /> Mở lại
           </Button>
         )}
-        {exam.status === "published" && !isPractice && (
+        {exam.status === "published" && !isPractice && exam.purpose !== "placement" && (
           <Button
             variant="default"
             size="sm"
@@ -280,6 +290,11 @@ export default function TeacherExamDetailPage() {
           <TabsTrigger value="analytics" className="text-xs">
             Thống kê
           </TabsTrigger>
+          {canShowDiscussions && (
+            <TabsTrigger value="discussions" className="text-xs">
+              Thảo luận
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="overview">
@@ -302,6 +317,12 @@ export default function TeacherExamDetailPage() {
             analytics={analytics}
           />
         </TabsContent>
+
+        {canShowDiscussions && (
+          <TabsContent value="discussions">
+            <DiscussionPanel examId={examId} questionCount={totalQuestions} />
+          </TabsContent>
+        )}
       </Tabs>
 
       {!isPractice && (

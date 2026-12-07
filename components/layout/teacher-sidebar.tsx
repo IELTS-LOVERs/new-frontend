@@ -13,10 +13,12 @@ import {
   Award,
   ChartBar,
   ClipboardCheck,
+  CloudUpload,
   Folders,
   GraduationCap,
   LayoutDashboard,
   Library,
+  Target,
   Users,
   type KubaiIconComponent,
 } from "kubai-icons-react"
@@ -24,10 +26,12 @@ import {
   Award as AwardLine,
   ChartBar as ChartBarLine,
   ClipboardCheck as ClipboardCheckLine,
+  CloudUpload as CloudUploadLine,
   Folders as FoldersLine,
   GraduationCap as GraduationCapLine,
   LayoutDashboard as LayoutDashboardLine,
   Library as LibraryLine,
+  Target as TargetLine,
   Users as UsersLine,
 } from "kubai-icons-react/line"
 import { BrandLogo } from "@/components/layout/brand-logo"
@@ -91,6 +95,7 @@ export function TeacherSidebarContent({ onNavigate, isMobile = false }: TeacherS
   const user = useAuthStore((s) => s.user)
   const openCommandPalette = useSidebarStore((s) => s.openCommandPalette)
   const isAdmin = user?.role === "admin"
+  const isGrader = user?.role === "teacher" && user?.teacherProfile?.mode === "grader"
   const canQueryTeacher = Boolean(user && (user.role === "teacher" || user.role === "admin"))
   const { collapsed, toggleSidebar } = useSidebarCollapse(isMobile)
 
@@ -99,89 +104,115 @@ export function TeacherSidebarContent({ onNavigate, isMobile = false }: TeacherS
     pendingGradingQuery.data?.totalPending ?? pendingGradingQuery.data?.items?.length ?? 0
   const pendingGradingBadge = pendingGradingCount > 0 ? String(pendingGradingCount) : undefined
 
-  const navGroups: NavGroup[] = [
-    {
-      title: "Tổng quan & Phân tích",
-      items: [
+  const submissionsNavItem: NavItem = {
+    label: "Bài nộp & Chấm điểm",
+    href: "/teacher/submissions",
+    icon: Award,
+    lineIcon: AwardLine,
+    iconColor: "#EA580C",
+    extraActivePrefixes: ["/teacher/grading"],
+    badge: pendingGradingBadge,
+  }
+
+  const classAndStudentGroup: NavGroup = {
+    title: "Lớp học & Học viên",
+    items: [
+      {
+        label: "Lớp học",
+        href: "/teacher/classes",
+        icon: GraduationCap,
+        lineIcon: GraduationCapLine,
+        iconColor: "#0D9488",
+      },
+      {
+        label: "Học viên",
+        href: "/teacher/students",
+        icon: Users,
+        lineIcon: UsersLine,
+        iconColor: "#059669",
+      },
+    ],
+  }
+
+  const navGroups: NavGroup[] = isGrader
+    ? [
         {
-          label: "Tổng quan",
-          href: "/teacher",
-          icon: LayoutDashboard,
-          lineIcon: LayoutDashboardLine,
-          iconColor: "#2563EB",
-          exact: true,
+          title: "Chấm điểm",
+          items: [submissionsNavItem],
+        },
+        classAndStudentGroup,
+      ]
+    : [
+        {
+          title: "Tổng quan & Phân tích",
+          items: [
+            {
+              label: "Tổng quan",
+              href: "/teacher",
+              icon: LayoutDashboard,
+              lineIcon: LayoutDashboardLine,
+              iconColor: "#2563EB",
+              exact: true,
+            },
+            {
+              label: "Thống kê & Phân tích",
+              href: "/teacher/analytics",
+              icon: ChartBar,
+              lineIcon: ChartBarLine,
+              iconColor: "#0284C7",
+            },
+          ],
+        },
+        classAndStudentGroup,
+        {
+          title: "Giao bài & Chấm điểm",
+          items: [
+            {
+              label: "Giao bài",
+              href: "/teacher/assignments",
+              icon: ClipboardCheck,
+              lineIcon: ClipboardCheckLine,
+              iconColor: "#D97706",
+            },
+            {
+              label: "Test đầu vào",
+              href: "/teacher/placement",
+              icon: Target,
+              lineIcon: TargetLine,
+              iconColor: "#1749B8",
+            },
+            submissionsNavItem,
+          ],
         },
         {
-          label: "Thống kê & Phân tích",
-          href: "/teacher/analytics",
-          icon: ChartBar,
-          lineIcon: ChartBarLine,
-          iconColor: "#0284C7",
+          title: "Học liệu",
+          items: [
+            {
+              label: "Đề thi & Bộ đề",
+              href: "/teacher/materials/exams",
+              icon: Folders,
+              lineIcon: FoldersLine,
+              iconColor: "#1749B8",
+              extraActivePrefixes: ["/teacher/exams", "/teacher/practices", "/teacher/collections"],
+            },
+            {
+              label: "Ngân hàng & Kho tệp",
+              href: "/teacher/materials/bank",
+              icon: Library,
+              lineIcon: LibraryLine,
+              iconColor: "#475569",
+              extraActivePrefixes: ["/teacher/questions", "/teacher/media"],
+            },
+            {
+              label: "Nhập đề (AI)",
+              href: "/teacher/materials/import",
+              icon: CloudUpload,
+              lineIcon: CloudUploadLine,
+              iconColor: "#0D9488",
+            },
+          ],
         },
-      ],
-    },
-    {
-      title: "Lớp học & Học viên",
-      items: [
-        {
-          label: "Lớp học",
-          href: "/teacher/classes",
-          icon: GraduationCap,
-          lineIcon: GraduationCapLine,
-          iconColor: "#0D9488",
-        },
-        {
-          label: "Học viên",
-          href: "/teacher/students",
-          icon: Users,
-          lineIcon: UsersLine,
-          iconColor: "#059669",
-        },
-      ],
-    },
-    {
-      title: "Giao bài & Chấm điểm",
-      items: [
-        {
-          label: "Giao bài",
-          href: "/teacher/assignments",
-          icon: ClipboardCheck,
-          lineIcon: ClipboardCheckLine,
-          iconColor: "#D97706",
-        },
-        {
-          label: "Bài nộp & Chấm điểm",
-          href: "/teacher/submissions",
-          icon: Award,
-          lineIcon: AwardLine,
-          iconColor: "#EA580C",
-          extraActivePrefixes: ["/teacher/grading"],
-          badge: pendingGradingBadge,
-        },
-      ],
-    },
-    {
-      title: "Học liệu",
-      items: [
-        {
-          label: "Đề thi & Bộ đề",
-          href: "/teacher/materials/exams",
-          icon: Folders,
-          lineIcon: FoldersLine,
-          iconColor: "#1749B8",
-          extraActivePrefixes: ["/teacher/exams", "/teacher/practices", "/teacher/collections"],
-        },
-        {
-          label: "Ngân hàng & Kho tệp",
-          href: "/teacher/materials/bank",
-          icon: Library,
-          lineIcon: LibraryLine,
-          iconColor: "#475569",
-          extraActivePrefixes: ["/teacher/questions", "/teacher/media"],
-        },
-      ],
-    },
-  ]
+      ]
 
   const renderNavItem = (item: NavItem) => {
     const isActive = isNavItemActive(pathname, item)
@@ -259,7 +290,7 @@ export function TeacherSidebarContent({ onNavigate, isMobile = false }: TeacherS
       >
         {!collapsed ? (
           <>
-            <BrandLogo href="/teacher" size="sm" />
+            <BrandLogo href={isGrader ? "/teacher/submissions" : "/teacher"} size="sm" />
             {!isMobile && (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -344,55 +375,57 @@ export function TeacherSidebarContent({ onNavigate, isMobile = false }: TeacherS
           </button>
         )}
 
-        <DropdownMenu>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon-sm"
-                  className={cn(
-                    "shrink-0 border-border/90 bg-surface text-muted-foreground shadow-[var(--elevation-card)] hover:text-foreground",
-                    collapsed && "mx-auto flex"
-                  )}
-                  aria-label="Tạo mới nhanh"
-                >
-                  <IconPlus />
-                </Button>
-              </DropdownMenuTrigger>
-            </TooltipTrigger>
-            <TooltipContent side={collapsed ? "right" : "bottom"}>
-              Tạo mới nhanh
-            </TooltipContent>
-          </Tooltip>
-          <DropdownMenuContent align="start" side={collapsed ? "right" : "bottom"} className="w-52">
-            <DropdownMenuGroup>
-              <DropdownMenuItem asChild onSelect={onNavigate}>
-                <Link href="/teacher/exams/new" className="cursor-pointer text-xs">
-                  Đề thi mới
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild onSelect={onNavigate}>
-                <Link
-                  href="/teacher/materials/bank?tab=questions&open=new"
-                  className="cursor-pointer text-xs"
-                >
-                  Câu hỏi mới
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild onSelect={onNavigate}>
-                <Link href="/teacher/classes?action=create" className="cursor-pointer text-xs">
-                  Lớp học mới
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild onSelect={onNavigate}>
-                <Link href="/teacher/assignments?action=assign" className="cursor-pointer text-xs">
-                  Giao bài tập
-                </Link>
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {!isGrader && (
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    className={cn(
+                      "shrink-0 border-border/90 bg-surface text-muted-foreground shadow-[var(--elevation-card)] hover:text-foreground",
+                      collapsed && "mx-auto flex"
+                    )}
+                    aria-label="Tạo mới nhanh"
+                  >
+                    <IconPlus />
+                  </Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent side={collapsed ? "right" : "bottom"}>
+                Tạo mới nhanh
+              </TooltipContent>
+            </Tooltip>
+            <DropdownMenuContent align="start" side={collapsed ? "right" : "bottom"} className="w-52">
+              <DropdownMenuGroup>
+                <DropdownMenuItem asChild onSelect={onNavigate}>
+                  <Link href="/teacher/exams/new" className="cursor-pointer text-xs">
+                    Đề thi mới
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild onSelect={onNavigate}>
+                  <Link
+                    href="/teacher/materials/bank?tab=questions&open=new"
+                    className="cursor-pointer text-xs"
+                  >
+                    Câu hỏi mới
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild onSelect={onNavigate}>
+                  <Link href="/teacher/classes?action=create" className="cursor-pointer text-xs">
+                    Lớp học mới
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild onSelect={onNavigate}>
+                  <Link href="/teacher/assignments?action=assign" className="cursor-pointer text-xs">
+                    Giao bài tập
+                  </Link>
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
 
       {/* Navigation Links */}
@@ -461,7 +494,9 @@ export function TeacherSidebarContent({ onNavigate, isMobile = false }: TeacherS
         profileHref="/teacher/settings"
         profileLabel="Cài đặt & Hồ sơ"
         passwordHref="/teacher/settings#password"
-        subtitle={isAdmin ? "Quản trị viên" : "Giáo viên phụ trách"}
+        subtitle={
+          isAdmin ? "Quản trị viên" : isGrader ? "Giáo viên chấm bài" : "Giáo viên phụ trách"
+        }
         collapsedHint="Bấm để mở menu tài khoản"
         onNavigate={onNavigate}
       />

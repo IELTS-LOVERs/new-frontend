@@ -1,10 +1,10 @@
 import { apiClient } from "./client"
 import { compressImageFile } from "@/features/media/lib/compress-image"
 import type { PaginatedMeta } from "./assignments"
-import type { MediaItem } from "./types"
+import type { MediaItem, MediaType } from "./types"
 
 export interface ListMediaParams {
-  type?: "audio" | "image"
+  type?: MediaType
   page?: number
   limit?: number
 }
@@ -35,10 +35,22 @@ export async function getMediaApi(params: ListMediaParams = {}): Promise<ListMed
   return { items: data, meta: meta as PaginatedMeta | undefined }
 }
 
+export type PresignMediaMimeType =
+  | "audio/mpeg"
+  | "audio/wav"
+  | "audio/webm"
+  | "audio/ogg"
+  | "audio/mp4"
+  | "image/png"
+  | "image/jpeg"
+  | "image/webp"
+  | "application/pdf"
+  | "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
 export interface PresignMediaPayload {
   filename: string
-  mimeType: "audio/mpeg" | "audio/wav" | "image/png" | "image/jpeg"
-  type: "audio" | "image"
+  mimeType: PresignMediaMimeType
+  type: MediaType
   size: number
 }
 

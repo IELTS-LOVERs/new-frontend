@@ -6,6 +6,21 @@ import { toast } from "sonner"
 
 import { cn } from "@/lib/utils"
 import type { RichDoc } from "@/lib/api/types"
+import {
+  MAX_PASTED_IMAGES,
+  blobUrlToFile,
+  dataUrlToFile,
+  extractPastedImagesFromHtml,
+  getClipboardImageFiles,
+  handleEditorImageFilesPaste,
+  runEditorImageUploadBatch,
+  updateImageNodeByUploadId,
+  type PendingUploadEntry,
+} from "./extensions/paste-images"
+import {
+  RichImageContext,
+  sanitizeRichDocForPersistence,
+} from "./extensions/rich-image"
 import { legacyTextToDoc } from "./legacy/convert"
 import { richDocToPlainText } from "./plain-text"
 import { createRichTextExtensions } from "./schema"
@@ -17,6 +32,8 @@ export interface RichTextEditorProps {
   value?: RichDoc | null
   /** Old marker-based string, converted to a document when `value` is absent. */
   legacyText?: string | null
+  /** Presigned URL map for rendering persisted `image` nodes without `src`. */
+  richMedia?: Record<string, string>
   onChange?: (doc: RichDoc, plainText: string) => void
   placeholder?: string
   disabled?: boolean
@@ -38,6 +55,15 @@ function resolveInitialDoc(
   return value ?? legacyTextToDoc(legacyText)
 }
 
+function htmlHasOnlyImages(html: string): boolean {
+  if (!html || typeof window === "undefined" || typeof DOMParser === "undefined") {
+    return false
+  }
+  const parsed = new DOMParser().parseFromString(html, "text/html")
+  const text = (parsed.body.textContent ?? "").trim()
+  return text.length === 0 && parsed.body.querySelectorAll("img").length > 0
+}
+
 /**
  * Teacher-facing WYSIWYG editor. Loaded lazily on `/teacher/*` only, so the
  * student bundle never ships TipTap.
@@ -45,6 +71,7 @@ function resolveInitialDoc(
 export function RichTextEditor({
   value,
   legacyText,
+  richMedia,
   onChange,
   placeholder,
   disabled = false,
@@ -63,11 +90,16 @@ export function RichTextEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   )
-  const initialJson = React.useMemo(() => JSON.stringify(initialDoc), [initialDoc])
+  const initialJson = React.useMemo(
+    () => JSON.stringify(sanitizeRichDocForPersistence(initialDoc)),
+    [initialDoc]
+  )
 
   const lastAppliedRef = React.useRef(initialJson)
   const lastEmittedRef = React.useRef("")
   const onChangeRef = React.useRef(onChange)
+  const retryStoreRef = React.useRef(new Map<string, File>())
+  const editorRef = React.useRef<Editor | null>(null)
   const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const isUserDirtyRef = React.useRef(false)
 
@@ -76,11 +108,27 @@ export function RichTextEditor({
   }, [onChange])
 
   const emit = React.useCallback((instance: Editor) => {
-    const doc = instance.getJSON() as RichDoc
+    const rawDoc = instance.getJSON() as RichDoc
+    const doc = sanitizeRichDocForPersistence(rawDoc)
     const json = JSON.stringify(doc)
     lastEmittedRef.current = json
     lastAppliedRef.current = json
     onChangeRef.current?.(doc, richDocToPlainText(doc))
+  }, [])
+
+  const handleRetryUpload = React.useCallback((uploadId: string) => {
+    const instance = editorRef.current
+    const file = retryStoreRef.current.get(uploadId)
+    if (!instance || !file) return
+    updateImageNodeByUploadId(instance, uploadId, {
+      uploading: true,
+      error: null,
+    })
+    void runEditorImageUploadBatch(
+      instance,
+      [{ uploadId, file }],
+      retryStoreRef.current
+    )
   }, [])
 
   const editor = useEditor({
@@ -99,18 +147,82 @@ export function RichTextEditor({
       },
       transformPastedHTML: (html) => cleanPastedHtml(html),
       handlePaste: (_view, event) => {
-        const items = event.clipboardData?.items
-        if (items) {
-          const hasImage = Array.from(items).some((item) =>
-            item.type.startsWith("image/")
+        const instance = editorRef.current
+        if (!instance || disabled) return false
+
+        const clipboard = event.clipboardData
+        if (!clipboard) return false
+
+        const rawHtml = clipboard.getData("text/html") ?? ""
+        const imageFiles = getClipboardImageFiles(clipboard)
+
+        if (imageFiles.length > 0 && (!rawHtml || htmlHasOnlyImages(rawHtml))) {
+          event.preventDefault()
+          return handleEditorImageFilesPaste(
+            instance,
+            imageFiles,
+            retryStoreRef.current
           )
-          if (hasImage) {
-            toast.info(
-              "Ảnh trong clipboard chưa được dán. Hãy thêm ảnh qua mục “Ảnh minh hoạ”."
-            )
+        }
+
+        if (rawHtml) {
+          const cleaned = cleanPastedHtml(rawHtml)
+          const extracted = extractPastedImagesFromHtml(
+            cleaned,
+            MAX_PASTED_IMAGES
+          )
+          if (extracted.images.length > 0) {
+            event.preventDefault()
+            if (extracted.truncatedCount > 0) {
+              toast.warning(
+                `Chỉ hỗ trợ dán tối đa ${MAX_PASTED_IMAGES} ảnh mỗi lần.`
+              )
+            }
+            instance.commands.insertContent(extracted.html)
+
+            void (async () => {
+              const entries: PendingUploadEntry[] = []
+              for (let i = 0; i < extracted.images.length; i += 1) {
+                const img = extracted.images[i]
+                const file = img.isBlob
+                  ? await blobUrlToFile(img.src, `pasted-image-${i + 1}`)
+                  : dataUrlToFile(img.src, `pasted-image-${i + 1}`)
+                if (file) {
+                  entries.push({ uploadId: img.uploadId, file })
+                } else {
+                  updateImageNodeByUploadId(instance, img.uploadId, {
+                    uploading: false,
+                    error: "Không đọc được ảnh đã dán.",
+                  })
+                }
+              }
+              await runEditorImageUploadBatch(
+                instance,
+                entries,
+                retryStoreRef.current
+              )
+            })()
+            return true
           }
         }
+
         return false
+      },
+      handleDrop: (_view, event, _slice, moved) => {
+        const instance = editorRef.current
+        if (moved || !instance || disabled) return false
+        const dropped = Array.from(event.dataTransfer?.files ?? []).filter((f) =>
+          ["image/png", "image/jpeg", "image/jpg", "image/webp"].includes(
+            f.type.toLowerCase()
+          )
+        )
+        if (dropped.length === 0) return false
+        event.preventDefault()
+        return handleEditorImageFilesPaste(
+          instance,
+          dropped,
+          retryStoreRef.current
+        )
       },
     },
     onUpdate: ({ editor: instance }) => {
@@ -135,6 +247,10 @@ export function RichTextEditor({
   })
 
   React.useEffect(() => {
+    editorRef.current = editor ?? null
+  }, [editor])
+
+  React.useEffect(() => {
     if (!editor) return
     if (editor.isEditable !== !disabled) {
       editor.setEditable(!disabled, false)
@@ -148,7 +264,7 @@ export function RichTextEditor({
     [value, legacyText]
   )
   const incomingJson = React.useMemo(
-    () => JSON.stringify(incomingDoc),
+    () => JSON.stringify(sanitizeRichDocForPersistence(incomingDoc)),
     [incomingDoc]
   )
 
@@ -159,7 +275,10 @@ export function RichTextEditor({
       lastAppliedRef.current = incomingJson
       return
     }
-    if (JSON.stringify(editor.getJSON()) === incomingJson) {
+    const currentCleanJson = JSON.stringify(
+      sanitizeRichDocForPersistence(editor.getJSON() as RichDoc)
+    )
+    if (currentCleanJson === incomingJson) {
       lastAppliedRef.current = incomingJson
       return
     }
@@ -180,6 +299,19 @@ export function RichTextEditor({
     }
   }, [])
 
+  const handleToolbarImageFiles = React.useCallback(
+    (files: File[]) => {
+      if (!editor || disabled) return
+      handleEditorImageFilesPaste(editor, files, retryStoreRef.current)
+    },
+    [editor, disabled]
+  )
+
+  const imageContextValue = React.useMemo(
+    () => ({ richMedia, onRetryUpload: handleRetryUpload }),
+    [richMedia, handleRetryUpload]
+  )
+
   return (
     <div
       className={cn(
@@ -192,13 +324,16 @@ export function RichTextEditor({
           editor={editor}
           disabled={disabled}
           compact={compact}
+          onUploadImageFiles={handleToolbarImageFiles}
           extra={toolbarExtra}
         />
       </div>
-      <EditorContent
-        editor={editor}
-        className="px-3 py-2.5 [&_.ProseMirror]:min-h-full"
-      />
+      <RichImageContext.Provider value={imageContextValue}>
+        <EditorContent
+          editor={editor}
+          className="px-3 py-2.5 [&_.ProseMirror]:min-h-full [&_.ProseMirror_table]:my-3 [&_.ProseMirror_table]:w-full [&_.ProseMirror_table]:border-collapse [&_.ProseMirror_td]:border [&_.ProseMirror_td]:border-border [&_.ProseMirror_td]:px-2.5 [&_.ProseMirror_td]:py-1.5 [&_.ProseMirror_th]:border [&_.ProseMirror_th]:border-border [&_.ProseMirror_th]:bg-muted/50 [&_.ProseMirror_th]:px-2.5 [&_.ProseMirror_th]:py-1.5 [&_.ProseMirror_th]:font-semibold"
+        />
+      </RichImageContext.Provider>
     </div>
   )
 }

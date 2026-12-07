@@ -13,10 +13,12 @@ import { StudentInsights } from "@/features/analytics/components/student-insight
 import { PracticeHeatmap } from "@/features/practice/components/practice-heatmap"
 import { StudentMilestoneCard } from "@/features/students/components/student-milestone-card"
 import { formatApiError } from "@/lib/api/error-messages"
+import { isGraderModeUser } from "@/lib/api/grading"
 import type {
   PracticeHeatmapResponse,
   StudentProgressAnalytics,
 } from "@/lib/api/types"
+import { useAuthStore } from "@/stores/auth.store"
 
 export type StudentProgressViewer = "student" | "teacher" | "admin"
 
@@ -47,6 +49,8 @@ export function StudentProgressView({
   backHref,
   backLabel,
 }: StudentProgressViewProps) {
+  const user = useAuthStore((s) => s.user)
+  const isGrader = isGraderModeUser(user)
   const isStudent = viewer === "student"
   const student = analytics?.student
 
@@ -163,7 +167,8 @@ export function StudentProgressView({
             email: analytics.student.email,
           }}
           tracking={analytics.studentTracking}
-          canEdit
+          canEdit={!isGrader}
+          hideSensitiveFields={isGrader}
         />
       )}
 

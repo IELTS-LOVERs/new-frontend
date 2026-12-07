@@ -3,6 +3,8 @@ import type {
   AccountTier,
   StudentMilestoneEntry,
   StudentWarning,
+  TeacherProfileDetail,
+  UpdateTeacherProfilePayload,
   User,
   UserRole,
   UserStatus,
@@ -272,4 +274,20 @@ export async function revokeUserSessionsApi(id: string): Promise<string> {
     method: "POST",
   })
   return data.message
+}
+
+export async function getTeacherProfileApi(userId: string): Promise<TeacherProfileDetail> {
+  const { data } = await apiClient<TeacherProfileDetail>(`/api/users/${userId}/teacher-profile`)
+  return data
+}
+
+export async function updateTeacherProfileApi(
+  userId: string,
+  payload: UpdateTeacherProfilePayload
+): Promise<User> {
+  const { data } = await apiClient<User>(`/api/users/${userId}/teacher-profile`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  })
+  return data
 }

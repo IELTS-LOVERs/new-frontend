@@ -4,13 +4,20 @@ import * as React from "react"
 import Link from "next/link"
 import { useParams, useSearchParams } from "next/navigation"
 import { BrandLogo } from "@/components/layout/brand-logo"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ExamLobbyBody } from "@/features/exam-engine/components/exam-lobby-body"
 import { usePracticeLobby } from "@/features/exam-engine/hooks/use-exam-lobby"
+import { LeadInCard } from "@/features/lesson-flow/components/lead-in-card"
+import { VocabularyIntro } from "@/features/lesson-flow/components/vocabulary-intro"
+import { WarmupExercise } from "@/features/lesson-flow/components/warmup-exercise"
+import { usePreLessonQuery } from "@/features/lesson-flow/hooks/use-lesson"
 import {
   IconAlertTriangle,
+  IconArrowDown,
+  IconBook,
   IconChevronLeft,
   IconRefresh,
 } from "@tabler/icons-react"
@@ -34,6 +41,47 @@ export default function PracticeLobbyPage() {
   )
 }
 
+interface PreLessonLocalProgress {
+  viewedCardIds: string[]
+  warmupAnswers: Record<string, string>
+  skipped: boolean
+}
+
+const PRE_LESSON_STORAGE_PREFIX = "ielts:pre-lesson:"
+
+function readPreLessonProgress(examId: string): PreLessonLocalProgress {
+  if (typeof window === "undefined") {
+    return { viewedCardIds: [], warmupAnswers: {}, skipped: false }
+  }
+  try {
+    const raw = window.localStorage.getItem(`${PRE_LESSON_STORAGE_PREFIX}${examId}`)
+    if (!raw) return { viewedCardIds: [], warmupAnswers: {}, skipped: false }
+    const parsed = JSON.parse(raw) as Partial<PreLessonLocalProgress>
+    return {
+      viewedCardIds: Array.isArray(parsed.viewedCardIds) ? parsed.viewedCardIds : [],
+      warmupAnswers:
+        parsed.warmupAnswers && typeof parsed.warmupAnswers === "object"
+          ? parsed.warmupAnswers
+          : {},
+      skipped: Boolean(parsed.skipped),
+    }
+  } catch {
+    return { viewedCardIds: [], warmupAnswers: {}, skipped: false }
+  }
+}
+
+function writePreLessonProgress(examId: string, progress: PreLessonLocalProgress) {
+  if (typeof window === "undefined") return
+  try {
+    window.localStorage.setItem(
+      `${PRE_LESSON_STORAGE_PREFIX}${examId}`,
+      JSON.stringify(progress)
+    )
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function PracticeLobbyInner() {
   const params = useParams<{ examId: string }>()
   const searchParams = useSearchParams()
@@ -45,6 +93,33 @@ function PracticeLobbyInner() {
     examId: params.examId,
     initialPracticeMode,
   })
+
+  const preLessonQuery = usePreLessonQuery(
+    params.examId,
+    Boolean(lobby.exam && lobby.exam.kind === "practice")
+  )
+
+  const [preProgress, setPreProgress] = React.useState<PreLessonLocalProgress>(() =>
+    readPreLessonProgress(params.examId)
+  )
+
+  const updatePreProgress = React.useCallback(
+    (updater: (prev: PreLessonLocalProgress) => PreLessonLocalProgress) => {
+      setPreProgress((prev) => {
+        const next = updater(prev)
+        writePreLessonProgress(params.examId, next)
+        return next
+      })
+    },
+    [params.examId]
+  )
+
+  const handleSkipToLobby = () => {
+    updatePreProgress((prev) => ({ ...prev, skipped: true }))
+    document
+      .getElementById("practice-lobby-card")
+      ?.scrollIntoView?.({ behavior: "smooth", block: "start" })
+  }
 
   if (lobby.isLoading) {
     return <PracticeLobbyFallback />
@@ -77,6 +152,15 @@ function PracticeLobbyInner() {
     )
   }
 
+  const hasPreVocabulary = Boolean(
+    preLessonQuery.data?.steps.includes("pre_vocabulary") &&
+      preLessonQuery.data.preVocabulary
+  )
+  const preVocab = preLessonQuery.data?.preVocabulary
+  const showLeadInLayout = Boolean(
+    lobby.sectionSummary.hasReading || preVocab?.introImageUrl
+  )
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="border-b border-border bg-surface">
@@ -91,8 +175,110 @@ function PracticeLobbyInner() {
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center p-4 sm:p-6">
-        <Card padding="none" className="w-full max-w-3xl overflow-hidden">
+      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center gap-6 p-4 sm:p-6">
+        {hasPreVocabulary && preVocab && (
+          <Card data-slot="pre-lesson-step1" className="w-full overflow-hidden">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-border bg-bg-subtle/60 pb-3">
+              <div className="flex items-center gap-2">
+                <Badge variant="info">Bước 1 · Khởi động trước khi làm bài</Badge>
+                <CardTitle className="font-heading text-sm font-bold text-foreground sm:text-base">
+                  {showLeadInLayout
+                    ? "Dẫn nhập & Từ vựng trọng tâm"
+                    : "Từ vựng trước khi nghe"}
+                </CardTitle>
+              </div>
+              <div className="flex items-center gap-2">
+                {preProgress.skipped ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      updatePreProgress((prev) => ({ ...prev, skipped: false }))
+                    }
+                  >
+                    <IconBook data-icon="inline-start" aria-hidden />
+                    <span>Mở lại Bước 1</span>
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleSkipToLobby}
+                  >
+                    <span>Bỏ qua, vào làm bài</span>
+                    <IconArrowDown data-icon="inline-end" aria-hidden />
+                  </Button>
+                )}
+              </div>
+            </CardHeader>
+
+            {!preProgress.skipped && (
+              <CardContent className="flex flex-col gap-5 pt-5">
+                {showLeadInLayout ? (
+                  <LeadInCard
+                    introDoc={preVocab.introDoc}
+                    introText={preVocab.introText}
+                    introImageUrl={preVocab.introImageUrl}
+                    richMedia={preVocab.richMedia}
+                    cards={preVocab.cards}
+                    viewedCardIds={preProgress.viewedCardIds}
+                    onCardViewed={(cardId) =>
+                      updatePreProgress((prev) =>
+                        prev.viewedCardIds.includes(cardId)
+                          ? prev
+                          : {
+                              ...prev,
+                              viewedCardIds: [...prev.viewedCardIds, cardId],
+                            }
+                      )
+                    }
+                  />
+                ) : (
+                  <VocabularyIntro
+                    introDoc={preVocab.introDoc}
+                    introText={preVocab.introText}
+                    richMedia={preVocab.richMedia}
+                    cards={preVocab.cards}
+                    viewedCardIds={preProgress.viewedCardIds}
+                    onCardViewed={(cardId) =>
+                      updatePreProgress((prev) =>
+                        prev.viewedCardIds.includes(cardId)
+                          ? prev
+                          : {
+                              ...prev,
+                              viewedCardIds: [...prev.viewedCardIds, cardId],
+                            }
+                      )
+                    }
+                  />
+                )}
+
+                {preVocab.warmupGroups.length > 0 && (
+                  <WarmupExercise
+                    examId={params.examId}
+                    groups={preVocab.warmupGroups}
+                    richMedia={preVocab.richMedia}
+                    answers={preProgress.warmupAnswers}
+                    onAnswersChange={(nextAnswers) =>
+                      updatePreProgress((prev) => ({
+                        ...prev,
+                        warmupAnswers: nextAnswers,
+                      }))
+                    }
+                  />
+                )}
+              </CardContent>
+            )}
+          </Card>
+        )}
+
+        <Card
+          id="practice-lobby-card"
+          padding="none"
+          className="w-full overflow-hidden"
+        >
           <ExamLobbyBody
             variant="page"
             mode="practice"

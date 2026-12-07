@@ -99,7 +99,8 @@ export function BankGroupForm({
             onValueChange={(v) => {
               const nextSkill = v as SkillType
               setSkill(nextSkill)
-              const maxPart = nextSkill === "listening" ? 4 : nextSkill === "reading" ? 3 : 2
+              const maxPart =
+                nextSkill === "listening" ? 4 : nextSkill === "writing" ? 2 : 3
               setPart((prev) => Math.min(prev, maxPart))
             }}
             disabled={Boolean(lockedSkill)}
@@ -112,6 +113,7 @@ export function BankGroupForm({
                 <SelectItem value="listening">Listening</SelectItem>
                 <SelectItem value="reading">Reading</SelectItem>
                 <SelectItem value="writing">Writing</SelectItem>
+                <SelectItem value="speaking">Speaking</SelectItem>
               </SelectGroup>
             </SelectContent>
           </Select>
@@ -178,6 +180,7 @@ export function BankGroupForm({
             group={group}
             examReadonly={false}
             numbering={numbering}
+            richMedia={group.richMedia}
             onUpdateGroup={(patch) => setGroup((prev) => (prev ? { ...prev, ...patch } : prev))}
             onRemoveGroup={() => setGroup(null)}
             onAddQuestion={() =>

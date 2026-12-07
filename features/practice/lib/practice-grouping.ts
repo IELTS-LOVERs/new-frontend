@@ -10,6 +10,7 @@ import type { IExamCurriculum, CollectionTreeNode } from "@/lib/api/types"
 export interface PracticeGroupableItem {
   title: string
   createdAt?: string | Date | null
+  totalAttempts?: number | null
   curriculum?: Pick<IExamCurriculum, "collectionName" | "testNumber" | "part" | "orderIndex"> | null
 }
 
@@ -30,6 +31,8 @@ export type PracticeSortMode =
   | "date_asc"
   | "title_asc"
   | "title_desc"
+  | "newest"
+  | "popular"
 
 export interface PracticeBookSection<T extends PracticeGroupableItem> {
   group: PracticeBookGroup
@@ -221,7 +224,14 @@ export function sortPracticeItems<T extends PracticeGroupableItem>(
     case "date_asc":
       return copy.sort((a, b) => compareByDate(a, b, 1))
     case "date_desc":
+    case "newest":
       return copy.sort((a, b) => compareByDate(a, b, -1))
+    case "popular":
+      return copy.sort((a, b) => {
+        const diff = (b.totalAttempts ?? 0) - (a.totalAttempts ?? 0)
+        if (diff !== 0) return diff
+        return compareByDate(a, b, -1)
+      })
   }
 }
 

@@ -7,7 +7,9 @@ import { useClassAnalyticsQuery } from "@/hooks/use-analytics"
 import { useTeacherAssignmentsQuery } from "@/hooks/use-assignments"
 import { useClassDetailQuery, useRemoveStudentMutation } from "@/hooks/use-classes"
 import { formatApiError } from "@/lib/api/error-messages"
+import { isGraderModeUser } from "@/lib/api/grading"
 import type { ClassRosterStudent } from "@/lib/api/types"
+import { useAuthStore } from "@/stores/auth.store"
 import {
   buildClassCsvContent,
   computeBandDistribution,
@@ -16,9 +18,11 @@ import {
 } from "../class-detail-helpers"
 
 export function useClassDetailState(classId: string) {
+  const user = useAuthStore((s) => s.user)
+  const isGrader = isGraderModeUser(user)
   const classQuery = useClassDetailQuery(classId)
   const analyticsQuery = useClassAnalyticsQuery(classId)
-  const assignmentsQuery = useTeacherAssignmentsQuery({ classId })
+  const assignmentsQuery = useTeacherAssignmentsQuery({ classId }, !isGrader)
   const removeMutation = useRemoveStudentMutation(classId)
 
   const [addOpen, setAddOpen] = React.useState(false)
@@ -114,6 +118,7 @@ export function useClassDetailState(classId: string) {
   ]
 
   return {
+    isGrader,
     classQuery,
     analyticsQuery,
     assignmentsQuery,

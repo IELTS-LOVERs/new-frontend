@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { IconCrown, IconLock, IconPlayerPlay } from "@tabler/icons-react"
+import { IconCrown, IconHistory, IconLock, IconPlayerPlay } from "@tabler/icons-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -20,6 +20,7 @@ export interface PracticeCardProps {
   isPremiumUser: boolean
   onStartPractice: (item: PracticeCatalogItem) => void
   onRequestUpgrade: () => void
+  onOpenHistory?: (item: PracticeCatalogItem) => void
   headingLevel?: 3 | 4
 }
 
@@ -28,6 +29,7 @@ export function PracticeCard({
   isPremiumUser,
   onStartPractice,
   onRequestUpgrade,
+  onOpenHistory,
   headingLevel = 3,
 }: PracticeCardProps) {
   const Heading = headingLevel === 4 ? "h4" : "h3"
@@ -36,14 +38,31 @@ export function PracticeCard({
     item.skills.includes("writing") &&
     !isListening &&
     !item.skills.includes("reading")
-  const primarySkill = isWriting ? "writing" : isListening ? "listening" : "reading"
-  const badgeVariant = isWriting
-    ? "categoryOrange"
-    : isListening
-      ? "categoryBlue"
-      : "categoryTeal"
+  const isSpeaking =
+    item.skills.includes("speaking") &&
+    !isListening &&
+    !isWriting &&
+    !item.skills.includes("reading")
+  const primarySkill = isSpeaking
+    ? "speaking"
+    : isWriting
+      ? "writing"
+      : isListening
+        ? "listening"
+        : "reading"
+  const badgeVariant = isSpeaking
+    ? "categoryYellow"
+    : isWriting
+      ? "categoryOrange"
+      : isListening
+        ? "categoryBlue"
+        : "categoryTeal"
   const partInfo = getExamPartInfo(item, primarySkill)
-  const questionTags = getPracticeQuestionTypeShortTags(item.questionTypes, 3)
+  const previewQuestions = isSpeaking ? (item.previewQuestions ?? []).slice(0, 3) : []
+  const questionTags =
+    previewQuestions.length > 0
+      ? []
+      : getPracticeQuestionTypeShortTags(item.questionTypes, 3)
 
   const customBannerUrl = resolveCustomBannerUrl(item.bannerUrl)
   const [failedBannerUrl, setFailedBannerUrl] = React.useState<string | null>(
@@ -55,9 +74,11 @@ export function PracticeCard({
 
   const collectionLabel = item.curriculum?.collectionName?.trim() || null
   const isLockedPremium = ENABLE_PREMIUM_TIERS && item.isPremium && !isPremiumUser
-  const durationLabel = isWriting
-    ? `${item.durationMinutes} phút · ${Math.max(1, item.questionCount || (item.sections?.length ?? 1))} bài viết`
-    : `${item.durationMinutes} phút · ${item.questionCount} câu`
+  const durationLabel = isSpeaking
+    ? `${item.durationMinutes} phút`
+    : isWriting
+      ? `${item.durationMinutes} phút · ${Math.max(1, item.questionCount || (item.sections?.length ?? 1))} bài viết`
+      : `${item.durationMinutes} phút · ${item.questionCount} câu`
 
   return (
     <article
@@ -151,6 +172,20 @@ export function PracticeCard({
             </div>
           )}
 
+          {previewQuestions.length > 0 && (
+            <ul className="flex flex-col gap-1 text-xs text-text-secondary">
+              {previewQuestions.map((qText, idx) => (
+                <li key={`preview-${idx}`} className="flex items-start gap-1.5">
+                  <span
+                    aria-hidden
+                    className="mt-1.5 size-1 shrink-0 rounded-full bg-muted-foreground/60"
+                  />
+                  <span className="line-clamp-2 leading-snug">{qText}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
           {questionTags.length > 0 && (
             <ul className="flex flex-col gap-0.5 text-xs text-text-secondary">
               {questionTags.map((tag) => (
@@ -218,6 +253,18 @@ export function PracticeCard({
               </Badge>
             )}
             <div className="flex items-center gap-1.5">
+              {onOpenHistory && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onOpenHistory(item)}
+                  aria-label="Lịch sử"
+                >
+                  <IconHistory data-icon="inline-start" aria-hidden />
+                  <span>Lịch sử</span>
+                </Button>
+              )}
               {item.progress.attemptId && (
                 <Button variant="outline" size="sm" asChild>
                   <Link href={`/student/results/${item.progress.attemptId}`}>
@@ -241,14 +288,28 @@ export function PracticeCard({
             <Badge variant="warning" withDot>
               Đang làm dở
             </Badge>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => onStartPractice(item)}
-            >
-              <IconPlayerPlay data-icon="inline-start" aria-hidden />
-              Tiếp tục
-            </Button>
+            <div className="flex items-center gap-1.5">
+              {onOpenHistory && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onOpenHistory(item)}
+                  aria-label="Lịch sử"
+                >
+                  <IconHistory data-icon="inline-start" aria-hidden />
+                  <span>Lịch sử</span>
+                </Button>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => onStartPractice(item)}
+              >
+                <IconPlayerPlay data-icon="inline-start" aria-hidden />
+                Tiếp tục
+              </Button>
+            </div>
           </>
         ) : isLockedPremium ? (
           <Button
@@ -262,15 +323,29 @@ export function PracticeCard({
             Mở khóa Tài khoản Nâng cao
           </Button>
         ) : (
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => onStartPractice(item)}
-            className={cn("w-full")}
-          >
-            <IconPlayerPlay data-icon="inline-start" aria-hidden />
-            Luyện ngay
-          </Button>
+          <div className="flex w-full items-center gap-1.5">
+            {onOpenHistory && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onOpenHistory(item)}
+                aria-label="Lịch sử"
+              >
+                <IconHistory data-icon="inline-start" aria-hidden />
+                <span>Lịch sử</span>
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => onStartPractice(item)}
+              className={cn("flex-1")}
+            >
+              <IconPlayerPlay data-icon="inline-start" aria-hidden />
+              Luyện ngay
+            </Button>
+          </div>
         )}
       </footer>
     </article>

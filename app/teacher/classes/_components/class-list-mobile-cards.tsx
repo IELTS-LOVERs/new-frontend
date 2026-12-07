@@ -33,6 +33,7 @@ export function ClassListMobileCards({
   onAssign,
   onEdit,
   onDelete,
+  readOnly = false,
 }: ClassListViewProps) {
   return (
     <div className="flex flex-col gap-3 md:hidden">
@@ -105,15 +106,17 @@ export function ClassListMobileCards({
                 <Button variant="outline" size="sm" className="flex-1" asChild>
                   <Link href={`/teacher/classes/${c.id}`}>Chi tiết</Link>
                 </Button>
-                <Button
-                  type="button"
-                  variant="default"
-                  size="sm"
-                  className="flex-1 font-semibold"
-                  onClick={() => onAssign(c)}
-                >
-                  Giao bài
-                </Button>
+                {!readOnly && (
+                  <Button
+                    type="button"
+                    variant="default"
+                    size="sm"
+                    className="flex-1 font-semibold"
+                    onClick={() => onAssign(c)}
+                  >
+                    Giao bài
+                  </Button>
+                )}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
@@ -133,28 +136,36 @@ export function ClassListMobileCards({
                           Xem bảng điểm & tiến độ
                         </Link>
                       </DropdownMenuItem>
-                      <DropdownMenuItem asChild className="text-xs">
-                        <Link href={`/teacher/classes/${c.id}/reports`}>
-                          <IconCalendar aria-hidden />
-                          Báo cáo tuần
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => onEdit(c)} className="text-xs">
-                        <IconEdit aria-hidden />
-                        Chỉnh sửa lớp
-                      </DropdownMenuItem>
+                      {!readOnly && (
+                        <>
+                          <DropdownMenuItem asChild className="text-xs">
+                            <Link href={`/teacher/classes/${c.id}/reports`}>
+                              <IconCalendar aria-hidden />
+                              Báo cáo tuần
+                            </Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => onEdit(c)} className="text-xs">
+                            <IconEdit aria-hidden />
+                            Chỉnh sửa lớp
+                          </DropdownMenuItem>
+                        </>
+                      )}
                     </DropdownMenuGroup>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuGroup>
-                      <DropdownMenuItem
-                        onClick={() => onDelete(c)}
-                        variant="destructive"
-                        className="text-xs"
-                      >
-                        <IconTrash aria-hidden />
-                        Xóa lớp học
-                      </DropdownMenuItem>
-                    </DropdownMenuGroup>
+                    {!readOnly && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuGroup>
+                          <DropdownMenuItem
+                            onClick={() => onDelete(c)}
+                            variant="destructive"
+                            className="text-xs"
+                          >
+                            <IconTrash aria-hidden />
+                            Xóa lớp học
+                          </DropdownMenuItem>
+                        </DropdownMenuGroup>
+                      </>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>

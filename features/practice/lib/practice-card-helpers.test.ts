@@ -135,6 +135,63 @@ describe("practice-card-helpers", () => {
         ).badgeLabel
       ).toBe("Luyện tập Listening")
     })
+
+    it("formats Speaking single part, multi-part, full test (3 parts), title fallback, and default fallback", () => {
+      expect(
+        getExamPartInfo(
+          makeItem({
+            skills: ["speaking"],
+            sections: [{ skill: "speaking", part: 2 }],
+          }),
+          "speaking"
+        )
+      ).toEqual({
+        parts: [2],
+        isMultiPart: false,
+        isFull: false,
+        badgeLabel: "Part 2",
+      })
+
+      expect(
+        getExamPartInfo(
+          makeItem({
+            skills: ["speaking"],
+            sections: [
+              { skill: "speaking", part: 2 },
+              { skill: "speaking", part: 3 },
+            ],
+          }),
+          "speaking"
+        )
+      ).toEqual({
+        parts: [2, 3],
+        isMultiPart: true,
+        isFull: false,
+        badgeLabel: "Part 2, 3",
+      })
+
+      expect(
+        getExamPartInfo(
+          makeItem({
+            skills: ["speaking"],
+            parts: [1, 2, 3],
+          }),
+          "speaking"
+        )
+      ).toEqual({
+        parts: [1, 2, 3],
+        isMultiPart: true,
+        isFull: true,
+        badgeLabel: "Đề đầy đủ (3 Part)",
+      })
+
+      expect(
+        getExamPartInfo(
+          makeItem({ skills: ["speaking"], title: "Speaking Practice" }),
+          "speaking"
+        ).badgeLabel
+      ).toBe("Luyện tập Speaking")
+    })
   })
 
   describe("formatPracticeQuestionTypeLabel & getPracticeQuestionTypeTags", () => {

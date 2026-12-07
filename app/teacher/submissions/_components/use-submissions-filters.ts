@@ -12,6 +12,7 @@ import type { SubmissionsTabValue } from "./submissions-filter-bar"
 export const SUBMISSIONS_TABS = [
   "all",
   "pending_writing",
+  "pending_speaking",
   "graded",
   "suspicious",
   "pending",

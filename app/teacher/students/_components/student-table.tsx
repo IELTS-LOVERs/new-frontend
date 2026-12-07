@@ -44,6 +44,7 @@ export interface StudentTableProps {
   totalPages: number
   totalCount: number
   onPageChange: (next: number) => void
+  readOnly?: boolean
 }
 
 export function StudentTable({
@@ -68,6 +69,7 @@ export function StudentTable({
   totalPages,
   totalCount,
   onPageChange,
+  readOnly = false,
 }: StudentTableProps) {
   return (
     <div className="flex flex-col gap-4">
@@ -75,19 +77,21 @@ export function StudentTable({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-10">
-                <Checkbox
-                  checked={
-                    allSelected
-                      ? true
-                      : selectedOnPageCount > 0
-                        ? "indeterminate"
-                        : false
-                  }
-                  onCheckedChange={onToggleAll}
-                  aria-label="Chọn tất cả học sinh trên trang"
-                />
-              </TableHead>
+              {!readOnly && (
+                <TableHead className="w-10">
+                  <Checkbox
+                    checked={
+                      allSelected
+                        ? true
+                        : selectedOnPageCount > 0
+                          ? "indeterminate"
+                          : false
+                    }
+                    onCheckedChange={onToggleAll}
+                    aria-label="Chọn tất cả học sinh trên trang"
+                  />
+                </TableHead>
+              )}
               <TableHead>Học sinh</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>
@@ -106,15 +110,17 @@ export function StudentTable({
               return (
                 <TableRow
                   key={student.id}
-                  data-state={isSelected ? "selected" : undefined}
+                  data-state={!readOnly && isSelected ? "selected" : undefined}
                 >
-                  <TableCell>
-                    <Checkbox
-                      checked={isSelected}
-                      onCheckedChange={() => onToggleOne(student.id)}
-                      aria-label={`Chọn ${student.fullName}`}
-                    />
-                  </TableCell>
+                  {!readOnly && (
+                    <TableCell>
+                      <Checkbox
+                        checked={isSelected}
+                        onCheckedChange={() => onToggleOne(student.id)}
+                        aria-label={`Chọn ${student.fullName}`}
+                      />
+                    </TableCell>
+                  )}
                   <TableCell>
                     <div className="flex items-center gap-2.5">
                       <UserAvatar
@@ -157,10 +163,12 @@ export function StudentTable({
                             </Badge>
                           )}
                         </div>
-                        <p className="text-[11px] text-muted-foreground tabular-nums">
-                          {student.phone || "Chưa có số điện thoại"}
-                          {student.parentPhone ? ` · PH: ${student.parentPhone}` : ""}
-                        </p>
+                        {!readOnly && (
+                          <p className="text-[11px] text-muted-foreground tabular-nums">
+                            {student.phone || "Chưa có số điện thoại"}
+                            {student.parentPhone ? ` · PH: ${student.parentPhone}` : ""}
+                          </p>
+                        )}
                       </div>
                     </div>
                   </TableCell>
@@ -206,7 +214,7 @@ export function StudentTable({
                           {tier === "premium" ? "Nâng cao" : "Cơ bản"}
                         </Badge>
                       )}
-                      {warningsCount > 0 && (
+                      {!readOnly && warningsCount > 0 && (
                         <button
                           type="button"
                           onClick={() =>
@@ -262,6 +270,7 @@ export function StudentTable({
                       onOpenWarnings={onOpenWarnings}
                       onOpenDelete={onOpenDelete}
                       onOpenTracking={onOpenTracking}
+                      readOnly={readOnly}
                     />
                   </TableCell>
                 </TableRow>

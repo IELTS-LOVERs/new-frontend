@@ -54,7 +54,7 @@ export interface CollectionFormDialogProps {
   onSubmit: (e: React.FormEvent) => void
 }
 
-const COLLECTION_SKILL_OPTIONS: SkillType[] = ["listening", "reading", "writing"]
+const COLLECTION_SKILL_OPTIONS: SkillType[] = ["listening", "reading", "writing", "speaking"]
 
 export function CollectionFormDialog({
   open,

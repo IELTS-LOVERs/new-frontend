@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, renderHook, waitFor } from "@testing-library/react"
 import {
+  PLAYBACK_RATES,
+  PRACTICE_PLAYBACK_RATES,
   normalizeAudioMemorySrc,
   resetExamAudioMemory,
   useExamAudioPlayer,
@@ -583,15 +585,102 @@ describe("useExamAudioPlayer — tốc độ phát (chỉ luyện tập)", () =>
     expect(audio.playbackRate).toBe(1)
   })
 
-  it("kẹp tốc độ ngoài khoảng cho phép", () => {
+  it("kẹp tốc độ ngoài khoảng cho phép 0.5..2.0 và hỗ trợ dải tốc độ practice mới", () => {
+    expect(PRACTICE_PLAYBACK_RATES).toEqual([0.5, 0.75, 1, 1.25, 1.5, 1.75, 2])
+    expect(PLAYBACK_RATES).toEqual(PRACTICE_PLAYBACK_RATES)
+
     const { result } = renderHook(() =>
       useExamAudioPlayer("https://cdn/audio.mp3", { mode: "practice" })
     )
 
     act(() => result.current.setRate(0.1))
-    expect(result.current.rate).toBe(0.8)
+    expect(result.current.rate).toBe(0.5)
 
     act(() => result.current.setRate(9))
-    expect(result.current.rate).toBe(1.4)
+    expect(result.current.rate).toBe(2)
+
+    act(() => result.current.setRate(0.75))
+    expect(result.current.rate).toBe(0.75)
+
+    act(() => result.current.setRate(1.75))
+    expect(result.current.rate).toBe(1.75)
+  })
+
+  it("khôi phục các tốc độ practice mở rộng (0.5, 0.75, 1.5, 1.75, 2) từ localStorage", () => {
+    window.localStorage.setItem("ielts:audio-rate", "1.75")
+
+    const { result } = renderHook(() =>
+      useExamAudioPlayer("https://cdn/audio.mp3", { mode: "practice" })
+    )
+
+    expect(result.current.rate).toBe(1.75)
+    expect(FakeAudio.instances[0].playbackRate).toBe(1.75)
+  })
+
+  it("xử lý fallback khi trình duyệt (như Safari iOS) không hỗ trợ tốc độ 2.0×", () => {
+    const { result } = renderHook(() =>
+      useExamAudioPlayer("https://cdn/audio.mp3", { mode: "practice" })
+    )
+    const audio = FakeAudio.instances[0]
+    Object.defineProperty(audio, "playbackRate", {
+      configurable: true,
+      get: () => 1.5,
+      set: (val: number) => {
+        if (val >= 2) {
+          throw new RangeError("Unsupported playbackRate")
+        }
+      },
+    })
+
+    act(() => result.current.setRate(2))
+
+    expect(result.current.unsupportedRates).toContain(2)
+    expect(result.current.supportedRates).not.toContain(2)
+    expect(result.current.rate).toBeLessThan(2)
+  })
+
+  it("playRange phát từ startSec và tự dừng khi đạt endSec ở chế độ practice", async () => {
+    const { result } = renderHook(() =>
+      useExamAudioPlayer("https://cdn/audio.mp3", { mode: "practice" })
+    )
+    const audio = FakeAudio.instances[0]
+
+    act(() => {
+      audio.duration = 120
+      audio.emit("loadedmetadata")
+    })
+
+    await act(async () => {
+      result.current.playRange(15, 22)
+    })
+
+    expect(audio.currentTime).toBe(15)
+    expect(audio.play).toHaveBeenCalled()
+
+    act(() => {
+      audio.currentTime = 20
+      audio.emit("timeupdate")
+    })
+    expect(audio.pause).not.toHaveBeenCalled()
+
+    act(() => {
+      audio.currentTime = 22.1
+      audio.emit("timeupdate")
+    })
+    expect(audio.pause).toHaveBeenCalledTimes(1)
+  })
+
+  it("playRange bỏ qua ở chế độ exam", () => {
+    const { result } = renderHook(() =>
+      useExamAudioPlayer("https://cdn/audio.mp3", { mode: "exam" })
+    )
+    const audio = FakeAudio.instances[0]
+
+    act(() => {
+      result.current.playRange(10, 20)
+    })
+
+    expect(audio.play).not.toHaveBeenCalled()
+    expect(audio.currentTime).toBe(0)
   })
 })

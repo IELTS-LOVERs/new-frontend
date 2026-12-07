@@ -29,6 +29,7 @@ import { parseRichText } from "@/features/exam-engine/lib/rich-text"
 import { questionAnchorId } from "@/features/exam-engine/lib/question-nav"
 import { getExamThemeClass, useExamSessionStore } from "@/stores/exam-session.store"
 import type { CandidateQuestionItem } from "@/lib/api/types"
+import { useRichMedia } from "./shared-text"
 
 export type { BlankAnswers }
 
@@ -45,6 +46,7 @@ export interface BlankRenderContext {
   matched: Set<number>
   highlightable?: boolean
   highlightPrefix?: string
+  richMedia?: Record<string, string>
 }
 
 /**
@@ -251,6 +253,7 @@ export function UnplacedQuestionsList({
   onToggleFlag: (questionId: string) => void
   highlightable?: boolean
 }) {
+  const richMedia = useRichMedia()
   if (questions.length === 0) return null
   return (
     <div className="space-y-2.5 pt-2">
@@ -270,9 +273,13 @@ export function UnplacedQuestionsList({
             <div className="flex-1 min-w-0 text-xs text-foreground">
               {q.promptDoc ? (
                 highlightable ? (
-                  <SelectableRichDoc targetId={`q-${q.id}`} doc={q.promptDoc} />
+                  <SelectableRichDoc
+                    targetId={`q-${q.id}`}
+                    doc={q.promptDoc}
+                    richMedia={richMedia}
+                  />
                 ) : (
-                  <RichDocView doc={q.promptDoc} />
+                  <RichDocView doc={q.promptDoc} richMedia={richMedia} />
                 )
               ) : highlightable ? (
                 <SelectableHighlightedText

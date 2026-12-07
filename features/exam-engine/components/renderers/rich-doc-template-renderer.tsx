@@ -7,7 +7,12 @@ import {
   resolveInlineBlankQuestion,
 } from "@/features/exam-engine/lib/exam-flow"
 import { applyMarks } from "@/features/rich-text/render"
-import { blockStyle } from "@/features/rich-text/style-utils"
+import {
+  blockStyle,
+  clampWidthPct,
+  textAlignStyle,
+} from "@/features/rich-text/style-utils"
+import { ExamImage } from "@/features/exam-engine/components/exam-media"
 import { SelectableHighlightedText } from "@/features/exam-engine/components/highlight-layer"
 import type {
   CandidateQuestionItem,
@@ -20,6 +25,17 @@ import {
   type BlankAnswers,
   type BlankRenderContext,
 } from "./inline-blank"
+import { useRichMedia } from "./shared-text"
+
+function isHeaderOnlyRow(row: RichTextNodeJSON): boolean {
+  const cells = row.content ?? []
+  return cells.length > 0 && cells.every((cell) => cell.type === "tableHeader")
+}
+
+function positiveSpan(value: unknown): number | undefined {
+  const num = Number(value)
+  return Number.isInteger(num) && num > 1 ? num : undefined
+}
 
 export function renderRichDocLeafWithBlanks(
   text: string,
@@ -123,6 +139,126 @@ export function renderRichDocNodeWithBlanks(
       return <li key={key}>{children}</li>
     case "blockquote":
       return <blockquote key={key}>{children}</blockquote>
+    case "codeBlock":
+      return (
+        <pre key={key}>
+          <code>{node.content?.map((child) => child.text ?? "").join("") ?? ""}</code>
+        </pre>
+      )
+    case "table": {
+      const rows = (node.content ?? []).filter((child) => child.type === "tableRow")
+      let splitIndex = 0
+      while (splitIndex < rows.length && isHeaderOnlyRow(rows[splitIndex])) {
+        splitIndex += 1
+      }
+      const headRows = rows.slice(0, splitIndex)
+      const bodyRows = rows.slice(splitIndex)
+      return (
+        <div
+          key={key}
+          tabIndex={0}
+          role="region"
+          aria-label="Bảng nội dung"
+          className="rich-table-scroll my-3 max-w-full overflow-x-auto rounded-lg border border-border bg-surface"
+        >
+          <table className="w-full border-collapse text-left text-sm [&_p]:mb-0">
+            {headRows.length > 0 && (
+              <thead className="bg-muted/50">
+                {headRows.map((row, rIdx) =>
+                  renderRichDocNodeWithBlanks(row, ctx, `${key}-h-${rIdx}`)
+                )}
+              </thead>
+            )}
+            {bodyRows.length > 0 && (
+              <tbody>
+                {bodyRows.map((row, rIdx) =>
+                  renderRichDocNodeWithBlanks(row, ctx, `${key}-b-${rIdx}`)
+                )}
+              </tbody>
+            )}
+          </table>
+        </div>
+      )
+    }
+    case "tableRow":
+      return <tr key={key}>{children}</tr>
+    case "tableHeader": {
+      const colSpan = positiveSpan(node.attrs?.colspan)
+      const rowSpan = positiveSpan(node.attrs?.rowspan)
+      const style = textAlignStyle(node.attrs?.align ?? node.attrs?.textAlign)
+      return (
+        <th
+          key={key}
+          colSpan={colSpan}
+          rowSpan={rowSpan}
+          style={style}
+          className="border border-border px-3 py-2 font-semibold text-foreground align-top"
+        >
+          {children}
+        </th>
+      )
+    }
+    case "tableCell": {
+      const colSpan = positiveSpan(node.attrs?.colspan)
+      const rowSpan = positiveSpan(node.attrs?.rowspan)
+      const style = textAlignStyle(node.attrs?.align ?? node.attrs?.textAlign)
+      return (
+        <td
+          key={key}
+          colSpan={colSpan}
+          rowSpan={rowSpan}
+          style={style}
+          className="border border-border px-3 py-2 align-top"
+        >
+          {children}
+        </td>
+      )
+    }
+    case "image": {
+      const mediaId =
+        typeof node.attrs?.mediaId === "string" ? node.attrs.mediaId : ""
+      const signedUrl = mediaId ? ctx.richMedia?.[mediaId] : undefined
+      const alt =
+        typeof node.attrs?.alt === "string" && node.attrs.alt.trim()
+          ? node.attrs.alt
+          : "Hình ảnh minh hoạ"
+      const caption =
+        typeof node.attrs?.caption === "string" && node.attrs.caption.trim()
+          ? node.attrs.caption
+          : null
+      const widthPct = clampWidthPct(node.attrs?.widthPct) ?? 100
+
+      if (!signedUrl) {
+        return (
+          <div
+            key={key}
+            className="my-3 flex items-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground"
+          >
+            Hình ảnh chưa sẵn sàng
+          </div>
+        )
+      }
+
+      return (
+        <figure
+          key={key}
+          className="my-3 mx-auto max-w-full"
+          style={{ width: `${widthPct}%` }}
+        >
+          <ExamImage
+            src={signedUrl}
+            alt={alt}
+            zoomable
+            className="w-full rounded-lg border border-border"
+          />
+          {caption && (
+            <figcaption className="mt-1.5 text-center text-xs text-muted-foreground">
+              {caption}
+            </figcaption>
+          )}
+        </figure>
+      )
+    }
     default:
       return <React.Fragment key={key}>{children}</React.Fragment>
   }
@@ -140,6 +276,7 @@ export function RichDocTemplateRenderer({
   maxWords,
   allowChangeAnswer,
   highlightable = false,
+  richMedia,
 }: {
   groupId?: string
   templateDoc: RichDoc
@@ -152,7 +289,9 @@ export function RichDocTemplateRenderer({
   maxWords?: number
   allowChangeAnswer?: boolean
   highlightable?: boolean
+  richMedia?: Record<string, string>
 }) {
+  const resolvedRichMedia = useRichMedia(richMedia)
   const matched = new Set<number>()
   const ctx: BlankRenderContext = {
     questions,
@@ -166,6 +305,7 @@ export function RichDocTemplateRenderer({
     matched,
     highlightable,
     highlightPrefix: groupId ? `grp-${groupId}-doc` : "tpl-doc",
+    richMedia: resolvedRichMedia,
   }
   const nodes = (templateDoc.content ?? []).map((node, index) =>
     renderRichDocNodeWithBlanks(node, ctx, `doc-${index}`)

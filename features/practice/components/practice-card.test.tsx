@@ -96,4 +96,66 @@ describe("PracticeCard (Elevation #5 Editorial Cover)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tiếp tục" }))
     expect(onStartPractice).toHaveBeenCalledWith(item)
   })
+
+  it("renders totalAttempts, up to 3 topicTags (+N), and triggers onOpenHistory", () => {
+    const onOpenHistory = vi.fn()
+    const item = makeItem({
+      totalAttempts: 1248,
+      topicTags: ["education", "technology", "environment", "health", "society"],
+      progress: { status: "completed", attemptId: "att-2", attemptsCount: 3, correctCount: 11, wrongCount: 2, blankCount: 0 },
+    })
+
+    render(
+      <PracticeCard
+        item={item}
+        isPremiumUser={false}
+        onStartPractice={vi.fn()}
+        onRequestUpgrade={vi.fn()}
+        onOpenHistory={onOpenHistory}
+      />
+    )
+
+    expect(screen.getByText("1.248 lượt làm")).toBeTruthy()
+    expect(screen.getByText("Bạn đã làm 3 lần")).toBeTruthy()
+    expect(screen.getByText("education")).toBeTruthy()
+    expect(screen.getByText("technology")).toBeTruthy()
+    expect(screen.getByText("environment")).toBeTruthy()
+    expect(screen.queryByText("health")).toBeNull()
+    expect(screen.getByText("+2")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: "Lịch sử" }))
+    expect(onOpenHistory).toHaveBeenCalledWith(item)
+  })
+
+  it("renders up to 3 previewQuestions on Speaking practice cards", () => {
+    const speakingItem = makeItem({
+      examId: "sp-1",
+      title: "Speaking Part 1 — Daily Routine",
+      skills: ["speaking"],
+      parts: [1],
+      sections: [{ skill: "speaking", part: 1 }],
+      questionTypes: ["speaking_part_1"],
+      previewQuestions: [
+        "What is your typical morning routine?",
+        "Do you prefer mornings or evenings?",
+        "Has your routine changed recently?",
+        "Fourth question should be truncated",
+      ],
+    })
+
+    render(
+      <PracticeCard
+        item={speakingItem}
+        isPremiumUser={false}
+        onStartPractice={vi.fn()}
+        onRequestUpgrade={vi.fn()}
+      />
+    )
+
+    expect(screen.getByText("Part 1")).toBeTruthy()
+    expect(screen.getByText("What is your typical morning routine?")).toBeTruthy()
+    expect(screen.getByText("Do you prefer mornings or evenings?")).toBeTruthy()
+    expect(screen.getByText("Has your routine changed recently?")).toBeTruthy()
+    expect(screen.queryByText("Fourth question should be truncated")).toBeNull()
+  })
 })

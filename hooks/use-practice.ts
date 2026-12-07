@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { queryKeys } from "@/lib/api/query-keys"
 import {
   getPracticeCatalogApi,
+  getPracticeTopicsApi,
   getPracticeHeatmapApi,
   getClassWeeklyReportApi,
   getIndividualWeeklyReportApi,
@@ -25,6 +26,15 @@ export function usePracticeCatalogQuery(
     enabled,
     staleTime: 5 * 60 * 1000,
     placeholderData: (prev) => prev,
+  })
+}
+
+export function usePracticeTopicsQuery(skill?: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.practice.topics(skill),
+    queryFn: () => getPracticeTopicsApi(skill),
+    enabled,
+    staleTime: 5 * 60 * 1000,
   })
 }
 

@@ -1,6 +1,9 @@
 "use client"
 
 import type { DragEndEvent } from "@dnd-kit/core"
+import { toast } from "sonner"
+import { computeReorder } from "@/features/collections/lib/compute-reorder"
+import { useCurriculumReorderMutation } from "./use-curriculum-reorder"
 import {
   IconBook,
   IconFolder,
@@ -54,7 +57,7 @@ export interface CollectionDetailPanelProps {
   onOpenMoveDialog: (examIds: string[]) => void
   onEditExamPosition: (exam: CollectionDetailExam) => void
   onRemoveExam: (exam: CollectionDetailExam) => void
-  onDragEnd: (event: DragEndEvent, testNumber: number) => void
+  onDragEnd?: (event: DragEndEvent, testNumber: number) => void
 }
 
 export function CollectionDetailPanel({
@@ -80,6 +83,31 @@ export function CollectionDetailPanel({
   onRemoveExam,
   onDragEnd,
 }: CollectionDetailPanelProps) {
+  const curriculumReorderMutation = useCurriculumReorderMutation()
+
+  const handleExamDragEnd = async (event: DragEndEvent, testNumber: number) => {
+    if (onDragEnd) {
+      onDragEnd(event, testNumber)
+      return
+    }
+    const { active, over } = event
+    if (!over || active.id === over.id || !activeCol) return
+    const reordered = computeReorder(exams, String(active.id), String(over.id), testNumber)
+    if (reordered.length === 0) return
+    try {
+      await curriculumReorderMutation.mutateAsync(
+        reordered.map((item) => ({
+          examId: item.examId,
+          orderIndex: item.orderIndex,
+          collectionName: activeCol.name,
+        }))
+      )
+      toast.success("Đã lưu thứ tự đề thi")
+    } catch (err) {
+      toast.error(formatApiError(err, "Không thể cập nhật thứ tự đề thi"))
+    }
+  }
+
   if (loadingDetail) {
     return (
       <div className="flex flex-col gap-4">
@@ -312,7 +340,7 @@ export function CollectionDetailPanel({
                 onEditExamPosition={onEditExamPosition}
                 onOpenMoveDialog={onOpenMoveDialog}
                 onRemoveExam={onRemoveExam}
-                onDragEnd={onDragEnd}
+                onDragEnd={handleExamDragEnd}
               />
             ))
           )}

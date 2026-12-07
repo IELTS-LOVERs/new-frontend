@@ -3,6 +3,7 @@
 import * as React from "react"
 import {
   IconBallpen,
+  IconFileText,
   IconPhoto,
   IconRestore,
   IconTrash,
@@ -37,9 +38,11 @@ import type {
   BuilderSection,
   MediaItem,
   RichDoc,
+  SampleVisibility,
   SkillType,
   WritingTaskType,
 } from "@/lib/api/types"
+import { MediaPicker } from "@/components/shared/media-picker"
 import { MAX_PARTS } from "@/features/exams/lib/exam-builder-helpers"
 import {
   defaultWritingInstructions,
@@ -95,12 +98,30 @@ export function WritingTaskEditorCard({
   const promptText = question?.prompt ?? synced.passageText ?? ""
   const promptDoc = question?.promptDoc ?? synced.passageDoc ?? null
   const instructions = synced.instructions ?? ""
+  const sampleAnswer = (group?.config?.sampleAnswer as string | undefined) ?? ""
+  const sampleAnswerDoc = (group?.config?.sampleAnswerDoc as RichDoc | null | undefined) ?? null
+  const sampleAnswerImageMediaId =
+    (group?.config?.sampleAnswerImageMediaId as string | null | undefined) ?? null
+  const sampleAnswerImageUrl =
+    (group?.config?.sampleAnswerImageUrl as string | null | undefined) ??
+    (sampleAnswerImageMediaId ? exam.richMedia?.[sampleAnswerImageMediaId] : undefined) ??
+    null
+  const sampleVisibility =
+    (group?.config?.sampleVisibility as SampleVisibility | undefined) ?? "after_submit"
+
+  const [sampleImgPickerOpen, setSampleImgPickerOpen] = React.useState(false)
+  const [samplePreviewImgUrl, setSamplePreviewImgUrl] = React.useState<string | null>(null)
+  const resolvedSampleImageUrl = sampleAnswerImageUrl ?? samplePreviewImgUrl
 
   const commitWritingFields = (opts: {
     prompt?: string
     promptDoc?: RichDoc | null
     instructions?: string
     writingTaskType?: WritingTaskType | null
+    sampleAnswer?: string
+    sampleAnswerDoc?: RichDoc | null
+    sampleAnswerImageMediaId?: string | null
+    sampleVisibility?: SampleVisibility
   }) => {
     const base = ensureWritingSectionGroup(active)
     const grp = base.questionGroups![0]
@@ -114,6 +135,22 @@ export function WritingTaskEditorCard({
       opts.writingTaskType !== undefined
         ? opts.writingTaskType
         : ((grp.config?.writingTaskType as WritingTaskType | null | undefined) ?? null)
+    const nextSampleAnswer =
+      opts.sampleAnswer !== undefined
+        ? opts.sampleAnswer
+        : ((grp.config?.sampleAnswer as string | undefined) ?? "")
+    const nextSampleAnswerDoc =
+      opts.sampleAnswerDoc !== undefined
+        ? opts.sampleAnswerDoc
+        : ((grp.config?.sampleAnswerDoc as RichDoc | null | undefined) ?? null)
+    const nextSampleImgId =
+      opts.sampleAnswerImageMediaId !== undefined
+        ? opts.sampleAnswerImageMediaId
+        : ((grp.config?.sampleAnswerImageMediaId as string | null | undefined) ?? null)
+    const nextSampleVisibility =
+      opts.sampleVisibility !== undefined
+        ? opts.sampleVisibility
+        : ((grp.config?.sampleVisibility as SampleVisibility | undefined) ?? "after_submit")
 
     onUpdateSection(activeIndex, {
       instructions: nextInstr,
@@ -127,6 +164,10 @@ export function WritingTaskEditorCard({
             ...(grp.config ?? {}),
             minWords: isTask2 ? 250 : 150,
             writingTaskType: nextSubtype,
+            sampleAnswer: nextSampleAnswer,
+            sampleAnswerDoc: nextSampleAnswerDoc,
+            sampleAnswerImageMediaId: nextSampleImgId,
+            sampleVisibility: nextSampleVisibility,
           },
           questions: [
             {
@@ -294,7 +335,7 @@ export function WritingTaskEditorCard({
                   )}
                   <div className="rounded-md border border-border bg-surface p-3 font-medium text-foreground">
                     {promptDoc ? (
-                      <RichDocView doc={promptDoc} />
+                      <RichDocView doc={promptDoc} richMedia={exam.richMedia} />
                     ) : promptText ? (
                       <p className="whitespace-pre-line">
                         <RichText text={promptText} />
@@ -316,6 +357,7 @@ export function WritingTaskEditorCard({
               key={`writing-prompt-${active.id ?? activeIndex}-${active.part}`}
               value={promptDoc}
               legacyText={promptText}
+              richMedia={exam.richMedia}
               disabled={examReadonly}
               minHeight={180}
               placeholder={
@@ -444,7 +486,136 @@ export function WritingTaskEditorCard({
             </div>
           )}
         </div>
+
+        <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/15 p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <IconFileText className="size-4 text-primary" aria-hidden />
+              <div>
+                <Label className="text-xs font-semibold">Bài mẫu tham khảo (Sample Answer)</Label>
+                <p className="text-[11px] text-muted-foreground">
+                  Tuỳ chỉnh bài mẫu và thời điểm hiển thị cho học viên.
+                </p>
+              </div>
+            </div>
+
+            <div className="w-full sm:w-56">
+              <Select
+                value={sampleVisibility}
+                disabled={examReadonly}
+                onValueChange={(value) =>
+                  commitWritingFields({ sampleVisibility: value as SampleVisibility })
+                }
+              >
+                <SelectTrigger aria-label="Chế độ hiển thị bài mẫu" className="h-8 bg-surface text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="after_submit">Sau khi nộp bài</SelectItem>
+                    <SelectItem value="during_practice">Hiện khi luyện tập</SelectItem>
+                    <SelectItem value="hidden">Ẩn hoàn toàn</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {RICH_EDITOR_ENABLED ? (
+            <RichTextEditor
+              key={`writing-sample-${active.id ?? activeIndex}-${active.part}`}
+              value={sampleAnswerDoc}
+              legacyText={sampleAnswer}
+              richMedia={exam.richMedia}
+              disabled={examReadonly}
+              compact
+              minHeight={140}
+              placeholder="Nhập bài mẫu tham khảo cho Writing..."
+              ariaLabel="Bài mẫu Writing"
+              onChange={(doc, plainText) =>
+                commitWritingFields({
+                  sampleAnswer: plainText,
+                  sampleAnswerDoc: doc,
+                })
+              }
+            />
+          ) : (
+            <Textarea
+              aria-label="Bài mẫu Writing"
+              value={sampleAnswer}
+              disabled={examReadonly}
+              onChange={(e) =>
+                commitWritingFields({
+                  sampleAnswer: e.target.value,
+                  sampleAnswerDoc: null,
+                })
+              }
+              rows={5}
+              placeholder="Nhập bài mẫu tham khảo cho Writing..."
+              className="resize-y text-sm leading-relaxed"
+            />
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
+            <div className="flex items-center gap-2">
+              <Label className="text-xs font-medium">Ảnh minh hoạ bài mẫu (tuỳ chọn)</Label>
+              {sampleAnswerImageMediaId && !resolvedSampleImageUrl && (
+                <Badge variant="info" className="font-mono text-[10px]">
+                  ID: {sampleAnswerImageMediaId.slice(-6)}
+                </Badge>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={examReadonly}
+                className="h-8 gap-1.5 text-xs"
+                onClick={() => setSampleImgPickerOpen(true)}
+              >
+                <IconPhoto className="size-3.5" aria-hidden />
+                <span>{sampleAnswerImageMediaId ? "Đổi ảnh bài mẫu" : "Chọn ảnh bài mẫu"}</span>
+              </Button>
+              {sampleAnswerImageMediaId && !examReadonly && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 text-xs text-destructive"
+                  onClick={() => {
+                    setSamplePreviewImgUrl(null)
+                    commitWritingFields({ sampleAnswerImageMediaId: null })
+                  }}
+                >
+                  Xoá ảnh
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {resolvedSampleImageUrl && (
+            <div className="rounded-md border border-border bg-surface p-2">
+              <ExamImage
+                src={resolvedSampleImageUrl}
+                alt="Ảnh minh hoạ bài mẫu Writing"
+                className="mx-auto max-h-48 w-auto rounded object-contain"
+              />
+            </div>
+          )}
+        </div>
       </CardContent>
+
+      <MediaPicker
+        open={sampleImgPickerOpen}
+        onOpenChange={setSampleImgPickerOpen}
+        type="image"
+        onSelect={(asset) => {
+          setSamplePreviewImgUrl(asset.url)
+          commitWritingFields({ sampleAnswerImageMediaId: asset.id })
+          setSampleImgPickerOpen(false)
+        }}
+      />
     </Card>
   )
 }

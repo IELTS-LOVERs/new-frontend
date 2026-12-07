@@ -13,6 +13,10 @@ import type {
   AttemptRecoveryResponse,
   AttemptScores,
   SubmissionStatus,
+  WritingOutlineDto,
+  WritingOutlineTask1,
+  WritingOutlineTask2,
+  WritingTelemetryDelta,
 } from "./types"
 
 export type PracticeTimerMode = "default" | "unlimited" | "custom"
@@ -128,11 +132,33 @@ export async function getAttemptExamApi(attemptId: string): Promise<AttemptExamR
 
 export interface SaveAnswersPayload {
   answers: Array<{ questionId: string; value: string }>
+  writingTelemetry?: WritingTelemetryDelta[]
 }
 
 export interface SaveAnswersResponse {
   savedCount: number
   serverRemainingSeconds: number
+}
+
+export interface UpsertWritingOutlinePayload {
+  questionId: string
+  task: 1 | 2
+  task1?: WritingOutlineTask1
+  task2?: WritingOutlineTask2
+}
+
+export async function upsertWritingOutlineApi(
+  attemptId: string,
+  payload: UpsertWritingOutlinePayload
+): Promise<{ outline: WritingOutlineDto }> {
+  const { data } = await apiClient<{ outline: WritingOutlineDto }>(
+    `/api/attempts/${attemptId}/writing-outline`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }
+  )
+  return data
 }
 
 export async function saveAttemptAnswersApi(

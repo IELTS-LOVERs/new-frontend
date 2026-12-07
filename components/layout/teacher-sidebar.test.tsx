@@ -58,12 +58,13 @@ vi.mock("@/components/ui/tooltip", () => ({
   ),
 }))
 
-function makeUser(role: User["role"]): User {
+function makeUser(role: User["role"], teacherProfile?: User["teacherProfile"]): User {
   return {
     id: `user-${role}`,
     fullName: role === "admin" ? "Quản trị Hệ thống" : "Cô Lan",
     email: `${role}@ieltslovers.local`,
     role,
+    ...(teacherProfile ? { teacherProfile } : {}),
     status: "active",
     accountTier: "free",
     createdAt: "2026-01-01T00:00:00.000Z",
@@ -242,5 +243,66 @@ describe("TeacherSidebarContent", () => {
     render(<TeacherSidebarContent />)
     const adminSwitch = screen.getByRole("link", { name: "Chuyển sang Quản trị" })
     expect(adminSwitch.getAttribute("href")).toBe("/admin")
+  })
+
+  it("filters sidebar for grader teachers to only Bài nộp & Chấm điểm and Lớp học & Học viên", () => {
+    mockPathname = "/teacher/submissions"
+    useAuthStore.getState().setAuth(
+      makeUser("teacher", {
+        mode: "grader",
+        assignedClassIds: ["c1"],
+        assignedStudentIds: [],
+        canGradeWriting: true,
+        canGradeSpeaking: true,
+      }),
+      "token-grader"
+    )
+    mockUsePendingGradingQuery.mockReturnValue({
+      data: { items: [], totalPending: 5 },
+    })
+
+    render(<TeacherSidebarContent />)
+
+    // Kept items
+    const submissionsLink = screen.getByText("Bài nộp & Chấm điểm").closest("a")
+    expect(submissionsLink?.getAttribute("href")).toBe("/teacher/submissions")
+    expect(submissionsLink?.textContent).toContain("5")
+    expect(screen.getByText("Lớp học").closest("a")?.getAttribute("href")).toBe("/teacher/classes")
+    expect(screen.getByText("Học viên").closest("a")?.getAttribute("href")).toBe("/teacher/students")
+    expect(screen.getByText("Giáo viên chấm bài")).toBeTruthy()
+    expect(screen.getByRole("link", { name: /IELTS LOVERs/i }).getAttribute("href")).toBe(
+      "/teacher/submissions"
+    )
+
+    // Hidden items for grader
+    expect(screen.queryByText("Tổng quan")).toBeNull()
+    expect(screen.queryByText("Tổng quan & Phân tích")).toBeNull()
+    expect(screen.queryByText("Thống kê & Phân tích")).toBeNull()
+    expect(screen.queryByText("Giao bài")).toBeNull()
+    expect(screen.queryByText("Học liệu")).toBeNull()
+    expect(screen.queryByText("Đề thi & Bộ đề")).toBeNull()
+    expect(screen.queryByText("Ngân hàng & Kho tệp")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Tạo mới nhanh" })).toBeNull()
+  })
+
+  it("keeps full sidebar identical when teacherProfile.mode is full", () => {
+    useAuthStore.getState().setAuth(
+      makeUser("teacher", {
+        mode: "full",
+        assignedClassIds: [],
+        assignedStudentIds: [],
+        canGradeWriting: true,
+        canGradeSpeaking: true,
+      }),
+      "token-full"
+    )
+
+    render(<TeacherSidebarContent />)
+
+    expect(screen.getByText("Tổng quan")).toBeTruthy()
+    expect(screen.getByText("Học liệu")).toBeTruthy()
+    expect(screen.getByText("Đề thi & Bộ đề")).toBeTruthy()
+    expect(screen.getByText("Giao bài")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Tạo mới nhanh" })).toBeTruthy()
   })
 })

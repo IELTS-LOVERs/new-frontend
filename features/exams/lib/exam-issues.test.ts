@@ -368,4 +368,110 @@ describe("computeExamIssues", () => {
     )
     expect(validDates).toEqual([])
   })
+
+  it("validates speaking sections without requiring acceptedAnswers and enforces Part 2 single-question rule", () => {
+    const validSpeaking = makeExam({
+      sections: [
+        {
+          id: "sec-s1",
+          skill: "speaking",
+          part: 1,
+          title: "Speaking Part 1",
+          questionGroups: [
+            {
+              id: "grp-s1",
+              groupType: "speaking_part_1",
+              instructions: "",
+              config: { answerTimeSeconds: 30 },
+              questions: [
+                { id: "qs-1", questionNumber: 1, prompt: "Where is your hometown?", acceptedAnswers: [] },
+                { id: "qs-2", questionNumber: 2, prompt: "Do you like it?", acceptedAnswers: [] },
+              ],
+            },
+          ],
+        },
+        {
+          id: "sec-s2",
+          skill: "speaking",
+          part: 2,
+          title: "Speaking Part 2",
+          questionGroups: [
+            {
+              id: "grp-s2",
+              groupType: "speaking_part_2",
+              instructions: "",
+              config: { prepTimeSeconds: 60, speakTimeSeconds: 120, bulletPoints: ["Who", "When"] },
+              questions: [
+                { id: "qs-3", questionNumber: 3, prompt: "Describe a memorable trip.", acceptedAnswers: [] },
+              ],
+            },
+          ],
+        },
+      ],
+    })
+    expect(computeExamIssues(validSpeaking)).toEqual([])
+
+    const invalidPart2Count = makeExam({
+      sections: [
+        {
+          id: "sec-s2",
+          skill: "speaking",
+          part: 2,
+          title: "Speaking Part 2",
+          questionGroups: [
+            {
+              id: "grp-s2",
+              groupType: "speaking_part_2",
+              instructions: "",
+              config: { prepTimeSeconds: 60, speakTimeSeconds: 120 },
+              questions: [
+                { id: "qs-1", questionNumber: 1, prompt: "Cue card 1", acceptedAnswers: [] },
+                { id: "qs-2", questionNumber: 2, prompt: "Cue card 2", acceptedAnswers: [] },
+              ],
+            },
+          ],
+        },
+      ],
+    })
+    const part2Issues = computeExamIssues(invalidPart2Count)
+    expect(part2Issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          level: "error",
+          sectionIndex: 0,
+          message: expect.stringContaining("Speaking Part 2 chỉ được phép có đúng 1 câu hỏi"),
+        }),
+      ])
+    )
+    expect(part2Issues.some((i) => i.message.includes("chưa thiết lập đáp án đúng"))).toBe(false)
+
+    const missingPromptSpeaking = makeExam({
+      sections: [
+        {
+          id: "sec-s3",
+          skill: "speaking",
+          part: 3,
+          title: "Speaking Part 3",
+          questionGroups: [
+            {
+              id: "grp-s3",
+              groupType: "speaking_part_3",
+              instructions: "",
+              config: { answerTimeSeconds: 60 },
+              questions: [{ id: "qs-4", questionNumber: 4, prompt: "   ", acceptedAnswers: [] }],
+            },
+          ],
+        },
+      ],
+    })
+    expect(computeExamIssues(missingPromptSpeaking)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          level: "error",
+          sectionIndex: 0,
+          message: expect.stringContaining("chưa có nội dung câu hỏi"),
+        }),
+      ])
+    )
+  })
 })

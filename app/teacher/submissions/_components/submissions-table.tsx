@@ -54,6 +54,21 @@ function renderSubmissionScore(item: TeacherSubmissionItem) {
     )
   }
 
+  if (item.skills.includes("speaking")) {
+    if (item.speakingBand != null) {
+      return (
+        <span className="font-mono text-xs font-semibold text-primary tabular-nums">
+          Speaking {formatBand(item.speakingBand)}
+        </span>
+      )
+    }
+    return (
+      <span className="text-[11px] font-medium text-[var(--warning)]">
+        {item.speakingGraded ? "Đã chấm" : "Chờ chấm Speaking"}
+      </span>
+    )
+  }
+
   return <span className="font-mono text-xs text-muted-foreground">—</span>
 }
 
@@ -90,6 +105,9 @@ export function SubmissionsTable({
             {items.map((item) => {
               const needsWritingGrading =
                 item.skills.includes("writing") && !item.writingGraded
+              const needsSpeakingGrading =
+                item.skills.includes("speaking") && !item.speakingGraded
+              const needsAnyGrading = needsWritingGrading || needsSpeakingGrading
               return (
                 <TableRow key={item.attemptId}>
                   <TableCell>
@@ -140,8 +158,15 @@ export function SubmissionsTable({
                   <TableCell>
                     {item.suspicious ? (
                       <SuspiciousBadge />
-                    ) : needsWritingGrading ? (
-                      <WritingPendingBadge />
+                    ) : needsAnyGrading ? (
+                      needsSpeakingGrading && !needsWritingGrading ? (
+                        <Badge variant="warning" className="gap-1 font-normal">
+                          <IconClock size={14} aria-hidden />
+                          Chờ chấm Speaking
+                        </Badge>
+                      ) : (
+                        <WritingPendingBadge />
+                      )
                     ) : (
                       <span className="text-xs text-muted-foreground">Bình thường</span>
                     )}
@@ -162,6 +187,19 @@ export function SubmissionsTable({
                           <Link href={`/teacher/grading/${item.attemptId}`}>
                             <IconAward data-icon="inline-start" aria-hidden />
                             <span>Chấm ngay</span>
+                          </Link>
+                        </Button>
+                      )}
+                      {needsSpeakingGrading && (
+                        <Button
+                          size="sm"
+                          variant={needsWritingGrading ? "secondary" : "default"}
+                          className="h-8 text-xs font-semibold"
+                          asChild
+                        >
+                          <Link href={`/teacher/grading/speaking/${item.attemptId}`}>
+                            <IconAward data-icon="inline-start" aria-hidden />
+                            <span>Chấm Speaking</span>
                           </Link>
                         </Button>
                       )}

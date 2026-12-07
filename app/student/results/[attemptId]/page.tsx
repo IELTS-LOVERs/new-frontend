@@ -40,7 +40,9 @@ import {
 import { ResultMistakeMatrix } from "./_components/result-mistake-matrix"
 import { ResultResourcesSection } from "./_components/result-resources-section"
 import { ResultScoreCards } from "./_components/result-score-cards"
+import { ResultSpeakingReview } from "./_components/result-speaking-review"
 import { ResultWritingReview } from "./_components/result-writing-review"
+import { DiscussionPanel } from "@/features/discussions/components/discussion-panel"
 
 export default function StudentResultDetailPage() {
   const params = useParams<{ attemptId: string }>()
@@ -175,10 +177,10 @@ function ResultDetailView({
 
   const metrics = computeResultMetrics(result, exam)
   const rowsBySkill = buildRowsBySkill(result, exam)
-  const availableSkills = (["listening", "reading", "writing"] as const).filter(
+  const availableSkills = (["listening", "reading", "writing", "speaking"] as const).filter(
     (k) => rowsBySkill[k].length > 0
   )
-  const currentTab: SkillType = availableSkills.includes(tab as SkillType)
+  const currentTab: SkillType = availableSkills.includes(tab as (typeof availableSkills)[number])
     ? (tab as SkillType)
     : (availableSkills[0] ?? "listening")
 
@@ -191,6 +193,14 @@ function ResultDetailView({
     const el = document.getElementById("answer-explorer")
     el?.scrollIntoView?.({ behavior: "smooth", block: "start" })
   }
+
+  const discussionExamId = result.examId ?? exam?.id ?? ""
+  const showDiscussions =
+    (result.examKind ?? exam?.kind) === "practice" &&
+    exam?.purpose !== "placement" &&
+    exam?.discussionEnabled !== false &&
+    !metrics.isScoreHidden &&
+    Boolean(discussionExamId)
 
   const headerActions = (
     <>
@@ -310,16 +320,29 @@ function ResultDetailView({
       />
 
       <ResultWritingReview
+        attemptId={attemptId}
         hasWritingSection={metrics.hasWritingSection}
         isWritingGraded={metrics.isWritingGraded}
         isScoreHidden={metrics.isScoreHidden}
+        revisionAvailable={result.revisionAvailable}
         writingReview={result.writingReview}
+        details={result.details}
+      />
+
+      <ResultSpeakingReview
+        attemptId={attemptId}
+        examId={result.examId ?? exam?.id ?? undefined}
+        examKind={result.examKind ?? exam?.kind}
+        hasSpeakingSection={metrics.hasSpeakingSection}
+        isScoreHidden={metrics.isScoreHidden}
+        speakingEvaluation={result.speakingEvaluation}
       />
 
       <ResultResourcesSection
         isScoreHidden={metrics.isScoreHidden}
         resourcesLocked={result.resourcesLocked}
         resources={result.postSubmissionResources}
+        richMedia={result.richMedia}
       />
 
       <ResultAnswerExplorer
@@ -341,6 +364,17 @@ function ResultDetailView({
         onSelectTab={(nextTab) => void setTab(nextTab)}
         onSelectFilter={(nextFilter) => void setFilter(nextFilter)}
       />
+
+      {showDiscussions && (
+        <DiscussionPanel
+          examId={discussionExamId}
+          questionCount={
+            availableSkills.reduce((sum, s) => sum + rowsBySkill[s].length, 0) ||
+            result.questionCount ||
+            0
+          }
+        />
+      )}
 
       {/* Bottom CTA */}
       <div className="flex flex-wrap items-center justify-center gap-2.5 border-t border-border pt-4">

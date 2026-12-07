@@ -94,4 +94,74 @@ describe("RichTextEditor", () => {
 
     expect(onChange).not.toHaveBeenCalled()
   })
+
+  it("provides table, image, text color and highlight color toolbar controls and strips uploading/missing-mediaId images before onChange", async () => {
+    const onChange = vi.fn()
+    let editorRef: import("@tiptap/react").Editor | null = null
+
+    const { container } = render(
+      <RichTextEditor
+        value={{
+          type: "doc",
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: "Hello" }] },
+          ],
+        }}
+        onChange={onChange}
+        onEditorReady={(ed) => {
+          editorRef = ed
+        }}
+      />
+    )
+
+    await waitFor(() => {
+      expect(container.querySelector(".ProseMirror")).not.toBeNull()
+      expect(editorRef).not.toBeNull()
+    })
+
+    expect(screen.getByRole("button", { name: "Màu chữ" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Màu tô sáng" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Bảng" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Chèn ảnh" })).toBeTruthy()
+
+    act(() => {
+      editorRef!.commands.setContent([
+        { type: "paragraph", content: [{ type: "text", text: "Kept" }] },
+        {
+          type: "image",
+          attrs: {
+            mediaId: null,
+            src: "blob:http://localhost/temp-uploading",
+            uploading: true,
+          },
+        },
+        {
+          type: "image",
+          attrs: {
+            mediaId: "507f1f77bcf86cd799439011",
+            src: "https://cdn.example.com/signed.png",
+            alt: "Saved image",
+            widthPct: 80,
+            uploading: false,
+          },
+        },
+      ])
+    })
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400))
+    })
+
+    expect(onChange).toHaveBeenCalledTimes(1)
+    const [emittedDoc] = onChange.mock.calls[0]
+    const imageNodes = (emittedDoc.content ?? []).filter(
+      (n: { type: string }) => n.type === "image"
+    )
+    expect(imageNodes).toHaveLength(1)
+    expect(imageNodes[0].attrs).toEqual({
+      mediaId: "507f1f77bcf86cd799439011",
+      alt: "Saved image",
+      widthPct: 80,
+    })
+  })
 })

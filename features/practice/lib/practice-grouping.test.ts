@@ -174,6 +174,24 @@ describe("sortPracticeItems", () => {
     expect(items.map((i) => i.title)).toEqual(["CAM 10", "CAM 8"])
     expect(sorted).not.toBe(items)
   })
+
+  it("sắp xếp newest (mới nhất) và popular (nhiều lượt làm nhất)", () => {
+    const items: PracticeGroupableItem[] = [
+      { title: "A", createdAt: "2026-01-01T00:00:00Z", totalAttempts: 120 },
+      { title: "B", createdAt: "2026-03-01T00:00:00Z", totalAttempts: 50 },
+      { title: "C", createdAt: "2026-02-01T00:00:00Z", totalAttempts: 400 },
+    ]
+    expect(sortPracticeItems(items, "newest").map((i) => i.title)).toEqual([
+      "B",
+      "C",
+      "A",
+    ])
+    expect(sortPracticeItems(items, "popular").map((i) => i.title)).toEqual([
+      "C",
+      "A",
+      "B",
+    ])
+  })
 })
 
 describe("groupPracticeItemsByBook", () => {

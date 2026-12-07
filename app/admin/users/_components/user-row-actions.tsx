@@ -22,6 +22,7 @@ import {
   IconKey,
   IconLock,
   IconLogout,
+  IconShieldCog,
   IconTrash,
   IconUserCog,
   IconX,
@@ -35,6 +36,7 @@ export interface UserRowActionsProps {
   onQuickApprove: (user: User, tier: AccountTier) => void
   onToggleTier: (user: User) => void
   onOpenWarnings: (target: LifecycleTargetUser) => void
+  onOpenTeacherPermission?: (user: User) => void
   onOpenResetPassword: (user: User) => void
   onOpenRevokeSessions: (user: User) => void
   onOpenSuspend: (user: User) => void
@@ -98,6 +100,16 @@ export function UserRowActions(p: UserRowActionsProps) {
               )}
               <DropdownMenuItem onClick={() => p.onOpenWarnings({ id: u.id, fullName: u.fullName, email: u.email })}>
                 <IconAlertTriangle aria-hidden /> <span>Cảnh cáo ({warningsCount})</span>
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        {u.role === "teacher" && p.onOpenTeacherPermission && (
+          <>
+            <DropdownMenuGroup>
+              <DropdownMenuItem onClick={() => p.onOpenTeacherPermission?.(u)}>
+                <IconShieldCog aria-hidden /> <span>Phân quyền giáo viên</span>
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />

@@ -55,17 +55,27 @@ export function getExamPartInfo(
       else if (t.includes("part 2") || t.includes("section 2")) allParts.push(2)
       else if (t.includes("part 3") || t.includes("section 3")) allParts.push(3)
       else if (t.includes("part 4") || t.includes("section 4")) allParts.push(4)
+    } else if (skill === "speaking") {
+      if (t.includes("part 1")) allParts.push(1)
+      else if (t.includes("part 2")) allParts.push(2)
+      else if (t.includes("part 3")) allParts.push(3)
     }
   }
 
   const isMultiPart = allParts.length > 1
   const isFull =
     (skill === "reading" && allParts.length >= 3) ||
-    (skill === "listening" && allParts.length >= 4)
+    (skill === "listening" && allParts.length >= 4) ||
+    (skill === "speaking" && allParts.length >= 3)
 
   let badgeLabel = ""
   if (isFull) {
-    badgeLabel = skill === "reading" ? "Đề đầy đủ (3 Passage)" : "Đề đầy đủ (4 Part)"
+    badgeLabel =
+      skill === "reading"
+        ? "Đề đầy đủ (3 Passage)"
+        : skill === "speaking"
+          ? "Đề đầy đủ (3 Part)"
+          : "Đề đầy đủ (4 Part)"
   } else if (isMultiPart) {
     const prefix = skill === "reading" ? "Passage" : "Part"
     badgeLabel = `${prefix} ${allParts.join(", ")}`
@@ -73,7 +83,12 @@ export function getExamPartInfo(
     const prefix = skill === "reading" ? "Passage" : "Part"
     badgeLabel = `${prefix} ${allParts[0]}`
   } else {
-    badgeLabel = skill === "reading" ? "Luyện tập Reading" : "Luyện tập Listening"
+    badgeLabel =
+      skill === "reading"
+        ? "Luyện tập Reading"
+        : skill === "speaking"
+          ? "Luyện tập Speaking"
+          : "Luyện tập Listening"
   }
 
   return {
@@ -136,6 +151,9 @@ const SHORT_QUESTION_TYPE_LABELS: Partial<Record<QuestionGroupType, string>> = {
   short_answer: "Short Answer",
   writing_task_1: "Task 1",
   writing_task_2: "Task 2",
+  speaking_part_1: "Part 1",
+  speaking_part_2: "Part 2",
+  speaking_part_3: "Part 3",
 }
 
 const SHORT_WRITING_SUBTYPE_LABELS: Record<WritingTaskType, string> = {
@@ -143,6 +161,7 @@ const SHORT_WRITING_SUBTYPE_LABELS: Record<WritingTaskType, string> = {
   static: "Static",
   maps: "Maps",
   process: "Process",
+  rare: "Rare",
   opinion: "Opinion",
   discussion: "Discussion",
   two_part_questions: "Two-part",

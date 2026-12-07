@@ -7,12 +7,14 @@ import { useSidebarStore } from "@/stores/sidebar.store"
 import type { User } from "@/lib/api/types"
 
 let mockPathname = "/admin"
+const mockPush = vi.fn()
 const mockUseUsersQuery = vi.fn()
 const mockUseAntiCheatTriageQuery = vi.fn()
 const mockSetTheme = vi.fn()
 
 vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
+  useRouter: () => ({ push: mockPush }),
 }))
 
 vi.mock("next-themes", () => ({
@@ -127,6 +129,9 @@ describe("AdminSidebarContent", () => {
     expect(
       screen.getByText("Giám sát & Chống gian lận").closest("a")?.getAttribute("href")
     ).toBe("/admin/monitoring")
+    expect(
+      screen.getByText("AI & Hạn mức").closest("a")?.getAttribute("href")
+    ).toBe("/admin/ai")
     expect(screen.queryByText("Mở Không gian Giáo viên")).toBeNull()
     expect(document.querySelector('a[href^="/teacher"]')).toBeNull()
     expect(screen.getByText("Cài đặt tài khoản").closest("a")?.getAttribute("href")).toBe("/admin/settings")

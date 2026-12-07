@@ -1,8 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { IconAward } from "@tabler/icons-react"
+import { IconAward, IconLock } from "@tabler/icons-react"
 import { SuspiciousBadge } from "@/components/shared/status-badge"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Table,
@@ -12,14 +13,24 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import type { PendingWritingSubmission } from "@/lib/api/types"
+import type {
+  PendingSpeakingSubmission,
+  PendingWritingSubmission,
+} from "@/lib/api/types"
 import { formatDate } from "@/lib/format"
+import { useAuthStore } from "@/stores/auth.store"
 
 export interface PendingQueueTableProps {
-  items: PendingWritingSubmission[]
+  items: Array<PendingWritingSubmission | PendingSpeakingSubmission>
+  gradingHrefPrefix?: string
 }
 
-export function PendingQueueTable({ items }: PendingQueueTableProps) {
+export function PendingQueueTable({
+  items,
+  gradingHrefPrefix = "/teacher/grading",
+}: PendingQueueTableProps) {
+  const currentUserId = useAuthStore((s) => s.user?.id)
+
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-surface">
       <Table>
@@ -49,11 +60,30 @@ export function PendingQueueTable({ items }: PendingQueueTableProps) {
                 {formatDate(item.submittedAt)}
               </TableCell>
               <TableCell>
-                {item.hasSuspiciousActivity ? (
-                  <SuspiciousBadge label="Có sự kiện bất thường" />
-                ) : (
-                  <span className="text-xs text-muted-foreground">Bình thường</span>
-                )}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {item.activeClaim && (
+                    <Badge
+                      variant={
+                        currentUserId && item.activeClaim.teacherId === currentUserId
+                          ? "info"
+                          : "warning"
+                      }
+                      className="gap-1 font-normal"
+                    >
+                      <IconLock className="size-3" aria-hidden />
+                      <span>
+                        {currentUserId && item.activeClaim.teacherId === currentUserId
+                          ? "Bạn đang chấm"
+                          : `Đang chấm bởi ${item.activeClaim.teacherName}`}
+                      </span>
+                    </Badge>
+                  )}
+                  {item.hasSuspiciousActivity ? (
+                    <SuspiciousBadge label="Có sự kiện bất thường" />
+                  ) : !item.activeClaim ? (
+                    <span className="text-xs text-muted-foreground">Bình thường</span>
+                  ) : null}
+                </div>
               </TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end gap-1.5">
@@ -61,7 +91,7 @@ export function PendingQueueTable({ items }: PendingQueueTableProps) {
                     <Link href={`/teacher/submissions/${item.attemptId}`}>Xem bài</Link>
                   </Button>
                   <Button size="sm" className="h-8 text-xs font-semibold" asChild>
-                    <Link href={`/teacher/grading/${item.attemptId}`}>
+                    <Link href={`${gradingHrefPrefix}/${item.attemptId}`}>
                       <IconAward data-icon="inline-start" aria-hidden />
                       <span>Chấm ngay</span>
                     </Link>

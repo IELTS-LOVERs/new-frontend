@@ -14,10 +14,10 @@ import {
   useDeleteCollectionMutation,
   useMoveExamsBetweenCollectionsMutation,
   useRemoveExamFromCollectionMutation,
-  useReorderExamsMutation,
   useUpdateCollectionMutation,
   useUpdateExamInCollectionMutation,
 } from "@/hooks/use-collections"
+import { useCurriculumReorderMutation } from "@/app/teacher/collections/_components/use-curriculum-reorder"
 import { formatApiError } from "@/lib/api/error-messages"
 import { queryKeys } from "@/lib/api/query-keys"
 import type { CollectionDetailExam, SkillType } from "@/lib/api/types"
@@ -67,7 +67,7 @@ export function useCollectionsActions() {
   const updateMutation = useUpdateCollectionMutation()
   const deleteMutation = useDeleteCollectionMutation()
   const addExamsMutation = useAddExamsToCollectionMutation()
-  const reorderMutation = useReorderExamsMutation()
+  const curriculumReorderMutation = useCurriculumReorderMutation()
   const updateExamMutation = useUpdateExamInCollectionMutation()
   const removeExamMutation = useRemoveExamFromCollectionMutation()
   const moveExamsMutation = useMoveExamsBetweenCollectionsMutation()
@@ -113,7 +113,13 @@ export function useCollectionsActions() {
     const reordered = computeReorder(exams, String(active.id), String(over.id), testNumber)
     if (reordered.length === 0) return
     try {
-      await reorderMutation.mutateAsync({ id: activeColId, payload: { items: reordered } })
+      await curriculumReorderMutation.mutateAsync(
+        reordered.map((item) => ({
+          examId: item.examId,
+          orderIndex: item.orderIndex,
+          ...(activeCol?.name ? { collectionName: activeCol.name } : {}),
+        }))
+      )
       toast.success("Đã lưu thứ tự đề thi")
     } catch (err) {
       toast.error(formatApiError(err, "Không thể cập nhật thứ tự đề thi"))

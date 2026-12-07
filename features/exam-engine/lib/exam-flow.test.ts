@@ -17,6 +17,7 @@ import {
   formatQuestionRange,
   getGroupViewMeta,
   isAnswered,
+  isOpenEndedSkill,
   parseInlineToken,
   resolveInlineBlankQuestion,
 } from "./exam-flow"
@@ -409,5 +410,17 @@ describe("computeSectionReviews", () => {
 
     expect(answeredTotal).toBe(1)
     expect(total).toBe(4)
+  })
+})
+
+describe("isOpenEndedSkill", () => {
+  it("returns true for writing and speaking and false for objective or empty skills", () => {
+    expect(isOpenEndedSkill("writing")).toBe(true)
+    expect(isOpenEndedSkill("speaking")).toBe(true)
+    expect(isOpenEndedSkill("listening")).toBe(false)
+    expect(isOpenEndedSkill("reading")).toBe(false)
+    expect(isOpenEndedSkill(null)).toBe(false)
+    expect(isOpenEndedSkill(undefined)).toBe(false)
+    expect(isOpenEndedSkill("")).toBe(false)
   })
 })

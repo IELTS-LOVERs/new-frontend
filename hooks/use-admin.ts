@@ -18,10 +18,16 @@ import {
   deleteUserApi,
   resetUserPasswordApi,
   revokeUserSessionsApi,
+  getTeacherProfileApi,
+  updateTeacherProfileApi,
   type ListUsersParams,
   type CreateUserPayload,
 } from "@/lib/api/users"
-import type { AccountTier, UserStatus } from "@/lib/api/types"
+import type {
+  AccountTier,
+  UpdateTeacherProfilePayload,
+  UserStatus,
+} from "@/lib/api/types"
 
 export function useSuspiciousAttemptsQuery(limit = 50, enabled = true) {
   return useQuery({
@@ -141,6 +147,33 @@ export function useRevokeUserSessionsMutation() {
     mutationFn: (id: string) => revokeUserSessionsApi(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.users.all })
+    },
+  })
+}
+
+export function useTeacherProfileQuery(userId: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.users.teacherProfile(userId),
+    queryFn: () => getTeacherProfileApi(userId),
+    enabled: enabled && Boolean(userId),
+    staleTime: 30_000,
+  })
+}
+
+export function useUpdateTeacherProfileMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string
+      payload: UpdateTeacherProfilePayload
+    }) => updateTeacherProfileApi(id, payload),
+    onSuccess: (_data, vars) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.users.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.users.teacherProfile(vars.id) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.classes.all })
     },
   })
 }

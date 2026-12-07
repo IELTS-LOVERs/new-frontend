@@ -52,6 +52,7 @@ export function ExamBuilderDialogs({ state }: { state: ExamBuilderState }) {
         onOpenChange={setResourcesOpen}
         examId={examId}
         resources={resources}
+        richMedia={exam.richMedia}
         onSuccess={handleResourcesSynced}
       />
 

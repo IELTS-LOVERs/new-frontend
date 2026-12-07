@@ -20,6 +20,39 @@ function isJwtExpired(token: string): boolean {
   return expMs !== null && expMs <= Date.now()
 }
 
+function isGraderForbiddenTeacherPath(pathname: string): boolean {
+  const path = pathname.split("?")[0]
+  if (path === "/teacher" || path === "/teacher/") return true
+  const forbiddenPrefixes = [
+    "/teacher/materials",
+    "/teacher/exams",
+    "/teacher/questions",
+    "/teacher/collections",
+    "/teacher/media",
+    "/teacher/practices",
+    "/teacher/analytics",
+    "/teacher/assignments",
+    "/teacher/placement",
+  ]
+  if (forbiddenPrefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) {
+    return true
+  }
+  return /^\/teacher\/classes\/[^/]+\/reports(?:\/|$)/.test(path)
+}
+
+function isGraderOnForbiddenRoute(
+  user: User | null | undefined,
+  pathname: string | null | undefined
+): boolean {
+  return Boolean(
+    user &&
+      user.role === "teacher" &&
+      user.teacherProfile?.mode === "grader" &&
+      pathname &&
+      isGraderForbiddenTeacherPath(pathname)
+  )
+}
+
 /**
  * AuthGate client-side:
  * 1. Hydrate token từ sessionStorage
@@ -62,7 +95,11 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
     if (typeof window === "undefined") return "checking"
     const currentStore = useAuthStore.getState()
     if (currentStore.isAuthenticated && currentStore.user && currentStore.accessToken) {
-      if (!isJwtExpired(currentStore.accessToken) && allowedRoles.includes(currentStore.user.role)) {
+      if (
+        !isJwtExpired(currentStore.accessToken) &&
+        allowedRoles.includes(currentStore.user.role) &&
+        !isGraderOnForbiddenRoute(currentStore.user, pathname)
+      ) {
         return "ready"
       }
     }
@@ -108,11 +145,12 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
       user &&
       accessToken &&
       !isJwtExpired(accessToken) &&
-      stableAllowedRoles.includes(user.role)
+      stableAllowedRoles.includes(user.role) &&
+      !isGraderOnForbiddenRoute(user, pathname)
     ) {
       hasRedirectedRef.current = false
     }
-  }, [isAuthenticated, user, accessToken, stableAllowedRoles])
+  }, [isAuthenticated, user, accessToken, stableAllowedRoles, pathname])
 
   React.useEffect(() => {
     if (typeof window === "undefined") return
@@ -153,6 +191,13 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
       router.replace(dest)
     }
 
+    function redirectGraderToSubmissions() {
+      if (!isMountedRef.current || hasRedirectedRef.current) return
+      hasRedirectedRef.current = true
+      setStatus("redirecting")
+      router.replace("/teacher/submissions")
+    }
+
     async function bootstrap() {
       // Đọc trực tiếp từ store để cập nhật setAccessToken trong refreshAccessTokenSingleFlight
       // không hủy ngang getMeApi() đang chờ phản hồi.
@@ -165,6 +210,10 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
       if (storeState.isAuthenticated && currentUser && currentToken && !isJwtExpired(currentToken)) {
         if (!stableAllowedRoles.includes(currentUser.role)) {
           redirectToRoleHome(currentUser.role)
+          return
+        }
+        if (isGraderOnForbiddenRoute(currentUser, pathname)) {
+          redirectGraderToSubmissions()
           return
         }
         if (!cancelled) setStatus("ready")
@@ -257,6 +306,10 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
           redirectToRoleHome(me.role)
           return
         }
+        if (isGraderOnForbiddenRoute(me, pathname)) {
+          redirectGraderToSubmissions()
+          return
+        }
         if (!cancelled) setStatus("ready")
       } catch (err) {
         if (meAttemptTokenRef.current === validToken) {
@@ -316,7 +369,7 @@ export function AuthGate({ children, allowedRoles }: AuthGateProps) {
     )
   }
 
-  if (status === "redirecting") {
+  if (status === "redirecting" || isGraderOnForbiddenRoute(user, pathname)) {
     return null
   }
 

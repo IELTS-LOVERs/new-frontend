@@ -13,7 +13,15 @@ import type {
   BandThreshold,
   IExamCurriculum,
   IExamPostSubmissionResources,
+  IExamVocabularyItem,
+  IDictationSegment,
+  ILessonContent,
+  IPracticeFlow,
+  ISummaryWritingTask,
+  IWritingDiscipline,
+  LessonStepKey,
   RichDoc,
+  SpeakingSupport,
 } from "./types"
 import type { PaginatedMeta } from "./assignments"
 
@@ -27,6 +35,7 @@ export type ExamListSort =
 export interface ListExamsParams {
   status?: "draft" | "published" | "closed"
   kind?: "practice" | "mock"
+  purpose?: "standard" | "placement"
   skill?: SkillType
   collectionName?: string
   hasCollection?: "true" | "false"
@@ -45,6 +54,7 @@ export async function getExamsApi(params: ListExamsParams = {}): Promise<ListExa
   const search = new URLSearchParams()
   if (params.status) search.set("status", params.status)
   if (params.kind) search.set("kind", params.kind)
+  if (params.purpose) search.set("purpose", params.purpose)
   if (params.skill) search.set("skill", params.skill)
   if (params.collectionName) search.set("collectionName", params.collectionName)
   if (params.hasCollection) search.set("hasCollection", params.hasCollection)
@@ -67,7 +77,9 @@ export interface QuestionItemPayload {
   acceptedAnswers?: string[]
   points?: number
   explanation?: string
+  explanationDoc?: RichDoc | null
   mediaIds?: string[]
+  speakingSupport?: SpeakingSupport | null
 }
 
 export interface QuestionGroupPayload {
@@ -89,6 +101,7 @@ export interface CreateExamSectionPayload {
   passageText?: string
   passageDoc?: RichDoc | null
   transcript?: string
+  audioIntroEndSeconds?: number | null
   mediaIds?: string[]
   questionGroups?: QuestionGroupPayload[]
 }
@@ -102,12 +115,18 @@ export interface CreateExamPayload extends ExamMetadata {
   openAt?: string
   closeAt?: string
   kind?: ExamKind
+  purpose?: "standard" | "placement"
+  discussionEnabled?: boolean
   scoringMode?: ExamScoringMode
   bandConversion?: BandConversion
   disableTextSelection?: boolean
   listeningAudioMediaId?: string | null
   isPremium?: boolean
   curriculum?: IExamCurriculum
+  topicTags?: string[] | null
+  writingDiscipline?: IWritingDiscipline | null
+  practiceFlow?: IPracticeFlow | null
+  lessonContent?: ILessonContent | null
   postSubmissionResources?: IExamPostSubmissionResources
 }
 
@@ -140,6 +159,8 @@ export interface UpdateExamMetadataPayload extends ExamMetadata {
   description?: string | null
   bannerUrl?: string | null
   kind?: ExamKind
+  purpose?: "standard" | "placement"
+  discussionEnabled?: boolean
   scoringMode?: ExamScoringMode
   bandConversion?: BandConversion | null
   disableTextSelection?: boolean
@@ -147,6 +168,8 @@ export interface UpdateExamMetadataPayload extends ExamMetadata {
   isPremium?: boolean
   type?: ExamKind
   curriculum?: IExamCurriculum | null
+  topicTags?: string[] | null
+  writingDiscipline?: IWritingDiscipline | null
   postSubmissionResources?: IExamPostSubmissionResources | null
   openAt?: string | null
   closeAt?: string | null
@@ -238,7 +261,9 @@ export interface TeacherQuestionItem {
   acceptedAnswers: string[]
   points: number
   explanation?: string | null
+  explanationDoc?: RichDoc | null
   mediaIds?: string[]
+  speakingSupport?: SpeakingSupport | null
 }
 
 export interface TeacherQuestionGroup {
@@ -262,6 +287,7 @@ export interface TeacherExamSection {
   passageText?: string | null
   passageDoc?: RichDoc | null
   transcript?: string | null
+  audioIntroEndSeconds?: number | null
   mediaIds?: string[]
   media?: MediaItem[]
   questionGroups?: TeacherQuestionGroup[]
@@ -275,6 +301,8 @@ export interface TeacherExamDetail {
   durationMinutes: number
   status: "draft" | "published" | "closed"
   kind?: ExamKind
+  purpose?: "standard" | "placement"
+  discussionEnabled?: boolean
   scoringMode?: ExamScoringMode
   bandConversion?: BandConversion
   disableTextSelection?: boolean
@@ -287,7 +315,12 @@ export interface TeacherExamDetail {
     readingGeneral: BandThreshold[]
   }
   curriculum?: IExamCurriculum
+  topicTags?: string[]
+  writingDiscipline?: IWritingDiscipline | null
+  practiceFlow?: IPracticeFlow | null
+  lessonContent?: ILessonContent | null
   postSubmissionResources?: IExamPostSubmissionResources
+  richMedia?: Record<string, string>
   sections: TeacherExamSection[]
   openAt?: string | null
   closeAt?: string | null
@@ -305,6 +338,109 @@ export interface TeacherExamDetail {
 
 export async function getTeacherExamDetailApi(examId: string): Promise<TeacherExamDetail> {
   const { data } = await apiClient<TeacherExamDetail>(`/api/exams/${examId}`)
+  return data
+}
+
+export interface LessonQuestionItemPayload {
+  _id?: string
+  questionNumber: number
+  prompt: string
+  promptDoc?: RichDoc | null
+  acceptedAnswers: string[]
+  points?: number
+  explanation?: string | null
+  explanationDoc?: RichDoc | null
+  mediaIds?: string[]
+}
+
+export interface LessonQuestionGroupPayload {
+  _id?: string
+  groupType: QuestionGroupType
+  instructions?: string
+  instructionsDoc?: RichDoc | null
+  config?: QuestionGroupConfig
+  questions: LessonQuestionItemPayload[]
+}
+
+export interface UpdateExamLessonPayload {
+  lessonContent?: {
+    preVocabulary?: {
+      introDoc?: RichDoc | null
+      introText?: string | null
+      introImageMediaId?: string | null
+      cards: IExamVocabularyItem[]
+      warmupGroups?: LessonQuestionGroupPayload[] | null
+    } | null
+    dictation?: {
+      segments: IDictationSegment[]
+    } | null
+    postVocabulary?: {
+      imageMatching?: {
+        showWordBank: boolean
+        items: Array<{
+          _id?: string
+          cardId?: string | null
+          imageMediaId: string
+          acceptedAnswers: string[]
+        }>
+      } | null
+      miniReading?: {
+        passageDoc?: RichDoc | null
+        passageText?: string | null
+        questionGroups: LessonQuestionGroupPayload[]
+      } | null
+      exerciseGroups?: LessonQuestionGroupPayload[] | null
+      summaryWriting?: ISummaryWritingTask | null
+    } | null
+    writingSupport?: {
+      collocations: Array<{
+        _id?: string
+        phrase: string
+        meaningVi?: string | null
+        example?: string | null
+        topic?: string | null
+      }>
+      outlineTips?: {
+        task1?: string[]
+        task2?: string[]
+      } | null
+    } | null
+  } | null
+  practiceFlow?: IPracticeFlow | null
+  audioIntroBySection?: Array<{ sectionId: string; seconds: number | null }>
+}
+
+export interface ReorderCurriculumItemPayload {
+  examId: string
+  orderIndex: number
+  collectionName?: string
+}
+
+export async function reorderCurriculumApi(
+  items: ReorderCurriculumItemPayload[]
+): Promise<{ updated: number }> {
+  const { data } = await apiClient<{ updated: number }>("/api/exams/curriculum/reorder", {
+    method: "PATCH",
+    body: JSON.stringify({ items }),
+  })
+  return data
+}
+
+export interface UpdateExamLessonResponse {
+  lessonContent: ILessonContent | null
+  practiceFlow: IPracticeFlow | null
+  audioIntroBySection: Array<{ sectionId: string; seconds: number }>
+  steps: LessonStepKey[]
+}
+
+export async function updateExamLessonApi(
+  examId: string,
+  payload: UpdateExamLessonPayload
+): Promise<UpdateExamLessonResponse> {
+  const { data } = await apiClient<UpdateExamLessonResponse>(`/api/exams/${examId}/lesson`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  })
   return data
 }
 

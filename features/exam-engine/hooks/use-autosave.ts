@@ -2,7 +2,8 @@
 
 import * as React from "react"
 import { useExamSessionStore } from "@/stores/exam-session.store"
-import { saveAttemptAnswersApi } from "@/lib/api/attempts"
+import { saveAttemptAnswersApi, type SaveAnswersPayload } from "@/lib/api/attempts"
+import type { WritingTelemetryDelta } from "@/lib/api/types"
 import { saveAttemptSnapshot } from "../lib/idb"
 import { ApiError } from "@/lib/api/client"
 
@@ -13,6 +14,8 @@ export interface UseAutosaveOptions {
    * the real submit/redirect flow instead of getting stuck on "Đang nộp…".
    */
   onFatal?: () => void
+  consumeWritingTelemetry?: () => WritingTelemetryDelta[]
+  restoreWritingTelemetry?: (deltas: WritingTelemetryDelta[]) => void
 }
 
 /**
@@ -49,6 +52,8 @@ export function useAutosave(
     async () => {}
   )
   const onFatalRef = React.useRef<(() => void) | undefined>(options.onFatal)
+  const consumeTelemetryRef = React.useRef(options.consumeWritingTelemetry)
+  const restoreTelemetryRef = React.useRef(options.restoreWritingTelemetry)
 
   const clearRetryTimer = React.useCallback(() => {
     if (retryTimerRef.current) {
@@ -87,7 +92,9 @@ export function useAutosave(
   // Keep the latest callback without writing to the ref during render.
   React.useEffect(() => {
     onFatalRef.current = options.onFatal
-  }, [options.onFatal])
+    consumeTelemetryRef.current = options.consumeWritingTelemetry
+    restoreTelemetryRef.current = options.restoreWritingTelemetry
+  }, [options.onFatal, options.consumeWritingTelemetry, options.restoreWritingTelemetry])
 
   async function flush(flushOptions?: { keepalive?: boolean }) {
     if (!attemptId) return
@@ -105,7 +112,8 @@ export function useAutosave(
 
     const state = useExamSessionStore.getState()
     const dirtyEntries = Object.entries(state.answers).filter(([, a]) => a.dirty)
-    if (dirtyEntries.length === 0) {
+    const telemetryDeltas = consumeTelemetryRef.current?.() ?? []
+    if (dirtyEntries.length === 0 && telemetryDeltas.length === 0) {
       setSaveStatus(state.lastSavedAt ? "saved" : "idle")
       return
     }
@@ -113,8 +121,9 @@ export function useAutosave(
     inFlightRef.current = true
     setSaveStatus("saving")
     const sentAt = Date.now()
-    const payload = {
+    const payload: SaveAnswersPayload = {
       answers: dirtyEntries.map(([questionId, a]) => ({ questionId, value: a.value })),
+      ...(telemetryDeltas.length > 0 ? { writingTelemetry: telemetryDeltas } : {}),
     }
     const sentIds = dirtyEntries.map(([id]) => id)
 
@@ -129,6 +138,9 @@ export function useAutosave(
       retryDelayRef.current = 2000
       firstChangeAtRef.current = null
     } catch (err) {
+      if (telemetryDeltas.length > 0) {
+        restoreTelemetryRef.current?.(telemetryDeltas)
+      }
       if (err instanceof ApiError) {
         if (err.code === "EXAM_EXPIRED" || err.code === "EXAM_ALREADY_SUBMITTED") {
           clearRetryTimer()

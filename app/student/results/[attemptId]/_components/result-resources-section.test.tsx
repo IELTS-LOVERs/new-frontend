@@ -58,4 +58,33 @@ describe("ResultResourcesSection", () => {
     expect(screen.getByText("có mặt ở khắp nơi")).toBeTruthy()
     expect(screen.getByText("Đọc kỹ đoạn 2 để tìm từ khóa paraphrase.")).toBeTruthy()
   })
+
+  it("threads richMedia down to PostSubmissionResources for solutionNotesDoc images", () => {
+    render(
+      <ResultResourcesSection
+        isScoreHidden={false}
+        resourcesLocked={false}
+        resources={{
+          solutionNotesDoc: {
+            type: "doc",
+            content: [
+              {
+                type: "image",
+                attrs: {
+                  mediaId: "507f1f77bcf86cd799439088",
+                  alt: "Sơ đồ học liệu",
+                },
+              },
+            ],
+          },
+        }}
+        richMedia={{
+          "507f1f77bcf86cd799439088": "https://cdn.example.com/res-img.png",
+        }}
+      />
+    )
+
+    const img = screen.getByAltText("Sơ đồ học liệu") as HTMLImageElement
+    expect(img.getAttribute("src")).toBe("https://cdn.example.com/res-img.png")
+  })
 })

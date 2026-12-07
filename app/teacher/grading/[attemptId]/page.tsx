@@ -11,6 +11,8 @@ import {
   useAttemptGradingViewQuery,
   usePendingGradingQuery,
 } from "@/hooks/use-grading"
+import { isGraderModeUser } from "@/lib/api/grading"
+import { useAuthStore } from "@/stores/auth.store"
 import { type QueueRailFilters } from "./_components/grading-queue-rail"
 import { GradingWorkspace } from "./_components/grading-workspace"
 
@@ -37,6 +39,8 @@ function GradingSkeleton() {
 export default function TeacherWritingGradingPage() {
   const params = useParams<{ attemptId: string }>()
   const attemptId = params.attemptId
+  const user = useAuthStore((s) => s.user)
+  const isGrader = isGraderModeUser(user)
 
   const [railFilters, setRailFilters] = React.useState<QueueRailFilters>(DEFAULT_RAIL_FILTERS)
   const [debouncedSearch, setDebouncedSearch] = React.useState("")
@@ -51,7 +55,7 @@ export default function TeacherWritingGradingPage() {
   const gradingQuery = useAttemptGradingViewQuery(attemptId)
   const eventsQuery = useAttemptEventsQuery(attemptId)
   const classesQuery = useClassesQuery()
-  const examsQuery = useExamsQuery({ skill: "writing", limit: 50 })
+  const examsQuery = useExamsQuery({ skill: "writing", limit: 50 }, !isGrader)
   const pendingQuery = usePendingGradingQuery({
     limit: 50,
     ...(railFilters.classId !== "all" ? { classId: railFilters.classId } : {}),
@@ -89,6 +93,9 @@ export default function TeacherWritingGradingPage() {
       onResetRailFilters={() => setRailFilters(DEFAULT_RAIL_FILTERS)}
       classes={classesQuery.data ?? []}
       exams={examsQuery.data?.items ?? []}
+      onRefetchGrading={() => {
+        void gradingQuery.refetch()
+      }}
     />
   )
 }

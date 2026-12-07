@@ -6,6 +6,7 @@ import { loadAttemptSnapshot, clearAttemptSnapshot } from "../lib/idb"
 import { getAttemptRecoveryApi } from "@/lib/api/attempts"
 import { recordAntiCheatEventApi } from "@/lib/api/anti-cheat"
 import { formatApiError } from "@/lib/api/error-messages"
+import { getSharedUploadQueueManager } from "@/features/speaking/lib/upload-queue"
 import { requestFullscreenSafe } from "../lib/fullscreen"
 
 /**
@@ -62,6 +63,9 @@ export function useExamRecovery(attemptId: string | null) {
           // mark synced ngay
           useExamSessionStore.getState().markAnswersSynced([a.questionId], Date.now())
         }
+        if (server.writingOutlines && server.writingOutlines.length > 0) {
+          useExamSessionStore.getState().hydrateWritingOutlines(server.writingOutlines)
+        }
 
         // local dirty ghi đè
         if (local) {
@@ -79,6 +83,11 @@ export function useExamRecovery(attemptId: string | null) {
         }
 
         const isPractice = server.exam?.kind === "practice"
+
+        // Resume any pending Speaking recording uploads persisted in IDB
+        if (server.exam?.sections?.some((sec) => sec.skill === "speaking")) {
+          void getSharedUploadQueueManager().processNext()
+        }
 
         // Reload / Interruption event (chỉ kích hoạt với đề thi mock)
         if (!isPractice) {

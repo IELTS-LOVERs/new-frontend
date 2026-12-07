@@ -3,7 +3,10 @@
 import * as React from "react"
 import { parseAsInteger, parseAsString, useQueryState } from "nuqs"
 import { useCollectionTreeQuery } from "@/hooks/use-collections"
-import { usePracticeCatalogQuery } from "@/hooks/use-practice"
+import {
+  usePracticeCatalogQuery,
+  usePracticeTopicsQuery,
+} from "@/hooks/use-practice"
 import { getExamPartInfo } from "@/features/practice/lib/practice-card-helpers"
 import {
   buildCollectionLookup,
@@ -31,6 +34,7 @@ import type {
   CollectionTreeNode,
   PracticeCatalogItem,
   PracticeProgressStatus,
+  PracticeTopicItem,
   QuestionGroupType,
   WritingTaskType,
 } from "@/lib/api/types"
@@ -82,10 +86,16 @@ const SKILL_QUESTION_TYPES: Record<PracticeSkill, QuestionGroupType[]> = {
     "short_answer",
   ],
   writing: ["writing_task_1", "writing_task_2"],
+  speaking: ["speaking_part_1", "speaking_part_2", "speaking_part_3"],
 }
 
 function isPracticeSkillValue(value: string | null | undefined): value is PracticeSkill {
-  return value === "reading" || value === "listening" || value === "writing"
+  return (
+    value === "reading" ||
+    value === "listening" ||
+    value === "writing" ||
+    value === "speaking"
+  )
 }
 
 function isStatusFilterValue(value: string | null | undefined): value is PracticeStatusFilter {
@@ -104,7 +114,21 @@ function isSortModeValue(value: string | null | undefined): value is PracticeCat
     value === "date_desc" ||
     value === "date_asc" ||
     value === "title_asc" ||
-    value === "title_desc"
+    value === "title_desc" ||
+    value === "newest" ||
+    value === "popular"
+  )
+}
+
+function parseTypesCsv(raw: string | null | undefined): string[] {
+  if (!raw) return []
+  return Array.from(
+    new Set(
+      raw
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean)
+    )
   )
 }
 
@@ -123,6 +147,11 @@ export interface UsePracticeCatalogReturn {
   setSubPart: (part: number) => void
   questionType: string
   setQuestionType: (type: string) => void
+  questionTypes: string[]
+  setQuestionTypes: (types: string[]) => void
+  topic: string
+  setTopic: (topic: string) => void
+  topicOptions: PracticeTopicItem[]
   collectionName: string
   setCollectionName: (collection: string) => void
   statusFilter: PracticeStatusFilter
@@ -169,8 +198,16 @@ export function usePracticeCatalog(
     "part",
     parseAsInteger.withDefault(initialSubPart)
   )
+  const [urlTypes, setUrlTypes] = useQueryState(
+    "types",
+    parseAsString.withDefault("")
+  )
   const [urlQuestionType, setUrlQuestionType] = useQueryState(
     "questionType",
+    parseAsString.withDefault("")
+  )
+  const [urlTopic, setUrlTopic] = useQueryState(
+    "topic",
     parseAsString.withDefault("")
   )
   const [urlCollection, setUrlCollection] = useQueryState(
@@ -190,7 +227,6 @@ export function usePracticeCatalog(
     parseAsString.withDefault(initialSortMode)
   )
 
-  const [speakingTabActive, setSpeakingTabActive] = React.useState(false)
   const [searchDraft, setSearchDraft] = React.useState<string | null>(null)
   const searchDebounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -202,12 +238,26 @@ export function usePracticeCatalog(
     }
   }, [])
 
+  const speakingTabActive = urlSkill === "speaking"
   const activeSkill: PracticeSkill = isPracticeSkillValue(urlSkill)
     ? urlSkill
     : (storedSkill ?? DEFAULT_PRACTICE_SKILL)
+  const effectiveQuerySkill = speakingTabActive ? "speaking" : activeSkill
 
   const subPart = urlPart ?? initialSubPart
-  const questionType = urlQuestionType ?? ""
+  const parsedMultiTypes = React.useMemo(() => parseTypesCsv(urlTypes), [urlTypes])
+  const legacyQuestionType = (urlQuestionType ?? "").trim()
+  const questionTypes = React.useMemo(
+    () =>
+      parsedMultiTypes.length > 0
+        ? parsedMultiTypes
+        : legacyQuestionType
+          ? [legacyQuestionType]
+          : [],
+    [parsedMultiTypes, legacyQuestionType]
+  )
+  const questionType = questionTypes[0] ?? ""
+  const topic = (urlTopic ?? "").trim()
   const collectionName = urlCollection ?? ""
   const statusFilter: PracticeStatusFilter = isStatusFilterValue(urlStatus)
     ? urlStatus
@@ -219,15 +269,25 @@ export function usePracticeCatalog(
     : initialSortMode
 
   const catalogQuery = usePracticeCatalogQuery({
-    skill: activeSkill,
-    ...(subPart > 0 ? { part: subPart } : {}),
-    ...(questionType
-      ? { questionType: questionType as QuestionGroupType }
-      : {}),
+    skill: effectiveQuerySkill,
+    ...(subPart === -1 || subPart > 0 ? { part: subPart } : {}),
+    ...(parsedMultiTypes.length > 0
+      ? { questionTypes: parsedMultiTypes }
+      : legacyQuestionType
+        ? { questionType: legacyQuestionType as QuestionGroupType }
+        : {}),
+    ...(topic ? { topic } : {}),
+    ...(sortMode === "newest" || sortMode === "popular" ? { sort: sortMode } : {}),
     ...(collectionName ? { collectionName } : {}),
     ...(statusFilter !== "all" ? { status: statusFilter } : {}),
     ...(searchQuery.trim() ? { search: searchQuery.trim() } : {}),
   })
+
+  const topicsQuery = usePracticeTopicsQuery(effectiveQuerySkill)
+  const topicOptions = React.useMemo<PracticeTopicItem[]>(
+    () => topicsQuery.data?.items ?? [],
+    [topicsQuery.data]
+  )
 
   const { data: tree = [] } = useCollectionTreeQuery()
 
@@ -336,21 +396,27 @@ export function usePracticeCatalog(
   const displayItems = React.useMemo(() => {
     const trimmedSearch = searchQuery.trim().toLowerCase()
     const trimmedCollection = collectionName.trim().toLowerCase()
+    const trimmedTopic = topic.trim().toLowerCase()
 
     return rawDbItems.filter((item) => {
-      if (!item.skills.includes(activeSkill)) return false
+      if (!item.skills.includes(effectiveQuerySkill)) return false
 
       if (subPart > 0) {
-        const { parts } = getExamPartInfo(item, activeSkill)
+        const { parts } = getExamPartInfo(item, effectiveQuerySkill)
         if (!parts.includes(subPart)) return false
-      } else if (subPart === -1 && activeSkill !== "writing") {
-        const { isMultiPart, isFull } = getExamPartInfo(item, activeSkill)
+      } else if (subPart === -1 && effectiveQuerySkill !== "writing") {
+        const { isMultiPart, isFull } = getExamPartInfo(item, effectiveQuerySkill)
         if (!isMultiPart && !isFull) return false
       }
 
-      if (questionType) {
+      if (questionTypes.length > 0) {
         const itemTypes = item.questionTypes ?? []
-        if (!itemTypes.includes(questionType)) return false
+        if (!questionTypes.some((t) => itemTypes.includes(t))) return false
+      }
+
+      if (trimmedTopic) {
+        const tags = (item.topicTags ?? []).map((t) => t.toLowerCase())
+        if (!tags.includes(trimmedTopic)) return false
       }
 
       if (trimmedCollection) {
@@ -370,16 +436,22 @@ export function usePracticeCatalog(
         const matchTags = (item.questionTypes ?? []).some((t) =>
           t.toLowerCase().includes(trimmedSearch)
         )
-        if (!matchTitle && !matchCollection && !matchTags) return false
+        const matchTopics = (item.topicTags ?? []).some((t) =>
+          t.toLowerCase().includes(trimmedSearch)
+        )
+        if (!matchTitle && !matchCollection && !matchTags && !matchTopics) {
+          return false
+        }
       }
 
       return true
     })
   }, [
     rawDbItems,
-    activeSkill,
+    effectiveQuerySkill,
     subPart,
-    questionType,
+    questionTypes,
+    topic,
     collectionName,
     statusFilter,
     searchQuery,
@@ -400,26 +472,34 @@ export function usePracticeCatalog(
 
   const activeFilterCount =
     (subPart !== 0 ? 1 : 0) +
-    (questionType ? 1 : 0) +
+    (questionTypes.length > 0 ? 1 : 0) +
+    (topic ? 1 : 0) +
     (collectionName ? 1 : 0) +
     (statusFilter !== "all" ? 1 : 0) +
     (searchQuery.trim() ? 1 : 0)
 
   const selectSkill = React.useCallback(
     (skill: PracticeSkill) => {
-      setSpeakingTabActive(false)
       writeStoredPracticeSkill(skill)
       void setUrlSkill(skill)
       void setUrlPart(null)
+      void setUrlTypes(null)
       void setUrlQuestionType(null)
+      void setUrlTopic(null)
       void setUrlCollection(null)
     },
-    [setUrlSkill, setUrlPart, setUrlQuestionType, setUrlCollection]
+    [setUrlSkill, setUrlPart, setUrlTypes, setUrlQuestionType, setUrlTopic, setUrlCollection]
   )
 
   const activateSpeakingTab = React.useCallback(() => {
-    setSpeakingTabActive(true)
-  }, [])
+    writeStoredPracticeSkill("speaking")
+    void setUrlSkill("speaking")
+    void setUrlPart(null)
+    void setUrlTypes(null)
+    void setUrlQuestionType(null)
+    void setUrlTopic(null)
+    void setUrlCollection(null)
+  }, [setUrlSkill, setUrlPart, setUrlTypes, setUrlQuestionType, setUrlTopic, setUrlCollection])
 
   const setSubPart = React.useCallback(
     (part: number) => {
@@ -430,9 +510,29 @@ export function usePracticeCatalog(
 
   const setQuestionType = React.useCallback(
     (type: string) => {
+      void setUrlTypes(null)
       void setUrlQuestionType(type && type !== "all" ? type : null)
     },
-    [setUrlQuestionType]
+    [setUrlTypes, setUrlQuestionType]
+  )
+
+  const setQuestionTypes = React.useCallback(
+    (types: string[]) => {
+      const cleaned = Array.from(
+        new Set(types.map((t) => t.trim()).filter(Boolean))
+      )
+      void setUrlQuestionType(null)
+      void setUrlTypes(cleaned.length > 0 ? cleaned.join(",") : null)
+    },
+    [setUrlTypes, setUrlQuestionType]
+  )
+
+  const setTopic = React.useCallback(
+    (nextTopic: string) => {
+      const cleaned = nextTopic.trim()
+      void setUrlTopic(cleaned ? cleaned : null)
+    },
+    [setUrlTopic]
   )
 
   const setCollectionName = React.useCallback(
@@ -497,11 +597,21 @@ export function usePracticeCatalog(
     }
     setSearchDraft(null)
     void setUrlPart(null)
+    void setUrlTypes(null)
     void setUrlQuestionType(null)
+    void setUrlTopic(null)
     void setUrlCollection(null)
     void setUrlStatus(null)
     void setUrlSearch(null)
-  }, [setUrlPart, setUrlQuestionType, setUrlCollection, setUrlStatus, setUrlSearch])
+  }, [
+    setUrlPart,
+    setUrlTypes,
+    setUrlQuestionType,
+    setUrlTopic,
+    setUrlCollection,
+    setUrlStatus,
+    setUrlSearch,
+  ])
 
   const refetch = React.useCallback(() => {
     void catalogQuery.refetch()
@@ -516,6 +626,11 @@ export function usePracticeCatalog(
     setSubPart,
     questionType,
     setQuestionType,
+    questionTypes,
+    setQuestionTypes,
+    topic,
+    setTopic,
+    topicOptions,
     collectionName,
     setCollectionName,
     statusFilter,

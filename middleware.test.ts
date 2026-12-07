@@ -338,4 +338,113 @@ describe("middleware", () => {
       expect(openRedirect.headers.get("location")).toBe("http://localhost:3000/teacher")
     })
   })
+
+  describe("teacher grader mode (tm claim)", () => {
+    it("redirects tm=grader away from /teacher and all authoring/analytics/report routes to /teacher/submissions", () => {
+      vi.stubEnv("NODE_ENV", "production")
+      const graderToken = makeJwt({ id: "t-grader", role: "teacher", tm: "grader", exp: FUTURE_EXP })
+      const cookies = {
+        ielts_access_token: graderToken,
+        ielts_user_role: "teacher",
+      }
+
+      const forbiddenPaths = [
+        "/teacher",
+        "/teacher/materials",
+        "/teacher/materials/exams",
+        "/teacher/materials/bank",
+        "/teacher/exams/new",
+        "/teacher/exams/ex-1",
+        "/teacher/questions",
+        "/teacher/collections/col-1",
+        "/teacher/media",
+        "/teacher/practices",
+        "/teacher/analytics",
+        "/teacher/assignments",
+        "/teacher/classes/c1/reports",
+        "/teacher/classes/c1/reports/weekly",
+      ]
+
+      for (const path of forbiddenPaths) {
+        const res = middleware(makeRequest(path, cookies))
+        expect(res.status, `Expected redirect for ${path}`).toBe(307)
+        expect(res.headers.get("location")).toBe("http://localhost:3000/teacher/submissions")
+      }
+    })
+
+    it("allows tm=grader on /teacher/submissions, /teacher/grading/*, /teacher/students, /teacher/classes/*, and /teacher/settings", () => {
+      vi.stubEnv("NODE_ENV", "production")
+      const graderToken = makeJwt({ id: "t-grader", role: "teacher", tm: "grader", exp: FUTURE_EXP })
+      const cookies = {
+        ielts_access_token: graderToken,
+        ielts_user_role: "teacher",
+      }
+
+      const allowedPaths = [
+        "/teacher/submissions",
+        "/teacher/grading/att-1",
+        "/teacher/students",
+        "/teacher/classes",
+        "/teacher/classes/c1",
+        "/teacher/settings",
+      ]
+
+      for (const path of allowedPaths) {
+        const res = middleware(makeRequest(path, cookies))
+        expect(res.status, `Expected 200 passthrough for ${path}`).toBe(200)
+        expect(res.headers.get("x-middleware-next")).toBe("1")
+      }
+    })
+
+    it("redirects tm=grader on /login and /admin to /teacher/submissions while preserving allowed next", () => {
+      vi.stubEnv("NODE_ENV", "production")
+      const graderToken = makeJwt({ id: "t-grader", role: "teacher", tm: "grader", exp: FUTURE_EXP })
+      const cookies = {
+        ielts_access_token: graderToken,
+        ielts_user_role: "teacher",
+      }
+
+      expect(middleware(makeRequest("/login", cookies)).headers.get("location")).toBe(
+        "http://localhost:3000/teacher/submissions"
+      )
+      expect(middleware(makeRequest("/login?next=/teacher", cookies)).headers.get("location")).toBe(
+        "http://localhost:3000/teacher/submissions"
+      )
+      expect(
+        middleware(makeRequest("/login?next=/teacher/classes", cookies)).headers.get("location")
+      ).toBe("http://localhost:3000/teacher/classes")
+      expect(middleware(makeRequest("/admin/users", cookies)).headers.get("location")).toBe(
+        "http://localhost:3000/teacher/submissions"
+      )
+    })
+
+    it("allows tm=full and legacy tokens without tm on all teacher routes", () => {
+      vi.stubEnv("NODE_ENV", "production")
+
+      for (const claims of [
+        { id: "t-full", role: "teacher", tm: "full", exp: FUTURE_EXP },
+        { id: "t-legacy", role: "teacher", exp: FUTURE_EXP },
+      ]) {
+        const cookies = {
+          ielts_access_token: makeJwt(claims),
+          ielts_user_role: "teacher",
+        }
+        for (const path of [
+          "/teacher",
+          "/teacher/materials/exams",
+          "/teacher/exams/new",
+          "/teacher/questions",
+          "/teacher/collections/col-1",
+          "/teacher/media",
+          "/teacher/practices",
+          "/teacher/analytics",
+          "/teacher/classes/c1/reports",
+        ]) {
+          const res = middleware(makeRequest(path, cookies))
+          expect(res.status, `Expected 200 for ${path}`).toBe(200)
+          expect(res.headers.get("x-middleware-next")).toBe("1")
+        }
+      }
+    })
+  })
 })

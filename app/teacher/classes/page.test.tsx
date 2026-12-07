@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import TeacherClassesPage from "./page"
 import { useClassesQuery, useDeleteClassMutation } from "@/hooks/use-classes"
 import type { ClassSummary } from "@/lib/api/types"
+import { useAuthStore } from "@/stores/auth.store"
 
 const queryStore = new Map<string, string | null>()
 const setQueryCalls: Array<{ key: string; value: string | null; options?: unknown }> = []
@@ -118,6 +119,7 @@ describe("TeacherClassesPage (/teacher/classes)", () => {
   })
 
   afterEach(() => {
+    useAuthStore.setState({ user: null, accessToken: null, isAuthenticated: false })
     cleanup()
   })
 
@@ -181,5 +183,26 @@ describe("TeacherClassesPage (/teacher/classes)", () => {
     expect(screen.getByText("Không thể tải danh sách lớp học")).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: /Thử lại/i }))
     expect(refetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it("ẩn các thao tác tạo/giao bài/sửa/xoá lớp khi giáo viên ở chế độ grader", () => {
+    useAuthStore.setState({
+      user: {
+        id: "grader-1",
+        email: "grader@example.com",
+        fullName: "Trợ giảng An",
+        role: "teacher",
+        status: "active",
+        teacherProfile: { mode: "grader" },
+      } as unknown as ReturnType<typeof useAuthStore.getState>["user"],
+    })
+    queryStore.set("action", "create")
+
+    render(<TeacherClassesPage />)
+
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(screen.queryByRole("button", { name: /Tạo lớp học mới/i })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Giao bài" })).toBeNull()
+    expect(screen.getAllByRole("link", { name: "Chi tiết" }).length).toBeGreaterThan(0)
   })
 })

@@ -22,6 +22,7 @@ export interface CompletionTemplatePanelProps {
   examReadonly: boolean
   isSummaryOptions: boolean
   useRichTemplateEditor: boolean
+  richMedia?: Record<string, string>
   optionsPool: PoolItem[]
   templateValue: string
   templateDocValue: RichDoc | null
@@ -45,6 +46,7 @@ export function CompletionTemplatePanel({
   examReadonly,
   isSummaryOptions,
   useRichTemplateEditor,
+  richMedia,
   optionsPool,
   templateValue,
   templateDocValue,
@@ -162,6 +164,7 @@ export function CompletionTemplatePanel({
             key={`template-doc-${groupId}`}
             value={templateDocValue}
             legacyText={templateValue}
+            richMedia={richMedia}
             disabled={examReadonly}
             minHeight={150}
             placeholder={
@@ -217,6 +220,7 @@ export function CompletionTemplatePanel({
             template={templateValue}
             templateDoc={templateDocValue}
             groupType={groupType}
+            richMedia={richMedia}
           />
         )}
       </div>

@@ -159,6 +159,7 @@ export function SectionMetaCard({
               key={`section-instructions-${active.id ?? activeIndex}`}
               value={active.instructionsDoc ?? null}
               legacyText={active.instructions ?? ""}
+              richMedia={exam.richMedia}
               disabled={examReadonly}
               compact
               minHeight={72}
@@ -200,7 +201,7 @@ export function SectionMetaCard({
             {passagePreview ? (
               <div className="rounded-lg border border-border bg-surface p-4">
                 {active.passageDoc ? (
-                  <RichDocView doc={active.passageDoc} />
+                  <RichDocView doc={active.passageDoc} richMedia={exam.richMedia} />
                 ) : (
                   <div className="prose prose-sm max-w-none leading-relaxed">
                     {(active.passageText ?? "").split(/\n{2,}/).map((para, i) => (
@@ -216,6 +217,7 @@ export function SectionMetaCard({
                 key={`section-passage-${active.id ?? activeIndex}`}
                 value={active.passageDoc ?? null}
                 legacyText={active.passageText ?? ""}
+                richMedia={exam.richMedia}
                 disabled={examReadonly}
                 minHeight={280}
                 placeholder={

@@ -35,6 +35,7 @@ export interface StudentFilterToolbarProps {
   onToggleExamSoon?: () => void
   hasFilters: boolean
   onClearFilters: () => void
+  readOnly?: boolean
 }
 
 export function StudentFilterToolbar({
@@ -52,6 +53,7 @@ export function StudentFilterToolbar({
   onToggleExamSoon,
   hasFilters,
   onClearFilters,
+  readOnly = false,
 }: StudentFilterToolbarProps) {
   const statusTabs: Array<{
     value: "all" | UserStatus
@@ -79,78 +81,82 @@ export function StudentFilterToolbar({
         />
       </InputGroup>
 
-      <ToggleGroup
-        type="single"
-        variant="outline"
-        size="sm"
-        spacing={0}
-        value={statusFilter}
-        onValueChange={(val) => {
-          if (val) onStatusFilterChange(val as "all" | UserStatus)
-        }}
-        className="flex-wrap"
-        aria-label="Lọc trạng thái học viên"
-      >
-        {statusTabs.map((tab, idx) => (
-          <ToggleGroupItem
-            key={tab.value}
-            value={tab.value}
-            className={cn(
-              "gap-1.5 px-3 text-xs font-medium",
-              idx === 0 && "rounded-l-md",
-              idx === statusTabs.length - 1 && "rounded-r-md"
-            )}
+      {!readOnly && (
+        <>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            spacing={0}
+            value={statusFilter}
+            onValueChange={(val) => {
+              if (val) onStatusFilterChange(val as "all" | UserStatus)
+            }}
+            className="flex-wrap"
+            aria-label="Lọc trạng thái học viên"
           >
-            <span>{tab.label}</span>
-            {tab.badge !== undefined && tab.badge > 0 && (
-              <span
+            {statusTabs.map((tab, idx) => (
+              <ToggleGroupItem
+                key={tab.value}
+                value={tab.value}
                 className={cn(
-                  "rounded-sm px-1 py-0.5 font-mono text-[10px] leading-none font-semibold tabular-nums",
-                  statusFilter === tab.value
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-[var(--warning-bg)] text-[var(--warning)]"
+                  "gap-1.5 px-3 text-xs font-medium",
+                  idx === 0 && "rounded-l-md",
+                  idx === statusTabs.length - 1 && "rounded-r-md"
                 )}
               >
-                {tab.badge}
-              </span>
+                <span>{tab.label}</span>
+                {tab.badge !== undefined && tab.badge > 0 && (
+                  <span
+                    className={cn(
+                      "rounded-sm px-1 py-0.5 font-mono text-[10px] leading-none font-semibold tabular-nums",
+                      statusFilter === tab.value
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-[var(--warning-bg)] text-[var(--warning)]"
+                    )}
+                  >
+                    {tab.badge}
+                  </span>
+                )}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+
+          {ENABLE_PREMIUM_TIERS && (
+            <Select
+              value={tierFilter}
+              onValueChange={(v) => onTierFilterChange(v as "all" | AccountTier)}
+            >
+              <SelectTrigger size="sm" className="w-44">
+                <SelectValue placeholder="Tất cả tài khoản" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">Tất cả tài khoản</SelectItem>
+                  <SelectItem value="free">Tài khoản Cơ bản</SelectItem>
+                  <SelectItem value="premium">Tài khoản Nâng cao</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          )}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onToggleUnassigned}
+            aria-pressed={unassignedOnly}
+            className={cn(
+              "text-xs font-medium",
+              unassignedOnly &&
+                "border-primary/40 bg-primary-soft text-primary hover:bg-primary-soft/80"
             )}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
-
-      {ENABLE_PREMIUM_TIERS && (
-        <Select
-          value={tierFilter}
-          onValueChange={(v) => onTierFilterChange(v as "all" | AccountTier)}
-        >
-          <SelectTrigger size="sm" className="w-44">
-            <SelectValue placeholder="Tất cả tài khoản" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              <SelectItem value="all">Tất cả tài khoản</SelectItem>
-              <SelectItem value="free">Tài khoản Cơ bản</SelectItem>
-              <SelectItem value="premium">Tài khoản Nâng cao</SelectItem>
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+          >
+            <IconAlertTriangle data-icon="inline-start" aria-hidden />
+            <span>Chưa vào lớp</span>
+          </Button>
+        </>
       )}
-
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={onToggleUnassigned}
-        aria-pressed={unassignedOnly}
-        className={cn(
-          "text-xs font-medium",
-          unassignedOnly &&
-            "border-primary/40 bg-primary-soft text-primary hover:bg-primary-soft/80"
-        )}
-      >
-        <IconAlertTriangle data-icon="inline-start" aria-hidden />
-        <span>Chưa vào lớp</span>
-      </Button>
 
       {onToggleExamSoon && (
         <Button

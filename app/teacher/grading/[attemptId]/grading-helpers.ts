@@ -8,6 +8,22 @@ export const BAND_OPTIONS = Array.from({ length: 19 }, (_, i) => (i * 0.5).toFix
 
 export const GRADING_QUICK_SAVE_STORAGE_KEY = "grading-quick-save"
 
+export interface CriterionComments {
+  taskAchievement: string
+  coherence: string
+  lexical: string
+  grammar: string
+}
+
+export const EMPTY_CRITERION_COMMENTS: CriterionComments = {
+  taskAchievement: "",
+  coherence: "",
+  lexical: "",
+  grammar: "",
+}
+
+export const CRITERIA_COMMENT_MAX_LENGTH = 2000
+
 export interface GradingDraft {
   task1Score: string | null
   task1Comment: string
@@ -16,6 +32,8 @@ export interface GradingDraft {
   generalFeedback: string
   task1Criteria?: CriterionScores
   task2Criteria?: CriterionScores
+  task1CriteriaComments?: CriterionComments
+  task2CriteriaComments?: CriterionComments
   errorTags?: string[]
 }
 
@@ -99,6 +117,17 @@ export function getGradingDraftStorageKey(attemptId: string): string {
   return `grading-draft:${attemptId}`
 }
 
+function sanitizeCriterionComments(raw: unknown): CriterionComments | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined
+  const rec = raw as Partial<CriterionComments>
+  return {
+    taskAchievement: typeof rec.taskAchievement === "string" ? rec.taskAchievement : "",
+    coherence: typeof rec.coherence === "string" ? rec.coherence : "",
+    lexical: typeof rec.lexical === "string" ? rec.lexical : "",
+    grammar: typeof rec.grammar === "string" ? rec.grammar : "",
+  }
+}
+
 export function loadGradingDraft(attemptId: string): GradingDraft | null {
   if (typeof window === "undefined") return null
   try {
@@ -107,6 +136,8 @@ export function loadGradingDraft(attemptId: string): GradingDraft | null {
     const parsed: unknown = JSON.parse(raw)
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null
     const record = parsed as Partial<GradingDraft>
+    const task1CriteriaComments = sanitizeCriterionComments(record.task1CriteriaComments)
+    const task2CriteriaComments = sanitizeCriterionComments(record.task2CriteriaComments)
     return {
       task1Score: typeof record.task1Score === "string" ? record.task1Score : null,
       task1Comment: typeof record.task1Comment === "string" ? record.task1Comment : "",
@@ -115,6 +146,8 @@ export function loadGradingDraft(attemptId: string): GradingDraft | null {
       generalFeedback: typeof record.generalFeedback === "string" ? record.generalFeedback : "",
       ...(record.task1Criteria ? { task1Criteria: record.task1Criteria } : {}),
       ...(record.task2Criteria ? { task2Criteria: record.task2Criteria } : {}),
+      ...(task1CriteriaComments ? { task1CriteriaComments } : {}),
+      ...(task2CriteriaComments ? { task2CriteriaComments } : {}),
       ...(Array.isArray(record.errorTags) ? { errorTags: record.errorTags.filter((value) => typeof value === "string") } : {}),
     }
   } catch (err) {
@@ -184,6 +217,8 @@ export function writingReviewToDraft(
   review: HydratableWritingReview
 ): GradingDraft | null {
   if (!review) return null
+  const t1Comments = review.task1?.criteriaComments
+  const t2Comments = review.task2?.criteriaComments
   return {
     task1Score: review.task1 ? review.task1.score.toFixed(1) : null,
     task1Comment: review.task1?.comment ?? "",
@@ -192,6 +227,26 @@ export function writingReviewToDraft(
     generalFeedback: review.generalFeedback ?? "",
     ...(review.task1?.criteria ? { task1Criteria: criterionDraft(review.task1.criteria.ta, review.task1.criteria) } : {}),
     ...(review.task2?.criteria ? { task2Criteria: criterionDraft(review.task2.criteria.tr, review.task2.criteria) } : {}),
+    ...(t1Comments
+      ? {
+          task1CriteriaComments: {
+            taskAchievement: t1Comments.ta ?? "",
+            coherence: t1Comments.cc ?? "",
+            lexical: t1Comments.lr ?? "",
+            grammar: t1Comments.gra ?? "",
+          },
+        }
+      : {}),
+    ...(t2Comments
+      ? {
+          task2CriteriaComments: {
+            taskAchievement: t2Comments.tr ?? "",
+            coherence: t2Comments.cc ?? "",
+            lexical: t2Comments.lr ?? "",
+            grammar: t2Comments.gra ?? "",
+          },
+        }
+      : {}),
     ...(review.errorTags ? { errorTags: review.errorTags } : {}),
   }
 }
@@ -208,6 +263,39 @@ export function getCriterionPayload(criteria?: CriterionScores) {
     lr: Number(criteria.lexical),
     gra: Number(criteria.grammar),
   }
+}
+
+export function getCriteriaCommentsPayload(
+  task: 1,
+  comments?: CriterionComments,
+  forceIfPreviouslySet?: boolean
+): { ta: string; cc: string; lr: string; gra: string } | undefined
+export function getCriteriaCommentsPayload(
+  task: 2,
+  comments?: CriterionComments,
+  forceIfPreviouslySet?: boolean
+): { tr: string; cc: string; lr: string; gra: string } | undefined
+export function getCriteriaCommentsPayload(
+  task: 1 | 2,
+  comments?: CriterionComments,
+  forceIfPreviouslySet = false
+):
+  | { ta: string; cc: string; lr: string; gra: string }
+  | { tr: string; cc: string; lr: string; gra: string }
+  | undefined {
+  if (!comments) return undefined
+  const first = comments.taskAchievement.trim().slice(0, CRITERIA_COMMENT_MAX_LENGTH)
+  const cc = comments.coherence.trim().slice(0, CRITERIA_COMMENT_MAX_LENGTH)
+  const lr = comments.lexical.trim().slice(0, CRITERIA_COMMENT_MAX_LENGTH)
+  const gra = comments.grammar.trim().slice(0, CRITERIA_COMMENT_MAX_LENGTH)
+
+  const hasAny = Boolean(first || cc || lr || gra)
+  if (!hasAny && !forceIfPreviouslySet) return undefined
+
+  if (task === 1) {
+    return { ta: first, cc, lr, gra }
+  }
+  return { tr: first, cc, lr, gra }
 }
 
 export const WRITING_ERROR_TAGS = [

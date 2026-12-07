@@ -258,6 +258,23 @@ describe("TeacherExamDetailPage (/teacher/exams/[examId])", () => {
     expect(screen.queryByRole("button", { name: /Chỉnh sửa lộ trình/i })).toBeNull()
   })
 
+  it("khi exam.kind === 'mock', purpose === 'placement' và published: ẩn nút Giao bài", () => {
+    mockUseTeacherExamDetailQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: makeExamDetail({
+        kind: "mock",
+        purpose: "placement",
+        status: "published",
+      }),
+      refetch: mockRefetch,
+    })
+
+    render(<TeacherExamDetailPage />)
+
+    expect(screen.queryByRole("button", { name: /Giao bài/i })).toBeNull()
+  })
+
   it("tab Thống kê hiển thị nhãn tiếng Việt thuần túy và bảng câu khó nhất", () => {
     mockTab = "analytics"
     mockUseTeacherExamDetailQuery.mockReturnValue({

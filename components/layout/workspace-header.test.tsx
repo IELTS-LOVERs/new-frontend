@@ -71,6 +71,10 @@ vi.mock("@/hooks/use-assignments", () => ({
   useMyAssignmentsQuery: () => ({ data: [] }),
 }))
 
+vi.mock("@/features/vocabulary/hooks/use-vocabulary", () => ({
+  useVocabularyStatsQuery: () => ({ data: { dueToday: 0 } }),
+}))
+
 function makeUser(role: User["role"]): User {
   return {
     id: `u-${role}`,

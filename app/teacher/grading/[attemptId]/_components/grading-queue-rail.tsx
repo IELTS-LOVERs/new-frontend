@@ -257,6 +257,11 @@ export function GradingQueueRail({
                   <p className="truncate text-[11px] text-muted-foreground">
                     {item.examTitle}
                   </p>
+                  {item.activeClaim && (
+                    <Badge variant="warning" className="w-fit px-1.5 py-0 text-[10px] font-normal">
+                      Đang chấm: {item.activeClaim.teacherName}
+                    </Badge>
+                  )}
                   <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
                     {formatDate(item.submittedAt)}
                   </span>

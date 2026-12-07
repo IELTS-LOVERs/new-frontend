@@ -17,6 +17,7 @@ import {
   IconHeadphones,
   IconInfoCircle,
   IconLayoutGrid,
+  IconMicrophone,
   IconSearch,
   IconStar,
   IconX,
@@ -193,6 +194,7 @@ function QuestionTypePickerBody({
                   {activeSkill === "reading" && <IconBook size={12} />}
                   {activeSkill === "listening" && <IconHeadphones size={12} />}
                   {activeSkill === "writing" && <IconBallpen size={12} />}
+                  {activeSkill === "speaking" && <IconMicrophone size={12} />}
                   <span>{activeSection.title}</span>
                 </span>
               )}

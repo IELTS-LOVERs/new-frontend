@@ -13,6 +13,7 @@ import {
   IconBook,
   IconHeadphones,
   IconInfoCircle,
+  IconMicrophone,
   IconRefresh,
   type TablerIcon,
 } from "@tabler/icons-react"
@@ -31,14 +32,17 @@ import { ExamLiveBanner } from "@/features/exams/components/builder/exam-live-ba
 import { ExamSectionEditorPanel } from "@/features/exams/components/builder/exam-section-editor-panel"
 import { ExamSettingsPanel } from "@/features/exams/components/builder/exam-settings-panel"
 import { ExamBuilderDialogs } from "@/features/exams/components/builder/exam-builder-dialogs"
+import { LessonContentPanel } from "@/features/exams/components/builder/lesson-content-panel"
 
 const SKILL_ICON: Record<SkillType, TablerIcon> = {
   listening: IconHeadphones,
   reading: IconBook,
   writing: IconBallpen,
+  speaking: IconMicrophone,
 }
 
 type MobileStudioTab = "structure" | "content" | "settings"
+type StudioMode = "exam" | "lesson"
 
 export default function ExamBuilderPage() {
   const params = useParams<{ examId: string }>()
@@ -48,6 +52,7 @@ export default function ExamBuilderPage() {
   const [focusMode, setFocusMode] = React.useState(false)
   const [settingsOpen, setSettingsOpen] = React.useState(true)
   const [mobileTab, setMobileTab] = React.useState<MobileStudioTab>("content")
+  const [studioMode, setStudioMode] = React.useState<StudioMode>("exam")
   const workspaceRef = React.useRef<HTMLDivElement | null>(null)
 
   React.useEffect(() => {
@@ -157,134 +162,164 @@ export default function ExamBuilderPage() {
           onExplicitSave={() => void state.handleExplicitSave()}
         />
 
-        <div className="flex flex-col gap-3 lg:hidden">
-          <Alert className="border-border bg-surface py-2">
-            <IconInfoCircle className="text-primary" />
-            <AlertDescription className="text-xs text-muted-foreground">
-              Trình soạn đề tối ưu hơn trên màn hình rộng (≥ 1280px). Trên màn hình nhỏ, hãy
-              chuyển tab bên dưới để thao tác từng khu vực.
-            </AlertDescription>
-          </Alert>
-          <Tabs
-            value={mobileTab}
-            onValueChange={(value) => setMobileTab(value as MobileStudioTab)}
-          >
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="structure" className="text-xs">
-                Cấu trúc
-              </TabsTrigger>
-              <TabsTrigger value="content" className="text-xs">
-                Nội dung
-              </TabsTrigger>
-              <TabsTrigger value="settings" className="text-xs">
-                Cài đặt
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </div>
+        {exam.kind === "practice" && (
+          <div className="flex items-center justify-between border-b border-border pb-2">
+            <Tabs
+              value={studioMode}
+              onValueChange={(value) => setStudioMode(value as StudioMode)}
+            >
+              <TabsList>
+                <TabsTrigger value="exam" className="text-xs font-medium">
+                  Nội dung đề thi
+                </TabsTrigger>
+                <TabsTrigger value="lesson" className="text-xs font-medium">
+                  Học liệu luyện tập
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
+        )}
 
-        <div
-          className={cn(
-            "grid flex-1 grid-cols-1 items-start gap-4",
-            settingsOpen
-              ? "lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_304px]"
-              : "lg:grid-cols-[220px_minmax(0,1fr)]"
-          )}
-        >
-          <aside className={cn(mobileTab === "structure" ? "block" : "hidden lg:block")}>
-            <ExamBuilderSidebar
-              exam={exam}
-              examReadonly={state.examReadonly}
-              activeIndex={state.activeIndex}
-              setActiveIndex={(index) => {
-                state.setActiveIndex(index)
-                setMobileTab("content")
-              }}
-              onRenumberAll={state.handleRenumberAll}
-              onAddSection={state.addSection}
-              onDuplicateSection={state.duplicateSection}
-              onRequestRemoveSection={state.requestRemoveSection}
-              onDragStart={state.handleDragStart}
-              onDragEnd={state.handleDragEnd}
-              onDragOver={state.handleDragOver}
-              onDragLeave={state.handleDragLeave}
-              onDropSection={state.handleDropSection}
-              dropTarget={state.dropTarget}
-              dragIndex={state.dragIndex}
-              grouped={state.grouped}
-              skillIcon={SKILL_ICON}
-              skillLabel={SKILL_LABEL}
-              maxParts={MAX_PARTS}
-              skillOrder={SKILL_ORDER}
-            />
-          </aside>
+        {exam.kind === "practice" && studioMode === "lesson" ? (
+          <LessonContentPanel
+            key={exam.id}
+            exam={exam}
+            resources={state.resources}
+            disabled={state.examReadonly}
+            onLessonSynced={state.handleLessonSynced}
+          />
+        ) : (
+          <>
+            <div className="flex flex-col gap-3 lg:hidden">
+              <Alert className="border-border bg-surface py-2">
+                <IconInfoCircle className="text-primary" />
+                <AlertDescription className="text-xs text-muted-foreground">
+                  Trình soạn đề tối ưu hơn trên màn hình rộng (≥ 1280px). Trên màn hình nhỏ, hãy
+                  chuyển tab bên dưới để thao tác từng khu vực.
+                </AlertDescription>
+              </Alert>
+              <Tabs
+                value={mobileTab}
+                onValueChange={(value) => setMobileTab(value as MobileStudioTab)}
+              >
+                <TabsList className="grid w-full grid-cols-3">
+                  <TabsTrigger value="structure" className="text-xs">
+                    Cấu trúc
+                  </TabsTrigger>
+                  <TabsTrigger value="content" className="text-xs">
+                    Nội dung
+                  </TabsTrigger>
+                  <TabsTrigger value="settings" className="text-xs">
+                    Cài đặt
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
 
-          <section
-            className={cn(
-              "mx-auto w-full min-w-0 max-w-[860px]",
-              mobileTab === "content" ? "block" : "hidden lg:block"
-            )}
-          >
-            <ExamSectionEditorPanel
-              workspaceRef={workspaceRef}
-              focusMode={focusMode}
-              exam={exam}
-              active={state.active}
-              activeIndex={state.activeIndex}
-              activeMedia={state.activeMedia}
-              activeAudio={state.activeAudio}
-              activeImages={state.activeImages}
-              examReadonly={state.examReadonly}
-              passagePreview={state.passagePreview}
-              onTogglePassagePreview={() => state.setPassagePreview((v) => !v)}
-              numbering={state.numbering}
-              savingBankId={state.savingBankId}
-              skillIcon={SKILL_ICON}
-              onRequestRemoveSection={state.requestRemoveSection}
-              onUpdateSection={state.updateSection}
-              onUpdateSectionPart={state.updateSectionPart}
-              onRemoveSectionMedia={state.removeSectionMedia}
-              onOpenMediaPicker={() => state.setMediaPickerOpen(true)}
-              onOpenImagePicker={() => state.setImagePickerOpen(true)}
-              onOpenBank={() => state.setBankOpen(true)}
-              onOpenGroupTypePicker={() => state.setGroupTypePickerOpen(true)}
-              onUpdateGroup={state.updateQuestionGroup}
-              onRemoveGroup={state.removeQuestionGroup}
-              onAddQuestion={state.addQuestionToGroup}
-              onEnsureQuestionCount={state.ensureQuestionCountInGroup}
-              onRemoveQuestion={state.removeQuestionFromGroup}
-              onUpdateQuestion={state.updateQuestionInGroup}
-              onSaveGroupToBank={(group) => void state.saveGroupToBank(group)}
-            />
-          </section>
+            <div
+              className={cn(
+                "grid flex-1 grid-cols-1 items-start gap-4",
+                settingsOpen
+                  ? "lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_304px]"
+                  : "lg:grid-cols-[220px_minmax(0,1fr)]"
+              )}
+            >
+              <aside className={cn(mobileTab === "structure" ? "block" : "hidden lg:block")}>
+                <ExamBuilderSidebar
+                  exam={exam}
+                  examReadonly={state.examReadonly}
+                  activeIndex={state.activeIndex}
+                  setActiveIndex={(index) => {
+                    state.setActiveIndex(index)
+                    setMobileTab("content")
+                  }}
+                  onRenumberAll={state.handleRenumberAll}
+                  onAddSection={state.addSection}
+                  onDuplicateSection={state.duplicateSection}
+                  onRequestRemoveSection={state.requestRemoveSection}
+                  onDragStart={state.handleDragStart}
+                  onDragEnd={state.handleDragEnd}
+                  onDragOver={state.handleDragOver}
+                  onDragLeave={state.handleDragLeave}
+                  onDropSection={state.handleDropSection}
+                  dropTarget={state.dropTarget}
+                  dragIndex={state.dragIndex}
+                  grouped={state.grouped}
+                  skillIcon={SKILL_ICON}
+                  skillLabel={SKILL_LABEL}
+                  maxParts={MAX_PARTS}
+                  skillOrder={SKILL_ORDER}
+                />
+              </aside>
 
-          <aside
-            className={cn(
-              mobileTab === "settings" ? "block" : "hidden",
-              settingsOpen && "lg:block"
-            )}
-          >
-            <ExamSettingsPanel
-              exam={exam}
-              examReadonly={state.examReadonly}
-              openAt={state.openAt}
-              closeAt={state.closeAt}
-              issues={state.issues}
-              errors={state.errors}
-              warnings={state.warnings}
-              onUpdateExam={state.updateExam}
-              onChangeOpenAt={state.setOpenAtWithDirty}
-              onChangeCloseAt={state.setCloseAtWithDirty}
-              onOpenSharedAudioPicker={() => state.setSharedAudioPickerOpen(true)}
-              onOpenBandDialog={() => state.setBandDialogOpen(true)}
-              onOpenBannerPicker={() => state.setBannerPickerOpen(true)}
-              onSelectSection={(index) => {
-                state.setActiveIndex(index)
-                setMobileTab("content")
-              }}
-            />
-          </aside>
-        </div>
+              <section
+                className={cn(
+                  "mx-auto w-full min-w-0 max-w-[860px]",
+                  mobileTab === "content" ? "block" : "hidden lg:block"
+                )}
+              >
+                <ExamSectionEditorPanel
+                  workspaceRef={workspaceRef}
+                  focusMode={focusMode}
+                  exam={exam}
+                  active={state.active}
+                  activeIndex={state.activeIndex}
+                  activeMedia={state.activeMedia}
+                  activeAudio={state.activeAudio}
+                  activeImages={state.activeImages}
+                  examReadonly={state.examReadonly}
+                  passagePreview={state.passagePreview}
+                  onTogglePassagePreview={() => state.setPassagePreview((v) => !v)}
+                  numbering={state.numbering}
+                  savingBankId={state.savingBankId}
+                  skillIcon={SKILL_ICON}
+                  onRequestRemoveSection={state.requestRemoveSection}
+                  onUpdateSection={state.updateSection}
+                  onUpdateSectionPart={state.updateSectionPart}
+                  onRemoveSectionMedia={state.removeSectionMedia}
+                  onOpenMediaPicker={() => state.setMediaPickerOpen(true)}
+                  onOpenImagePicker={() => state.setImagePickerOpen(true)}
+                  onOpenBank={() => state.setBankOpen(true)}
+                  onOpenGroupTypePicker={() => state.setGroupTypePickerOpen(true)}
+                  onUpdateGroup={state.updateQuestionGroup}
+                  onRemoveGroup={state.removeQuestionGroup}
+                  onAddQuestion={state.addQuestionToGroup}
+                  onEnsureQuestionCount={state.ensureQuestionCountInGroup}
+                  onRemoveQuestion={state.removeQuestionFromGroup}
+                  onUpdateQuestion={state.updateQuestionInGroup}
+                  onSaveGroupToBank={(group) => void state.saveGroupToBank(group)}
+                />
+              </section>
+
+              <aside
+                className={cn(
+                  mobileTab === "settings" ? "block" : "hidden",
+                  settingsOpen && "lg:block"
+                )}
+              >
+                <ExamSettingsPanel
+                  exam={exam}
+                  examReadonly={state.examReadonly}
+                  openAt={state.openAt}
+                  closeAt={state.closeAt}
+                  issues={state.issues}
+                  errors={state.errors}
+                  warnings={state.warnings}
+                  onUpdateExam={state.updateExam}
+                  onChangeOpenAt={state.setOpenAtWithDirty}
+                  onChangeCloseAt={state.setCloseAtWithDirty}
+                  onOpenSharedAudioPicker={() => state.setSharedAudioPickerOpen(true)}
+                  onOpenBandDialog={() => state.setBandDialogOpen(true)}
+                  onOpenBannerPicker={() => state.setBannerPickerOpen(true)}
+                  onSelectSection={(index) => {
+                    state.setActiveIndex(index)
+                    setMobileTab("content")
+                  }}
+                />
+              </aside>
+            </div>
+          </>
+        )}
       </div>
 
       <ExamBuilderDialogs state={state} />

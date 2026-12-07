@@ -37,6 +37,7 @@ export interface GradingHeaderProps {
   quickSave: boolean
   onQuickSaveChange: (next: boolean) => void
   isPending: boolean
+  readOnly?: boolean
   hasAnyScore: boolean
   onRequestSaveStay: () => void
   onRequestSaveNext: () => void
@@ -63,6 +64,7 @@ export function GradingHeader({
   quickSave,
   onQuickSaveChange,
   isPending,
+  readOnly = false,
   hasAnyScore,
   onRequestSaveStay,
   onRequestSaveNext,
@@ -202,8 +204,14 @@ export function GradingHeader({
           variant="outline"
           size="sm"
           onClick={onRequestSaveStay}
-          disabled={isPending || !hasAnyScore}
-          title={!hasAnyScore ? "Chọn band điểm cho ít nhất 1 task" : "Lưu điểm và ở lại trang này"}
+          disabled={readOnly || isPending || !hasAnyScore}
+          title={
+            readOnly
+              ? "Bài làm đang được chấm bởi giáo viên khác"
+              : !hasAnyScore
+                ? "Chọn band điểm cho ít nhất 1 task"
+                : "Lưu điểm và ở lại trang này"
+          }
           className="text-xs font-medium"
         >
           <span>Lưu &amp; ở lại</span>
@@ -213,11 +221,13 @@ export function GradingHeader({
           variant="default"
           size="sm"
           onClick={onRequestSaveNext}
-          disabled={isPending || !hasAnyScore}
+          disabled={readOnly || isPending || !hasAnyScore}
           title={
-            !hasAnyScore
-              ? "Chọn band điểm cho ít nhất 1 task"
-              : "Lưu & Chuyển bài kế (Ctrl+Enter)"
+            readOnly
+              ? "Bài làm đang được chấm bởi giáo viên khác"
+              : !hasAnyScore
+                ? "Chọn band điểm cho ít nhất 1 task"
+                : "Lưu & Chuyển bài kế (Ctrl+Enter)"
           }
           className="text-xs font-semibold"
         >

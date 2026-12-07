@@ -77,6 +77,7 @@ export function ExamPreviewBody({
             {current.passageDoc ? (
               <RichDocView
                 doc={current.passageDoc}
+                richMedia={exam.richMedia}
                 className="exam-prose font-serif text-sm text-foreground/90"
               />
             ) : (
@@ -97,6 +98,7 @@ export function ExamPreviewBody({
             {current.instructionsDoc ? (
               <RichDocView
                 doc={current.instructionsDoc}
+                richMedia={exam.richMedia}
                 className="text-xs text-muted-foreground"
               />
             ) : (
@@ -141,6 +143,7 @@ export function ExamPreviewBody({
                     {group.instructionsDoc ? (
                       <RichDocView
                         doc={group.instructionsDoc}
+                        richMedia={exam.richMedia}
                         className="text-xs text-muted-foreground"
                       />
                     ) : (
@@ -158,6 +161,7 @@ export function ExamPreviewBody({
                           {q.promptDoc ? (
                             <RichDocView
                               doc={q.promptDoc}
+                              richMedia={exam.richMedia}
                               className="text-sm text-foreground"
                             />
                           ) : (
@@ -182,6 +186,9 @@ export function ExamPreviewBody({
                 const keyRows = group.questions.filter(
                   (q) => (q.acceptedAnswers ?? []).length > 0
                 )
+                const explainedRows = group.questions.filter(
+                  (q) => Boolean(q.explanationDoc || q.explanation)
+                )
                 return (
                   <div key={group.id} className="flex flex-col gap-2">
                     <GroupRenderer
@@ -191,6 +198,7 @@ export function ExamPreviewBody({
                       onAnswer={onPreviewAnswer}
                       onToggleFlag={onTogglePreviewFlag}
                       highlightable={false}
+                      richMedia={exam.richMedia}
                     />
                     {showAnswers && keyRows.length > 0 && (
                       <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/25 bg-primary/5 px-4 py-2.5 text-xs">
@@ -207,6 +215,36 @@ export function ExamPreviewBody({
                             </span>
                           </Badge>
                         ))}
+                      </div>
+                    )}
+                    {showAnswers && explainedRows.length > 0 && (
+                      <div className="flex flex-col gap-2 rounded-lg border border-border bg-bg-subtle/60 px-4 py-3 text-xs">
+                        <span className="font-semibold text-foreground">
+                          Giải thích đáp án:
+                        </span>
+                        <div className="divide-y divide-border/70">
+                          {explainedRows.map((q) => (
+                            <div
+                              key={q.id}
+                              className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0"
+                            >
+                              <span className="font-mono font-semibold text-primary">
+                                Câu {q.questionNumber}
+                              </span>
+                              {q.explanationDoc ? (
+                                <RichDocView
+                                  doc={q.explanationDoc}
+                                  richMedia={exam.richMedia}
+                                  className="text-xs leading-relaxed text-muted-foreground"
+                                />
+                              ) : (
+                                <p className="whitespace-pre-line leading-relaxed text-muted-foreground">
+                                  {q.explanation}
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>

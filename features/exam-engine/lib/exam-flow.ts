@@ -12,12 +12,18 @@ import type {
   CandidateSection,
   MediaItem,
   RichDoc,
+  SampleVisibility,
 } from "@/lib/api/types"
 
 export type BlankAnswers = Record<
   string,
   { value: string; updatedAt: number; dirty: boolean }
 >
+
+/** Writing and Speaking are open-ended skills (not auto-scored objective MCQs/blanks). */
+export function isOpenEndedSkill(skill?: string | null): boolean {
+  return skill === "writing" || skill === "speaking"
+}
 
 // ─── Word counting (Writing tasks) ────────────────────────────────────────────
 
@@ -86,6 +92,10 @@ export interface WritingQuestionView {
   content?: string
   instructionsDoc?: RichDoc | null
   writingTaskType?: string | null
+  sampleAnswer?: string | null
+  sampleAnswerDoc?: RichDoc | null
+  sampleAnswerImageUrl?: string | null
+  sampleVisibility?: SampleVisibility | null
   media?: MediaItem[]
 }
 
@@ -123,6 +133,18 @@ export function findWritingQuestion(
     typeof group?.config?.writingTaskType === "string"
       ? group.config.writingTaskType
       : null
+  const sampleAnswer =
+    typeof group?.config?.sampleAnswer === "string" ? group.config.sampleAnswer : null
+  const sampleAnswerDoc =
+    (group?.config?.sampleAnswerDoc as RichDoc | null | undefined) ?? null
+  const sampleAnswerImageUrl =
+    typeof group?.config?.sampleAnswerImageUrl === "string"
+      ? group.config.sampleAnswerImageUrl
+      : null
+  const sampleVisibility =
+    typeof group?.config?.sampleVisibility === "string"
+      ? (group.config.sampleVisibility as SampleVisibility)
+      : null
   return {
     id: q.id,
     prompt: q.prompt,
@@ -130,6 +152,10 @@ export function findWritingQuestion(
     content: group?.instructions || section.instructions || undefined,
     instructionsDoc: group?.instructionsDoc ?? section.instructionsDoc ?? null,
     writingTaskType,
+    sampleAnswer,
+    sampleAnswerDoc,
+    sampleAnswerImageUrl,
+    sampleVisibility,
     // Group-level image (e.g. Task 1 chart) first, then per-question media, deduplicated.
     media: dedupeMediaItems([...(group?.media ?? []), ...(q.media ?? [])]),
   }
@@ -285,6 +311,7 @@ export interface SectionReview {
   answered: number
   flaggedCount: number
   isWriting: boolean
+  isOpenEnded: boolean
   /** Writing only: word count for each question, aligned with `questions`. */
   wordCounts: number[]
 }
@@ -305,6 +332,7 @@ export function computeSectionReviews(
       answered: questions.filter((q) => isAnswered(answers[q.id]?.value)).length,
       flaggedCount: questions.filter((q) => flagged[q.id]).length,
       isWriting,
+      isOpenEnded: isOpenEndedSkill(section.skill),
       wordCounts: questions.map((q) => countWords(answers[q.id]?.value ?? "")),
     }
   })

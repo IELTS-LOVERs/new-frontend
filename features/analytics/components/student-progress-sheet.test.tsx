@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { StudentProgressSheet } from "./student-progress-sheet"
 import type { ClassRosterStudent } from "@/lib/api/types"
+import { useAuthStore } from "@/stores/auth.store"
 
 const mockUseStudentProgressQuery = vi.fn()
 
@@ -42,6 +43,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  useAuthStore.setState({ user: null, accessToken: null, isAuthenticated: false })
   cleanup()
 })
 
@@ -121,5 +123,86 @@ describe("StudentProgressSheet", () => {
       expect(cy).toBeGreaterThanOrEqual(0)
       expect(cy).toBeLessThanOrEqual(160)
     }
+  })
+
+  it("hides sensitive PII fields and Cập nhật button in StudentMilestoneCard when user is grader", () => {
+    useAuthStore.setState({
+      user: {
+        id: "grader-1",
+        email: "grader@example.com",
+        fullName: "Trợ giảng An",
+        role: "teacher",
+        status: "active",
+        teacherProfile: { mode: "grader" },
+      } as unknown as ReturnType<typeof useAuthStore.getState>["user"],
+    })
+    mockUseStudentProgressQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: {
+        points: [],
+        studentTracking: {
+          phone: "0901234567",
+          parentPhone: "0987654321",
+          targetBand: 7.0,
+          examDate: "2026-12-20T00:00:00Z",
+          daysToExam: 14,
+          isExamWithinTwoMonths: true,
+          tuitionFee: "12.000.000đ",
+          academicNotes: "Ghi chú nội bộ",
+          milestoneTests: [],
+        },
+      },
+      refetch: vi.fn(),
+    })
+
+    render(<StudentProgressSheet student={sampleStudent} onClose={vi.fn()} />)
+
+    expect(screen.getByText("Band 7.0")).toBeTruthy()
+    expect(screen.queryByRole("button", { name: /Cập nhật/i })).toBeNull()
+    expect(screen.queryByText("0901234567")).toBeNull()
+    expect(screen.queryByText("0987654321")).toBeNull()
+    expect(screen.queryByText("12.000.000đ")).toBeNull()
+    expect(screen.queryByText(/Ghi chú nội bộ/)).toBeNull()
+  })
+
+  it("shows sensitive tracking fields and Cập nhật button in StudentMilestoneCard for full teacher", () => {
+    useAuthStore.setState({
+      user: {
+        id: "teacher-1",
+        email: "teacher@example.com",
+        fullName: "Giáo viên Bình",
+        role: "teacher",
+        status: "active",
+        teacherProfile: { mode: "full" },
+      } as unknown as ReturnType<typeof useAuthStore.getState>["user"],
+    })
+    mockUseStudentProgressQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: {
+        points: [],
+        studentTracking: {
+          phone: "0901234567",
+          parentPhone: "0987654321",
+          targetBand: 7.0,
+          examDate: "2026-12-20T00:00:00Z",
+          daysToExam: 14,
+          isExamWithinTwoMonths: true,
+          tuitionFee: "12.000.000đ",
+          academicNotes: "Ghi chú học vụ",
+          milestoneTests: [],
+        },
+      },
+      refetch: vi.fn(),
+    })
+
+    render(<StudentProgressSheet student={sampleStudent} onClose={vi.fn()} />)
+
+    expect(screen.getByRole("button", { name: /Cập nhật/i })).toBeTruthy()
+    expect(screen.getByText("0901234567")).toBeTruthy()
+    expect(screen.getByText("0987654321")).toBeTruthy()
+    expect(screen.getByText("12.000.000đ")).toBeTruthy()
+    expect(screen.getByText(/Ghi chú học vụ/)).toBeTruthy()
   })
 })

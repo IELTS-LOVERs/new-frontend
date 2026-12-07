@@ -23,6 +23,7 @@ export function useAdminUsersActions() {
   const [rejectTarget, setRejectTarget] = React.useState<LifecycleTargetUser | null>(null)
   const [warningsTarget, setWarningsTarget] = React.useState<LifecycleTargetUser | null>(null)
   const [deleteTarget, setDeleteTarget] = React.useState<LifecycleTargetUser | null>(null)
+  const [permissionTeacher, setPermissionTeacher] = React.useState<User | null>(null)
 
   const updateStatus = useUpdateUserStatusMutation()
   const resetPassword = useResetUserPasswordMutation()
@@ -151,6 +152,8 @@ export function useAdminUsersActions() {
     setWarningsTarget,
     deleteTarget,
     setDeleteTarget,
+    permissionTeacher,
+    setPermissionTeacher,
     isApprovePending: approveUser.isPending,
     isTierPending: updateTier.isPending,
     isStatusPending: updateStatus.isPending,

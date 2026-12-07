@@ -13,6 +13,7 @@ import {
   alignRichDocPlaceholders,
 } from "@/features/questions/lib/completion-template"
 import { ensureWritingSectionGroup } from "./writing-authoring"
+import { ensureSpeakingSectionGroup, sanitizeSpeakingSupport } from "./speaking-authoring"
 import type {
   CreateExamSectionPayload,
   QuestionItemPayload,
@@ -25,6 +26,7 @@ export const MAX_PARTS: Record<SkillType, number> = {
   listening: 4,
   reading: 3,
   writing: 2,
+  speaking: 3,
 }
 
 /** Canonical titles generated for a freshly added section. Used to distinguish
@@ -34,11 +36,13 @@ export const DEFAULT_SECTION_TITLE: Record<SkillType, RegExp> = {
   listening: /^Listening\s+Part\s+\d+$/i,
   reading: /^Reading\s+Passage\s+\d+$/i,
   writing: /^Writing\s+Task\s+\d+$/i,
+  speaking: /^Speaking\s+Part\s+\d+$/i,
 }
 
 export function defaultSectionTitle(skill: SkillType, part: number): string {
   if (skill === "listening") return `Listening Part ${part}`
   if (skill === "reading") return `Reading Passage ${part}`
+  if (skill === "speaking") return `Speaking Part ${part}`
   return `Writing Task ${part}`
 }
 
@@ -71,11 +75,21 @@ export function countSectionQuestions(section: CandidateSection | BuilderSection
  * to Passage 1.
  */
 export function renormalizeSections<T extends CandidateSection | BuilderSection>(sections: T[]): T[] {
-  const skillTotals: Record<SkillType, number> = { listening: 0, reading: 0, writing: 0 }
+  const skillTotals: Record<SkillType, number> = {
+    listening: 0,
+    reading: 0,
+    writing: 0,
+    speaking: 0,
+  }
   for (const section of sections) {
     skillTotals[section.skill] += 1
   }
-  const counters: Record<SkillType, number> = { listening: 0, reading: 0, writing: 0 }
+  const counters: Record<SkillType, number> = {
+    listening: 0,
+    reading: 0,
+    writing: 0,
+    speaking: 0,
+  }
   return sections.map((section) => {
     counters[section.skill] += 1
     const part =
@@ -95,7 +109,12 @@ export function renormalizeSections<T extends CandidateSection | BuilderSection>
  * across groups and parts (Listening Part 1: Q1–Q10 → Part 2: Q11–Q20…).
  */
 export function renumberAllQuestions<T extends CandidateSection | BuilderSection>(sections: T[]): T[] {
-  const counters: Record<SkillType, number> = { listening: 0, reading: 0, writing: 0 }
+  const counters: Record<SkillType, number> = {
+    listening: 0,
+    reading: 0,
+    writing: 0,
+    speaking: 0,
+  }
   return sections.map((section) => {
     let changed = false
     const questionGroups = (section.questionGroups ?? []).map((group) => {
@@ -201,6 +220,8 @@ export function toLocalExam(detail: TeacherExamDetail): BuilderExam {
     bannerUrl: detail.bannerUrl ?? undefined,
     durationMinutes: detail.durationMinutes,
     kind: detail.kind,
+    purpose: detail.purpose ?? "standard",
+    discussionEnabled: detail.discussionEnabled ?? true,
     status: detail.status,
     scoringMode: detail.scoringMode,
     bandConversion: detail.bandConversion,
@@ -209,9 +230,20 @@ export function toLocalExam(detail: TeacherExamDetail): BuilderExam {
     listeningAudio: detail.listeningAudio ?? null,
     isPremium: detail.isPremium ?? false,
     curriculum: detail.curriculum,
+    topicTags: detail.topicTags ?? [],
+    writingDiscipline: detail.writingDiscipline ?? null,
+    practiceFlow: detail.practiceFlow ?? null,
+    lessonContent: detail.lessonContent ?? null,
+    richMedia: detail.richMedia,
     sections: detail.sections
       // Defensive: ignore any legacy sections whose skill is no longer supported.
-      .filter((s) => s.skill === "listening" || s.skill === "reading" || s.skill === "writing")
+      .filter(
+        (s) =>
+          s.skill === "listening" ||
+          s.skill === "reading" ||
+          s.skill === "writing" ||
+          s.skill === "speaking"
+      )
       .map((s) => {
         const questionGroups: BuilderQuestionGroup[] = (s.questionGroups ?? []).map((g) => ({
           id: g.id,
@@ -228,7 +260,9 @@ export function toLocalExam(detail: TeacherExamDetail): BuilderExam {
             points: q.points,
             acceptedAnswers: q.acceptedAnswers ?? [],
             explanation: q.explanation ?? undefined,
+            explanationDoc: q.explanationDoc ?? null,
             mediaIds: q.mediaIds,
+            ...(q.speakingSupport ? { speakingSupport: q.speakingSupport } : {}),
           })),
         }))
         const rawSection: BuilderSection = {
@@ -241,11 +275,16 @@ export function toLocalExam(detail: TeacherExamDetail): BuilderExam {
           passageText: s.passageText ?? "",
           passageDoc: s.passageDoc ?? null,
           transcript: s.transcript ?? "",
+          ...(typeof s.audioIntroEndSeconds === "number"
+            ? { audioIntroEndSeconds: s.audioIntroEndSeconds }
+            : {}),
           mediaIds: s.mediaIds ?? [],
           media: s.media ?? [],
           questionGroups,
         }
-        return s.skill === "writing" ? ensureWritingSectionGroup(rawSection) : rawSection
+        if (s.skill === "writing") return ensureWritingSectionGroup(rawSection)
+        if (s.skill === "speaking") return ensureSpeakingSectionGroup(rawSection)
+        return rawSection
       }),
   }
 }
@@ -275,28 +314,50 @@ export function toUpdatePayload(exam: BuilderExam | CandidateExam, openAt: strin
       passageDoc:
         s.skill === "reading" || s.skill === "writing" ? (s.passageDoc ?? undefined) : undefined,
       transcript: s.skill === "listening" ? (s.transcript ?? "") : undefined,
+      ...(s.skill === "listening" &&
+      (s as BuilderSection).audioIntroEndSeconds !== undefined
+        ? { audioIntroEndSeconds: (s as BuilderSection).audioIntroEndSeconds }
+        : {}),
       mediaIds:
         (s.media ?? []).length > 0 ? (s.media ?? []).map((m) => m.id) : (s.mediaIds ?? []),
-      questionGroups: (s.questionGroups ?? []).map((g) => ({
-        _id: isValidObjectId(g.id) ? g.id : undefined,
-        groupType: g.groupType,
-        instructions: g.instructions ?? "",
-        instructionsDoc: g.instructionsDoc ?? undefined,
-        config: g.config ?? {},
-        questions: g.questions.map(
-          (q) =>
-            ({
+      questionGroups: (s.questionGroups ?? []).map((g) => {
+        const nextConfig = { ...(g.config ?? {}) }
+        if (
+          typeof nextConfig.introAudioMediaId === "string" &&
+          !isValidObjectId(nextConfig.introAudioMediaId)
+        ) {
+          delete nextConfig.introAudioMediaId
+        }
+        if (Array.isArray(nextConfig.bulletPoints)) {
+          nextConfig.bulletPoints = nextConfig.bulletPoints
+            .map((b) => (typeof b === "string" ? b.trim() : ""))
+            .filter(Boolean)
+            .slice(0, 5)
+        }
+        return {
+          _id: isValidObjectId(g.id) ? g.id : undefined,
+          groupType: g.groupType,
+          instructions: g.instructions ?? "",
+          instructionsDoc: g.instructionsDoc ?? undefined,
+          config: nextConfig,
+          questions: g.questions.map((q) => {
+            const builderQ = q as BuilderQuestionItem
+            const speakingSupport = sanitizeSpeakingSupport(builderQ.speakingSupport)
+            return {
               _id: isValidObjectId(q.id) ? q.id : undefined,
               questionNumber: q.questionNumber,
               prompt: q.prompt ?? "",
               promptDoc: q.promptDoc ?? undefined,
-              acceptedAnswers: (q as BuilderQuestionItem).acceptedAnswers ?? [],
+              acceptedAnswers: builderQ.acceptedAnswers ?? [],
               points: q.points ?? 1,
-              explanation: (q as BuilderQuestionItem).explanation ?? undefined,
+              explanation: builderQ.explanation ?? undefined,
+              explanationDoc: builderQ.explanationDoc ?? undefined,
               mediaIds: q.mediaIds,
-            }) as QuestionItemPayload
-        ),
-      })),
+              ...(speakingSupport ? { speakingSupport } : {}),
+            } as QuestionItemPayload
+          }),
+        }
+      }),
     }
   })
   return {
@@ -305,12 +366,20 @@ export function toUpdatePayload(exam: BuilderExam | CandidateExam, openAt: strin
     bannerUrl: (exam as CandidateExam).bannerUrl ?? undefined,
     durationMinutes: exam.durationMinutes,
     kind: exam.kind,
+    ...(exam.purpose !== undefined ? { purpose: exam.purpose } : {}),
+    ...(exam.discussionEnabled !== undefined
+      ? { discussionEnabled: exam.discussionEnabled }
+      : {}),
     scoringMode: exam.scoringMode,
     bandConversion: exam.bandConversion,
     disableTextSelection: exam.disableTextSelection ?? false,
     listeningAudioMediaId: exam.listeningAudioMediaId ?? null,
     isPremium: exam.isPremium ?? false,
     curriculum: exam.curriculum,
+    ...(exam.topicTags !== undefined ? { topicTags: exam.topicTags } : {}),
+    ...(exam.writingDiscipline !== undefined
+      ? { writingDiscipline: exam.writingDiscipline }
+      : {}),
     sections,
     openAt: toIsoOrUndefined(openAt),
     closeAt: toIsoOrUndefined(closeAt),
@@ -319,7 +388,12 @@ export function toUpdatePayload(exam: BuilderExam | CandidateExam, openAt: strin
 
 export function computeExamNumbering(sections?: BuilderSection[]): Map<string, number> {
   const map = new Map<string, number>()
-  const counters: Record<string, number> = { listening: 0, reading: 0, writing: 0 }
+  const counters: Record<string, number> = {
+    listening: 0,
+    reading: 0,
+    writing: 0,
+    speaking: 0,
+  }
   sections?.forEach((sec) => {
     for (const group of sec.questionGroups ?? []) {
       for (const q of group.questions) {

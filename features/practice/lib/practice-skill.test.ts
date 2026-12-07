@@ -21,17 +21,20 @@ describe("practice skill memory", () => {
     expect(readStoredPracticeSkill()).toBeNull()
   })
 
-  it("đọc lại đúng tab đã ghi", () => {
+  it("đọc lại đúng tab đã ghi (bao gồm speaking)", () => {
     writeStoredPracticeSkill("listening")
 
     expect(window.localStorage.getItem(PRACTICE_SKILL_STORAGE_KEY)).toBe(
       "listening"
     )
     expect(readStoredPracticeSkill()).toBe("listening")
+
+    writeStoredPracticeSkill("speaking")
+    expect(readStoredPracticeSkill()).toBe("speaking")
   })
 
   it("bỏ qua giá trị lưu không hợp lệ", () => {
-    window.localStorage.setItem(PRACTICE_SKILL_STORAGE_KEY, "speaking")
+    window.localStorage.setItem(PRACTICE_SKILL_STORAGE_KEY, "unknown_skill")
 
     expect(readStoredPracticeSkill()).toBeNull()
   })

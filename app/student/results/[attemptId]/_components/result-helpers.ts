@@ -12,6 +12,7 @@ export const TABS: Array<{ id: SkillType; label: string }> = [
   { id: "listening", label: "Listening" },
   { id: "reading", label: "Reading" },
   { id: "writing", label: "Writing" },
+  { id: "speaking", label: "Speaking" },
 ]
 
 export const FILTERS = [
@@ -50,6 +51,8 @@ export interface ResultMetrics {
   isScoreHidden: boolean
   isWritingGraded: boolean
   hasWritingSection: boolean
+  isSpeakingGraded: boolean
+  hasSpeakingSection: boolean
   examTitle: string
   durationMinutes: number | undefined
   isExpired: boolean
@@ -79,6 +82,7 @@ export function buildRowsBySkill(
     listening: [],
     reading: [],
     writing: [],
+    speaking: [],
   }
 
   if (exam) {
@@ -86,6 +90,7 @@ export function buildRowsBySkill(
       listening: 0,
       reading: 0,
       writing: 0,
+      speaking: 0,
     }
     exam.sections.forEach((sec) => {
       const skill = sec.skill as SkillType
@@ -110,11 +115,15 @@ export function buildRowsBySkill(
     result.details.forEach((d, idx) => {
       const isWriting =
         d.skill === "writing" || d.groupType?.startsWith("writing_")
-      const targetSkill: SkillType = isWriting
-        ? "writing"
-        : d.skill === "reading"
-          ? "reading"
-          : "listening"
+      const isSpeaking =
+        d.skill === "speaking" || d.groupType?.startsWith("speaking_")
+      const targetSkill: SkillType = isSpeaking
+        ? "speaking"
+        : isWriting
+          ? "writing"
+          : d.skill === "reading"
+            ? "reading"
+            : "listening"
       rowsBySkill[targetSkill].push({
         questionId: d.questionId,
         order: d.questionNumber ?? idx + 1,
@@ -185,7 +194,12 @@ export function computeMistakeMatrix(
   >()
 
   for (const d of details) {
-    if (d.skill === "writing" || d.groupType?.startsWith("writing")) {
+    if (
+      d.skill === "writing" ||
+      d.skill === "speaking" ||
+      d.groupType?.startsWith("writing") ||
+      d.groupType?.startsWith("speaking")
+    ) {
       continue
     }
     const key = d.groupType?.trim() || "other"
@@ -262,6 +276,16 @@ export function computeResultMetrics(
       (d) => d.skill === "writing" || d.groupType?.startsWith("writing")
     ) ??
       false)
+  const isSpeakingGraded =
+    Boolean(result.speakingEvaluation) || result.scores?.speakingBand != null
+  const hasSpeakingSection =
+    Boolean(exam?.sections?.some((s) => s.skill === "speaking")) ||
+    Boolean(result.speakingEvaluation) ||
+    result.scores?.speakingBand != null ||
+    (result.details?.some(
+      (d) => d.skill === "speaking" || d.groupType?.startsWith("speaking")
+    ) ??
+      false)
   const examTitle = exam?.title ?? result.examTitle ?? "Bài thi"
   const durationMinutes = exam?.durationMinutes ?? result.examDurationMinutes
   const isExpired = result.status === "expired"
@@ -288,23 +312,27 @@ export function computeResultMetrics(
     exam,
   })
   const rawTotal = result.totalPoints ?? result.questionCount ?? 0
+  const isOpenEndedRow = (d: AttemptResultDetail) =>
+    d.skill === "writing" ||
+    d.skill === "speaking" ||
+    Boolean(d.groupType?.startsWith("writing")) ||
+    Boolean(d.groupType?.startsWith("speaking"))
+
   const fallbackCorrect = isScoreHidden
     ? 0
-    : result.details.filter(
-        (d) => !d.groupType?.startsWith("writing") && d.isCorrect
-      ).length
+    : result.details.filter((d) => !isOpenEndedRow(d) && d.isCorrect).length
   const fallbackBlank = isScoreHidden
     ? 0
     : result.details.filter(
         (d) =>
-          !d.groupType?.startsWith("writing") &&
+          !isOpenEndedRow(d) &&
           (!d.studentAnswer || d.studentAnswer.trim() === "")
       ).length
   const fallbackWrong = isScoreHidden
     ? 0
     : result.details.filter(
         (d) =>
-          !d.groupType?.startsWith("writing") &&
+          !isOpenEndedRow(d) &&
           !!d.studentAnswer &&
           d.studentAnswer.trim() !== "" &&
           !d.isCorrect
@@ -314,17 +342,19 @@ export function computeResultMetrics(
   const blankCount = isScoreHidden ? 0 : (result.blankCount ?? fallbackBlank)
   const countTotal = isScoreHidden ? 0 : correctCount + wrongCount + blankCount
 
-  const objectiveDetails = result.details.filter(
-    (d) => !(d.skill === "writing" || d.groupType?.startsWith("writing"))
-  )
+  const objectiveDetails = result.details.filter((d) => !isOpenEndedRow(d))
   const isObjectiveEmpty =
-    isRawDisplay && hasWritingSection && objectiveDetails.length === 0
+    isRawDisplay &&
+    (hasWritingSection || hasSpeakingSection) &&
+    objectiveDetails.length === 0
 
   return {
     hasScores,
     isScoreHidden,
     isWritingGraded,
     hasWritingSection,
+    isSpeakingGraded,
+    hasSpeakingSection,
     examTitle,
     durationMinutes,
     isExpired,

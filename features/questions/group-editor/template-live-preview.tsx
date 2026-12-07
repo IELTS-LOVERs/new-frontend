@@ -1,10 +1,11 @@
 "use client"
 
 import * as React from "react"
+import { ExamImage } from "@/features/exam-engine/components/exam-media"
 import { parseMarkdownTable } from "@/features/exam-engine/lib/template-layout"
 import { RichText } from "@/features/exam-engine/components/rich-text"
 import { applyMarks } from "@/features/rich-text/render"
-import { blockStyle } from "@/features/rich-text/style-utils"
+import { blockStyle, clampWidthPct, textAlignStyle } from "@/features/rich-text/style-utils"
 import type { RichDoc, RichTextNodeJSON } from "@/lib/api/types"
 
 /** Render DSL text with `[n]` blanks turned into visible chips. */
@@ -79,12 +80,64 @@ function PreviewRichTextChunk({
   )
 }
 
+function isHeaderOnlyRow(row: RichTextNodeJSON): boolean {
+  const cells = row.content ?? []
+  return cells.length > 0 && cells.every((cell) => cell.type === "tableHeader")
+}
+
+function positiveSpan(value: unknown): number | undefined {
+  const num = Number(value)
+  return Number.isInteger(num) && num > 1 ? num : undefined
+}
+
+function renderRichDocPreviewTable(
+  node: RichTextNodeJSON,
+  key: string,
+  richMedia?: Record<string, string>
+): React.ReactNode {
+  const rows = (node.content ?? []).filter((child) => child.type === "tableRow")
+  let splitIndex = 0
+  while (splitIndex < rows.length && isHeaderOnlyRow(rows[splitIndex])) {
+    splitIndex += 1
+  }
+  const headRows = rows.slice(0, splitIndex)
+  const bodyRows = rows.slice(splitIndex)
+
+  return (
+    <div
+      key={key}
+      tabIndex={0}
+      role="region"
+      aria-label="Bảng nội dung"
+      className="rich-table-scroll my-2 max-w-full overflow-x-auto rounded-lg border border-border bg-surface"
+    >
+      <table className="w-full border-collapse text-left text-xs [&_p]:mb-0">
+        {headRows.length > 0 && (
+          <thead className="bg-muted/50">
+            {headRows.map((row, rIdx) =>
+              renderRichDocPreviewNode(row, `${key}-h-${rIdx}`, richMedia)
+            )}
+          </thead>
+        )}
+        {bodyRows.length > 0 && (
+          <tbody>
+            {bodyRows.map((row, rIdx) =>
+              renderRichDocPreviewNode(row, `${key}-b-${rIdx}`, richMedia)
+            )}
+          </tbody>
+        )}
+      </table>
+    </div>
+  )
+}
+
 function renderRichDocPreviewNode(
   node: RichTextNodeJSON,
-  key: string
+  key: string,
+  richMedia?: Record<string, string>
 ): React.ReactNode {
   const children = (node.content ?? []).map((child, idx) =>
-    renderRichDocPreviewNode(child, `${key}-${idx}`)
+    renderRichDocPreviewNode(child, `${key}-${idx}`, richMedia)
   )
   switch (node.type) {
     case "text":
@@ -119,6 +172,93 @@ function renderRichDocPreviewNode(
       return <li key={key}>{children}</li>
     case "blockquote":
       return <blockquote key={key}>{children}</blockquote>
+    case "codeBlock":
+      return (
+        <pre key={key}>
+          <code>{children}</code>
+        </pre>
+      )
+    case "table":
+      return renderRichDocPreviewTable(node, key, richMedia)
+    case "tableRow":
+      return <tr key={key}>{children}</tr>
+    case "tableHeader": {
+      const colSpan = positiveSpan(node.attrs?.colspan)
+      const rowSpan = positiveSpan(node.attrs?.rowspan)
+      const style = textAlignStyle(node.attrs?.align ?? node.attrs?.textAlign)
+      return (
+        <th
+          key={key}
+          colSpan={colSpan}
+          rowSpan={rowSpan}
+          style={style}
+          className="border border-border px-2.5 py-1.5 font-semibold text-foreground align-top"
+        >
+          {children}
+        </th>
+      )
+    }
+    case "tableCell": {
+      const colSpan = positiveSpan(node.attrs?.colspan)
+      const rowSpan = positiveSpan(node.attrs?.rowspan)
+      const style = textAlignStyle(node.attrs?.align ?? node.attrs?.textAlign)
+      return (
+        <td
+          key={key}
+          colSpan={colSpan}
+          rowSpan={rowSpan}
+          style={style}
+          className="border border-border px-2.5 py-1.5 align-top"
+        >
+          {children}
+        </td>
+      )
+    }
+    case "image": {
+      const mediaId =
+        typeof node.attrs?.mediaId === "string" ? node.attrs.mediaId : ""
+      const signedUrl = mediaId ? richMedia?.[mediaId] : undefined
+      const alt =
+        typeof node.attrs?.alt === "string" && node.attrs.alt.trim()
+          ? node.attrs.alt
+          : "Hình ảnh minh hoạ"
+      const caption =
+        typeof node.attrs?.caption === "string" && node.attrs.caption.trim()
+          ? node.attrs.caption
+          : null
+      const widthPct = clampWidthPct(node.attrs?.widthPct) ?? 100
+
+      if (!signedUrl) {
+        return (
+          <div
+            key={key}
+            className="my-2 flex items-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground"
+          >
+            Hình ảnh chưa sẵn sàng
+          </div>
+        )
+      }
+
+      return (
+        <figure
+          key={key}
+          className="my-2 mx-auto max-w-full"
+          style={{ width: `${widthPct}%` }}
+        >
+          <ExamImage
+            src={signedUrl}
+            alt={alt}
+            zoomable
+            className="w-full rounded-lg border border-border"
+          />
+          {caption && (
+            <figcaption className="mt-1 text-center text-[11px] text-muted-foreground">
+              {caption}
+            </figcaption>
+          )}
+        </figure>
+      )
+    }
     default:
       return <React.Fragment key={key}>{children}</React.Fragment>
   }
@@ -128,10 +268,12 @@ export function TemplateLivePreview({
   template,
   templateDoc,
   groupType,
+  richMedia,
 }: {
   template: string
   templateDoc?: RichDoc | null
   groupType: string
+  richMedia?: Record<string, string>
 }) {
   const table = React.useMemo(() => parseMarkdownTable(template), [template])
 
@@ -144,7 +286,9 @@ export function TemplateLivePreview({
           Xem trước{groupType === "flow_chart_completion" ? " · Sơ đồ quy trình" : ""}
         </p>
         <div className="exam-prose text-xs leading-relaxed">
-          {content.map((node, index) => renderRichDocPreviewNode(node, `doc-${index}`))}
+          {content.map((node, index) =>
+            renderRichDocPreviewNode(node, `doc-${index}`, richMedia)
+          )}
         </div>
       </div>
     )

@@ -15,6 +15,7 @@ export interface SectionGroupsSectionProps {
   active: BuilderSection
   examReadonly: boolean
   numbering: Map<string, number>
+  richMedia?: Record<string, string>
   savingBankId: string | null
   onOpenBank: () => void
   onOpenGroupTypePicker: () => void
@@ -35,6 +36,7 @@ export function SectionGroupsSection({
   active,
   examReadonly,
   numbering,
+  richMedia,
   savingBankId,
   onOpenBank,
   onOpenGroupTypePicker,
@@ -98,6 +100,7 @@ export function SectionGroupsSection({
               group={group}
               examReadonly={examReadonly}
               numbering={numbering}
+              richMedia={richMedia}
               onUpdateGroup={(patch) => onUpdateGroup(group.id, patch)}
               onRemoveGroup={() => onRemoveGroup(group.id)}
               onAddQuestion={() => onAddQuestion(group.id)}

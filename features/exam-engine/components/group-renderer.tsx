@@ -18,6 +18,7 @@ import { MCMGroupRenderer } from "@/features/exam-engine/components/renderers/mc
 import { MatchingInfoRenderer } from "@/features/exam-engine/components/renderers/matching-info-renderer"
 import { TemplateGroupWrapper } from "@/features/exam-engine/components/renderers/template-group-wrapper"
 import { StandardGroupRenderer } from "@/features/exam-engine/components/renderers/standard-group-renderer"
+import { RichMediaProvider } from "@/features/exam-engine/components/renderers/shared-text"
 import type { CandidateQuestionGroup, RichDoc } from "@/lib/api/types"
 
 export interface GroupRendererProps {
@@ -27,6 +28,7 @@ export interface GroupRendererProps {
   onAnswer: (questionId: string, value: string) => void
   onToggleFlag: (questionId: string) => void
   highlightable?: boolean
+  richMedia?: Record<string, string>
 }
 
 /**
@@ -35,10 +37,12 @@ export interface GroupRendererProps {
  */
 export function GroupRenderer(props: GroupRendererProps) {
   return (
-    <div className="space-y-4">
-      <MediaImages media={props.group.media} />
-      <GroupRendererBody {...props} />
-    </div>
+    <RichMediaProvider richMedia={props.richMedia}>
+      <div className="space-y-4">
+        <MediaImages media={props.group.media} />
+        <GroupRendererBody {...props} />
+      </div>
+    </RichMediaProvider>
   )
 }
 

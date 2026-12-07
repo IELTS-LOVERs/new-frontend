@@ -28,6 +28,7 @@ import type { MyAttemptItem, PracticeTimerMode } from "@/lib/api/attempts"
 import type { AttemptResult, CandidateExam, MyAssignment } from "@/lib/api/types"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import { formatDate, SKILL_LABEL } from "@/lib/format"
+import { DiscussionPanel } from "@/features/discussions/components/discussion-panel"
 import type {
   AssignmentStatusFlags,
   ExamSectionsSummary,
@@ -784,7 +785,8 @@ export function ExamLobbyBody({
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-[1.55fr_1fr]">
+    <>
+      <div className="grid grid-cols-1 md:grid-cols-[1.55fr_1fr]">
       <div className="flex flex-col gap-5 p-5 sm:p-6">
         {renderHeader()}
         {renderSoundCheck()}
@@ -844,7 +846,9 @@ export function ExamLobbyBody({
               Cấu trúc phần thi
             </p>
             <div className="flex flex-col gap-1.5">
-              {(["listening", "reading", "writing"] as const).map((skill) => {
+              {(["listening", "reading", "writing", "speaking"] as const)
+                .filter((skill) => skill !== "speaking" || Boolean(sectionSummary.bySkill.speaking))
+                .map((skill) => {
                 const agg = sectionSummary.bySkill[skill]
                 return (
                   <div
@@ -871,5 +875,20 @@ export function ExamLobbyBody({
         {renderPrimaryActions()}
       </aside>
     </div>
+
+    {isPractice &&
+      exam.kind === "practice" &&
+      exam.purpose !== "placement" &&
+      exam.discussionEnabled !== false && (
+        <div className="border-t border-border p-5 sm:p-6">
+          <DiscussionPanel
+            examId={exam.id}
+            questionCount={sectionSummary.totalQuestions}
+            compact={variant === "dialog"}
+            lockedPreview
+          />
+        </div>
+      )}
+    </>
   )
 }

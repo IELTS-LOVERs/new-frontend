@@ -13,14 +13,18 @@ import {
 } from "@/hooks/use-students"
 import { ApiError } from "@/lib/api/client"
 import { formatApiError } from "@/lib/api/error-messages"
+import { isGraderModeUser } from "@/lib/api/grading"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import type { AccountTier, UserStatus } from "@/lib/api/types"
 import type { RegisteredStudent } from "@/lib/api/users"
+import { useAuthStore } from "@/stores/auth.store"
 import { STUDENT_PAGE_SIZE, summarizeBulkAssignResult } from "../student-helpers"
 
 export type StudentPageViewMode = "list" | "tracking"
 
 export function useTeacherStudentsState() {
+  const user = useAuthStore((s) => s.user)
+  const isGrader = isGraderModeUser(user)
   const [searchInput, setSearchInput] = React.useState("")
   const [search, setSearch] = React.useState("")
   const [statusFilter, setStatusFilter] = React.useState<"all" | UserStatus>("all")
@@ -65,8 +69,8 @@ export function useTeacherStudentsState() {
     limit: 1,
     includeUpcomingCount: true,
   })
-  const pendingQuery = useRegisteredStudentsQuery({ status: "pending", limit: 1 })
-  const unassignedQuery = useRegisteredStudentsQuery({ unassigned: true, limit: 1 })
+  const pendingQuery = useRegisteredStudentsQuery({ status: "pending", limit: 1 }, !isGrader)
+  const unassignedQuery = useRegisteredStudentsQuery({ unassigned: true, limit: 1 }, !isGrader)
   const classesQuery = useClassesQuery()
   const addStudents = useAddStudentsToClassMutation()
   const approveUser = useApproveUserMutation()
@@ -237,11 +241,14 @@ export function useTeacherStudentsState() {
   const refreshAll = () => {
     void studentsQuery.refetch()
     void totalsQuery.refetch()
-    void pendingQuery.refetch()
-    void unassignedQuery.refetch()
+    if (!isGrader) {
+      void pendingQuery.refetch()
+      void unassignedQuery.refetch()
+    }
   }
 
   return {
+    isGrader,
     searchInput,
     setSearchInput,
     statusFilter,

@@ -20,7 +20,12 @@ import {
 } from "@/components/ui/select"
 import type { ClassSummary } from "@/lib/api/types"
 
-export type SubmissionsTabValue = "all" | "pending_writing" | "graded" | "suspicious"
+export type SubmissionsTabValue =
+  | "all"
+  | "pending_writing"
+  | "pending_speaking"
+  | "graded"
+  | "suspicious"
 
 export interface SubmissionsFilterBarProps {
   activeTab: SubmissionsTabValue
@@ -63,7 +68,8 @@ export function SubmissionsFilterBar({
   hasFilters,
   onResetFilters,
 }: SubmissionsFilterBarProps) {
-  const showSubmissionScopeSelects = activeTab !== "pending_writing"
+  const showSubmissionScopeSelects =
+    activeTab !== "pending_writing" && activeTab !== "pending_speaking"
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3.5 shadow-[var(--elevation-card)]">
@@ -121,6 +127,7 @@ export function SubmissionsFilterBar({
                   <SelectItem value="reading">Reading</SelectItem>
                   <SelectItem value="listening">Listening</SelectItem>
                   <SelectItem value="writing">Writing</SelectItem>
+                  <SelectItem value="speaking">Speaking</SelectItem>
                 </SelectGroup>
               </SelectContent>
             </Select>

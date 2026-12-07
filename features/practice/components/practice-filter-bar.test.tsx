@@ -80,4 +80,80 @@ describe("PracticeFilterBar", () => {
     fireEvent.click(screen.getByRole("option", { name: "Theo tên (A → Z)" }))
     expect(onSortModeChange).toHaveBeenCalledWith("title_asc")
   })
+
+  it("renders Speaking tab, newest/popular sort options, QuestionTypeMultiSelect, and TopicChips", () => {
+    const onSelectSpeaking = vi.fn()
+    const onSortModeChange = vi.fn()
+    const onSelectQuestionTypes = vi.fn()
+    const onSelectTopic = vi.fn()
+
+    render(
+      <PracticeFilterBar
+        {...baseProps}
+        questionTypes={["matching_headings"]}
+        onSelectQuestionTypes={onSelectQuestionTypes}
+        topic=""
+        topicOptions={[
+          { tag: "education", count: 8 },
+          { tag: "environment", count: 5 },
+        ]}
+        onSelectTopic={onSelectTopic}
+        onSelectSpeaking={onSelectSpeaking}
+        onSortModeChange={onSortModeChange}
+      />
+    )
+
+    const speakingTab = screen.getByRole("radio", { name: "Speaking" })
+    fireEvent.click(speakingTab)
+    expect(onSelectSpeaking).toHaveBeenCalledTimes(1)
+
+    // QuestionTypeMultiSelect badge shows 1 selected
+    expect(screen.getByTestId("question-type-selected-count").textContent).toBe("1")
+
+    // TopicChips renders tags and triggers onSelectTopic
+    fireEvent.click(screen.getByRole("button", { name: /education/i }))
+    expect(onSelectTopic).toHaveBeenCalledWith("education")
+
+    // Sort dropdown includes "Mới nhất" and "Làm nhiều nhất"
+    const comboboxes = screen.getAllByRole("combobox")
+    const sortCombobox = comboboxes[comboboxes.length - 1]
+    fireEvent.keyDown(sortCombobox, { key: "ArrowDown" })
+    expect(screen.getByRole("option", { name: "Mới nhất" })).toBeTruthy()
+    fireEvent.click(screen.getByRole("option", { name: "Làm nhiều nhất" }))
+    expect(onSortModeChange).toHaveBeenCalledWith("popular")
+  })
+
+  it("hides 'Theo nhóm bộ đề' in Desktop Sort dropdown when activeSkill is writing or speakingTabActive is true", () => {
+    render(
+      <PracticeFilterBar
+        {...baseProps}
+        activeSkill="writing"
+        effectiveSortMode="group"
+      />
+    )
+
+    const writingComboboxes = screen.getAllByRole("combobox")
+    const writingSortCombobox = writingComboboxes[writingComboboxes.length - 1]
+    fireEvent.keyDown(writingSortCombobox, { key: "ArrowDown" })
+    expect(screen.queryByRole("option", { name: "Theo nhóm bộ đề" })).toBeNull()
+    expect(screen.getByRole("option", { name: "Theo thứ tự bộ đề" })).toBeTruthy()
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" })
+
+    cleanup()
+
+    render(
+      <PracticeFilterBar
+        {...baseProps}
+        activeSkill="reading"
+        speakingTabActive
+        effectiveSortMode="group"
+      />
+    )
+
+    const speakingComboboxes = screen.getAllByRole("combobox")
+    const speakingSortCombobox = speakingComboboxes[speakingComboboxes.length - 1]
+    fireEvent.keyDown(speakingSortCombobox, { key: "ArrowDown" })
+    expect(screen.queryByRole("option", { name: "Theo nhóm bộ đề" })).toBeNull()
+    expect(screen.getByRole("option", { name: "Theo thứ tự bộ đề" })).toBeTruthy()
+  })
 })

@@ -99,6 +99,28 @@ export function WritingTaskNotice({
   )
 }
 
+export function SpeakingPartNotice({
+  groupType,
+}: {
+  groupType: QuestionGroupType
+}) {
+  const title =
+    groupType === "speaking_part_2"
+      ? "Speaking Part 2 — Cue Card (1 phút chuẩn bị, 2 phút nói)"
+      : groupType === "speaking_part_3"
+        ? "Speaking Part 3 — Thảo luận mở rộng"
+        : "Speaking Part 1 — Phỏng vấn"
+  return (
+    <div className="space-y-1 rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">
+      <p className="font-semibold text-primary">{title}</p>
+      <p>
+        Câu hỏi Speaking không yêu cầu đáp án đúng; học viên sẽ trả lời bằng
+        ghi âm giọng nói.
+      </p>
+    </div>
+  )
+}
+
 export interface GroupTypeConfigPanelProps {
   groupId: string
   groupType: QuestionGroupType
@@ -106,6 +128,7 @@ export interface GroupTypeConfigPanelProps {
   questionCount: number
   examReadonly: boolean
   useRichTemplateEditor: boolean
+  richMedia?: Record<string, string>
   mcOptions: MCOption[]
   headingsPool: PoolItem[]
   paragraphLabels: string[]
@@ -126,6 +149,7 @@ export function GroupTypeConfigPanel({
   questionCount,
   examReadonly,
   useRichTemplateEditor,
+  richMedia,
   mcOptions,
   headingsPool,
   paragraphLabels,
@@ -157,6 +181,7 @@ export function GroupTypeConfigPanel({
   ].includes(groupType)
   const isShortAnswer = groupType === "short_answer"
   const isWriting = groupType.startsWith("writing_task")
+  const isSpeaking = groupType.startsWith("speaking_part_")
 
   return (
     <>
@@ -281,6 +306,7 @@ export function GroupTypeConfigPanel({
           examReadonly={examReadonly}
           isSummaryOptions={isSummaryOptions}
           useRichTemplateEditor={useRichTemplateEditor}
+          richMedia={richMedia}
           optionsPool={optionsPool}
           templateValue={templateSync.templateValue}
           templateDocValue={templateSync.templateDocValue}
@@ -336,6 +362,7 @@ export function GroupTypeConfigPanel({
       )}
 
       {isWriting && <WritingTaskNotice groupType={groupType} />}
+      {isSpeaking && <SpeakingPartNotice groupType={groupType} />}
     </>
   )
 }

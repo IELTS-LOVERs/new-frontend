@@ -3,14 +3,18 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import TeacherWritingGradingPage from "./page"
 import {
+  useAcquireGradingClaimMutation,
   useAttemptGradingViewQuery,
   usePendingGradingQuery,
   useGradeWritingMutation,
+  useReleaseGradingClaimMutation,
 } from "@/hooks/use-grading"
 import { useAttemptEventsQuery } from "@/hooks/use-attempts"
 import { useClassesQuery } from "@/hooks/use-classes"
 import { useExamsQuery } from "@/hooks/use-exams"
+import { ApiError } from "@/lib/api/client"
 import type { AttemptGradingView } from "@/lib/api/types"
+import { useAuthStore } from "@/stores/auth.store"
 import {
   getGradingDraftStorageKey,
   GRADING_QUICK_SAVE_STORAGE_KEY,
@@ -19,6 +23,8 @@ import {
 
 const mockPush = vi.fn()
 const mockMutate = vi.fn()
+const mockAcquireClaim = vi.fn()
+const mockReleaseClaim = vi.fn()
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ attemptId: "att-1" }),
@@ -51,6 +57,8 @@ vi.mock("@/hooks/use-grading", () => ({
   useAttemptGradingViewQuery: vi.fn(),
   usePendingGradingQuery: vi.fn(),
   useGradeWritingMutation: vi.fn(),
+  useAcquireGradingClaimMutation: vi.fn(),
+  useReleaseGradingClaimMutation: vi.fn(),
 }))
 
 vi.mock("@/hooks/use-attempts", () => ({
@@ -111,9 +119,39 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       mutate: mockMutate,
       isPending: false,
     } as unknown as ReturnType<typeof useGradeWritingMutation>)
+    mockAcquireClaim.mockResolvedValue({
+      claim: {
+        attemptId: "att-1",
+        kind: "writing",
+        teacherId: "teacher-1",
+        teacherName: "Cô Hoa",
+        claimedAt: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + 5 * 60_000).toISOString(),
+      },
+      heldByMe: true,
+    })
+    mockReleaseClaim.mockResolvedValue({ released: true })
+    vi.mocked(useAcquireGradingClaimMutation).mockReturnValue({
+      mutateAsync: mockAcquireClaim,
+      isPending: false,
+    } as unknown as ReturnType<typeof useAcquireGradingClaimMutation>)
+    vi.mocked(useReleaseGradingClaimMutation).mockReturnValue({
+      mutateAsync: mockReleaseClaim,
+      isPending: false,
+    } as unknown as ReturnType<typeof useReleaseGradingClaimMutation>)
+    useAuthStore.setState({
+      user: {
+        id: "teacher-1",
+        email: "hoa@example.com",
+        fullName: "Cô Hoa",
+        role: "teacher",
+        status: "active",
+      },
+    })
   })
 
   afterEach(() => {
+    useAuthStore.setState({ user: null, accessToken: null, isAuthenticated: false })
     vi.useRealTimers()
     cleanup()
   })
@@ -827,5 +865,208 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
     } finally {
       window.matchMedia = origMatchMedia
     }
+  })
+
+  it("D6: không gọi useExamsQuery (enabled=false) khi giáo viên ở chế độ grader", () => {
+    useAuthStore.setState({
+      user: {
+        id: "grader-1",
+        email: "grader@example.com",
+        fullName: "Trợ giảng An",
+        role: "teacher",
+        status: "active",
+        teacherProfile: { mode: "grader" },
+      } as unknown as ReturnType<typeof useAuthStore.getState>["user"],
+    })
+    vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: makeGradingView([
+        {
+          task: 2,
+          prompt: "Essay prompt",
+          promptDoc: null,
+          media: [],
+          studentContent: "Essay body",
+          wordCount: 260,
+        },
+      ]),
+    } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
+
+    render(<TeacherWritingGradingPage />)
+
+    expect(useExamsQuery).toHaveBeenCalledWith({ skill: "writing", limit: 50 }, false)
+  })
+
+  it("tự động claim khi vào Studio, giữ claim khi 'Lưu & ở lại', giải phóng claim khi 'Lưu & Chuyển bài kế' và chạy heartbeat 2 phút", async () => {
+    vi.useFakeTimers()
+    vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: makeGradingView([
+        {
+          task: 2,
+          prompt: "Essay prompt",
+          promptDoc: null,
+          media: [],
+          studentContent: "Essay body",
+          wordCount: 260,
+        },
+      ]),
+    } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
+
+    mockMutate.mockImplementation((_payload, options) => {
+      options?.onSuccess?.({ overallWritingScore: 7.0, nextPendingAttemptId: "att-2" })
+    })
+
+    render(<TeacherWritingGradingPage />)
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    expect(mockAcquireClaim).toHaveBeenCalledWith({ attemptId: "att-1", kind: "writing" })
+    expect(screen.getByText("Bạn đang giữ quyền chấm")).toBeTruthy()
+
+    await act(async () => {
+      vi.advanceTimersByTime(120_000)
+      await Promise.resolve()
+    })
+    expect(mockAcquireClaim).toHaveBeenCalledTimes(2)
+
+    fireEvent.click(screen.getByRole("button", { name: "7.0" }))
+    fireEvent.click(screen.getAllByRole("button", { name: /Lưu & ở lại/i })[0])
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận lưu điểm" }))
+
+    expect(mockReleaseClaim).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getAllByRole("button", { name: /Lưu & Chuyển bài kế/i })[0])
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Xác nhận lưu điểm" }))
+      await Promise.resolve()
+    })
+
+    expect(mockReleaseClaim).toHaveBeenCalledWith({ attemptId: "att-1", kind: "writing" })
+    expect(mockPush).toHaveBeenCalledWith("/teacher/grading/att-2")
+  })
+
+  it("hiển thị banner cảnh báo và vô hiệu hoá nút lưu khi giáo viên khác giữ claim; admin có nút Tiếp quản", async () => {
+    const foreignClaim = {
+      attemptId: "att-1",
+      kind: "writing" as const,
+      teacherId: "teacher-2",
+      teacherName: "Cô Lan",
+      claimedAt: new Date(Date.now() - 60_000).toISOString(),
+      expiresAt: new Date(Date.now() + 4 * 60_000).toISOString(),
+      heldByMe: false,
+    }
+    mockAcquireClaim.mockResolvedValue({
+      claim: foreignClaim,
+      heldByMe: false,
+    })
+
+    useAuthStore.setState({
+      user: {
+        id: "admin-1",
+        email: "admin@example.com",
+        fullName: "Admin",
+        role: "admin",
+        status: "active",
+      },
+    })
+
+    vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: makeGradingView(
+        [
+          {
+            task: 2,
+            prompt: "Essay prompt",
+            promptDoc: null,
+            media: [],
+            studentContent: "Essay body",
+            wordCount: 260,
+          },
+        ],
+        { claim: foreignClaim }
+      ),
+    } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
+
+    render(<TeacherWritingGradingPage />)
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    expect(screen.getByText(/Đang được chấm bởi Cô Lan/i)).toBeTruthy()
+    const saveStayBtn = screen.getAllByRole("button", { name: /Lưu & ở lại/i })[0] as HTMLButtonElement
+    expect(saveStayBtn.disabled).toBe(true)
+
+    mockAcquireClaim.mockResolvedValueOnce({
+      claim: {
+        ...foreignClaim,
+        teacherId: "admin-1",
+        teacherName: "Admin",
+      },
+      heldByMe: true,
+    })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Tiếp quản/i }))
+      await Promise.resolve()
+    })
+
+    expect(mockReleaseClaim).toHaveBeenCalledWith({ attemptId: "att-1", kind: "writing" })
+    expect(mockAcquireClaim).toHaveBeenLastCalledWith({ attemptId: "att-1", kind: "writing" })
+  })
+
+  it("gửi criteriaComments của 4 tiêu chí trong payload gradeWriting và xử lý lỗi 409 CONFLICT", async () => {
+    vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: makeGradingView([
+        {
+          task: 1,
+          prompt: "Chart",
+          promptDoc: null,
+          media: [],
+          studentContent: "Task 1 body",
+          wordCount: 160,
+        },
+      ]),
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
+
+    render(<TeacherWritingGradingPage />)
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    fireEvent.click(screen.getByRole("button", { name: "6.5" }))
+    fireEvent.change(
+      screen.getByLabelText(/Nhận xét TA \(Task Achievement\) Task 1/i),
+      { target: { value: "Nêu rõ xu hướng chính" } }
+    )
+
+    mockMutate.mockImplementation((_payload, options) => {
+      options?.onError?.(new ApiError(409, "CONFLICT", "Bài làm đang được chấm bởi Cô Lan."))
+    })
+
+    fireEvent.click(screen.getAllByRole("button", { name: /Lưu & ở lại/i })[0])
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận lưu điểm" }))
+
+    expect(mockMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attemptId: "att-1",
+        task1: expect.objectContaining({
+          score: 6.5,
+          criteriaComments: { ta: "Nêu rõ xu hướng chính", cc: "", lr: "", gra: "" },
+        }),
+      }),
+      expect.any(Object)
+    )
+    expect(mockPush).not.toHaveBeenCalled()
   })
 })

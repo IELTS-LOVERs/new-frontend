@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import type { BuilderSection, SkillType } from "@/lib/api/types"
+import type { UpdateExamLessonResponse } from "@/lib/api/exams"
 import { useExamBuilderDialogs } from "./use-exam-builder-dialogs"
 import {
   useExamBuilderPersistence,
@@ -13,7 +14,7 @@ import { useExamBuilderDnd } from "./use-exam-builder-dnd"
 import { useExamBuilderBank } from "./use-exam-builder-bank"
 import { useExamBuilderGroups } from "./use-exam-builder-groups"
 
-export const SKILL_ORDER: SkillType[] = ["listening", "reading", "writing"]
+export const SKILL_ORDER: SkillType[] = ["listening", "reading", "writing", "speaking"]
 
 export type { ExamSaveStatus }
 
@@ -49,7 +50,41 @@ export function useExamBuilderState(examId: string) {
     setSuccessOpen: dialogs.setSuccessOpen,
   })
 
-  const { exam, latestRef, commitExamUpdate, markDirty } = persistence
+  const {
+    exam,
+    latestRef,
+    commitExamUpdate,
+    markDirty,
+    requestResync,
+    examQuery,
+  } = persistence
+
+  const refetchExam = examQuery.refetch
+  const handleLessonSynced = React.useCallback(
+    (updated: UpdateExamLessonResponse) => {
+      const introMap = new Map(
+        updated.audioIntroBySection.map((item) => [item.sectionId, item.seconds])
+      )
+      commitExamUpdate((prev) => {
+        if (!prev) return prev
+        return {
+          ...prev,
+          lessonContent: updated.lessonContent,
+          practiceFlow: updated.practiceFlow,
+          sections: prev.sections.map((sec) => {
+            if (sec.skill !== "listening" || !sec.id) return sec
+            const nextIntro = introMap.get(sec.id)
+            return nextIntro !== undefined
+              ? { ...sec, audioIntroEndSeconds: nextIntro }
+              : { ...sec, audioIntroEndSeconds: undefined }
+          }),
+        }
+      })
+      requestResync()
+      void refetchExam()
+    },
+    [commitExamUpdate, refetchExam, requestResync]
+  )
   const examReadonly = false
   const active: BuilderSection | undefined = exam?.sections[activeIndex]
   const activeMedia = active?.media ?? []
@@ -154,6 +189,7 @@ export function useExamBuilderState(examId: string) {
     handleRenumberAll: sections.handleRenumberAll,
     handleCurriculumSynced: publish.handleCurriculumSynced,
     handleResourcesSynced: publish.handleResourcesSynced,
+    handleLessonSynced,
   }
 }
 

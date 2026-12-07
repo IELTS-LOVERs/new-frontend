@@ -39,6 +39,18 @@ vi.mock("@/features/exam-engine/components/group-renderer", () => ({
 
 vi.mock("@/features/exam-engine/components/exam-media", () => ({
   MediaImages: () => null,
+  ExamImage: ({
+    src,
+    alt,
+    className,
+  }: {
+    src: string
+    alt: string
+    className?: string
+  }) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt={alt} className={className} />
+  ),
 }))
 
 function makePreviewExam(): TeacherExamDetail {
@@ -135,5 +147,47 @@ describe("ExamPreviewPage (/teacher/exams/[examId]/preview)", () => {
     fireEvent.click(screen.getByRole("button", { name: /Writing/ }))
     expect(screen.getByText("Đề bài Task 1")).toBeTruthy()
     expect(screen.getByText("Yêu cầu tối thiểu 150 từ")).toBeTruthy()
+  })
+
+  it("threads exam.richMedia into RichDocView and renders question explanationDoc when showAnswers=true", () => {
+    const richExam = makePreviewExam()
+    richExam.richMedia = {
+      "507f1f77bcf86cd799439077": "https://cdn.example.com/preview-passage.png",
+    }
+    richExam.sections[0].passageDoc = {
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Passage rich text" }] },
+        {
+          type: "image",
+          attrs: { mediaId: "507f1f77bcf86cd799439077", alt: "Ảnh preview bài đọc" },
+        },
+      ],
+    }
+    richExam.sections[0].questionGroups![0].questions[0].explanationDoc = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Giải thích chi tiết cho giáo viên xem trước." }],
+        },
+      ],
+    }
+
+    vi.mocked(useTeacherExamDetailQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: richExam,
+      refetch: mockRefetch,
+    } as unknown as ReturnType<typeof useTeacherExamDetailQuery>)
+
+    render(<ExamPreviewPage />)
+
+    const img = screen.getByAltText("Ảnh preview bài đọc") as HTMLImageElement
+    expect(img.getAttribute("src")).toBe("https://cdn.example.com/preview-passage.png")
+    expect(screen.queryByText("Giải thích chi tiết cho giáo viên xem trước.")).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: /Hiện đáp án đúng/ }))
+    expect(screen.getByText("Giải thích chi tiết cho giáo viên xem trước.")).toBeTruthy()
   })
 })

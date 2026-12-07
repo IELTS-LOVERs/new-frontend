@@ -3,10 +3,12 @@
 import * as React from "react"
 import {
   clearGradingDraft,
+  EMPTY_CRITERION_COMMENTS,
   EMPTY_GRADING_DRAFT,
   loadGradingDraft,
   saveGradingDraft,
   writingReviewToDraft,
+  type CriterionComments,
   type GradingDraft,
   type CriterionScores,
   type HydratableWritingReview,
@@ -20,8 +22,10 @@ function getReviewVersion(review?: HydratableWritingReview): string | null {
   return JSON.stringify({
     t1s: review.task1?.score ?? null,
     t1c: review.task1?.comment ?? "",
+    t1cc: review.task1?.criteriaComments,
     t2s: review.task2?.score ?? null,
     t2c: review.task2?.comment ?? "",
+    t2cc: review.task2?.criteriaComments,
     gf: review.generalFeedback ?? "",
     t1r: review.task1?.criteria,
     t2r: review.task2?.criteria,
@@ -45,7 +49,10 @@ export function useGradingDraft(
   setGeneralFeedback: React.Dispatch<React.SetStateAction<string>>
   task1Criteria?: CriterionScores
   task2Criteria?: CriterionScores
+  task1CriteriaComments?: CriterionComments
+  task2CriteriaComments?: CriterionComments
   setCriteria: (task: 1 | 2, scores: CriterionScores, band: string | null) => void
+  setCriterionComment: (task: 1 | 2, key: keyof CriterionComments, value: string) => void
   errorTags?: string[]
   toggleErrorTag: (tag: string) => void
   clear: () => void
@@ -150,6 +157,27 @@ export function useGradingDraft(
       : { ...previous, task2Criteria: scores, task2Score: band ?? previous.task2Score })
   }
 
+  const setCriterionComment = React.useCallback(
+    (task: 1 | 2, key: keyof CriterionComments, value: string) => {
+      setHasUserEdited(true)
+      setDraft((previous) => {
+        if (task === 1) {
+          const base = previous.task1CriteriaComments ?? EMPTY_CRITERION_COMMENTS
+          return {
+            ...previous,
+            task1CriteriaComments: { ...base, [key]: value },
+          }
+        }
+        const base = previous.task2CriteriaComments ?? EMPTY_CRITERION_COMMENTS
+        return {
+          ...previous,
+          task2CriteriaComments: { ...base, [key]: value },
+        }
+      })
+    },
+    []
+  )
+
   function toggleErrorTag(tag: string) {
     setHasUserEdited(true)
     setDraft((previous) => {
@@ -161,8 +189,11 @@ export function useGradingDraft(
   return {
     task1Criteria: draft.task1Criteria,
     task2Criteria: draft.task2Criteria,
+    task1CriteriaComments: draft.task1CriteriaComments,
+    task2CriteriaComments: draft.task2CriteriaComments,
     errorTags: draft.errorTags,
     setCriteria,
+    setCriterionComment,
     toggleErrorTag,
     task1Score: draft.task1Score,
     setTask1Score,

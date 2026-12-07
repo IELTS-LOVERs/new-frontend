@@ -2,6 +2,7 @@ import * as React from "react"
 import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { StudentProgressAnalytics } from "@/lib/api/types"
+import { useAuthStore } from "@/stores/auth.store"
 import { StudentProgressView } from "./student-progress-view"
 
 const mockUseMyAttemptsQuery = vi.fn()
@@ -85,6 +86,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  useAuthStore.setState({ user: null, accessToken: null, isAuthenticated: false })
   cleanup()
 })
 
@@ -207,5 +209,140 @@ describe("StudentProgressView", () => {
       true
     )
     expect(mockUseMyAttemptsQuery).not.toHaveBeenCalled()
+  })
+
+  it("hides sensitive PII fields and Cập nhật button in StudentMilestoneCard when logged in as grader", () => {
+    useAuthStore.setState({
+      user: {
+        id: "grader-1",
+        email: "grader@example.com",
+        fullName: "Trợ giảng An",
+        role: "teacher",
+        status: "active",
+        teacherProfile: { mode: "grader" },
+      } as unknown as ReturnType<typeof useAuthStore.getState>["user"],
+    })
+
+    render(
+      <StudentProgressView
+        analytics={{
+          ...populatedAnalytics,
+          studentTracking: {
+            phone: "0901234567",
+            parentPhone: "0987654321",
+            classLevelLabel: "IELTS 6.5+",
+            targetBand: 7.0,
+            examDate: "2026-12-20T00:00:00Z",
+            daysToExam: 14,
+            isExamWithinTwoMonths: true,
+            tuitionFee: "12.000.000đ",
+            academicNotes: "Ghi chú nội bộ cần ẩn",
+            milestoneTests: [],
+          },
+        }}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
+        viewer="teacher"
+        backHref="/teacher/classes"
+        backLabel="Quay lại lớp học"
+      />
+    )
+
+    expect(screen.getByText("Band 7.0")).toBeTruthy()
+    expect(screen.queryByRole("button", { name: /Cập nhật/i })).toBeNull()
+    expect(screen.queryByText("0901234567")).toBeNull()
+    expect(screen.queryByText("0987654321")).toBeNull()
+    expect(screen.queryByText("12.000.000đ")).toBeNull()
+    expect(screen.queryByText(/Ghi chú nội bộ cần ẩn/)).toBeNull()
+  })
+
+  it("shows sensitive tracking fields and Cập nhật button for full teacher", () => {
+    useAuthStore.setState({
+      user: {
+        id: "teacher-1",
+        email: "teacher@example.com",
+        fullName: "Giáo viên Bình",
+        role: "teacher",
+        status: "active",
+        teacherProfile: { mode: "full" },
+      } as unknown as ReturnType<typeof useAuthStore.getState>["user"],
+    })
+
+    render(
+      <StudentProgressView
+        analytics={{
+          ...populatedAnalytics,
+          studentTracking: {
+            phone: "0901234567",
+            parentPhone: "0987654321",
+            classLevelLabel: "IELTS 6.5+",
+            targetBand: 7.0,
+            examDate: "2026-12-20T00:00:00Z",
+            daysToExam: 14,
+            isExamWithinTwoMonths: true,
+            tuitionFee: "12.000.000đ",
+            academicNotes: "Ghi chú học vụ",
+            milestoneTests: [],
+          },
+        }}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
+        viewer="teacher"
+        backHref="/teacher/classes"
+        backLabel="Quay lại lớp học"
+      />
+    )
+
+    expect(screen.getByRole("button", { name: /Cập nhật/i })).toBeTruthy()
+    expect(screen.getByText("0901234567")).toBeTruthy()
+    expect(screen.getByText("0987654321")).toBeTruthy()
+    expect(screen.getByText("12.000.000đ")).toBeTruthy()
+    expect(screen.getByText(/Ghi chú học vụ/)).toBeTruthy()
+  })
+
+  it("shows sensitive tracking fields and Cập nhật button for admin", () => {
+    useAuthStore.setState({
+      user: {
+        id: "admin-1",
+        email: "admin@example.com",
+        fullName: "Admin",
+        role: "admin",
+        status: "active",
+      } as unknown as ReturnType<typeof useAuthStore.getState>["user"],
+    })
+
+    render(
+      <StudentProgressView
+        analytics={{
+          ...populatedAnalytics,
+          studentTracking: {
+            phone: "0901234567",
+            parentPhone: "0987654321",
+            classLevelLabel: "IELTS 6.5+",
+            targetBand: 7.0,
+            examDate: "2026-12-20T00:00:00Z",
+            daysToExam: 14,
+            isExamWithinTwoMonths: true,
+            tuitionFee: "12.000.000đ",
+            academicNotes: "Ghi chú admin",
+            milestoneTests: [],
+          },
+        }}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
+        viewer="admin"
+        backHref="/admin/users"
+        backLabel="Quay lại người dùng"
+      />
+    )
+
+    expect(screen.getByRole("button", { name: /Cập nhật/i })).toBeTruthy()
+    expect(screen.getByText("0901234567")).toBeTruthy()
+    expect(screen.getByText("0987654321")).toBeTruthy()
+    expect(screen.getByText("12.000.000đ")).toBeTruthy()
+    expect(screen.getByText(/Ghi chú admin/)).toBeTruthy()
   })
 })

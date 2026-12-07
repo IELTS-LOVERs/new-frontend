@@ -16,6 +16,7 @@ export interface EditorGroup {
   instructions: string
   instructionsDoc?: RichDoc | null
   config: QuestionGroupConfig
+  richMedia?: Record<string, string>
   questions: QuestionItem[]
 }
 
@@ -26,6 +27,7 @@ export function toEditorGroup(group: BankQuestionGroup): EditorGroup {
     instructions: group.instructions ?? "",
     instructionsDoc: group.instructionsDoc ?? null,
     config: (group.config ?? {}) as QuestionGroupConfig,
+    richMedia: group.richMedia,
     questions: (group.questions ?? []).map((q, index) => ({
       id: q.id,
       questionNumber: index + 1,
@@ -34,6 +36,7 @@ export function toEditorGroup(group: BankQuestionGroup): EditorGroup {
       acceptedAnswers: q.acceptedAnswers ?? [],
       points: q.points ?? 1,
       explanation: q.explanation ?? undefined,
+      explanationDoc: q.explanationDoc ?? null,
       mediaIds: q.mediaIds ?? [],
     })),
   }
@@ -119,6 +122,7 @@ export function buildBankGroupPayload(
       acceptedAnswers: q.acceptedAnswers ?? [],
       points: q.points ?? 1,
       explanation: q.explanation ?? undefined,
+      explanationDoc: q.explanationDoc ?? undefined,
       mediaIds: q.mediaIds ?? [],
     })),
   }

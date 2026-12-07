@@ -324,4 +324,40 @@ describe("QuestionGroupEditor", () => {
       })
     )
   })
+
+  it("forwards richMedia to instructions and question explanation RichTextEditors", () => {
+    const group: QuestionGroup = {
+      id: "grp-rich-media",
+      groupType: "short_answer",
+      instructions: "Look at the chart.",
+      config: {},
+      questions: [
+        {
+          id: "q-1",
+          questionNumber: 1,
+          prompt: "Q1",
+          acceptedAnswers: ["10"],
+          points: 1,
+          explanation: "Expl 1",
+        },
+      ],
+    }
+
+    renderWithTooltip(
+      <QuestionGroupEditor
+        group={group}
+        examReadonly={false}
+        numbering={new Map([["q-1", 1]])}
+        richMedia={{ m1: "https://cdn.example/a.png" }}
+        onUpdateGroup={NOOP}
+        onRemoveGroup={NOOP}
+        onAddQuestion={NOOP}
+        onRemoveQuestion={NOOP}
+        onUpdateQuestion={NOOP}
+      />
+    )
+
+    expect(screen.getByLabelText("Hướng dẫn nhóm")).toBeTruthy()
+    expect(screen.getByLabelText("Giải thích đáp án câu 1")).toBeTruthy()
+  })
 })

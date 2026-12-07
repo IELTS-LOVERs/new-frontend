@@ -74,18 +74,21 @@ const SKILL_LABEL: Record<PracticeSkill, string> = {
   reading: "READING",
   listening: "LISTENING",
   writing: "WRITING",
+  speaking: "SPEAKING",
 }
 
 const SKILL_MONOGRAM: Record<PracticeSkill, string> = {
   reading: "R",
   listening: "L",
   writing: "W",
+  speaking: "S",
 }
 
 const SKILL_PATTERNS: Record<PracticeSkill, readonly PracticeCoverPattern[]> = {
   reading: ["grid", "arcs", "lines", "grid"],
   listening: ["waves", "arcs", "waves", "grid"],
   writing: ["lines", "arcs", "lines", "grid"],
+  speaking: ["waves", "grid", "arcs", "waves"],
 }
 
 /**

@@ -1,7 +1,7 @@
 import * as React from "react"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import type { AttemptResult, AttemptReviewResponse } from "@/lib/api/types"
+import type { AttemptResult, AttemptReviewResponse, SkillType } from "@/lib/api/types"
 import type { ResultQuestionRow } from "./result-helpers"
 import { ResultAnswerExplorer } from "./result-answer-explorer"
 
@@ -37,7 +37,7 @@ const sampleResult: AttemptResult = {
   ],
 }
 
-const sampleRowsBySkill: Record<"listening" | "reading" | "writing", ResultQuestionRow[]> = {
+const sampleRowsBySkill: Record<SkillType, ResultQuestionRow[]> = {
   listening: [
     {
       questionId: "q1",
@@ -49,6 +49,7 @@ const sampleRowsBySkill: Record<"listening" | "reading" | "writing", ResultQuest
   ],
   reading: [],
   writing: [],
+  speaking: [],
 }
 
 const sampleReviewData: AttemptReviewResponse = {

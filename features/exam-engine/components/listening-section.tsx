@@ -31,6 +31,7 @@ export interface SectionProps {
   audioMode?: ExamAudioMode
   /** Phạm vi nhớ vị trí audio (attemptId) — tránh lẫn giữa các lượt thi. */
   audioScope?: string
+  richMedia?: Record<string, string>
 }
 
 export function ListeningSection({
@@ -43,12 +44,15 @@ export function ListeningSection({
   hasSharedAudio = false,
   audioMode = "exam",
   audioScope,
+  richMedia,
 }: SectionProps) {
   const audioMedia = section.media?.find((m) => m.type === "audio")
   const highlights = useExamSessionStore((s) => s.highlights)
   const setHighlights = useExamSessionStore((s) => s.setHighlights)
   const notesDrawerOpen = useExamSessionStore((s) => s.notesDrawerOpen)
   const setNotesDrawerOpen = useExamSessionStore((s) => s.setNotesDrawerOpen)
+  const storeRichMedia = useExamSessionStore((s) => s.exam?.richMedia)
+  const resolvedRichMedia = richMedia ?? storeRichMedia
 
   return (
     <HighlightLayer
@@ -68,6 +72,7 @@ export function ListeningSection({
           audioScope={audioScope}
           scopeSuffix=""
           fallbackTitle={`${section.title} audio`}
+          introEndSeconds={section.audioIntroEndSeconds}
           className="sticky top-0"
         />
       )}
@@ -85,6 +90,7 @@ export function ListeningSection({
             <SelectableRichDoc
               targetId={`listening-sec-${section.part}-instr`}
               doc={section.instructionsDoc}
+              richMedia={resolvedRichMedia}
               className="text-xs text-muted-foreground sm:text-sm"
             />
           ) : (
@@ -109,6 +115,7 @@ export function ListeningSection({
               onAnswer={onAnswer}
               onToggleFlag={onToggleFlag}
               highlightable
+              richMedia={resolvedRichMedia}
             />
           ))}
         </div>

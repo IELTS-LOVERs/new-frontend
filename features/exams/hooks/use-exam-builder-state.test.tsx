@@ -1,6 +1,6 @@
 import { act, cleanup, render, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { IconBook, IconHeadphones, IconPencil } from "@tabler/icons-react"
+import { IconBook, IconHeadphones, IconMicrophone, IconPencil } from "@tabler/icons-react"
 import { useExamBuilderState } from "./use-exam-builder-state"
 import { ExamBuilderSidebar } from "@/features/exams/components/exam-builder-sidebar"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -788,17 +788,22 @@ describe("ExamBuilderSidebar listening audio warning", () => {
       onDropSection: vi.fn(),
       dropTarget: null,
       dragIndex: null,
-      skillIcon: { listening: IconHeadphones, reading: IconBook, writing: IconPencil },
+      skillIcon: {
+        listening: IconHeadphones,
+        reading: IconBook,
+        writing: IconPencil,
+        speaking: IconMicrophone,
+      },
       skillLabel: SKILL_LABEL,
       maxParts: MAX_PARTS,
-      skillOrder: ["listening", "reading", "writing"] as const,
+      skillOrder: ["listening", "reading", "writing", "speaking"] as const,
     }
 
     const { container, rerender } = render(
       <TooltipProvider>
         <ExamBuilderSidebar
           {...commonProps}
-          skillOrder={["listening", "reading", "writing"]}
+          skillOrder={["listening", "reading", "writing", "speaking"]}
           exam={baseExam}
           grouped={[{ skill: "listening", sections: [{ section: baseExam.sections[0], index: 0 }] }]}
         />

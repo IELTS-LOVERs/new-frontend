@@ -17,6 +17,7 @@ export interface CollectionItem {
   readingCount: number
   listeningCount: number
   writingCount: number
+  speakingCount?: number
   createdAt: string
   updatedAt: string
 }
@@ -34,6 +35,7 @@ export interface CollectionTreeNode {
   readingCount: number
   listeningCount: number
   writingCount: number
+  speakingCount?: number
   children: Array<{
     _id: string
     name: string
@@ -47,6 +49,7 @@ export interface CollectionTreeNode {
     readingCount: number
     listeningCount: number
     writingCount: number
+    speakingCount?: number
   }>
 }
 
@@ -59,7 +62,7 @@ export interface CollectionDetailExam {
   durationMinutes: number
   sections: Array<{
     _id: string
-    skill: "listening" | "reading" | "writing"
+    skill: SkillType
     part: number
     title?: string
   }>

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import TeacherSubmissionsPage from "./page"
 import { useSubmissionsQuery } from "@/hooks/use-attempts"
-import { usePendingGradingQuery } from "@/hooks/use-grading"
+import { usePendingGradingQuery, usePendingSpeakingQuery } from "@/hooks/use-grading"
 import { useClassesQuery } from "@/hooks/use-classes"
 import type { PendingWritingSubmission, TeacherSubmissionItem } from "@/lib/api/types"
 
@@ -58,6 +58,7 @@ vi.mock("@/hooks/use-attempts", () => ({
 
 vi.mock("@/hooks/use-grading", () => ({
   usePendingGradingQuery: vi.fn(),
+  usePendingSpeakingQuery: vi.fn(),
 }))
 
 vi.mock("@/hooks/use-classes", () => ({
@@ -123,6 +124,26 @@ describe("TeacherSubmissionsPage (/teacher/submissions)", () => {
       error: null,
       refetch: vi.fn(),
     } as unknown as ReturnType<typeof usePendingGradingQuery>)
+
+    vi.mocked(usePendingSpeakingQuery).mockReturnValue({
+      data: {
+        items: [
+          {
+            attemptId: "att-sp-1",
+            studentName: "Pham Minh D",
+            studentEmail: "d@example.com",
+            examTitle: "Speaking Mock Full 1",
+            submittedAt: "2026-11-25T11:00:00Z",
+            hasSuspiciousActivity: false,
+          },
+        ],
+        totalPending: 1,
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof usePendingSpeakingQuery>)
 
     vi.mocked(useSubmissionsQuery).mockImplementation((params) => {
       if (params?.suspicious === "true") {
@@ -293,5 +314,53 @@ describe("TeacherSubmissionsPage (/teacher/submissions)", () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it("hiển thị huy hiệu 'Đang chấm bởi ...' trên hàng đang có activeClaim", () => {
+    queryStore.set("tab", "pending_writing")
+    vi.mocked(usePendingGradingQuery).mockReturnValue({
+      data: {
+        items: [
+          {
+            attemptId: "att-claimed",
+            studentName: "Le Thi C",
+            studentEmail: "c@example.com",
+            examTitle: "Writing Mock 2",
+            submittedAt: "2026-11-25T10:00:00Z",
+            hasSuspiciousActivity: false,
+            activeClaim: {
+              teacherId: "t-2",
+              teacherName: "Cô Lan",
+              claimedAt: "2026-11-25T10:05:00Z",
+              expiresAt: "2026-11-25T10:10:00Z",
+            },
+          },
+        ],
+        totalPending: 1,
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof usePendingGradingQuery>)
+
+    render(<TeacherSubmissionsPage />)
+
+    expect(screen.getByText(/Đang chấm bởi Cô Lan/i)).toBeTruthy()
+  })
+
+  it("hiển thị tab Chờ chấm Speaking và điều hướng sang /teacher/grading/speaking/[attemptId]", () => {
+    queryStore.set("tab", "pending_speaking")
+
+    render(<TeacherSubmissionsPage />)
+
+    expect(usePendingSpeakingQuery).toHaveBeenCalled()
+    expect(useSubmissionsQuery).toHaveBeenCalledWith(expect.anything(), false)
+    expect(screen.getByText("Pham Minh D")).toBeTruthy()
+
+    const links = screen.getAllByRole("link", { name: /Chấm ngay|Bắt đầu chấm bài/i })
+    expect(links.some((a) => a.getAttribute("href") === "/teacher/grading/speaking/att-sp-1")).toBe(
+      true
+    )
   })
 })

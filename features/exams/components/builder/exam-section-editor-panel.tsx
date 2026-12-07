@@ -15,6 +15,7 @@ import { RichTextFormatBar } from "@/features/exam-engine/components/rich-text-f
 import { SectionMetaCard } from "./section-meta-card"
 import { SectionGroupsSection } from "./section-groups-section"
 import { WritingTaskEditorCard } from "./writing-task-editor-card"
+import { SpeakingSectionEditorCard } from "./speaking-section-editor-card"
 
 export interface ExamSectionEditorPanelProps {
   workspaceRef: React.RefObject<HTMLDivElement | null>
@@ -118,6 +119,18 @@ export function ExamSectionEditorPanel({
           onRemoveSectionMedia={onRemoveSectionMedia}
           onOpenImagePicker={onOpenImagePicker}
         />
+      ) : active.skill === "speaking" ? (
+        <SpeakingSectionEditorCard
+          exam={exam}
+          active={active}
+          activeIndex={activeIndex}
+          examReadonly={examReadonly}
+          numbering={numbering}
+          skillIcon={skillIcon}
+          onRequestRemoveSection={onRequestRemoveSection}
+          onUpdateSection={onUpdateSection}
+          onUpdateSectionPart={onUpdateSectionPart}
+        />
       ) : (
         <>
           <SectionMetaCard
@@ -142,6 +155,7 @@ export function ExamSectionEditorPanel({
             active={active}
             examReadonly={examReadonly}
             numbering={numbering}
+            richMedia={exam.richMedia}
             savingBankId={savingBankId}
             onOpenBank={onOpenBank}
             onOpenGroupTypePicker={onOpenGroupTypePicker}

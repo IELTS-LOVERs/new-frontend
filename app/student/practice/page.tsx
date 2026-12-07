@@ -19,6 +19,10 @@ import type { PracticeCatalogItem } from "@/lib/api/types"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import { useAuthStore } from "@/stores/auth.store"
 
+type HistoryDrawerTarget =
+  | { mode: "skill" }
+  | { mode: "exam"; examId: string; examTitle: string }
+
 export default function StudentPracticePage() {
   const authUser = useAuthStore((s) => s.user)
   const isPremiumUser =
@@ -26,6 +30,9 @@ export default function StudentPracticePage() {
 
   const [upgradeModalOpen, setUpgradeModalOpen] = React.useState(false)
   const [historyOpen, setHistoryOpen] = React.useState(false)
+  const [historyTarget, setHistoryTarget] = React.useState<HistoryDrawerTarget>({
+    mode: "skill",
+  })
   const [startTarget, setStartTarget] =
     React.useState<StartExamDialogTarget | null>(null)
   const [startDialogOpen, setStartDialogOpen] = React.useState(false)
@@ -39,6 +46,20 @@ export default function StudentPracticePage() {
       previewItem: item,
     })
     setStartDialogOpen(true)
+  }, [])
+
+  const handleOpenSkillHistory = React.useCallback(() => {
+    setHistoryTarget({ mode: "skill" })
+    setHistoryOpen(true)
+  }, [])
+
+  const handleOpenExamHistory = React.useCallback((item: PracticeCatalogItem) => {
+    setHistoryTarget({
+      mode: "exam",
+      examId: item.examId,
+      examTitle: item.title,
+    })
+    setHistoryOpen(true)
   }, [])
 
   const headerActions = ENABLE_PREMIUM_TIERS ? (
@@ -70,7 +91,7 @@ export default function StudentPracticePage() {
 
       <PracticeFilterBar
         activeSkill={catalog.activeSkill}
-        speakingTabActive={false}
+        speakingTabActive={catalog.speakingTabActive}
         onSelectSkill={catalog.selectSkill}
         onSelectSpeaking={catalog.activateSpeakingTab}
         subPart={catalog.subPart}
@@ -78,6 +99,11 @@ export default function StudentPracticePage() {
         questionType={catalog.questionType}
         questionTypeOptions={catalog.questionTypeOptions}
         onSelectQuestionType={catalog.setQuestionType}
+        questionTypes={catalog.questionTypes}
+        onSelectQuestionTypes={catalog.setQuestionTypes}
+        topic={catalog.topic}
+        topicOptions={catalog.topicOptions}
+        onSelectTopic={catalog.setTopic}
         collectionName={catalog.collectionName}
         collectionOptions={catalog.collectionOptions}
         onSelectCollectionName={catalog.setCollectionName}
@@ -93,7 +119,7 @@ export default function StudentPracticePage() {
         displayCount={catalog.displayItems.length}
         activeFilterCount={catalog.activeFilterCount}
         onResetFilters={catalog.resetFilters}
-        onOpenHistory={() => setHistoryOpen(true)}
+        onOpenHistory={handleOpenSkillHistory}
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start">
@@ -110,6 +136,8 @@ export default function StudentPracticePage() {
 
         <PracticeCatalogGrid
           activeSkill={catalog.activeSkill}
+          speakingTabActive={catalog.speakingTabActive}
+          activeFilterCount={catalog.activeFilterCount}
           isLoading={catalog.isLoading}
           catalogError={catalog.catalogError}
           displayItems={catalog.displayItems}
@@ -120,6 +148,7 @@ export default function StudentPracticePage() {
           onResetFilters={catalog.resetFilters}
           onStartPractice={handleStartPractice}
           onRequestUpgrade={() => setUpgradeModalOpen(true)}
+          onOpenExamHistory={handleOpenExamHistory}
           onRetry={catalog.refetch}
         />
       </div>
@@ -128,6 +157,11 @@ export default function StudentPracticePage() {
         open={historyOpen}
         onOpenChange={setHistoryOpen}
         activeSkill={catalog.activeSkill}
+        mode={historyTarget.mode}
+        examId={historyTarget.mode === "exam" ? historyTarget.examId : undefined}
+        examTitle={
+          historyTarget.mode === "exam" ? historyTarget.examTitle : undefined
+        }
       />
 
       <StartExamDialog

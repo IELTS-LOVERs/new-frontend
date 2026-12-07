@@ -70,11 +70,28 @@ const ALL_BACKEND_STANDARD_ERROR_CODES = [
   "CONFLICT",
   "TOO_MANY_REQUESTS",
   "INTERNAL_SERVER_ERROR",
+  "SCORE_HIDDEN",
+  "TEACHER_MODE_FORBIDDEN",
+  "AI_DISABLED",
+  "AI_QUOTA_EXCEEDED",
+  "AI_JOB_IN_PROGRESS",
+  "AI_PROVIDER_UNAVAILABLE",
+  "AI_INVALID_RESPONSE",
+  "IMPORT_UNSUPPORTED_FILE",
+  "IMPORT_PARSE_FAILED",
+  "IMPORT_ALREADY_COMMITTED",
+  "REVISION_CONFLICT",
+  "RECORDING_INVALID",
+  "LESSON_STEP_UNAVAILABLE",
+  "DISCUSSION_LOCKED",
+  "PLACEMENT_ALREADY_COMPLETED",
+  "PLAN_INPUT_INVALID",
+  "COURSE_LESSON_LOCKED",
 ] as const
 
 describe("ERROR_CODE_VI_MAP", () => {
-  it("maps every single one of the 62 backend StandardErrorCode values plus client transport codes", () => {
-    expect(ALL_BACKEND_STANDARD_ERROR_CODES).toHaveLength(62)
+  it("maps every single one of the 79 backend StandardErrorCode values plus client transport codes", () => {
+    expect(ALL_BACKEND_STANDARD_ERROR_CODES).toHaveLength(79)
     for (const code of ALL_BACKEND_STANDARD_ERROR_CODES) {
       expect(ERROR_CODE_VI_MAP[code]).toBeTruthy()
     }

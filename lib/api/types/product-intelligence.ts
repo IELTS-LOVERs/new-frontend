@@ -31,6 +31,15 @@ export interface SpeakingEvaluationItem {
   studentId?: string
   teacherId?: string
   audioMediaId?: string | null
+  attemptId?: string
+  examId?: string
+  source?: "class_session" | "attempt"
+  countsTowardBand?: boolean
+  perQuestion?: Array<{
+    questionId: string
+    note?: string
+    markers?: Array<{ atSec: number; note: string }>
+  }>
 }
 
 export interface StudentDashboardIntelligence {
@@ -306,6 +315,39 @@ export interface ExamAnalyticsIntelligence {
 
 export type WritingTask1Criteria = { ta: number; cc: number; lr: number; gra: number }
 export type WritingTask2Criteria = { tr: number; cc: number; lr: number; gra: number }
+
+export interface Task1CriteriaComments {
+  ta?: string
+  cc?: string
+  lr?: string
+  gra?: string
+}
+
+export interface Task2CriteriaComments {
+  tr?: string
+  cc?: string
+  lr?: string
+  gra?: string
+}
+
+export type GradingClaimKind = "writing" | "speaking"
+
+export interface ActiveGradingClaimSummary {
+  teacherId: string
+  teacherName: string
+  claimedAt: string
+  expiresAt: string
+}
+
+export interface GradingClaim {
+  attemptId: string
+  kind: GradingClaimKind
+  teacherId: string
+  teacherName: string
+  claimedAt: string
+  expiresAt: string
+  heldByMe: boolean
+}
 
 export interface WritingStudentContext {
   targetBand: number | null

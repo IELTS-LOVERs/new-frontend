@@ -16,7 +16,9 @@ import { QueryError } from "@/components/shared/query-states"
 import { formatBand } from "@/lib/format"
 import { StudentMilestoneCard } from "@/features/students/components/student-milestone-card"
 import { useStudentProgressQuery } from "@/hooks/use-analytics"
+import { isGraderModeUser } from "@/lib/api/grading"
 import type { ClassRosterStudent } from "@/lib/api/types"
+import { useAuthStore } from "@/stores/auth.store"
 
 /**
  * Sheet tiến độ cá nhân học sinh — dùng chung cho trang analytics và trang lớp.
@@ -29,6 +31,8 @@ export function StudentProgressSheet({
   student: ClassRosterStudent | null
   onClose: () => void
 }) {
+  const user = useAuthStore((s) => s.user)
+  const isGrader = isGraderModeUser(user)
   const progressQuery = useStudentProgressQuery(student?.id, !!student)
   const points = progressQuery.data?.points ?? []
   const chartPoints = points.filter(
@@ -132,6 +136,8 @@ export function StudentProgressSheet({
                 email: student.email,
               }}
               tracking={progressQuery.data.studentTracking}
+              canEdit={!isGrader}
+              hideSensitiveFields={isGrader}
               compact
             />
           )}

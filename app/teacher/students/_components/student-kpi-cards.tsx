@@ -13,6 +13,7 @@ export interface StudentKpiCardsProps {
   pendingCount: number
   unassignedCount: number
   classesCount: number
+  readOnly?: boolean
 }
 
 export function StudentKpiCards({
@@ -20,7 +21,27 @@ export function StudentKpiCards({
   pendingCount,
   unassignedCount,
   classesCount,
+  readOnly = false,
 }: StudentKpiCardsProps) {
+  if (readOnly) {
+    return (
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+        <StatCard
+          label="Học viên trong phạm vi"
+          value={totalStudents}
+          icon={IconUsers}
+          hint="Được phân công chấm bài"
+        />
+        <StatCard
+          label="Lớp được phân công"
+          value={classesCount}
+          icon={IconUser}
+          hint="Lớp thuộc phạm vi chấm"
+        />
+      </div>
+    )
+  }
+
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
       <StatCard

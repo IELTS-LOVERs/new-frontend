@@ -9,6 +9,7 @@ import {
   IconLink,
   IconMapPin,
   IconMessageCircle,
+  IconMicrophone,
   IconNote,
   IconPencil,
   IconSearch,
@@ -25,6 +26,7 @@ export const CATEGORY_ICON: Record<string, TablerIcon> = {
   "Gán nhãn": IconMapPin,
   "Trả lời ngắn": IconMessageCircle,
   "Viết (Writing)": IconBallpen,
+  "Nói (Speaking)": IconMicrophone,
 }
 
 export interface QuestionTypeMeta {
@@ -166,5 +168,23 @@ export const QUESTION_TYPE_DETAILS: Record<
     skills: ["writing"],
     icon: IconBallpen,
     keywords: ["writing 2", "task 2", "essay", "nghi luan", "bai luan"],
+  },
+  speaking_part_1: {
+    description: "Phỏng vấn ngắn theo các chủ đề quen thuộc (giới hạn thời gian trả lời mỗi câu).",
+    skills: ["speaking"],
+    icon: IconMicrophone,
+    keywords: ["speaking 1", "part 1", "interview", "phong van", "noi"],
+  },
+  speaking_part_2: {
+    description: "Nói độc thoại theo Cue Card (1 phút chuẩn bị, tối đa 2 phút trình bày).",
+    skills: ["speaking"],
+    icon: IconMicrophone,
+    keywords: ["speaking 2", "part 2", "cue card", "doc thoai", "noi"],
+  },
+  speaking_part_3: {
+    description: "Thảo luận chuyên sâu các câu hỏi mở rộng liên quan đến chủ đề Part 2.",
+    skills: ["speaking"],
+    icon: IconMicrophone,
+    keywords: ["speaking 3", "part 3", "discussion", "thao luan", "noi"],
   },
 }

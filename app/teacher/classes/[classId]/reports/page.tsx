@@ -18,7 +18,9 @@ import { Button } from "@/components/ui/button"
 import { useClassDetailQuery } from "@/hooks/use-classes"
 import { useClassWeeklyReportQuery } from "@/hooks/use-practice"
 import { formatApiError } from "@/lib/api/error-messages"
+import { isGraderModeUser } from "@/lib/api/grading"
 import { downloadWeeklyReportCsvApi } from "@/lib/api/practice"
+import { useAuthStore } from "@/stores/auth.store"
 import { IndividualWeeklySheet } from "./_components/individual-weekly-sheet"
 import { WeeklyReportControls } from "./_components/weekly-report-controls"
 import { WeeklyReportTable } from "./_components/weekly-report-table"
@@ -48,6 +50,8 @@ function shiftWeek(weekKey: string, deltaDays: number): string {
 export default function TeacherClassWeeklyReportPage() {
   const params = useParams<{ classId: string }>()
   const classId = params.classId
+  const user = useAuthStore((s) => s.user)
+  const isGrader = isGraderModeUser(user)
 
   const currentMonday = React.useMemo(() => getMonday(), [])
   const [weekStart, setWeekStart] = useQueryState(
@@ -56,7 +60,7 @@ export default function TeacherClassWeeklyReportPage() {
   )
 
   const classQuery = useClassDetailQuery(classId)
-  const reportQuery = useClassWeeklyReportQuery(classId, { weekStart })
+  const reportQuery = useClassWeeklyReportQuery(classId, { weekStart }, !isGrader)
 
   const report = reportQuery.data
   const className = classQuery.data?.name ?? report?.class.name ?? "Lớp học"
@@ -65,6 +69,34 @@ export default function TeacherClassWeeklyReportPage() {
   const [isExporting, setIsExporting] = React.useState(false)
   const [studentId, setStudentId] = React.useState<string | null>(null)
   const [filter, setFilter] = React.useState<"all" | "inactive" | "behind">("all")
+
+  if (isGrader) {
+    return (
+      <div className="mx-auto flex max-w-4xl flex-col gap-5">
+        <WorkspaceHeader
+          breadcrumbs={[
+            { label: "Lớp học", href: "/teacher/classes" },
+            { label: className, href: `/teacher/classes/${classId}` },
+            { label: "Báo cáo tuần" },
+          ]}
+          title="Báo cáo tuần"
+        />
+        <EmptyState
+          icon={IconUsers}
+          title="Không khả dụng ở chế độ chuyên chấm"
+          description="Tài khoản giáo viên chuyên chấm chỉ xem danh sách học viên và thống kê cơ bản của lớp."
+          action={
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/teacher/classes/${classId}`}>
+                <IconArrowLeft data-icon="inline-start" aria-hidden />
+                <span>Quay lại lớp học</span>
+              </Link>
+            </Button>
+          }
+        />
+      </div>
+    )
+  }
 
   const filteredStudents = report?.students.filter((row) => {
     if (filter === "behind") return row.completionRate != null && row.completionRate < 0.5

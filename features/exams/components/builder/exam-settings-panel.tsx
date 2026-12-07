@@ -1,11 +1,22 @@
 "use client"
 
+import * as React from "react"
 import Image from "next/image"
+import { Switch as SwitchPrimitive } from "radix-ui"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
 import {
@@ -13,12 +24,32 @@ import {
   IconPhoto,
   IconPlus,
   IconTrash,
+  IconX,
 } from "@tabler/icons-react"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 import type { BuilderExam } from "@/lib/api/types"
 import type { Issue } from "@/features/exams/lib/exam-issues"
 import { ExamScoringSettings } from "./exam-scoring-settings"
 import { ExamValidationIssuesCard } from "./exam-validation-issues-card"
+
+const SUGGESTED_TOPIC_TAGS = [
+  "education",
+  "technology",
+  "environment",
+  "health",
+  "work",
+  "society",
+  "crime",
+  "government",
+  "media",
+  "travel",
+  "family",
+  "culture",
+] as const
+
+function normalizeTopicTag(raw: string): string {
+  return raw.trim().toLowerCase().replace(/\s+/g, " ").slice(0, 40)
+}
 
 export interface ExamSettingsPanelProps {
   exam: BuilderExam
@@ -53,6 +84,32 @@ export function ExamSettingsPanel({
   onOpenBannerPicker,
   onSelectSection,
 }: ExamSettingsPanelProps) {
+  const [topicInput, setTopicInput] = React.useState("")
+  const topicTags = exam.topicTags ?? []
+  const hasWritingSection = exam.sections.some((s) => s.skill === "writing")
+  const isPracticeWriting = exam.kind === "practice" && hasWritingSection
+  const blockClipboard = exam.writingDiscipline?.blockClipboard ?? true
+  const timeLimitMinutes = exam.writingDiscipline?.timeLimitMinutes
+  const [timeLimitDraft, setTimeLimitDraft] = React.useState<string>("")
+  const [isEditingTimeLimit, setIsEditingTimeLimit] = React.useState(false)
+
+  const handleToggleTopic = (tag: string) => {
+    const normalized = normalizeTopicTag(tag)
+    if (!normalized) return
+    if (topicTags.includes(normalized)) {
+      onUpdateExam({ topicTags: topicTags.filter((t) => t !== normalized) })
+    } else if (topicTags.length < 10) {
+      onUpdateExam({ topicTags: [...topicTags, normalized] })
+    }
+  }
+
+  const handleAddCustomTopic = () => {
+    const normalized = normalizeTopicTag(topicInput)
+    if (!normalized || topicTags.includes(normalized) || topicTags.length >= 10) return
+    onUpdateExam({ topicTags: [...topicTags, normalized] })
+    setTopicInput("")
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <Card className="border-border">
@@ -72,6 +129,58 @@ export function ExamSettingsPanel({
               className="h-9 font-sans text-sm tabular-nums"
             />
           </div>
+
+          <div className="flex flex-col gap-1.5 border-t border-border pt-3">
+            <Label htmlFor="exam-purpose-select" className="text-xs">
+              Mục đích đề
+            </Label>
+            <Select
+              value={exam.kind === "practice" ? "standard" : (exam.purpose ?? "standard")}
+              disabled={examReadonly || exam.kind === "practice"}
+              onValueChange={(value) =>
+                onUpdateExam({ purpose: value as "standard" | "placement" })
+              }
+            >
+              <SelectTrigger id="exam-purpose-select" className="w-full text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="standard">Đề tiêu chuẩn</SelectItem>
+                  <SelectItem value="placement">Kiểm tra đầu vào</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            {exam.kind === "practice" && (
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                Bài luyện tập luôn là đề tiêu chuẩn.
+              </p>
+            )}
+          </div>
+
+          {exam.kind === "practice" && (
+            <div className="flex items-start justify-between gap-3 border-t border-border pt-3">
+              <div className="flex flex-col gap-0.5">
+                <Label htmlFor="exam-discussion-enabled" className="cursor-pointer text-xs">
+                  Bật thảo luận (Practice)
+                </Label>
+                <p className="text-[11px] leading-snug text-muted-foreground">
+                  Cho phép học viên đặt câu hỏi và xem lời giải được ghim sau khi nộp bài.
+                </p>
+              </div>
+              <SwitchPrimitive.Root
+                id="exam-discussion-enabled"
+                checked={exam.discussionEnabled !== false}
+                disabled={examReadonly}
+                onCheckedChange={(checked) =>
+                  onUpdateExam({ discussionEnabled: checked })
+                }
+                className="peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-input transition-colors outline-hidden focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary"
+              >
+                <SwitchPrimitive.Thumb className="pointer-events-none block size-4 rounded-full bg-surface shadow-xs ring-0 transition-transform data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-0.5" />
+              </SwitchPrimitive.Root>
+            </div>
+          )}
 
           <div className="flex items-start gap-2.5 border-t border-border pt-3">
             <Checkbox
@@ -174,6 +283,193 @@ export function ExamSettingsPanel({
             onUpdateExam={onUpdateExam}
             onOpenBandDialog={onOpenBandDialog}
           />
+
+          {exam.kind === "practice" && (
+            <div className="flex flex-col gap-2 border-t border-border pt-3">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-semibold">Chủ đề (Topic tags)</Label>
+                <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                  {topicTags.length}/10
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {SUGGESTED_TOPIC_TAGS.map((tag) => {
+                  const active = topicTags.includes(tag)
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      disabled={examReadonly || (!active && topicTags.length >= 10)}
+                      onClick={() => handleToggleTopic(tag)}
+                      className={
+                        active
+                          ? "rounded-md border border-primary/50 bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary"
+                          : "rounded-md border border-border bg-surface px-2 py-0.5 text-[11px] text-muted-foreground hover:border-border-strong hover:text-foreground disabled:opacity-50"
+                      }
+                    >
+                      {tag}
+                    </button>
+                  )
+                })}
+              </div>
+              {topicTags.filter((t) => !SUGGESTED_TOPIC_TAGS.includes(t as (typeof SUGGESTED_TOPIC_TAGS)[number])).length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {topicTags
+                    .filter((t) => !SUGGESTED_TOPIC_TAGS.includes(t as (typeof SUGGESTED_TOPIC_TAGS)[number]))
+                    .map((tag) => (
+                      <Badge key={tag} variant="secondary" className="gap-1 px-2 py-0.5 text-[11px]">
+                        <span>{tag}</span>
+                        {!examReadonly && (
+                          <button
+                            type="button"
+                            aria-label={`Xóa chủ đề ${tag}`}
+                            onClick={() => handleToggleTopic(tag)}
+                            className="hover:text-destructive"
+                          >
+                            <IconX className="size-3" />
+                          </button>
+                        )}
+                      </Badge>
+                    ))}
+                </div>
+              )}
+              <div className="flex items-center gap-1.5">
+                <Input
+                  type="text"
+                  value={topicInput}
+                  disabled={examReadonly || topicTags.length >= 10}
+                  onChange={(e) => setTopicInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault()
+                      handleAddCustomTopic()
+                    }
+                  }}
+                  placeholder="Thêm chủ đề mới..."
+                  className="h-8 text-xs"
+                  maxLength={40}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={examReadonly || !topicInput.trim() || topicTags.length >= 10}
+                  onClick={handleAddCustomTopic}
+                  className="h-8 text-xs"
+                >
+                  Thêm
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {isPracticeWriting && (
+            <div className="flex flex-col gap-2.5 border-t border-border pt-3">
+              <Label className="text-xs font-semibold">Kỷ luật phòng viết (Writing)</Label>
+              <div className="flex items-start gap-2.5">
+                <Checkbox
+                  id="writing-block-clipboard"
+                  checked={blockClipboard}
+                  disabled={examReadonly}
+                  onCheckedChange={(checked) =>
+                    onUpdateExam({
+                      writingDiscipline: {
+                        ...(exam.writingDiscipline ?? {}),
+                        blockClipboard: checked === true,
+                      },
+                    })
+                  }
+                  className="mt-0.5"
+                />
+                <div className="flex flex-col gap-0.5">
+                  <Label htmlFor="writing-block-clipboard" className="cursor-pointer text-xs">
+                    Chặn sao chép / dán trong phòng viết
+                  </Label>
+                  <p className="text-[11px] leading-snug text-muted-foreground">
+                    Mặc định bật cho Writing luyện tập để hạn chế dán bài có sẵn.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="writing-time-limit" className="text-xs">
+                  Thời gian khuyến nghị (phút, 5–120)
+                </Label>
+                <Input
+                  id="writing-time-limit"
+                  type="number"
+                  min={5}
+                  max={120}
+                  value={isEditingTimeLimit ? timeLimitDraft : (timeLimitMinutes ?? "")}
+                  disabled={examReadonly}
+                  placeholder="Không giới hạn"
+                  onFocus={() => {
+                    setIsEditingTimeLimit(true)
+                    setTimeLimitDraft(
+                      timeLimitMinutes !== undefined ? String(timeLimitMinutes) : ""
+                    )
+                  }}
+                  onChange={(e) => {
+                    const raw = e.target.value
+                    setIsEditingTimeLimit(true)
+                    setTimeLimitDraft(raw)
+                    const trimmed = raw.trim()
+                    if (!trimmed) {
+                      onUpdateExam({
+                        writingDiscipline: {
+                          ...(exam.writingDiscipline ?? {}),
+                          timeLimitMinutes: undefined,
+                        },
+                      })
+                      return
+                    }
+                    const parsed = Number(trimmed)
+                    if (Number.isFinite(parsed)) {
+                      const rounded = Math.round(parsed)
+                      if (rounded >= 5 && rounded <= 120) {
+                        onUpdateExam({
+                          writingDiscipline: {
+                            ...(exam.writingDiscipline ?? {}),
+                            timeLimitMinutes: rounded,
+                          },
+                        })
+                      }
+                    }
+                  }}
+                  onBlur={() => {
+                    setIsEditingTimeLimit(false)
+                    const trimmed = timeLimitDraft.trim()
+                    if (!trimmed) {
+                      setTimeLimitDraft("")
+                      onUpdateExam({
+                        writingDiscipline: {
+                          ...(exam.writingDiscipline ?? {}),
+                          timeLimitMinutes: undefined,
+                        },
+                      })
+                      return
+                    }
+                    const parsed = Number(trimmed)
+                    if (Number.isFinite(parsed)) {
+                      const clamped = Math.max(5, Math.min(120, Math.round(parsed)))
+                      setTimeLimitDraft(String(clamped))
+                      onUpdateExam({
+                        writingDiscipline: {
+                          ...(exam.writingDiscipline ?? {}),
+                          timeLimitMinutes: clamped,
+                        },
+                      })
+                    } else {
+                      setTimeLimitDraft(
+                        timeLimitMinutes !== undefined ? String(timeLimitMinutes) : ""
+                      )
+                    }
+                  }}
+                  className="h-8 font-mono text-xs tabular-nums"
+                />
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-col gap-1.5">
             <Label className="text-xs">Mở lúc</Label>

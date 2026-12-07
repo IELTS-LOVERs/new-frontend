@@ -8,21 +8,36 @@ vi.mock("@/features/rich-text/lazy-editor", () => ({
   RichTextEditor: ({
     ariaLabel,
     legacyText,
+    value,
+    richMedia,
     disabled,
     onChange,
   }: {
     ariaLabel?: string
     legacyText?: string
+    value?: RichDoc | null
+    richMedia?: Record<string, string>
     disabled?: boolean
     onChange?: (doc: RichDoc, plainText: string) => void
   }) => (
     <textarea
+      data-testid="mock-rich-editor"
+      data-has-rich-media={richMedia ? String(Object.keys(richMedia).length) : "0"}
+      data-has-doc={value ? "true" : "false"}
       aria-label={ariaLabel ?? "Rich text editor"}
       value={legacyText ?? ""}
       disabled={disabled}
       onChange={(e) =>
         onChange?.(
-          { type: "doc", content: [] },
+          {
+            type: "doc",
+            content: [
+              {
+                type: "paragraph",
+                content: [{ type: "text", text: e.target.value }],
+              },
+            ],
+          },
           e.target.value
         )
       }
@@ -237,5 +252,59 @@ describe("QuestionItemList <Select> pool selectors", () => {
       name: "Chọn tiêu đề đúng từ danh sách:",
     }) as HTMLButtonElement
     expect(combobox.disabled).toBe(true)
+  })
+
+  it("renders RichTextEditor for explanation and emits both explanationDoc and explanation", () => {
+    const onUpdateQuestion = vi.fn()
+    render(
+      <QuestionItemList
+        {...makeProps({
+          richMedia: { m1: "https://cdn.example/img.png" },
+          onUpdateQuestion,
+        })}
+      />
+    )
+
+    const explEditor = screen.getByLabelText("Giải thích đáp án câu 1")
+    expect(explEditor.getAttribute("data-testid")).toBe("mock-rich-editor")
+    expect(explEditor.getAttribute("data-has-rich-media")).toBe("1")
+
+    fireEvent.change(explEditor, {
+      target: { value: "Xem dòng 4 đoạn A" },
+    })
+
+    expect(onUpdateQuestion).toHaveBeenCalledWith("q-1", {
+      explanationDoc: {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [{ type: "text", text: "Xem dòng 4 đoạn A" }],
+          },
+        ],
+      },
+      explanation: "Xem dòng 4 đoạn A",
+    })
+  })
+
+  it("falls back to plain Textarea for explanation when NEXT_PUBLIC_RICH_EDITOR=false", () => {
+    vi.stubEnv("NEXT_PUBLIC_RICH_EDITOR", "false")
+    try {
+      const onUpdateQuestion = vi.fn()
+      render(<QuestionItemList {...makeProps({ onUpdateQuestion })} />)
+
+      const explTextarea = screen.getByLabelText("Giải thích đáp án câu 1")
+      expect(explTextarea.getAttribute("data-testid")).toBeNull()
+
+      fireEvent.change(explTextarea, {
+        target: { value: "Plain explanation" },
+      })
+      expect(onUpdateQuestion).toHaveBeenCalledWith("q-1", {
+        explanation: "Plain explanation",
+        explanationDoc: null,
+      })
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 })

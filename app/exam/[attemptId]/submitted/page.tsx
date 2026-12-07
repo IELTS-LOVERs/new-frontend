@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import {
+  IconArrowRight,
   IconAward,
   IconCircleCheck,
   IconClock,
@@ -18,6 +19,7 @@ import { formatApiError } from "@/lib/api/error-messages"
 import { formatBand, formatDate, isRawAttemptScoring, SKILL_LABEL } from "@/lib/format"
 import { isAttemptScoreHidden } from "@/lib/score-format"
 import { useAttemptResultQuery } from "@/hooks/use-attempts"
+import { isOpenEndedSkill } from "@/features/exam-engine/lib/exam-flow"
 import { exitFullscreenSafe } from "@/features/exam-engine/lib/fullscreen"
 import type { AttemptResultDetail } from "@/lib/api/types"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -83,24 +85,32 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
   })
   const rawTotal = result.totalPoints ?? result.questionCount ?? 0
   const isWritingDetail = (d: AttemptResultDetail) =>
-    d.skill === "writing" || d.groupType?.startsWith("writing")
+    d.skill === "writing" || Boolean(d.groupType?.startsWith("writing"))
+  const isSpeakingDetail = (d: AttemptResultDetail) =>
+    d.skill === "speaking" || Boolean(d.groupType?.startsWith("speaking"))
+  const isOpenEndedDetail = (d: AttemptResultDetail) =>
+    isOpenEndedSkill(d.skill) || isWritingDetail(d) || isSpeakingDetail(d)
   const writingDetails = result.details.filter(isWritingDetail)
-  const objectiveCount = result.details.length - writingDetails.length
-  // Bài luyện tập chỉ có Writing (không có câu khách quan) → 0/0 vô nghĩa.
-  const writingOnly = writingDetails.length > 0 && objectiveCount === 0
+  const speakingDetails = result.details.filter(isSpeakingDetail)
+  const openEndedDetails = result.details.filter(isOpenEndedDetail)
+  const objectiveCount = result.details.length - openEndedDetails.length
+  // Bài luyện tập chỉ có Writing/Speaking (không có câu khách quan) → 0/0 vô nghĩa.
+  const openEndedOnly = openEndedDetails.length > 0 && objectiveCount === 0
+  const writingOnly = writingDetails.length > 0 && speakingDetails.length === 0 && objectiveCount === 0
+  const speakingOnly = speakingDetails.length > 0 && writingDetails.length === 0 && objectiveCount === 0
   const fallbackCorrect = isScoreHidden
     ? 0
-    : result.details.filter((d) => !isWritingDetail(d) && d.isCorrect).length
+    : result.details.filter((d) => !isOpenEndedDetail(d) && d.isCorrect).length
   const fallbackBlank = isScoreHidden
     ? 0
     : result.details.filter(
-        (d) => !isWritingDetail(d) && (!d.studentAnswer || d.studentAnswer.trim() === "")
+        (d) => !isOpenEndedDetail(d) && (!d.studentAnswer || d.studentAnswer.trim() === "")
       ).length
   const fallbackWrong = isScoreHidden
     ? 0
     : result.details.filter(
         (d) =>
-          !isWritingDetail(d) &&
+          !isOpenEndedDetail(d) &&
           !!d.studentAnswer &&
           d.studentAnswer.trim() !== "" &&
           !d.isCorrect
@@ -115,6 +125,15 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
   const writingGraded = !!result.writingReview
   const hasWriting = writingDetails.length > 0 || result.writingReview != null
   const isWritingPending = hasWriting && !writingGraded
+  const speakingBandValue =
+    result.scores?.speakingBand ?? result.speakingEvaluation?.overallBand ?? null
+  const speakingGraded = !!result.speakingEvaluation || result.scores?.speakingBand != null
+  const hasSpeaking =
+    speakingDetails.length > 0 ||
+    result.speakingEvaluation != null ||
+    result.scores?.speakingBand != null
+  const isSpeakingPending = hasSpeaking && !speakingGraded
+  const hasPendingOpenEnded = isWritingPending || isSpeakingPending
   const submittedAt = formatDate(result.submittedAt ?? null)
   const examTitle = result.examTitle ?? "Bài thi"
   const pacing = isScoreHidden ? undefined : result.pacingDiagnosis
@@ -122,19 +141,35 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
   const sections = isScoreHidden ? [] : (result.sectionBreakdown ?? [])
 
   const bands = [
-    { label: "Listening", value: result.scores?.listeningBand, pending: false },
-    { label: "Reading", value: result.scores?.readingBand, pending: false },
+    { label: "Listening", value: result.scores?.listeningBand, pendingLabel: null as string | null },
+    { label: "Reading", value: result.scores?.readingBand, pendingLabel: null as string | null },
     {
       label: "Writing",
       value: writingGraded ? result.scores?.writingBand : null,
-      pending: isWritingPending,
+      pendingLabel: isWritingPending ? "Chờ chấm Writing" : null,
     },
+    ...(hasSpeaking
+      ? [
+          {
+            label: "Speaking",
+            value: speakingGraded ? speakingBandValue : null,
+            pendingLabel: isSpeakingPending ? "Chờ chấm Speaking" : null,
+          },
+        ]
+      : []),
     {
       label: "Tổng điểm",
-      value: isWritingPending ? null : result.scores?.overallBand,
-      pending: isWritingPending,
+      value: hasPendingOpenEnded ? null : result.scores?.overallBand,
+      pendingLabel: isWritingPending
+        ? "Chờ chấm Writing"
+        : isSpeakingPending
+          ? "Chờ chấm Speaking"
+          : null,
     },
   ]
+
+  const postLessonSteps = !isScoreHidden ? (result.postLessonSteps ?? []) : []
+  const firstPostStep = postLessonSteps[0] ?? null
 
   return (
     <div className="flex min-h-screen flex-col bg-muted/20">
@@ -186,16 +221,20 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
                 Giáo viên đã ẩn điểm số và đáp án sau khi nộp bài. Bạn vẫn có thể
                 xem lại đề thi và câu trả lời đã chọn ở trang kết quả.
               </div>
-            ) : isRawResult && writingOnly ? (
+            ) : isRawResult && openEndedOnly ? (
               <div className="flex flex-col items-center gap-1 rounded-lg border border-border bg-card py-6">
                 <span className="text-[11px] font-medium text-muted-foreground">
-                  Số bài viết
+                  {speakingOnly ? "Số câu Speaking" : writingOnly ? "Số bài viết" : "Số câu tự luận"}
                 </span>
                 <span className="text-xl font-semibold tracking-[-0.03em] tabular-nums text-primary">
-                  {writingDetails.length}
+                  {openEndedDetails.length}
                 </span>
                 <span className="text-[11px] text-muted-foreground">
-                  Giáo viên chấm
+                  {speakingOnly && speakingGraded && speakingBandValue != null
+                    ? `Band ${formatBand(speakingBandValue)}`
+                    : speakingOnly
+                      ? "Đã ghi nhận bản thu âm"
+                      : "Giáo viên chấm"}
                 </span>
               </div>
             ) : isRawResult ? (
@@ -233,7 +272,7 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className={hasSpeaking ? "grid grid-cols-2 gap-3 sm:grid-cols-5" : "grid grid-cols-2 gap-3 sm:grid-cols-4"}>
                 {bands.map((b) => (
                   <div
                     key={b.label}
@@ -243,9 +282,9 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
                     <span className="text-xl font-semibold tracking-[-0.03em] tabular-nums text-foreground">
                       {formatBand(b.value)}
                     </span>
-                    {b.pending && (
+                    {b.pendingLabel && (
                       <span className="text-[10px] font-medium text-[var(--warning)]">
-                        Chờ chấm Writing
+                        {b.pendingLabel}
                       </span>
                     )}
                   </div>
@@ -267,6 +306,24 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
                 <IconAward size={16} className="mt-0.5 text-primary" />
                 <p className="text-xs text-foreground/90">
                   Bài Writing đã được chấm. Xem nhận xét chi tiết của giáo viên ở trang kết quả.
+                </p>
+              </div>
+            )}
+            {!isScoreHidden && hasSpeaking && !speakingGraded && (
+              <div className="flex items-start gap-2.5 rounded-lg border border-[var(--warning)]/30 bg-[var(--warning-bg)] p-3.5">
+                <IconClock size={16} className="mt-0.5 text-[var(--warning)]" />
+                <p className="text-xs text-foreground/90">
+                  {isPractice
+                    ? "Bản ghi âm Speaking đã được lưu. Bạn có thể xem lại và chấm bằng AI tại trang Kết quả."
+                    : "Chờ chấm Speaking. Giáo viên sẽ nghe bản ghi âm và cập nhật điểm tại trang Kết quả."}
+                </p>
+              </div>
+            )}
+            {!isScoreHidden && hasSpeaking && speakingGraded && (
+              <div className="flex items-start gap-2.5 rounded-lg border border-primary/20 bg-primary/5 p-3.5">
+                <IconAward size={16} className="mt-0.5 text-primary" />
+                <p className="text-xs text-foreground/90">
+                  Phần thi Speaking đã được chấm (Band {formatBand(speakingBandValue)}). Xem nhận xét chi tiết ở trang kết quả.
                 </p>
               </div>
             )}
@@ -311,8 +368,20 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
           </section>
         )}
 
-        <div className="flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
-          <Button asChild className="gap-2 font-semibold sm:min-w-48">
+        <div className="flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
+          {firstPostStep && (
+            <Button asChild className="gap-2 font-semibold sm:min-w-52">
+              <Link href={`/exam/${attemptId}/lesson?step=${firstPostStep}`}>
+                <span>Tiếp tục bài học sau khi nộp</span>
+                <IconArrowRight size={16} aria-hidden />
+              </Link>
+            </Button>
+          )}
+          <Button
+            asChild
+            variant={firstPostStep ? "outline" : "default"}
+            className="gap-2 font-semibold sm:min-w-48"
+          >
             <Link href={`/student/results/${attemptId}`}>
               <IconAward size={16} />
               {isScoreHidden ? "Xem lại bài làm" : "Xem kết quả và bài làm"}

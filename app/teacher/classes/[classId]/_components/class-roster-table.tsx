@@ -34,6 +34,7 @@ import { formatBand } from "@/lib/format"
 
 export interface ClassRosterTableProps {
   roster: ClassRosterStudent[]
+  readOnly?: boolean
   onOpenAddStudents: () => void
   onSelectStudent: (student: ClassRosterStudent) => void
   onAssignStudent: (studentId: string) => void
@@ -42,6 +43,7 @@ export interface ClassRosterTableProps {
 
 export function ClassRosterTable({
   roster,
+  readOnly = false,
   onOpenAddStudents,
   onSelectStudent,
   onAssignStudent,
@@ -52,12 +54,18 @@ export function ClassRosterTable({
       <EmptyState
         icon={IconUserPlus}
         title="Lớp chưa có học sinh"
-        description="Mời học sinh bằng mã lớp hoặc thêm trực tiếp qua danh sách email."
+        description={
+          readOnly
+            ? "Lớp học hiện chưa có học sinh nào."
+            : "Mời học sinh bằng mã lớp hoặc thêm trực tiếp qua danh sách email."
+        }
         action={
-          <Button variant="default" size="sm" onClick={onOpenAddStudents}>
-            <IconUserPlus data-icon="inline-start" aria-hidden />
-            <span>Thêm học sinh</span>
-          </Button>
+          !readOnly ? (
+            <Button variant="default" size="sm" onClick={onOpenAddStudents}>
+              <IconUserPlus data-icon="inline-start" aria-hidden />
+              <span>Thêm học sinh</span>
+            </Button>
+          ) : undefined
         }
       />
     )
@@ -149,21 +157,27 @@ export function ClassRosterTable({
                           Xem tiến độ
                         </Link>
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => onAssignStudent(student.id)}>
-                        <IconChecklist aria-hidden />
-                        Giao bài riêng
-                      </DropdownMenuItem>
+                      {!readOnly && (
+                        <DropdownMenuItem onClick={() => onAssignStudent(student.id)}>
+                          <IconChecklist aria-hidden />
+                          Giao bài riêng
+                        </DropdownMenuItem>
+                      )}
                     </DropdownMenuGroup>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuGroup>
-                      <DropdownMenuItem
-                        variant="destructive"
-                        onClick={() => onRequestRemove(student)}
-                      >
-                        <IconUserMinus aria-hidden />
-                        Xoá khỏi lớp
-                      </DropdownMenuItem>
-                    </DropdownMenuGroup>
+                    {!readOnly && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuGroup>
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onClick={() => onRequestRemove(student)}
+                          >
+                            <IconUserMinus aria-hidden />
+                            Xoá khỏi lớp
+                          </DropdownMenuItem>
+                        </DropdownMenuGroup>
+                      </>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </TableCell>

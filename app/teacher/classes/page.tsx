@@ -27,7 +27,9 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useClassesQuery, useDeleteClassMutation } from "@/hooks/use-classes"
 import { ApiError } from "@/lib/api/client"
 import { formatApiError } from "@/lib/api/error-messages"
+import { isGraderModeUser } from "@/lib/api/grading"
 import type { ClassSummary } from "@/lib/api/types"
+import { useAuthStore } from "@/stores/auth.store"
 import { ClassListMobileCards } from "./_components/class-list-mobile-cards"
 import { ClassListTable } from "./_components/class-list-table"
 import { CreateClassDialog } from "./_components/create-class-dialog"
@@ -39,6 +41,8 @@ import { EditClassDialog } from "./_components/edit-class-dialog"
 import { computeClassListStats, filterClasses } from "./class-list-helpers"
 
 export default function TeacherClassesPage() {
+  const user = useAuthStore((s) => s.user)
+  const isGrader = isGraderModeUser(user)
   const [searchQuery, setSearchQuery] = React.useState("")
   const [copiedCode, setCopiedCode] = React.useState<string | null>(null)
   const copyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -56,7 +60,7 @@ export default function TeacherClassesPage() {
   const lastHandledActionRef = React.useRef("")
 
   React.useEffect(() => {
-    if (action !== "create") {
+    if (isGrader || action !== "create") {
       lastHandledActionRef.current = ""
       return
     }
@@ -64,7 +68,7 @@ export default function TeacherClassesPage() {
     lastHandledActionRef.current = "create"
     setIsCreateOpen(true)
     void setAction(null, { history: "replace" })
-  }, [action, setAction])
+  }, [action, isGrader, setAction])
 
   const [assigningClassId, setAssigningClassId] = React.useState<string | null>(null)
   const [editingClass, setEditingClass] = React.useState<ClassSummary | null>(null)
@@ -125,18 +129,24 @@ export default function TeacherClassesPage() {
           { label: "Tổng quan", href: "/teacher" },
           { label: "Lớp học" },
         ]}
-        title="Quản lý Lớp học"
-        description="Quản lý danh sách lớp, chia sẻ mã mời học sinh và theo dõi kết quả đào tạo"
+        title={isGrader ? "Lớp học được phân công" : "Quản lý Lớp học"}
+        description={
+          isGrader
+            ? "Xem danh sách lớp và tiến độ học viên trong phạm vi phân công chấm bài."
+            : "Quản lý danh sách lớp, chia sẻ mã mời học sinh và theo dõi kết quả đào tạo"
+        }
         actions={
-          <Button
-            variant="default"
-            size="sm"
-            className="font-semibold"
-            onClick={() => setIsCreateOpen(true)}
-          >
-            <IconPlus data-icon="inline-start" aria-hidden />
-            <span>Tạo lớp học mới</span>
-          </Button>
+          !isGrader ? (
+            <Button
+              variant="default"
+              size="sm"
+              className="font-semibold"
+              onClick={() => setIsCreateOpen(true)}
+            >
+              <IconPlus data-icon="inline-start" aria-hidden />
+              <span>Tạo lớp học mới</span>
+            </Button>
+          ) : undefined
         }
       />
 
@@ -246,14 +256,16 @@ export default function TeacherClassesPage() {
           description={
             searchQuery
               ? `Không tìm thấy lớp học nào khớp với từ khóa "${searchQuery}".`
-              : "Tạo lớp đầu tiên để mời học sinh."
+              : isGrader
+                ? "Chưa có lớp học nào được phân công cho bạn."
+                : "Tạo lớp đầu tiên để mời học sinh."
           }
           action={
             searchQuery ? (
               <Button variant="outline" size="sm" onClick={() => setSearchQuery("")}>
                 Xóa tìm kiếm
               </Button>
-            ) : (
+            ) : !isGrader ? (
               <Button
                 variant="default"
                 size="sm"
@@ -263,7 +275,7 @@ export default function TeacherClassesPage() {
                 <IconPlus data-icon="inline-start" aria-hidden />
                 <span>Tạo lớp học mới</span>
               </Button>
-            )
+            ) : undefined
           }
         />
       ) : (
@@ -275,6 +287,7 @@ export default function TeacherClassesPage() {
             onAssign={(cls) => setAssigningClassId(cls.id)}
             onEdit={setEditingClass}
             onDelete={setDeletingClass}
+            readOnly={isGrader}
           />
           <ClassListMobileCards
             classes={filteredClasses}
@@ -283,33 +296,38 @@ export default function TeacherClassesPage() {
             onAssign={(cls) => setAssigningClassId(cls.id)}
             onEdit={setEditingClass}
             onDelete={setDeletingClass}
+            readOnly={isGrader}
           />
         </>
       )}
 
-      <AssignDialog
-        open={assigningClassId !== null}
-        onOpenChange={(open) => {
-          if (!open) setAssigningClassId(null)
-        }}
-        initialClassId={assigningClassId ?? undefined}
-      />
+      {!isGrader && (
+        <>
+          <AssignDialog
+            open={assigningClassId !== null}
+            onOpenChange={(open) => {
+              if (!open) setAssigningClassId(null)
+            }}
+            initialClassId={assigningClassId ?? undefined}
+          />
 
-      <CreateClassDialog open={isCreateOpen} onOpenChange={setIsCreateOpen} />
+          <CreateClassDialog open={isCreateOpen} onOpenChange={setIsCreateOpen} />
 
-      <EditClassDialog editingClass={editingClass} onClose={() => setEditingClass(null)} />
+          <EditClassDialog editingClass={editingClass} onClose={() => setEditingClass(null)} />
 
-      <DeleteClassDialog
-        deletingClass={deletingClass}
-        isPending={deleteMutation.isPending}
-        onClose={() => setDeletingClass(null)}
-        onConfirm={handleConfirmDelete}
-      />
+          <DeleteClassDialog
+            deletingClass={deletingClass}
+            isPending={deleteMutation.isPending}
+            onClose={() => setDeletingClass(null)}
+            onConfirm={handleConfirmDelete}
+          />
 
-      <DeleteClassBlockedDialog
-        deleteBlocked={deleteBlocked}
-        onClose={() => setDeleteBlocked(null)}
-      />
+          <DeleteClassBlockedDialog
+            deleteBlocked={deleteBlocked}
+            onClose={() => setDeleteBlocked(null)}
+          />
+        </>
+      )}
     </div>
   )
 }

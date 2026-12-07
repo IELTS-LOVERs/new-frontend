@@ -33,6 +33,7 @@ const sectionWithAudio: CandidateSection = {
   part: 1,
   title: "Part 1",
   instructions: "Listen carefully.",
+  audioIntroEndSeconds: 18,
   media: [
     {
       id: "audio-1",
@@ -93,6 +94,7 @@ describe("ListeningSection", () => {
         audioScope: "attempt-1",
         scopeSuffix: "",
         fallbackTitle: "Part 1 audio",
+        introEndSeconds: 18,
         className: "sticky top-0",
       }),
       undefined

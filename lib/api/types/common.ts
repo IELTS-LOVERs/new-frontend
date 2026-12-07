@@ -1,6 +1,44 @@
 export type UserRole = "student" | "teacher" | "admin"
 export type UserStatus = "pending" | "active" | "inactive" | "suspended" | "rejected"
 export type AccountTier = "free" | "premium"
+export type TeacherMode = "full" | "grader"
+
+export interface TeacherProfile {
+  mode: TeacherMode
+  assignedClassIds: string[]
+  assignedStudentIds: string[]
+  canGradeWriting: boolean
+  canGradeSpeaking: boolean
+  canGradePaidRequests?: boolean
+  updatedAt?: string | null
+}
+
+export interface TeacherProfileAssignedClass {
+  id: string
+  name: string
+  code: string
+  teacherName: string | null
+}
+
+export interface TeacherProfileAssignedStudent {
+  id: string
+  fullName: string
+  email: string
+}
+
+export interface TeacherProfileDetail extends TeacherProfile {
+  assignedClasses: TeacherProfileAssignedClass[]
+  assignedStudents: TeacherProfileAssignedStudent[]
+}
+
+export interface UpdateTeacherProfilePayload {
+  mode: TeacherMode
+  assignedClassIds?: string[]
+  assignedStudentIds?: string[]
+  canGradeWriting?: boolean
+  canGradeSpeaking?: boolean
+  canGradePaidRequests?: boolean
+}
 
 export const MILESTONE_KEYS = [
   "entrance",
@@ -36,6 +74,7 @@ export interface User {
   daysToExam?: number | null
   isExamWithinTwoMonths?: boolean
   role: UserRole
+  teacherProfile?: TeacherProfile
   targetBand?: number | null
   examDate?: string | null
   lastLoginAt?: string | null
@@ -66,7 +105,7 @@ export interface StudentWarning {
   updatedAt: string
 }
 
-export type SkillType = "listening" | "reading" | "writing"
+export type SkillType = "listening" | "reading" | "writing" | "speaking"
 
 // === Rich text (ProseMirror/TipTap JSON) ===
 export interface RichTextMarkJSON {
@@ -87,10 +126,12 @@ export interface RichDoc {
   content?: RichTextNodeJSON[]
 }
 
+export type MediaType = "audio" | "image" | "document"
+
 export interface MediaItem {
   id: string
   url: string
-  type: "audio" | "image"
+  type: MediaType
   originalName?: string
   mimeType?: string
   size?: number

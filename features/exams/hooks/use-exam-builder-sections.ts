@@ -23,6 +23,11 @@ import {
   defaultWritingInstructions,
   ensureWritingSectionGroup,
 } from "@/features/exams/lib/writing-authoring"
+import {
+  defaultSpeakingGroupConfig,
+  ensureSpeakingSectionGroup,
+  speakingGroupTypeForPart,
+} from "@/features/exams/lib/speaking-authoring"
 import type { BuilderSnapshot } from "./use-exam-builder-persistence"
 
 interface UseExamBuilderSectionsArgs {
@@ -125,6 +130,40 @@ export function useExamBuilderSections({
           : targetSection.title
         const nextSections = prev.sections.map((s, idx) => {
           if (idx !== index) return s
+          if (s.skill === "speaking") {
+            const synced = ensureSpeakingSectionGroup({
+              ...s,
+              part: nextPart,
+              title: nextTitle,
+            })
+            const grp = synced.questionGroups?.[0]
+            if (grp) {
+              grp.groupType = speakingGroupTypeForPart(nextPart)
+              const prevCfg = grp.config ?? {}
+              const nextDefaults = defaultSpeakingGroupConfig(nextPart)
+              grp.config = {
+                ...prevCfg,
+                ...(nextPart === 2
+                  ? {
+                      prepTimeSeconds:
+                        typeof prevCfg.prepTimeSeconds === "number"
+                          ? prevCfg.prepTimeSeconds
+                          : nextDefaults.prepTimeSeconds,
+                      speakTimeSeconds:
+                        typeof prevCfg.speakTimeSeconds === "number"
+                          ? prevCfg.speakTimeSeconds
+                          : nextDefaults.speakTimeSeconds,
+                      bulletPoints: Array.isArray(prevCfg.bulletPoints)
+                        ? prevCfg.bulletPoints
+                        : nextDefaults.bulletPoints,
+                    }
+                  : {
+                      answerTimeSeconds: nextPart === 3 ? 60 : 30,
+                    }),
+              }
+            }
+            return synced
+          }
           if (s.skill !== "writing") {
             return { ...s, part: nextPart, title: nextTitle }
           }
@@ -199,7 +238,11 @@ export function useExamBuilderSections({
           questionGroups: [],
         }
         const newSection =
-          skill === "writing" ? ensureWritingSectionGroup(baseSection) : baseSection
+          skill === "writing"
+            ? ensureWritingSectionGroup(baseSection)
+            : skill === "speaking"
+              ? ensureSpeakingSectionGroup(baseSection)
+              : baseSection
         const nextSections = renumberEverything([...prev.sections, newSection])
         nextActiveIdx = nextSections.length - 1
         return { ...prev, sections: nextSections }

@@ -1,4 +1,9 @@
 import { sanitizePastedHtml } from "./sanitize"
+import {
+  RICH_HIGHLIGHT_COLORS,
+  RICH_TEXT_COLORS,
+  mapToPaletteColor,
+} from "./style-utils"
 
 /**
  * Word / Google Docs clipboard normalisation.
@@ -12,6 +17,9 @@ import { sanitizePastedHtml } from "./sanitize"
 
 const FONT_SIZE_SCALE = [14, 16, 18, 20, 24, 28] as const
 
+const EXTERNAL_IMAGE_PLACEHOLDER =
+  "[Hình ảnh chưa tải được — dùng nút Chèn ảnh]"
+
 function parseFontSize(style: string): string | null {
   const match = /font-size\s*:\s*([\d.]+)\s*(pt|px)/i.exec(style)
   if (!match) return null
@@ -24,6 +32,39 @@ function parseFontSize(style: string): string | null {
     Math.abs(candidate - px) < Math.abs(best - px) ? candidate : best
   )
   return `${nearest}px`
+}
+
+function isIgnoredWordTextColor(raw: string): boolean {
+  const lower = raw.trim().toLowerCase()
+  return (
+    !lower ||
+    lower === "windowtext" ||
+    lower === "initial" ||
+    lower === "inherit" ||
+    lower === "auto" ||
+    lower === "currentcolor" ||
+    lower === "black" ||
+    lower === "#000" ||
+    lower === "#000000" ||
+    /^rgb\(\s*0\s*,\s*0\s*,\s*0\s*\)$/.test(lower)
+  )
+}
+
+function isIgnoredWordBackground(raw: string): boolean {
+  const lower = raw.trim().toLowerCase()
+  return (
+    !lower ||
+    lower === "transparent" ||
+    lower === "none" ||
+    lower === "white" ||
+    lower === "#fff" ||
+    lower === "#ffffff" ||
+    lower === "initial" ||
+    lower === "inherit" ||
+    lower === "auto" ||
+    /^rgb\(\s*255\s*,\s*255\s*,\s*255\s*\)$/.test(lower) ||
+    /^rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0(?:\.0+)?\s*\)$/.test(lower)
+  )
 }
 
 function isWordListParagraph(el: Element): boolean {
@@ -173,7 +214,8 @@ function convertWordLists(doc: Document): void {
   }
 }
 
-/** Rewrite Word's inline style spans into semantic marks. */function normalizeInlineStyles(doc: Document): void {
+/** Rewrite Word's inline style spans into semantic marks + normalized palette colors. */
+function normalizeInlineStyles(doc: Document): void {
   doc.querySelectorAll("span").forEach((span) => {
     const style = span.getAttribute("style") ?? ""
     const fontSize = parseFontSize(style)
@@ -181,21 +223,47 @@ function convertWordLists(doc: Document): void {
     const italic = /font-style\s*:\s*italic/i.test(style)
     const underline = /text-decoration[^;]*underline/i.test(style)
     const strike = /text-decoration[^;]*line-through/i.test(style)
-    const background = /background-color\s*:\s*([^;]+)/i.exec(style)?.[1]?.trim()
-    const hasHighlight =
-      !!background && !/^(?:transparent|white|#fff(?:fff)?|initial|inherit)$/i.test(background)
 
-    if (!fontSize && !bold && !italic && !underline && !strike && !hasHighlight) {
+    const rawColor = /(?:^|;)\s*color\s*:\s*([^;]+)/i.exec(style)?.[1]?.trim()
+    const mappedColor =
+      rawColor && !isIgnoredWordTextColor(rawColor)
+        ? mapToPaletteColor(rawColor, RICH_TEXT_COLORS)
+        : null
+
+    const rawBg = /(?:background-color|mso-highlight)\s*:\s*([^;]+)/i
+      .exec(style)?.[1]
+      ?.trim()
+    const mappedHighlight =
+      rawBg && !isIgnoredWordBackground(rawBg)
+        ? mapToPaletteColor(rawBg, RICH_HIGHLIGHT_COLORS)
+        : null
+
+    if (
+      !fontSize &&
+      !bold &&
+      !italic &&
+      !underline &&
+      !strike &&
+      !mappedColor &&
+      !mappedHighlight
+    ) {
       span.replaceWith(...Array.from(span.childNodes))
       return
     }
 
     let wrapper: HTMLElement = span.ownerDocument.createElement("span")
-    if (fontSize) wrapper.setAttribute("style", `font-size:${fontSize}`)
+    const spanStyles: string[] = []
+    if (fontSize) spanStyles.push(`font-size:${fontSize}`)
+    if (mappedColor) spanStyles.push(`color:${mappedColor}`)
+    if (spanStyles.length > 0) {
+      wrapper.setAttribute("style", spanStyles.join(";"))
+    }
     wrapper.append(...Array.from(span.childNodes))
 
-    if (hasHighlight) {
+    if (mappedHighlight) {
       const mark = span.ownerDocument.createElement("mark")
+      mark.setAttribute("data-color", mappedHighlight)
+      mark.setAttribute("style", `background-color:${mappedHighlight};color:inherit`)
       mark.appendChild(wrapper)
       wrapper = mark
     }
@@ -216,6 +284,35 @@ function convertWordLists(doc: Document): void {
   })
 }
 
+function normalizePastedImages(doc: Document): void {
+  doc.querySelectorAll("v\\:imagedata, v\\:shape").forEach((node) => node.remove())
+
+  doc.querySelectorAll("img").forEach((img) => {
+    const src = (img.getAttribute("src") ?? "").trim()
+    const isData = /^data:image\/(?:png|jpe?g|webp|gif);base64,/i.test(src)
+    const isBlob = /^blob:/i.test(src)
+
+    if (isData || isBlob) {
+      const alt = img.getAttribute("alt")
+      for (const attr of Array.from(img.attributes)) {
+        if (attr.name !== "src" && attr.name !== "alt") {
+          img.removeAttribute(attr.name)
+        }
+      }
+      if (alt !== null) img.setAttribute("alt", alt)
+      return
+    }
+
+    if (/^https?:\/\//i.test(src)) {
+      img.replaceWith(doc.createTextNode(EXTERNAL_IMAGE_PLACEHOLDER))
+      return
+    }
+
+    // Untrusted relative / local file / javascript: img tags are stripped.
+    img.remove()
+  })
+}
+
 /**
  * Normalise clipboard HTML coming from Word / Google Docs / Excel.
  * Safe to call with arbitrary HTML; returns an empty string on the server.
@@ -230,8 +327,7 @@ export function normalizePastedHtml(html: string): string {
     .querySelectorAll("style, meta, link, title, xml, script, iframe, object, embed")
     .forEach((node) => node.remove())
 
-  // Word images cannot be represented in the editor.
-  doc.querySelectorAll("img, v\\:imagedata, v\\:shape").forEach((node) => node.remove())
+  normalizePastedImages(doc)
 
   // <o:p> is an empty Word paragraph wrapper; keep any children just in case.
   doc.querySelectorAll("o\\:p").forEach((node) => {
@@ -243,6 +339,19 @@ export function normalizePastedHtml(html: string): string {
   while (walker.nextNode()) comments.push(walker.currentNode as ChildNode)
   comments.forEach((node) => node.remove())
 
+  // Preserve <font color="..."> before unwrapping <font> elements.
+  doc.querySelectorAll("font").forEach((font) => {
+    const color = font.getAttribute("color")
+    if (color) {
+      const span = doc.createElement("span")
+      span.setAttribute("style", `color:${color}`)
+      span.append(...Array.from(font.childNodes))
+      font.replaceWith(span)
+    } else {
+      font.replaceWith(...Array.from(font.childNodes))
+    }
+  })
+
   convertWordLists(doc)
   normalizeInlineStyles(doc)
   doc
@@ -253,10 +362,6 @@ export function normalizePastedHtml(html: string): string {
     const h3 = doc.createElement("h3")
     h3.innerHTML = heading.innerHTML
     heading.replaceWith(h3)
-  })
-
-  doc.querySelectorAll("font").forEach((font) => {
-    font.replaceWith(...Array.from(font.childNodes))
   })
 
   doc.querySelectorAll("span").forEach((span) => {

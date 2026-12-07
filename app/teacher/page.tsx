@@ -1,18 +1,25 @@
 "use client"
 
 import { useState } from "react"
+import * as React from "react"
 import Link from "next/link"
-import { IconArrowRight, IconCalendarEvent, IconPlus } from "@tabler/icons-react"
+import { QueryClientContext, useQuery } from "@tanstack/react-query"
+import { IconArrowRight, IconCalendarEvent, IconMessageCircle, IconPlus } from "@tabler/icons-react"
 import { WorkspaceHeader } from "@/components/layout/workspace-header"
 import { DashboardSkeleton, QueryError } from "@/components/shared/query-states"
 import { StudentWarningsDialog } from "@/components/shared/student-warnings-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Skeleton } from "@/components/ui/skeleton"
 import { formatShortExamDate } from "@/features/students/lib/milestone-helpers"
 import { useTeacherDashboardQuery } from "@/hooks/use-dashboard"
+import { listUnansweredDiscussionsApi } from "@/lib/api/discussions"
+import { isGraderModeUser } from "@/lib/api/grading"
+import { queryKeys } from "@/lib/api/query-keys"
 import type { TeacherDashboardStats } from "@/lib/api/types"
-import { deadlineLabel, formatBand, formatDate, SKILL_LABEL } from "@/lib/format"
+import { deadlineLabel, formatBand, formatDate, formatRelative, SKILL_LABEL } from "@/lib/format"
+import { useAuthStore } from "@/stores/auth.store"
 import { TeacherRecentSubmissionsTable } from "./_components/teacher-recent-submissions-table"
 
 type ClassSummaries = NonNullable<TeacherDashboardStats["classSummaries"]>
@@ -48,12 +55,111 @@ function CompletionRow({ assignment }: { assignment: Assignment }) {
   )
 }
 
+function TeacherUnansweredDiscussionsSection() {
+  const query = useQuery({
+    queryKey: queryKeys.discussions.unanswered({ page: 1, limit: 5 }),
+    queryFn: () => listUnansweredDiscussionsApi({ page: 1, limit: 5 }),
+    staleTime: 30_000,
+  })
+
+  const items = query.data?.items ?? []
+
+  return (
+    <section aria-label="Câu hỏi chưa có phản hồi" className="min-w-0">
+      <div className="flex items-center justify-between gap-2 border-b pb-2">
+        <div className="flex items-center gap-2">
+          <IconMessageCircle size={16} className="text-primary" aria-hidden />
+          <h2 className="text-sm font-semibold">Câu hỏi chưa có phản hồi</h2>
+          {items.length > 0 && (
+            <Badge variant="pending" className="tabular-nums">
+              {items.length}
+            </Badge>
+          )}
+        </div>
+      </div>
+
+      {query.isLoading ? (
+        <div className="space-y-2 py-3">
+          <Skeleton className="h-12 w-full rounded-md" />
+          <Skeleton className="h-12 w-full rounded-md" />
+        </div>
+      ) : query.isError ? (
+        <QueryError
+          fallbackMessage="Không tải được câu hỏi thảo luận chưa phản hồi."
+          error={query.error}
+          onRetry={() => void query.refetch()}
+        />
+      ) : items.length === 0 ? (
+        <p className="py-4 text-sm text-muted-foreground">
+          Tất cả câu hỏi thảo luận đều đã được phản hồi.
+        </p>
+      ) : (
+        <ul className="divide-y">
+          {items.map(({ comment, examTitle }) => (
+            <li
+              key={comment.id}
+              className="flex flex-wrap items-center justify-between gap-3 py-3"
+            >
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <p className="truncate text-sm font-medium text-foreground">
+                  {comment.author.fullName} · {examTitle}
+                </p>
+                <p className="line-clamp-1 text-xs text-muted-foreground">{comment.body}</p>
+                <p className="text-[11px] text-muted-foreground tabular-nums">
+                  {comment.questionNumber ? `Câu ${comment.questionNumber} · ` : ""}
+                  {formatRelative(comment.createdAt)}
+                </p>
+              </div>
+              <Button size="sm" variant="ghost" asChild>
+                <Link href={`/teacher/exams/${comment.examId}?tab=discussions`}>
+                  <span>Trả lời</span>
+                  <IconArrowRight aria-hidden />
+                </Link>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
 export default function TeacherDashboardPage() {
+  const user = useAuthStore((s) => s.user)
+  const queryClient = React.useContext(QueryClientContext)
+  const isGrader = isGraderModeUser(user)
   const [classId, setClassId] = useState("all")
   const [classOptions, setClassOptions] = useState<ClassSummaries>([])
   const [warning, setWarning] = useState<{ id: string; fullName: string; email: string } | null>(null)
   const [now] = useState(Date.now)
-  const query = useTeacherDashboardQuery(true, classId === "all" ? undefined : classId)
+  const query = useTeacherDashboardQuery(!isGrader, classId === "all" ? undefined : classId)
+
+  if (isGrader) {
+    return (
+      <div className="mx-auto flex max-w-4xl flex-col gap-5">
+        <WorkspaceHeader
+          title="Tổng quan chấm bài"
+          description="Chế độ giáo viên chuyên chấm bài — truy cập hàng đợi chấm Writing trong phạm vi được phân công."
+        />
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-surface p-5 shadow-[var(--elevation-card)]">
+          <div className="flex flex-col gap-1">
+            <h2 className="font-heading text-base font-semibold text-foreground">
+              Sẵn sàng chấm bài
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Mở danh sách bài nộp để bắt đầu chấm điểm và viết nhận xét theo 4 tiêu chí.
+            </p>
+          </div>
+          <Button size="sm" asChild className="font-semibold">
+            <Link href="/teacher/submissions">
+              <span>Bài nộp &amp; Chấm điểm</span>
+              <IconArrowRight data-icon="inline-end" aria-hidden />
+            </Link>
+          </Button>
+        </div>
+      </div>
+    )
+  }
   const stats = query.data
   const classes = stats?.classSummaries ?? []
   const options = classId === "all" ? classes : classOptions
@@ -236,6 +342,7 @@ export default function TeacherDashboardPage() {
               ))}</ul>
             ) : <Button className="mt-3" size="sm" variant="outline" asChild><Link href="/teacher/classes?action=create">Tạo lớp đầu tiên</Link></Button>}
           </section>
+          {queryClient && <TeacherUnansweredDiscussionsSection />}
           <TeacherRecentSubmissionsTable submissions={recent} pendingItems={queue.map((row) => ({ ...row, studentEmail: "" }))} />
           {warning && <StudentWarningsDialog student={warning} onOpenChange={(open) => { if (!open) setWarning(null) }} />}
         </>

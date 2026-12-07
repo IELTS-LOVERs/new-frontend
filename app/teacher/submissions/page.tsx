@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useSubmissionsQuery } from "@/hooks/use-attempts"
 import { useClassesQuery } from "@/hooks/use-classes"
-import { usePendingGradingQuery } from "@/hooks/use-grading"
+import { usePendingGradingQuery, usePendingSpeakingQuery } from "@/hooks/use-grading"
 import type { ExamKind, ListSubmissionsParams, SkillType } from "@/lib/api/types"
 import { PendingQueueTable } from "./_components/pending-queue-table"
 import { SubmissionsFilterBar } from "./_components/submissions-filter-bar"
@@ -50,12 +50,14 @@ export default function TeacherSubmissionsPage() {
 
   const classesQuery = useClassesQuery()
 
-  const pendingQuery = usePendingGradingQuery({
+  const pendingParams = {
     classId: classId !== "all" ? classId : undefined,
     examId: examId || undefined,
     search: search || undefined,
     suspicious: suspiciousOnly === "true" ? ("true" as const) : undefined,
-  })
+  }
+  const pendingQuery = usePendingGradingQuery(pendingParams)
+  const pendingSpeakingQuery = usePendingSpeakingQuery(pendingParams)
 
   const submissionsParams: ListSubmissionsParams = {
     search: search || undefined,
@@ -69,10 +71,9 @@ export default function TeacherSubmissionsPage() {
     page: safePage,
     limit: PAGE_SIZE,
   }
-  const submissionsQuery = useSubmissionsQuery(
-    submissionsParams,
-    effectiveTab !== "pending_writing"
-  )
+  const isPendingTab =
+    effectiveTab === "pending_writing" || effectiveTab === "pending_speaking"
+  const submissionsQuery = useSubmissionsQuery(submissionsParams, !isPendingTab)
 
   const classes = classesQuery.data ?? []
   const pending = React.useMemo(
@@ -80,6 +81,12 @@ export default function TeacherSubmissionsPage() {
     [pendingQuery.data?.items]
   )
   const pendingCount = pendingQuery.data?.totalPending ?? pending.length
+  const pendingSpeaking = React.useMemo(
+    () => pendingSpeakingQuery.data?.items ?? [],
+    [pendingSpeakingQuery.data?.items]
+  )
+  const pendingSpeakingCount =
+    pendingSpeakingQuery.data?.totalPending ?? pendingSpeaking.length
   const submissions = submissionsQuery.data?.items ?? []
   const totalSubmissions = submissionsQuery.data?.total ?? 0
   const totalPages = submissionsQuery.data?.totalPages ?? 1
@@ -94,8 +101,26 @@ export default function TeacherSubmissionsPage() {
         item.examTitle.toLowerCase().includes(pendingSearchTerm)
     )
   }, [pending, pendingSearchTerm])
+  const filteredPendingSpeaking = React.useMemo(() => {
+    if (!pendingSearchTerm) return pendingSpeaking
+    return pendingSpeaking.filter(
+      (item) =>
+        item.studentName.toLowerCase().includes(pendingSearchTerm) ||
+        item.studentEmail.toLowerCase().includes(pendingSearchTerm) ||
+        item.examTitle.toLowerCase().includes(pendingSearchTerm)
+    )
+  }, [pendingSpeaking, pendingSearchTerm])
 
   const firstPending = pending[0]
+  const firstPendingSpeaking = pendingSpeaking[0]
+  const headerPendingCount =
+    effectiveTab === "pending_speaking" ? pendingSpeakingCount : pendingCount
+  const headerFirstPendingHref =
+    effectiveTab === "pending_speaking" && firstPendingSpeaking
+      ? `/teacher/grading/speaking/${firstPendingSpeaking.attemptId}`
+      : firstPending
+        ? `/teacher/grading/${firstPending.attemptId}`
+        : null
   const handlePageChange = (nextPage: number) => {
     void setPage(nextPage <= 1 ? null : nextPage)
   }
@@ -140,13 +165,13 @@ export default function TeacherSubmissionsPage() {
           { label: "Bài nộp & Chấm điểm" },
         ]}
         title="Bài nộp & Chấm điểm"
-        description="Theo dõi bài làm của học sinh, hàng đợi chờ chấm Writing và các phiên cần kiểm tra."
+        description="Theo dõi bài làm của học sinh, hàng đợi chờ chấm Writing, Speaking và các phiên cần kiểm tra."
         actions={
-          pendingCount > 0 && firstPending ? (
+          headerPendingCount > 0 && headerFirstPendingHref ? (
             <Button variant="default" size="sm" asChild className="font-semibold">
-              <Link href={`/teacher/grading/${firstPending.attemptId}`}>
+              <Link href={headerFirstPendingHref}>
                 <IconAward data-icon="inline-start" aria-hidden />
-                <span className="tabular-nums">Bắt đầu chấm bài ({pendingCount})</span>
+                <span className="tabular-nums">Bắt đầu chấm bài ({headerPendingCount})</span>
               </Link>
             </Button>
           ) : (
@@ -185,6 +210,12 @@ export default function TeacherSubmissionsPage() {
             <span>Chờ chấm Writing</span>
             <Badge variant="secondary" className="h-4 px-1.5 font-mono text-[10px] tabular-nums">
               {pendingCount}
+            </Badge>
+          </TabsTrigger>
+          <TabsTrigger value="pending_speaking" className="gap-2 text-xs">
+            <span>Chờ chấm Speaking</span>
+            <Badge variant="secondary" className="h-4 px-1.5 font-mono text-[10px] tabular-nums">
+              {pendingSpeakingCount}
             </Badge>
           </TabsTrigger>
           <TabsTrigger value="graded" className="gap-2 text-xs">
@@ -252,6 +283,34 @@ export default function TeacherSubmissionsPage() {
             />
           ) : (
             <PendingQueueTable items={filteredPending} />
+          )}
+        </TabsContent>
+
+        <TabsContent value="pending_speaking" className="mt-0">
+          {pendingSpeakingQuery.isLoading ? (
+            <TableSkeleton />
+          ) : pendingSpeakingQuery.isError ? (
+            <QueryError
+              error={pendingSpeakingQuery.error}
+              onRetry={() => pendingSpeakingQuery.refetch()}
+            />
+          ) : filteredPendingSpeaking.length === 0 ? (
+            <EmptyState
+              icon={IconCircleCheck}
+              title={
+                hasFilters ? "Không tìm thấy bài chờ chấm phù hợp" : "Không có bài nào chờ chấm"
+              }
+              description={
+                hasFilters
+                  ? "Thử thay đổi bộ lọc hoặc từ khoá tìm kiếm."
+                  : "Tất cả bài Speaking đã nộp đều đã được chấm xong."
+              }
+            />
+          ) : (
+            <PendingQueueTable
+              items={filteredPendingSpeaking}
+              gradingHrefPrefix="/teacher/grading/speaking"
+            />
           )}
         </TabsContent>
 

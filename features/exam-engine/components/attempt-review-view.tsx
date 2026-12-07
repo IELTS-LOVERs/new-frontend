@@ -10,6 +10,7 @@ import {
   IconClock,
   IconFileText,
   IconHeadphones,
+  IconMicrophone,
   IconMinus,
 } from "@tabler/icons-react"
 import { Badge } from "@/components/ui/badge"
@@ -23,12 +24,19 @@ import type {
   AttemptReviewResponse,
   CandidateQuestionGroup,
   CandidateSection,
+  RichDoc,
 } from "@/lib/api/types"
+import {
+  InlineLookupProvider,
+  useInlineLookupOptional,
+} from "@/features/dictionary/components/inline-lookup-provider"
+import { useTextSelectionLookup } from "@/features/dictionary/hooks/use-text-selection-lookup"
 import { SharedListeningAudioBar } from "@/features/exam-engine/components/shared-listening-audio-bar"
 import { GroupRenderer } from "@/features/exam-engine/components/group-renderer"
-import { MediaImages } from "@/features/exam-engine/components/exam-media"
+import { ExamImage, MediaImages } from "@/features/exam-engine/components/exam-media"
 import { RichText } from "@/features/exam-engine/components/rich-text"
 import { RichDocView } from "@/features/rich-text/render"
+import { CueCard } from "@/features/speaking/components/cue-card"
 import { countWords } from "@/features/exam-engine/lib/exam-flow"
 
 const NOOP = () => {}
@@ -50,6 +58,9 @@ function formatSectionTabLabel(sec: CandidateSection, idx: number): string {
     const task = detectWritingTask(sec)
     if (task === "both") return sec.title || "Writing"
     return `Writing Task ${task}`
+  }
+  if (sec.skill === "speaking") {
+    return sec.title || `Speaking · Part ${sec.part || idx + 1}`
   }
   return sec.title || `Phần ${idx + 1}`
 }
@@ -84,6 +95,11 @@ export function AttemptReviewView({
     return map
   }, [result.details])
 
+  const richMedia = React.useMemo(
+    () => ({ ...(review.exam.richMedia ?? {}), ...(review.richMedia ?? {}) }),
+    [review.exam.richMedia, review.richMedia]
+  )
+
   if (sections.length === 0) {
     return (
       <Card className="border-border">
@@ -102,7 +118,12 @@ export function AttemptReviewView({
   const showScore = !scoreHidden
 
   return (
-    <div className="space-y-4">
+    <InlineLookupProvider
+      enabled={showScore}
+      sourceContext={{ examId: review.exam.id, attemptId }}
+    >
+      <AttemptReviewLookupSurface enabled={showScore}>
+        <div className="space-y-4">
       {scoreHidden && (
         <div className="flex items-start gap-2.5 rounded-lg border border-[var(--warning-border)] bg-[var(--warning-bg)] p-3.5 text-xs">
           <IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-[var(--warning)]" />
@@ -170,13 +191,22 @@ export function AttemptReviewView({
         </div>
       )}
 
-      {/* Reading split pane / Listening single pane / Writing review */}
-      {currentSection.skill === "writing" ? (
+      {/* Reading split pane / Listening single pane / Writing & Speaking review */}
+      {currentSection.skill === "speaking" ? (
+        <SpeakingSectionReview
+          section={currentSection}
+          answersMap={answersMap}
+          result={result}
+          showScore={showScore}
+          richMedia={richMedia}
+        />
+      ) : currentSection.skill === "writing" ? (
         <WritingSectionReview
           section={currentSection}
           answersMap={answersMap}
           result={result}
           showScore={showScore}
+          richMedia={richMedia}
         />
       ) : currentSection.skill === "reading" ? (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
@@ -192,6 +222,7 @@ export function AttemptReviewView({
               {currentSection.instructionsDoc ? (
                 <RichDocView
                   doc={currentSection.instructionsDoc}
+                  richMedia={richMedia}
                   className="text-xs italic text-muted-foreground"
                 />
               ) : currentSection.instructions ? (
@@ -204,7 +235,7 @@ export function AttemptReviewView({
 
               <div className="exam-prose text-sm sm:text-base leading-relaxed text-foreground">
                 {currentSection.passageDoc ? (
-                  <RichDocView doc={currentSection.passageDoc} />
+                  <RichDocView doc={currentSection.passageDoc} richMedia={richMedia} />
                 ) : currentSection.passageText ? (
                   <RichText text={currentSection.passageText} />
                 ) : (
@@ -225,6 +256,7 @@ export function AttemptReviewView({
                 answersMap={answersMap}
                 detailByQid={detailByQid}
                 showScore={showScore}
+                richMedia={richMedia}
               />
             ))}
           </div>
@@ -239,6 +271,7 @@ export function AttemptReviewView({
               {currentSection.instructionsDoc ? (
                 <RichDocView
                   doc={currentSection.instructionsDoc}
+                  richMedia={richMedia}
                   className="text-xs text-muted-foreground"
                 />
               ) : currentSection.instructions ? (
@@ -257,12 +290,40 @@ export function AttemptReviewView({
               answersMap={answersMap}
               detailByQid={detailByQid}
               showScore={showScore}
+              richMedia={richMedia}
             />
           ))}
         </div>
       )}
-    </div>
+        </div>
+      </AttemptReviewLookupSurface>
+    </InlineLookupProvider>
   )
+}
+
+function AttemptReviewLookupSurface({
+  enabled,
+  children,
+}: {
+  enabled: boolean
+  children: React.ReactNode
+}) {
+  const containerRef = React.useRef<HTMLDivElement>(null)
+  const inlineLookup = useInlineLookupOptional()
+
+  useTextSelectionLookup({
+    containerRef,
+    enabled: Boolean(enabled && inlineLookup?.enabled),
+    onSelect: (match) => {
+      inlineLookup?.openLookup({
+        text: match.text,
+        contextSentence: match.contextSentence,
+        rect: match.rect,
+      })
+    },
+  })
+
+  return <div ref={containerRef}>{children}</div>
 }
 
 function ReviewGroupCard({
@@ -270,11 +331,13 @@ function ReviewGroupCard({
   answersMap,
   detailByQid,
   showScore,
+  richMedia,
 }: {
   group: CandidateQuestionGroup
   answersMap: Record<string, { value: string; updatedAt: number; dirty: boolean }>
   detailByQid: Map<string, AttemptResultDetail>
   showScore: boolean
+  richMedia?: Record<string, string>
 }) {
   return (
     <div className="space-y-3 rounded-lg border border-border bg-card p-4">
@@ -286,6 +349,7 @@ function ReviewGroupCard({
           flagged={{}}
           onAnswer={NOOP}
           onToggleFlag={NOOP}
+          richMedia={richMedia}
         />
       </div>
 
@@ -349,11 +413,19 @@ function ReviewGroupCard({
                     )}
                   </div>
 
-                  {d?.explanation && (
-                    <p className="text-[11px] leading-relaxed text-muted-foreground">
-                      <span className="font-semibold text-foreground">Giải thích: </span>
-                      {d.explanation}
-                    </p>
+                  {showScore && (d?.explanationDoc || d?.explanation) && (
+                    <div className="flex flex-col gap-1 text-[11px] leading-relaxed text-muted-foreground">
+                      <span className="font-semibold text-foreground">Giải thích:</span>
+                      {d.explanationDoc ? (
+                        <RichDocView
+                          doc={d.explanationDoc}
+                          richMedia={richMedia}
+                          className="text-[11px] leading-relaxed text-muted-foreground"
+                        />
+                      ) : (
+                        <p className="whitespace-pre-line">{d.explanation}</p>
+                      )}
+                    </div>
                   )}
                 </div>
               )
@@ -370,25 +442,33 @@ function WritingSectionReview({
   answersMap,
   result,
   showScore,
+  richMedia,
 }: {
   section: CandidateSection
   answersMap: Record<string, { value: string; updatedAt: number; dirty: boolean }>
   result: AttemptResult
   showScore: boolean
+  richMedia?: Record<string, string>
 }) {
   const detectedTask = detectWritingTask(section)
   const sampleAnswers = (section.questionGroups ?? [])
     .map((g, idx) => {
+      if (g.config?.sampleVisibility === "hidden") return null
       const text = (g.config?.sampleAnswer as string | undefined) ?? ""
+      const doc = (g.config?.sampleAnswerDoc as RichDoc | null | undefined) ?? null
+      const imageUrl = (g.config?.sampleAnswerImageUrl as string | undefined) ?? null
       const label =
         g.groupType === "writing_task_1"
           ? "Task 1"
           : g.groupType === "writing_task_2"
             ? "Task 2"
             : `Phần ${idx + 1}`
-      return { id: g.id || `${idx}`, label, text }
+      const hasContent =
+        text.trim().length > 0 || Boolean(doc && doc.content?.length) || Boolean(imageUrl)
+      if (!hasContent) return null
+      return { id: g.id || `${idx}`, label, text, doc, imageUrl }
     })
-    .filter((item) => item.text.trim().length > 0)
+    .filter((item): item is NonNullable<typeof item> => item !== null)
 
   const review = result.writingReview
   const taskScore =
@@ -412,7 +492,11 @@ function WritingSectionReview({
           </CardHeader>
           <CardContent className="space-y-4">
             {section.instructionsDoc ? (
-              <RichDocView doc={section.instructionsDoc} className="text-sm leading-relaxed" />
+              <RichDocView
+                doc={section.instructionsDoc}
+                richMedia={richMedia}
+                className="text-sm leading-relaxed"
+              />
             ) : section.instructions ? (
               <p className="text-sm leading-relaxed">
                 <RichText text={section.instructions} />
@@ -422,7 +506,11 @@ function WritingSectionReview({
             {(section.questionGroups ?? []).map((g) => (
               <div key={g.id} className="space-y-3">
                 {g.instructionsDoc ? (
-                  <RichDocView doc={g.instructionsDoc} className="text-sm leading-relaxed" />
+                  <RichDocView
+                    doc={g.instructionsDoc}
+                    richMedia={richMedia}
+                    className="text-sm leading-relaxed"
+                  />
                 ) : g.instructions ? (
                   <p className="text-sm leading-relaxed">
                     <RichText text={g.instructions} />
@@ -432,7 +520,7 @@ function WritingSectionReview({
                 {(g.questions ?? []).map((q) => (
                   <div key={q.id} className="space-y-2 text-sm leading-relaxed">
                     {q.promptDoc ? (
-                      <RichDocView doc={q.promptDoc} />
+                      <RichDocView doc={q.promptDoc} richMedia={richMedia} />
                     ) : q.prompt ? (
                       <RichText text={q.prompt} />
                     ) : null}
@@ -525,14 +613,27 @@ function WritingSectionReview({
                 {sampleAnswers.map((item) => (
                   <div
                     key={item.id}
-                    className="space-y-1.5 px-4 py-3 text-xs sm:text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap exam-prose"
+                    className="space-y-2.5 px-4 py-3 text-xs sm:text-sm leading-relaxed text-foreground/90 exam-prose"
                   >
                     {(sampleAnswers.length > 1 || detectedTask === "both") && (
                       <p className="font-heading text-xs font-semibold text-foreground">
                         Bài mẫu {item.label}
                       </p>
                     )}
-                    <div>{item.text}</div>
+                    {item.imageUrl && (
+                      <div className="rounded-md border border-border bg-surface p-2">
+                        <ExamImage
+                          src={item.imageUrl}
+                          alt={`Ảnh bài mẫu ${item.label}`}
+                          className="mx-auto max-h-56 w-auto rounded object-contain"
+                        />
+                      </div>
+                    )}
+                    {item.doc && item.doc.content?.length ? (
+                      <RichDocView doc={item.doc} richMedia={richMedia} />
+                    ) : item.text.trim() ? (
+                      <div className="whitespace-pre-wrap">{item.text}</div>
+                    ) : null}
                   </div>
                 ))}
               </div>
@@ -540,6 +641,161 @@ function WritingSectionReview({
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+function SpeakingSectionReview({
+  section,
+  answersMap,
+  result,
+  showScore,
+  richMedia,
+}: {
+  section: CandidateSection
+  answersMap: Record<string, { value: string; updatedAt: number; dirty: boolean }>
+  result: AttemptResult
+  showScore: boolean
+  richMedia?: Record<string, string>
+}) {
+  const evaluation = showScore ? (result.speakingEvaluation ?? null) : null
+  const perQuestionMap = React.useMemo(() => {
+    const map = new Map<string, NonNullable<typeof evaluation>["perQuestion"] extends Array<infer T> | undefined ? T : never>()
+    for (const item of evaluation?.perQuestion ?? []) {
+      map.set(item.questionId, item)
+    }
+    return map
+  }, [evaluation?.perQuestion])
+
+  const partNum = section.part || 1
+
+  return (
+    <div className="space-y-4">
+      <Card className="border-border bg-card">
+        <CardHeader className="border-b border-border pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="flex items-center gap-2 font-heading text-sm font-bold">
+              <IconMicrophone size={16} className="text-primary" aria-hidden />
+              <span>{section.title || `Speaking · Part ${partNum}`}</span>
+            </CardTitle>
+            <Badge variant="outline" className="text-[11px]">
+              Part {partNum}
+            </Badge>
+          </div>
+        </CardHeader>
+        {(section.instructionsDoc || section.instructions) && (
+          <CardContent className="pt-3 text-xs text-muted-foreground">
+            {section.instructionsDoc ? (
+              <RichDocView doc={section.instructionsDoc} richMedia={richMedia} />
+            ) : section.instructions ? (
+              <RichText text={section.instructions} />
+            ) : null}
+          </CardContent>
+        )}
+      </Card>
+
+      {(section.questionGroups ?? []).map((group) => {
+        const cfg = (group.config ?? {}) as Record<string, unknown>
+        const cueCardText = typeof cfg.cueCard === "string" ? cfg.cueCard : undefined
+        const bulletPoints = Array.isArray(cfg.bulletPoints)
+          ? cfg.bulletPoints.filter((b): b is string => typeof b === "string" && b.trim().length > 0)
+          : undefined
+
+        return (
+          <div key={group.id} className="space-y-3">
+            {(group.questions ?? []).map((q) => {
+              const recordedValue = answersMap[q.id]?.value?.trim() ?? ""
+              const hasRecording = recordedValue.length > 0
+              const qFeedback = perQuestionMap.get(q.id)
+
+              return (
+                <Card key={q.id} className="border-border bg-card">
+                  <CardHeader className="items-center border-b border-border pb-3">
+                    <CardTitle className="font-heading text-sm font-bold">
+                      Câu {q.questionNumber}
+                    </CardTitle>
+                    <CardAction>
+                      <Badge variant={hasRecording ? "secondary" : "outline"} className="text-[11px]">
+                        {hasRecording ? "Đã nộp bài nói" : "Chưa ghi âm"}
+                      </Badge>
+                    </CardAction>
+                  </CardHeader>
+                  <CardContent className="space-y-3 pt-4">
+                    {partNum === 2 || cueCardText || (bulletPoints?.length ?? 0) > 0 ? (
+                      <CueCard
+                        title="Cue Card"
+                        prompt={cueCardText ?? q.prompt}
+                        promptDoc={q.promptDoc}
+                        bulletPoints={bulletPoints}
+                        richMedia={richMedia}
+                      />
+                    ) : (
+                      <div className="text-sm leading-relaxed text-foreground">
+                        {q.promptDoc ? (
+                          <RichDocView doc={q.promptDoc} richMedia={richMedia} />
+                        ) : (
+                          <RichText text={q.prompt} />
+                        )}
+                      </div>
+                    )}
+
+                    {showScore && qFeedback && (qFeedback.note || (qFeedback.markers?.length ?? 0) > 0) && (
+                      <div className="space-y-1.5 rounded-lg border border-primary/25 bg-primary/5 p-3 text-xs">
+                        <p className="font-semibold text-foreground">Nhận xét của giáo viên:</p>
+                        {qFeedback.note && (
+                          <p className="leading-relaxed text-foreground/90">{qFeedback.note}</p>
+                        )}
+                        {(qFeedback.markers?.length ?? 0) > 0 && (
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            {qFeedback.markers!.map((m, idx) => (
+                              <Badge key={`${m.atSec}-${idx}`} variant="outline" className="font-mono text-[11px]">
+                                {String(Math.floor(m.atSec / 60)).padStart(2, "0")}:
+                                {String(Math.floor(m.atSec % 60)).padStart(2, "0")} · {m.note}
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </div>
+        )
+      })}
+
+      {showScore ? (
+        evaluation ? (
+          <Card className="border-primary/25 bg-primary/5">
+            <CardContent className="space-y-2 pt-4 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 font-semibold text-foreground">
+                  <IconAward size={15} className="text-primary" aria-hidden />
+                  Đánh giá Speaking của giáo viên
+                </span>
+                <Badge variant="default" className="font-mono text-xs font-bold">
+                  Speaking: {formatBand(evaluation.overallBand)}
+                </Badge>
+              </div>
+              {evaluation.notes && (
+                <p className="leading-relaxed text-foreground/90">{evaluation.notes}</p>
+              )}
+              {evaluation.nextFocus && (
+                <p className="leading-relaxed text-muted-foreground">
+                  <span className="font-semibold text-foreground">Trọng tâm cải thiện: </span>
+                  {evaluation.nextFocus}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="flex items-center gap-2 rounded-lg border border-dashed border-border bg-muted/20 p-3.5 text-xs text-muted-foreground">
+            <IconClock size={15} className="text-[var(--warning)]" aria-hidden />
+            Bài nói đang chờ giáo viên chấm điểm.
+          </div>
+        )
+      ) : null}
     </div>
   )
 }

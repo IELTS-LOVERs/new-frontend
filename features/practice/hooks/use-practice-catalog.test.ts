@@ -8,6 +8,7 @@ import { PRACTICE_SKILL_STORAGE_KEY } from "@/features/practice/lib/practice-ski
 import { usePracticeCatalog } from "./use-practice-catalog"
 
 const mockUsePracticeCatalogQuery = vi.fn()
+const mockUsePracticeTopicsQuery = vi.fn()
 const mockUseCollectionTreeQuery = vi.fn()
 let mockUrlState: Record<string, string | number | null> = {}
 const mockSetters: Record<string, ReturnType<typeof vi.fn>> = {}
@@ -44,6 +45,8 @@ vi.mock("nuqs", () => ({
 vi.mock("@/hooks/use-practice", () => ({
   usePracticeCatalogQuery: (...args: unknown[]) =>
     mockUsePracticeCatalogQuery(...args),
+  usePracticeTopicsQuery: (...args: unknown[]) =>
+    mockUsePracticeTopicsQuery(...args),
 }))
 
 vi.mock("@/hooks/use-collections", () => ({
@@ -152,6 +155,32 @@ const sampleItems: PracticeCatalogItem[] = [
     questionTypes: ["writing_task_2"],
     progress: { status: "not_started" },
   },
+  {
+    examId: "s-1",
+    title: "Speaking Part 1 Hometown",
+    durationMinutes: 5,
+    questionCount: 4,
+    kind: "practice",
+    skills: ["speaking"],
+    parts: [1],
+    sections: [{ skill: "speaking", part: 1 }],
+    progress: { status: "not_started" },
+  },
+  {
+    examId: "s-full",
+    title: "Speaking Full Mock",
+    durationMinutes: 15,
+    questionCount: 10,
+    kind: "practice",
+    skills: ["speaking"],
+    parts: [1, 2, 3],
+    sections: [
+      { skill: "speaking", part: 1 },
+      { skill: "speaking", part: 2 },
+      { skill: "speaking", part: 3 },
+    ],
+    progress: { status: "not_started" },
+  },
 ]
 
 describe("usePracticeCatalog", () => {
@@ -162,6 +191,7 @@ describe("usePracticeCatalog", () => {
       delete mockSetters[key]
     }
     mockUsePracticeCatalogQuery.mockReset()
+    mockUsePracticeTopicsQuery.mockReset()
     mockUseCollectionTreeQuery.mockReset()
 
     mockUsePracticeCatalogQuery.mockReturnValue({
@@ -171,6 +201,9 @@ describe("usePracticeCatalog", () => {
       error: null,
       data: { items: sampleItems },
       refetch: vi.fn(),
+    })
+    mockUsePracticeTopicsQuery.mockReturnValue({
+      data: { items: [{ tag: "education", count: 3 }] },
     })
     mockUseCollectionTreeQuery.mockReturnValue({
       data: sampleTree,
@@ -326,5 +359,58 @@ describe("usePracticeCatalog", () => {
     expect(viErrHook.current.catalogError).toBe(
       "Hệ thống đang bảo trì, vui lòng thử lại sau."
     )
+  })
+
+  it("syncs multi-select types (?types=), topic (?topic=), part=-1, and newest/popular sort modes", () => {
+    mockUrlState = {
+      types: "matching_headings,true_false_not_given",
+      topic: "education",
+      part: -1,
+      sort: "popular",
+    }
+
+    const { result } = renderHook(() => usePracticeCatalog())
+
+    expect(result.current.questionTypes).toEqual([
+      "matching_headings",
+      "true_false_not_given",
+    ])
+    expect(result.current.topic).toBe("education")
+    expect(result.current.subPart).toBe(-1)
+    expect(result.current.sortMode).toBe("popular")
+    expect(result.current.topicOptions).toEqual([{ tag: "education", count: 3 }])
+
+    expect(mockUsePracticeCatalogQuery).toHaveBeenLastCalledWith({
+      skill: "reading",
+      part: -1,
+      questionTypes: ["matching_headings", "true_false_not_given"],
+      topic: "education",
+      sort: "popular",
+    })
+
+    act(() => {
+      result.current.setQuestionTypes(["matching_headings"])
+      result.current.setTopic("")
+      result.current.setSortMode("newest")
+    })
+
+    expect(mockSetters.types).toHaveBeenCalledWith("matching_headings")
+    expect(mockSetters.topic).toHaveBeenCalledWith(null)
+    expect(mockSetters.sort).toHaveBeenCalledWith("newest")
+  })
+
+  it("filters speaking full tests when speakingTabActive and subPart === -1", () => {
+    const { result } = renderHook(() => usePracticeCatalog())
+
+    act(() => {
+      result.current.activateSpeakingTab()
+      result.current.setSubPart(-1)
+    })
+
+    expect(mockUsePracticeCatalogQuery).toHaveBeenLastCalledWith({
+      skill: "speaking",
+      part: -1,
+    })
+    expect(result.current.displayItems.map((i) => i.examId)).toEqual(["s-full"])
   })
 })

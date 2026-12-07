@@ -32,6 +32,7 @@ export interface UsersMobileCardsProps {
   onQuickApprove: (user: User, tier: AccountTier) => void
   onToggleTier: (user: User) => void
   onOpenWarnings: (target: LifecycleTargetUser) => void
+  onOpenTeacherPermission?: (user: User) => void
   onOpenResetPassword: (user: User) => void
   onOpenRevokeSessions: (user: User) => void
   onOpenSuspend: (user: User) => void
@@ -75,6 +76,11 @@ export function UsersMobileCards({
               >
                 {ROLE_LABEL[u.role]}
               </Badge>
+              {u.role === "teacher" && u.teacherProfile?.mode === "grader" && (
+                <Badge variant="secondary" className="h-5 px-1.5 text-[11px]">
+                  Chuyên chấm bài
+                </Badge>
+              )}
               {ENABLE_PREMIUM_TIERS && u.role === "student" && (
                 <Badge variant={tier === "premium" ? "default" : "outline"} className="gap-1">
                   {tier === "premium" && <IconCrown size={11} aria-hidden />}

@@ -14,6 +14,7 @@ import { useClassDetailQuery, useRemoveStudentMutation } from "@/hooks/use-class
 import { useTeacherAssignmentsQuery } from "@/hooks/use-assignments"
 import { useClassAnalyticsQuery } from "@/hooks/use-analytics"
 import type { ClassAnalytics, ClassDetail, ClassRosterStudent } from "@/lib/api/types"
+import { useAuthStore } from "@/stores/auth.store"
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ classId: "class-1" }),
@@ -298,6 +299,7 @@ describe("ClassDetailPage (/teacher/classes/[classId])", () => {
   })
 
   afterEach(() => {
+    useAuthStore.setState({ user: null, accessToken: null, isAuthenticated: false })
     cleanup()
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
@@ -360,5 +362,30 @@ describe("ClassDetailPage (/teacher/classes/[classId])", () => {
 
     const reportLink = screen.getByRole("link", { name: /Báo cáo tuần/i })
     expect(reportLink.getAttribute("href")).toBe("/teacher/classes/class-1/reports")
+  })
+
+  it("chế độ grader: tắt useTeacherAssignmentsQuery, ẩn nút ghi/báo cáo tuần/tab tracking & assignments và hiển thị an toàn khi thiếu PII", () => {
+    useAuthStore.setState({
+      user: {
+        id: "grader-1",
+        email: "grader@example.com",
+        fullName: "Trợ giảng An",
+        role: "teacher",
+        status: "active",
+        teacherProfile: { mode: "grader" },
+      } as unknown as ReturnType<typeof useAuthStore.getState>["user"],
+    })
+
+    render(<ClassDetailPage />)
+
+    expect(useTeacherAssignmentsQuery).toHaveBeenCalledWith({ classId: "class-1" }, false)
+    expect(screen.queryByRole("link", { name: /Báo cáo tuần/i })).toBeNull()
+    expect(screen.queryByRole("button", { name: /Thêm học sinh/i })).toBeNull()
+    expect(screen.queryByRole("button", { name: /Giao bài cho lớp/i })).toBeNull()
+    expect(screen.queryByRole("button", { name: /Cài đặt lớp/i })).toBeNull()
+    expect(screen.queryByRole("tab", { name: /Bài tập/i })).toBeNull()
+    expect(screen.queryByRole("tab", { name: /Bảng điểm/i })).toBeNull()
+    expect(screen.getByRole("tab", { name: /Học sinh/i })).toBeTruthy()
+    expect(screen.getByRole("tab", { name: /Thống kê lớp/i })).toBeTruthy()
   })
 })

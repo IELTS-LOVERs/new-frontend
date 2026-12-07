@@ -7,6 +7,7 @@ export const WRITING_TASK_1_TYPES: Array<{ value: WritingTaskType; label: string
   { value: "static", label: "Static chart" },
   { value: "maps", label: "Maps" },
   { value: "process", label: "Process" },
+  { value: "rare", label: "Rare questions" },
 ]
 
 export const WRITING_TASK_2_TYPES: Array<{ value: WritingTaskType; label: string }> = [
@@ -20,6 +21,7 @@ export const WRITING_TASK_TYPE_LABEL: Record<WritingTaskType, string> = {
   static: "Static chart",
   maps: "Maps",
   process: "Process",
+  rare: "Rare questions",
   opinion: "Opinion",
   discussion: "Discussion",
   two_part_questions: "Two-part questions",
@@ -134,16 +136,20 @@ export function isSuspiciouslyFast(durationSeconds?: number | null, questionCoun
   return durationSeconds < 300 || (questionCount > 5 && durationSeconds / questionCount < 6)
 }
 
+export const SKILL_ORDER: SkillType[] = ["listening", "reading", "writing", "speaking"]
+
 export const SKILL_LABEL: Record<SkillType, string> = {
   listening: "Listening",
   reading: "Reading",
   writing: "Writing",
+  speaking: "Speaking",
 }
 
 export const SKILL_COLOR_VAR: Record<SkillType, string> = {
   listening: "var(--chart-1)",
   reading: "var(--chart-2)",
   writing: "var(--chart-3)",
+  speaking: "var(--chart-4)",
 }
 
 export const QUESTION_GROUP_TYPE_LABEL: Record<QuestionGroupType, string> = {
@@ -167,6 +173,9 @@ export const QUESTION_GROUP_TYPE_LABEL: Record<QuestionGroupType, string> = {
   short_answer: "Short-answer questions",
   writing_task_1: "Writing Task 1",
   writing_task_2: "Writing Task 2",
+  speaking_part_1: "Speaking Part 1 — Phỏng vấn",
+  speaking_part_2: "Speaking Part 2 — Cue Card",
+  speaking_part_3: "Speaking Part 3 — Thảo luận",
 }
 
 export const QUESTION_GROUP_CATEGORIES: Array<{
@@ -214,6 +223,10 @@ export const QUESTION_GROUP_CATEGORIES: Array<{
     label: "Viết (Writing)",
     types: ["writing_task_1", "writing_task_2"],
   },
+  {
+    label: "Nói (Speaking)",
+    types: ["speaking_part_1", "speaking_part_2", "speaking_part_3"],
+  },
 ]
 
 export function initials(name: string): string {
@@ -251,6 +264,9 @@ export function defaultGroupInstructions(groupType: QuestionGroupType): string {
     short_answer: "Answer the questions below.\nWrite NO MORE THAN THREE WORDS AND/OR A NUMBER for each answer.",
     writing_task_1: "",
     writing_task_2: "",
+    speaking_part_1: "",
+    speaking_part_2: "",
+    speaking_part_3: "",
   }
   return MAP[groupType] ?? ""
 }
@@ -320,6 +336,12 @@ export function defaultGroupConfig(groupType: QuestionGroupType): Record<string,
       return { minWords: 150 }
     case "writing_task_2":
       return { minWords: 250 }
+    case "speaking_part_1":
+      return { answerTimeSeconds: 30 }
+    case "speaking_part_2":
+      return { prepTimeSeconds: 60, speakTimeSeconds: 120, bulletPoints: ["", "", "", ""] }
+    case "speaking_part_3":
+      return { answerTimeSeconds: 60 }
     default:
       return {}
   }

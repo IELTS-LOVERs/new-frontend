@@ -75,6 +75,25 @@ export const ERROR_CODE_VI_MAP: Record<string, string> = {
   MEDIA_INVALID_FILE: "Tệp tải lên không hợp lệ hoặc không đúng định dạng cho phép.",
   MEDIA_IN_USE: "Tệp media đang được sử dụng trong đề thi hoặc câu hỏi nên không thể xoá.",
 
+  // ===== Permissions, AI, Import & Upgrade Modules (17) =====
+  SCORE_HIDDEN: "Điểm số và đáp án của bài thi này hiện đang được ẩn bởi giáo viên.",
+  TEACHER_MODE_FORBIDDEN: "Tài khoản giáo viên chuyên chấm không có quyền thực hiện thao tác này.",
+  AI_DISABLED: "Tính năng AI hiện đang tạm tắt.",
+  AI_QUOTA_EXCEEDED: "Bạn đã hết lượt sử dụng AI trong kỳ hiện tại. Vui lòng thử lại sau.",
+  AI_JOB_IN_PROGRESS: "Yêu cầu xử lý AI đang được thực hiện. Vui lòng chờ giây lát.",
+  AI_PROVIDER_UNAVAILABLE: "Dịch vụ AI tạm thời gián đoạn. Vui lòng thử lại sau.",
+  AI_INVALID_RESPONSE: "Hệ thống AI trả về dữ liệu chưa hợp lệ. Vui lòng thử lại.",
+  IMPORT_UNSUPPORTED_FILE: "Định dạng tệp nhập đề không được hỗ trợ (chỉ nhận PDF hoặc DOCX).",
+  IMPORT_PARSE_FAILED: "Không thể trích xuất nội dung từ tệp đề thi đã tải lên.",
+  IMPORT_ALREADY_COMMITTED: "Đề thi từ lượt nhập này đã được tạo trước đó.",
+  REVISION_CONFLICT: "Nội dung đã được cập nhật ở nơi khác. Vui lòng tải lại trước khi lưu.",
+  RECORDING_INVALID: "Bản ghi âm không hợp lệ hoặc chưa sẵn sàng.",
+  LESSON_STEP_UNAVAILABLE: "Bước học này chưa khả dụng cho bài luyện tập hiện tại.",
+  DISCUSSION_LOCKED: "Mục thảo luận của nội dung này hiện đã bị khoá.",
+  PLACEMENT_ALREADY_COMPLETED: "Bạn đã hoàn thành bài kiểm tra đầu vào này rồi.",
+  PLAN_INPUT_INVALID: "Thông tin thiết lập lộ trình học tập chưa hợp lệ.",
+  COURSE_LESSON_LOCKED: "Bài học này đang bị khoá. Vui lòng hoàn thành bài trước đó.",
+
   // ===== Client Transport / HTTP =====
   NETWORK_ERROR: "Không thể kết nối tới máy chủ. Vui lòng kiểm tra mạng và thử lại.",
   REQUEST_TIMEOUT: "Yêu cầu quá thời gian chờ. Vui lòng thử lại.",

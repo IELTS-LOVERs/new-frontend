@@ -39,6 +39,7 @@ function QuestionGroupEditorInner({
   group,
   examReadonly,
   numbering,
+  richMedia,
   onUpdateGroup,
   onRemoveGroup,
   onAddQuestion,
@@ -47,7 +48,9 @@ function QuestionGroupEditorInner({
   onEnsureQuestionCount,
   onSaveToBank,
   savingToBank = false,
-}: QuestionGroupEditorProps) {
+}: QuestionGroupEditorProps & { richMedia?: Record<string, string> }) {
+  const richEditorEnabled =
+    RICH_EDITOR_ENABLED && process.env.NEXT_PUBLIC_RICH_EDITOR !== "false"
   const config = (group.config || {}) as GroupConfig
   const [mediaPickerOpen, setMediaPickerOpen] = React.useState(false)
 
@@ -60,7 +63,7 @@ function QuestionGroupEditorInner({
   const useRichTemplateEditor =
     isTemplateCompletion &&
     group.groupType !== "table_completion" &&
-    RICH_EDITOR_ENABLED
+    richEditorEnabled
 
   const templateSync = useCompletionTemplateSync({
     groupId: group.id,
@@ -150,11 +153,12 @@ function QuestionGroupEditorInner({
           <Label className="text-xs font-medium text-foreground">
             Hướng dẫn làm bài
           </Label>
-          {RICH_EDITOR_ENABLED ? (
+          {richEditorEnabled ? (
             <RichTextEditor
               key={`group-instructions-${group.id}`}
               value={group.instructionsDoc ?? null}
               legacyText={group.instructions ?? ""}
+              richMedia={richMedia}
               disabled={examReadonly}
               compact
               minHeight={72}
@@ -201,6 +205,7 @@ function QuestionGroupEditorInner({
           questionCount={group.questions.length}
           examReadonly={examReadonly}
           useRichTemplateEditor={useRichTemplateEditor}
+          richMedia={richMedia}
           mcOptions={mcOptions}
           headingsPool={headingsPool}
           paragraphLabels={paragraphLabels}
@@ -221,6 +226,7 @@ function QuestionGroupEditorInner({
             examReadonly={examReadonly}
             isSummaryWithOptions={isSummaryWithOptions}
             optionsPool={optionsPool}
+            richMedia={richMedia}
             onUpdateQuestion={onUpdateQuestion}
             onRemoveBlank={templateSync.handleRemoveBlankQuestion}
           />
@@ -230,6 +236,7 @@ function QuestionGroupEditorInner({
             groupType={group.groupType}
             numbering={numbering}
             examReadonly={examReadonly}
+            richMedia={richMedia}
             maxSelections={Number(config.maxSelections) || 2}
             mcOptions={mcOptions}
             headingsPool={headingsPool}
@@ -278,6 +285,7 @@ export const QuestionGroupEditor = React.memo(
     if (prev.examReadonly !== next.examReadonly) return false
     if (prev.savingToBank !== next.savingToBank) return false
     if (prev.numbering !== next.numbering) return false
+    if (prev.richMedia !== next.richMedia) return false
     if (prev.group !== next.group) return false
     if (prev.onUpdateGroup !== next.onUpdateGroup) return false
     if (prev.onRemoveGroup !== next.onRemoveGroup) return false

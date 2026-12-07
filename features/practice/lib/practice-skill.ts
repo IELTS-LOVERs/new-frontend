@@ -1,5 +1,13 @@
 /** Kỹ năng đang chọn ở trang luyện tập. */
-export type PracticeSkill = "reading" | "listening" | "writing"
+export type PracticeSkill = "reading" | "listening" | "writing" | "speaking"
+
+export const SPEAKING_PART_OPTIONS: Array<{ value: number; label: string }> = [
+  { value: 0, label: "Tất cả Part" },
+  { value: 1, label: "Part 1" },
+  { value: 2, label: "Part 2" },
+  { value: 3, label: "Part 3" },
+  { value: -1, label: "Full đề" },
+]
 
 export const PRACTICE_PART_OPTIONS: Record<
   PracticeSkill,
@@ -25,6 +33,7 @@ export const PRACTICE_PART_OPTIONS: Record<
     { value: 1, label: "Task 1" },
     { value: 2, label: "Task 2" },
   ],
+  speaking: SPEAKING_PART_OPTIONS,
 }
 
 export const PRACTICE_STATUS_OPTIONS = [
@@ -39,7 +48,12 @@ export const PRACTICE_SKILL_STORAGE_KEY = "ielts:practice-skill"
 export const DEFAULT_PRACTICE_SKILL: PracticeSkill = "reading"
 
 function isPracticeSkill(value: unknown): value is PracticeSkill {
-  return value === "reading" || value === "listening" || value === "writing"
+  return (
+    value === "reading" ||
+    value === "listening" ||
+    value === "writing" ||
+    value === "speaking"
+  )
 }
 
 /**

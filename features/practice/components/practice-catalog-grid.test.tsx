@@ -102,4 +102,39 @@ describe("PracticeCatalogGrid", () => {
     fireEvent.click(screen.getByRole("button", { name: "Luyện ngay" }))
     expect(onStartPractice).toHaveBeenCalledWith(writingItem)
   })
+
+  it("renders filtered empty state (not Writing empty state) when Writing has active filters and 0 results", () => {
+    const onResetFilters = vi.fn()
+    render(
+      <PracticeCatalogGrid
+        {...baseProps}
+        activeSkill="writing"
+        activeFilterCount={2}
+        displayItems={[]}
+        sortedDisplayItems={[]}
+        onResetFilters={onResetFilters}
+      />
+    )
+
+    expect(screen.queryByText("Chưa có bài luyện Writing nào")).toBeNull()
+    expect(screen.getByText("Chưa có bài luyện tập nào phù hợp")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Đặt lại bộ lọc" }))
+    expect(onResetFilters).toHaveBeenCalledTimes(1)
+  })
+
+  it("does not render Writing empty state when speakingTabActive is true even if activeSkill is writing", () => {
+    render(
+      <PracticeCatalogGrid
+        {...baseProps}
+        activeSkill="writing"
+        speakingTabActive
+        activeFilterCount={1}
+        displayItems={[]}
+        sortedDisplayItems={[]}
+      />
+    )
+
+    expect(screen.queryByText("Chưa có bài luyện Writing nào")).toBeNull()
+    expect(screen.getByText("Chưa có bài luyện tập nào phù hợp")).toBeTruthy()
+  })
 })

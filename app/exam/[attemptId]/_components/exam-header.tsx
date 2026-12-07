@@ -59,6 +59,7 @@ export interface ExamHeaderProps {
   sections: CandidateSection[]
   activeSectionIndex: number
   onSelectSection: (index: number) => void
+  sectionSwitchLocked?: boolean
   saveStatus: SaveStatus
   secondsLeft: number
   elapsedSeconds?: number
@@ -83,6 +84,7 @@ export function ExamHeader({
   sections,
   activeSectionIndex,
   onSelectSection,
+  sectionSwitchLocked = false,
   saveStatus,
   secondsLeft,
   elapsedSeconds = 0,
@@ -121,21 +123,27 @@ export function ExamHeader({
       </div>
 
       <div className="hidden items-center gap-1 rounded-md border border-border bg-subtle p-0.5 lg:flex">
-        {sections.map((sec, idx) => (
-          <button
-            key={sec.id || `${sec.skill}-${sec.part}-${idx}`}
-            type="button"
-            onClick={() => onSelectSection(idx)}
-            className={cn(
-              "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-              idx === activeSectionIndex
-                ? "bg-surface text-foreground shadow-2xs"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            {formatExamSectionLabel(sec, idx)}
-          </button>
-        ))}
+        {sections.map((sec, idx) => {
+          const isLockedOther = sectionSwitchLocked && idx !== activeSectionIndex
+          return (
+            <button
+              key={sec.id || `${sec.skill}-${sec.part}-${idx}`}
+              type="button"
+              disabled={isLockedOther}
+              onClick={() => {
+                if (!sectionSwitchLocked) onSelectSection(idx)
+              }}
+              className={cn(
+                "rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:pointer-events-none disabled:opacity-45",
+                idx === activeSectionIndex
+                  ? "bg-surface text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {formatExamSectionLabel(sec, idx)}
+            </button>
+          )
+        })}
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">

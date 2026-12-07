@@ -17,6 +17,7 @@ export const queryKeys = {
     all: ["users"] as const,
     list: (params?: object) => ["users", params] as const,
     students: (params?: object) => ["users", "students", params] as const,
+    teacherProfile: (id: string) => ["users", "teacherProfile", id] as const,
     warnings: (studentId: string) => ["users", "warnings", studentId] as const,
     myWarnings: ["users", "me", "warnings"] as const,
   },
@@ -69,6 +70,12 @@ export const queryKeys = {
         ? (["grading", "pending", params] as const)
         : (["grading", "pending"] as const),
     detail: (attemptId: string) => ["grading", "detail", attemptId] as const,
+    speakingPendingAll: ["grading", "speaking", "pending"] as const,
+    speakingPending: (params?: PendingGradingParams) =>
+      params && Object.values(params).some((v) => v !== undefined && v !== "")
+        ? (["grading", "speaking", "pending", params] as const)
+        : (["grading", "speaking", "pending"] as const),
+    speakingDetail: (attemptId: string) => ["grading", "speaking", "detail", attemptId] as const,
   },
   antiCheat: {
     all: ["antiCheat"] as const,
@@ -88,7 +95,12 @@ export const queryKeys = {
   speaking: {
     all: ["speaking"] as const,
     list: (params?: object) => ["speaking", "list", params] as const,
-    me: () => ["speaking", "me"] as const,
+    me: (params?: object) =>
+      params ? (["speaking", "me", params] as const) : (["speaking", "me"] as const),
+  },
+  speakingRecordings: {
+    all: ["speakingRecordings"] as const,
+    list: (attemptId: string) => ["speakingRecordings", attemptId] as const,
   },
   media: {
     all: ["media"] as const,
@@ -98,16 +110,86 @@ export const queryKeys = {
   practice: {
     all: ["practice"] as const,
     catalog: (params?: object) => ["practice", "catalog", params] as const,
+    topics: (skill?: string) => ["practice", "topics", skill] as const,
     heatmap: (params?: object) => ["practice", "heatmap", params] as const,
     individualWeeklyReport: (classId: string, studentId: string, params?: object) =>
       ["practice", "individualWeeklyReport", classId, studentId, params] as const,
     weeklyReport: (classId: string, params?: object) =>
       ["practice", "weeklyReport", classId, params] as const,
   },
+  dictionary: {
+    all: ["dictionary"] as const,
+    lookup: (dir: string, key: string) => ["dictionary", "lookup", dir, key] as const,
+  },
+  vocabulary: {
+    all: ["vocabulary"] as const,
+    list: (params?: object) => ["vocabulary", "list", params] as const,
+    stats: () => ["vocabulary", "stats"] as const,
+    tags: () => ["vocabulary", "tags"] as const,
+    exists: (keys: readonly string[]) => ["vocabulary", "exists", keys] as const,
+    reviewQueue: (limit?: number) => ["vocabulary", "reviewQueue", limit] as const,
+  },
+  lesson: {
+    all: ["lesson"] as const,
+    pre: (examId: string) => ["lesson", "pre", examId] as const,
+    attempt: (attemptId: string) => ["lesson", "attempt", attemptId] as const,
+  },
   collections: {
     all: ["collections"] as const,
     list: (filters?: Record<string, unknown>) => ["collections", "list", filters] as const,
     tree: () => ["collections", "tree"] as const,
     detail: (id: string) => ["collections", "detail", id] as const,
+  },
+  ai: {
+    all: ["ai"] as const,
+    quotaMe: () => ["ai", "quota", "me"] as const,
+    job: (id: string) => ["ai", "job", id] as const,
+    adminSettings: () => ["ai", "admin", "settings"] as const,
+    adminUsage: (params?: object) => ["ai", "admin", "usage", params] as const,
+    adminHealth: () => ["ai", "admin", "health"] as const,
+  },
+  writingRevisions: {
+    all: ["writingRevisions"] as const,
+    detail: (attemptId: string) => ["writingRevisions", attemptId] as const,
+  },
+  aiWritingFeedback: {
+    all: ["aiWritingFeedback"] as const,
+    detail: (attemptId: string) => ["aiWritingFeedback", attemptId] as const,
+  },
+  aiSpeakingFeedback: {
+    all: ["aiSpeakingFeedback"] as const,
+    detail: (attemptId: string) => ["aiSpeakingFeedback", attemptId] as const,
+  },
+  examImports: {
+    all: ["examImports"] as const,
+    list: (params?: { page?: number; limit?: number; status?: string }) =>
+      params ? (["examImports", "list", params] as const) : (["examImports", "list"] as const),
+    detail: (id: string) => ["examImports", "detail", id] as const,
+  },
+  placement: {
+    all: ["placement"] as const,
+    current: () => ["placement", "current"] as const,
+    result: (attemptId: string) => ["placement", "result", attemptId] as const,
+  },
+  teacherPlacement: {
+    all: ["teacherPlacement"] as const,
+    invitations: (params?: object) =>
+      params ? (["teacherPlacement", "invitations", params] as const) : (["teacherPlacement", "invitations"] as const),
+    exams: () => ["teacherPlacement", "exams"] as const,
+  },
+  studyPlan: {
+    all: ["studyPlan"] as const,
+    current: () => ["studyPlan", "current"] as const,
+    heatmap: (params?: object) =>
+      params ? (["studyPlan", "heatmap", params] as const) : (["studyPlan", "heatmap"] as const),
+    student: (studentId: string) => ["studyPlan", "student", studentId] as const,
+  },
+  discussions: {
+    all: ["discussions"] as const,
+    list: (examId: string, sort?: string) =>
+      sort ? (["discussions", "list", examId, sort] as const) : (["discussions", "list", examId] as const),
+    replies: (commentId: string) => ["discussions", "replies", commentId] as const,
+    unanswered: (params?: object) =>
+      params ? (["discussions", "unanswered", params] as const) : (["discussions", "unanswered"] as const),
   },
 }

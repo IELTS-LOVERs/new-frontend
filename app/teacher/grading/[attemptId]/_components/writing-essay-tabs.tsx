@@ -13,31 +13,87 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { MediaImages } from "@/features/exam-engine/components/exam-media"
 import { RichText } from "@/features/exam-engine/components/rich-text"
-import { RichDocView } from "@/features/rich-text/render"
 import { partitionWritingInstructions } from "@/features/exam-engine/lib/writing-layout"
-import type { WritingTaskGradingView, WritingTaskType } from "@/lib/api/types"
+import { RichDocView } from "@/features/rich-text/render"
+import { RevisionWorkspace } from "@/features/writing-revision/components/revision-workspace"
+import type { WritingRevisionController } from "@/features/writing-revision/hooks/use-revision-controller"
+import type {
+  WritingOutlineDto,
+  WritingRevision,
+  WritingTaskGradingView,
+  WritingTaskType,
+  WritingTelemetryDto,
+} from "@/lib/api/types"
 import { WRITING_TASK_TYPE_LABEL } from "@/lib/format"
+import { OutlineReferenceCard } from "./outline-reference-card"
+import { TelemetryChip } from "./telemetry-chip"
 
 export interface WritingEssayTabsProps {
+  attemptId?: string
   activeTask: "task1" | "task2"
   onActiveTaskChange: (task: "task1" | "task2") => void
   studentName: string
   task1Data?: WritingTaskGradingView
   task2Data?: WritingTaskGradingView
+  revisions?: {
+    task1?: WritingRevision
+    task2?: WritingRevision
+  }
+  revisionControllers?: {
+    task1?: WritingRevisionController
+    task2?: WritingRevisionController
+  }
+  writingOutlines?: WritingOutlineDto[]
+  writingTelemetry?: WritingTelemetryDto[]
+  readOnly?: boolean
+  readOnlyReason?: string
 }
 
 interface WritingTaskPanelProps {
+  attemptId?: string
   taskNumber: 1 | 2
   minWords: number
   studentName: string
   taskData?: WritingTaskGradingView
+  revision?: WritingRevision
+  revisionController?: WritingRevisionController
+  outline?: WritingOutlineDto | null
+  telemetry?: WritingTelemetryDto | null
+  readOnly?: boolean
+  readOnlyReason?: string
+}
+
+function resolveTaskTelemetry(
+  taskNumber: 1 | 2,
+  hasBothTasks: boolean,
+  revision?: WritingRevision,
+  outline?: WritingOutlineDto | null,
+  telemetries: WritingTelemetryDto[] = []
+): WritingTelemetryDto | null {
+  if (telemetries.length === 0) return null
+  const qId = revision?.questionId ?? outline?.questionId
+  if (qId) {
+    const matched = telemetries.find((t) => t.questionId === qId)
+    if (matched) return matched
+  }
+  if (!hasBothTasks && telemetries.length === 1) {
+    return telemetries[0]
+  }
+  return taskNumber === 1 ? (telemetries[0] ?? null) : (telemetries[1] ?? null)
 }
 
 function WritingTaskPanel({
+  attemptId,
   taskNumber,
   minWords,
   studentName,
   taskData,
+  revision,
+  revisionController,
+  outline,
+  telemetry,
+  readOnly = false,
+  readOnlyReason,
 }: WritingTaskPanelProps) {
   if (!taskData) {
     return (
@@ -120,11 +176,13 @@ function WritingTaskPanel({
         </CardContent>
       </Card>
 
+      <OutlineReferenceCard outline={outline} />
+
       <Card padding="default">
         <CardHeader className="border-b border-border pb-3">
           <div className="flex flex-col gap-0.5">
             <CardTitle className="font-heading text-sm font-bold">
-              Bài viết của học sinh
+              Bài viết của học sinh &amp; Sửa bài (Suggest Mode)
             </CardTitle>
             <CardDescription className="text-xs">
               Bài làm đã nộp của {studentName}
@@ -144,10 +202,25 @@ function WritingTaskPanel({
             )}
           </CardAction>
         </CardHeader>
-        <CardContent>
-          <div className="exam-prose whitespace-pre-line select-text text-foreground">
-            {taskData.studentContent}
-          </div>
+        <CardContent className="flex flex-col gap-3 pt-3">
+          <TelemetryChip telemetry={telemetry} />
+
+          {attemptId ? (
+            <RevisionWorkspace
+              attemptId={attemptId}
+              task={taskNumber}
+              role="teacher"
+              initialRevision={revision ?? null}
+              fallbackStudentContent={taskData.studentContent}
+              readOnly={readOnly}
+              readOnlyReason={readOnlyReason}
+              controller={revisionController}
+            />
+          ) : (
+            <div className="exam-prose whitespace-pre-line select-text text-foreground">
+              {taskData.studentContent}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
@@ -155,12 +228,37 @@ function WritingTaskPanel({
 }
 
 export function WritingEssayTabs({
+  attemptId,
   activeTask,
   onActiveTaskChange,
   studentName,
   task1Data,
   task2Data,
+  revisions,
+  revisionControllers,
+  writingOutlines = [],
+  writingTelemetry = [],
+  readOnly = false,
+  readOnlyReason,
 }: WritingEssayTabsProps) {
+  const hasBothTasks = Boolean(task1Data && task2Data)
+  const task1Outline = writingOutlines.find((o) => o.task === 1) ?? null
+  const task2Outline = writingOutlines.find((o) => o.task === 2) ?? null
+  const task1Telemetry = resolveTaskTelemetry(
+    1,
+    hasBothTasks,
+    revisions?.task1,
+    task1Outline,
+    writingTelemetry
+  )
+  const task2Telemetry = resolveTaskTelemetry(
+    2,
+    hasBothTasks,
+    revisions?.task2,
+    task2Outline,
+    writingTelemetry
+  )
+
   return (
     <Tabs
       value={activeTask}
@@ -190,19 +288,33 @@ export function WritingEssayTabs({
 
       <TabsContent value="task1" className="mt-0">
         <WritingTaskPanel
+          attemptId={attemptId}
           taskNumber={1}
           minWords={150}
           studentName={studentName}
           taskData={task1Data}
+          revision={revisions?.task1}
+          revisionController={revisionControllers?.task1}
+          outline={task1Outline}
+          telemetry={task1Telemetry}
+          readOnly={readOnly}
+          readOnlyReason={readOnlyReason}
         />
       </TabsContent>
 
       <TabsContent value="task2" className="mt-0">
         <WritingTaskPanel
+          attemptId={attemptId}
           taskNumber={2}
           minWords={250}
           studentName={studentName}
           taskData={task2Data}
+          revision={revisions?.task2}
+          revisionController={revisionControllers?.task2}
+          outline={task2Outline}
+          telemetry={task2Telemetry}
+          readOnly={readOnly}
+          readOnlyReason={readOnlyReason}
         />
       </TabsContent>
     </Tabs>

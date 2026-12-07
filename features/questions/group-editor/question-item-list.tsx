@@ -5,6 +5,7 @@ import { IconPlus, IconTrash } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 import { RichTextFormatBar } from "@/features/exam-engine/components/rich-text-format-bar"
 import { RICH_EDITOR_ENABLED } from "@/features/rich-text/feature-flag"
 import { RichTextEditor } from "@/features/rich-text/lazy-editor"
@@ -17,6 +18,7 @@ export interface QuestionItemListProps {
   groupType: QuestionGroupType
   numbering: Map<string, number>
   examReadonly: boolean
+  richMedia?: Record<string, string>
   maxSelections?: number
   mcOptions: MCOption[]
   headingsPool: PoolItem[]
@@ -35,6 +37,7 @@ export function QuestionItemList({
   groupType,
   numbering,
   examReadonly,
+  richMedia,
   maxSelections = 2,
   mcOptions,
   headingsPool,
@@ -50,6 +53,8 @@ export function QuestionItemList({
   const isMCMultiple = groupType === "multiple_choice_multiple"
   const isWriting =
     groupType === "writing_task_1" || groupType === "writing_task_2"
+  const richEditorEnabled =
+    RICH_EDITOR_ENABLED && process.env.NEXT_PUBLIC_RICH_EDITOR !== "false"
   const listContainerRef = React.useRef<HTMLDivElement | null>(null)
 
   return (
@@ -98,11 +103,12 @@ export function QuestionItemList({
                 </span>
 
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
-                  {isWriting && RICH_EDITOR_ENABLED ? (
+                  {isWriting && richEditorEnabled ? (
                     <RichTextEditor
                       key={`writing-prompt-${q.id}`}
                       value={q.promptDoc ?? null}
                       legacyText={q.prompt ?? ""}
+                      richMedia={richMedia}
                       disabled={examReadonly}
                       minHeight={140}
                       placeholder="Nhập đề bài Writing chi tiết..."
@@ -142,17 +148,45 @@ export function QuestionItemList({
                     onUpdateQuestion={onUpdateQuestion}
                   />
 
-                  <Input
-                    value={q.explanation ?? ""}
-                    disabled={examReadonly}
-                    onChange={(e) =>
-                      onUpdateQuestion(q.id, {
-                        explanation: e.target.value,
-                      })
-                    }
-                    className="h-7 text-[11px] text-muted-foreground"
-                    placeholder="Giải thích đáp án (tùy chọn)..."
-                  />
+                  <div className="flex flex-col gap-1">
+                    <Label className="text-[11px] font-medium text-muted-foreground">
+                      Giải thích đáp án (tùy chọn)
+                    </Label>
+                    {richEditorEnabled ? (
+                      <RichTextEditor
+                        key={`${q.id}-explanation`}
+                        value={q.explanationDoc ?? null}
+                        legacyText={q.explanation ?? ""}
+                        richMedia={richMedia}
+                        disabled={examReadonly}
+                        compact
+                        minHeight={72}
+                        placeholder="Giải thích đáp án (tùy chọn)..."
+                        ariaLabel={`Giải thích đáp án câu ${qNum}`}
+                        onChange={(doc, plainText) =>
+                          onUpdateQuestion(q.id, {
+                            explanationDoc: doc,
+                            explanation: plainText,
+                          })
+                        }
+                      />
+                    ) : (
+                      <Textarea
+                        value={q.explanation ?? ""}
+                        disabled={examReadonly}
+                        rows={2}
+                        aria-label={`Giải thích đáp án câu ${qNum}`}
+                        onChange={(e) =>
+                          onUpdateQuestion(q.id, {
+                            explanation: e.target.value,
+                            explanationDoc: null,
+                          })
+                        }
+                        className="resize-y text-xs leading-relaxed text-muted-foreground"
+                        placeholder="Giải thích đáp án (tùy chọn)..."
+                      />
+                    )}
+                  </div>
                 </div>
 
                 {!examReadonly && (

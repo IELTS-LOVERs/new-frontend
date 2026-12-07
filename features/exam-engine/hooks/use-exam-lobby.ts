@@ -38,6 +38,7 @@ export interface ExamSectionsSummary {
   hasListening: boolean
   hasReading: boolean
   hasWriting: boolean
+  hasSpeaking: boolean
   skillLabel: string
   totalQuestions: number
 }
@@ -60,22 +61,26 @@ export function summarizeExamSections(exam: CandidateExam): ExamSectionsSummary 
   const hasListening = Boolean(bySkill.listening)
   const hasReading = Boolean(bySkill.reading)
   const hasWriting = Boolean(bySkill.writing)
+  const hasSpeaking = Boolean(bySkill.speaking)
 
   const skillsList: string[] = []
   if (hasListening) skillsList.push(SKILL_LABEL.listening)
   if (hasReading) skillsList.push(SKILL_LABEL.reading)
   if (hasWriting) skillsList.push(SKILL_LABEL.writing)
+  if (hasSpeaking) skillsList.push(SKILL_LABEL.speaking)
 
   const totalQuestions =
     (bySkill.listening?.questions ?? 0) +
     (bySkill.reading?.questions ?? 0) +
-    (bySkill.writing?.questions ?? 0)
+    (bySkill.writing?.questions ?? 0) +
+    (bySkill.speaking?.questions ?? 0)
 
   return {
     bySkill,
     hasListening,
     hasReading,
     hasWriting,
+    hasSpeaking,
     skillLabel: skillsList.length > 0 ? skillsList.join(" · ") : "Tổng hợp",
     totalQuestions,
   }

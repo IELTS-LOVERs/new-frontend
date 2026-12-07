@@ -53,7 +53,8 @@ const DEFAULT_VOLUME = 0.8
  * Tốc độ phát cho phép ở chế độ luyện tập. Thi thật luôn 1× (giống phòng thi
  * máy), nên chế độ `exam` bỏ qua hoàn toàn các giá trị này.
  */
-export const PLAYBACK_RATES = [0.8, 0.9, 1, 1.1, 1.2, 1.4] as const
+export const PRACTICE_PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const
+export const PLAYBACK_RATES = PRACTICE_PLAYBACK_RATES
 
 const RATE_STORAGE_KEY = "ielts:audio-rate"
 
@@ -61,10 +62,34 @@ const RATE_STORAGE_KEY = "ielts:audio-rate"
 function readStoredRate(): number {
   if (typeof window === "undefined") return 1
   try {
-    const parsed = Number(window.localStorage.getItem(RATE_STORAGE_KEY))
-    return (PLAYBACK_RATES as readonly number[]).includes(parsed) ? parsed : 1
+    const raw = window.localStorage.getItem(RATE_STORAGE_KEY)
+    if (!raw) return 1
+    const parsed = Number(raw)
+    const min = PRACTICE_PLAYBACK_RATES[0]
+    const max = PRACTICE_PLAYBACK_RATES[PRACTICE_PLAYBACK_RATES.length - 1]
+    return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : 1
   } catch {
     return 1
+  }
+}
+
+function applyPlaybackRate(
+  audio: HTMLAudioElement,
+  target: number
+): { applied: number; unsupported: boolean } {
+  try {
+    audio.playbackRate = target
+    const actual = Number(audio.playbackRate)
+    if (Number.isFinite(actual) && Math.abs(actual - target) > 0.01) {
+      return { applied: actual, unsupported: true }
+    }
+    return { applied: target, unsupported: false }
+  } catch {
+    const actual = Number(audio.playbackRate)
+    return {
+      applied: Number.isFinite(actual) && actual >= PRACTICE_PLAYBACK_RATES[0] ? actual : 1,
+      unsupported: true,
+    }
   }
 }
 
@@ -115,8 +140,10 @@ export function useExamAudioPlayer(
    * lệch hydration).
    */
   const [rate, setRateState] = React.useState(1)
+  const [unsupportedRates, setUnsupportedRates] = React.useState<number[]>([])
   /** Giữ tốc độ hiện tại để áp lại khi phần tử audio được tạo lại (đổi part). */
   const rateRef = React.useRef(1)
+  const rangeRef = React.useRef<{ endSec: number } | null>(null)
 
   const initialVolume = options?.initialVolume ?? DEFAULT_VOLUME
   const autoplay = options?.autoplay ?? false
@@ -139,9 +166,23 @@ export function useExamAudioPlayer(
       // `rateRef` thắng khi storage bị chặn (chế độ riêng tư) để tốc độ không
       // tự nhảy về 1× lúc chuyển part.
       const storedRate = rateRef.current !== 1 ? rateRef.current : readStoredRate()
-      rateRef.current = storedRate
-      audio.playbackRate = storedRate
-      if (storedRate !== 1) setRateState(storedRate)
+      const { applied, unsupported } = applyPlaybackRate(audio, storedRate)
+      if (unsupported) {
+        const fallbackRate = (PRACTICE_PLAYBACK_RATES as readonly number[]).includes(applied)
+          ? applied
+          : ([...PRACTICE_PLAYBACK_RATES].reverse().find((r) => r < storedRate) ?? 1)
+        rateRef.current = fallbackRate
+        queueMicrotask(() => {
+          if (cancelled) return
+          setUnsupportedRates((prev) =>
+            prev.includes(storedRate) ? prev : [...prev, storedRate]
+          )
+          setRateState(fallbackRate)
+        })
+      } else {
+        rateRef.current = storedRate
+        if (storedRate !== 1) setRateState(storedRate)
+      }
     }
 
     let cancelled = false
@@ -168,7 +209,15 @@ export function useExamAudioPlayer(
       })
     }
 
-    const onTime = () => setPosition(audio.currentTime)
+    const onTime = () => {
+      setPosition(audio.currentTime)
+      const activeRange = rangeRef.current
+      if (activeRange && audio.currentTime >= activeRange.endSec) {
+        rangeRef.current = null
+        audio.pause()
+        setIsPlaying(false)
+      }
+    }
     const startPlayback = () => {
       audio
         .play()
@@ -207,6 +256,7 @@ export function useExamAudioPlayer(
       }
     }
     const onEnd = () => {
+      rangeRef.current = null
       endedFlag = true
       setEnded(true)
       setIsPlaying(false)
@@ -238,6 +288,7 @@ export function useExamAudioPlayer(
 
     return () => {
       cancelled = true
+      rangeRef.current = null
       // Lưu vị trí cho lần mount sau (chỉ chế độ thi).
       if (!isPractice) {
         examPlaybackMemory.set(memoryKey, {
@@ -263,6 +314,7 @@ export function useExamAudioPlayer(
   const play = React.useCallback(() => {
     const audio = audioRef.current
     if (!audio) return
+    rangeRef.current = null
     if (audio.ended || ended) {
       if (!isPractice) return
       audio.currentTime = 0
@@ -282,6 +334,7 @@ export function useExamAudioPlayer(
     if (audio.paused) {
       play()
     } else {
+      rangeRef.current = null
       audio.pause()
     }
   }, [isPractice, play])
@@ -291,6 +344,7 @@ export function useExamAudioPlayer(
     (seconds: number) => {
       const audio = audioRef.current
       if (!audio || !isPractice) return
+      rangeRef.current = null
       const max = Number.isFinite(audio.duration) && audio.duration > 0
         ? audio.duration
         : Math.max(0, seconds)
@@ -301,6 +355,36 @@ export function useExamAudioPlayer(
     },
     [isPractice]
   )
+
+  /** Phát một đoạn [startSec, endSec] và tự dừng khi chạm mốc kết thúc (chỉ practice). */
+  const playRange = React.useCallback(
+    (startSec: number, endSec: number) => {
+      const audio = audioRef.current
+      if (!audio || !isPractice) return
+      const max =
+        Number.isFinite(audio.duration) && audio.duration > 0
+          ? audio.duration
+          : Math.max(0, endSec, startSec)
+      const clampedStart = Math.min(Math.max(startSec, 0), max)
+      const clampedEnd = Math.min(Math.max(endSec, clampedStart), max)
+      rangeRef.current = clampedEnd > clampedStart ? { endSec: clampedEnd } : null
+      audio.currentTime = clampedStart
+      setPosition(clampedStart)
+      setEnded(false)
+      audio
+        .play()
+        .then(() => setStarted(true))
+        .catch(() => setError("Không phát được audio."))
+    },
+    [isPractice]
+  )
+
+  const stopRange = React.useCallback(() => {
+    rangeRef.current = null
+    const audio = audioRef.current
+    if (!audio || !isPractice) return
+    audio.pause()
+  }, [isPractice])
 
   const setVolume = React.useCallback((v: number) => {
     const clamped = Math.min(Math.max(v, 0), 1)
@@ -337,20 +421,42 @@ export function useExamAudioPlayer(
       if (!isPractice) return
       const audio = audioRef.current
       const clamped = Math.min(
-        Math.max(value, PLAYBACK_RATES[0]),
-        PLAYBACK_RATES[PLAYBACK_RATES.length - 1]
+        Math.max(value, PRACTICE_PLAYBACK_RATES[0]),
+        PRACTICE_PLAYBACK_RATES[PRACTICE_PLAYBACK_RATES.length - 1]
       )
 
-      rateRef.current = clamped
-      setRateState(clamped)
-      if (audio) audio.playbackRate = clamped
+      let nextRate = clamped
+      if (audio) {
+        const { applied, unsupported } = applyPlaybackRate(audio, clamped)
+        if (unsupported) {
+          setUnsupportedRates((prev) =>
+            prev.includes(clamped) ? prev : [...prev, clamped]
+          )
+          nextRate = (PRACTICE_PLAYBACK_RATES as readonly number[]).includes(applied)
+            ? applied
+            : ([...PRACTICE_PLAYBACK_RATES].reverse().find((r) => r < clamped) ?? 1)
+          try {
+            audio.playbackRate = nextRate
+          } catch {
+            // ignore fallback rejection
+          }
+        }
+      }
+
+      rateRef.current = nextRate
+      setRateState(nextRate)
       try {
-        window.localStorage.setItem(RATE_STORAGE_KEY, String(clamped))
+        window.localStorage.setItem(RATE_STORAGE_KEY, String(nextRate))
       } catch {
         // Chế độ riêng tư / chặn storage: bỏ qua, chỉ mất phần ghi nhớ.
       }
     },
     [isPractice]
+  )
+
+  const supportedRates = React.useMemo(
+    () => PRACTICE_PLAYBACK_RATES.filter((r) => !unsupportedRates.includes(r)),
+    [unsupportedRates]
   )
 
   const retry = React.useCallback(() => {
@@ -373,6 +479,8 @@ export function useExamAudioPlayer(
     isPlaying,
     volumeControlSupported,
     rate,
+    supportedRates,
+    unsupportedRates,
     error,
     ended,
     started,
@@ -380,6 +488,8 @@ export function useExamAudioPlayer(
     play,
     togglePlay,
     seek,
+    playRange,
+    stopRange,
     setVolume,
     toggleMute,
     setRate,

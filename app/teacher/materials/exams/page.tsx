@@ -3,11 +3,18 @@
 import * as React from "react"
 import Link from "next/link"
 import { parseAsString, useQueryState } from "nuqs"
-import { IconBook, IconFileText, IconFolders, IconPlus } from "@tabler/icons-react"
+import {
+  IconBook,
+  IconFileText,
+  IconFolders,
+  IconPlus,
+  IconSparkles,
+} from "@tabler/icons-react"
 import { WorkspaceHeader } from "@/components/layout/workspace-header"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useMaterialsSummaryQuery } from "@/hooks/use-dashboard"
+import { useAuthStore } from "@/stores/auth.store"
 import { CollectionsPanel } from "./_components/collections-panel"
 import { MockExamsPanel } from "./_components/mock-exams-panel"
 import { PracticeExamsPanel } from "./_components/practice-exams-panel"
@@ -20,6 +27,8 @@ function normalizeExamsHubTab(raw: string): ExamsHubTab {
 }
 
 export default function TeacherMaterialsExamsPage() {
+  const user = useAuthStore((s) => s.user)
+  const isGrader = user?.role === "teacher" && user?.teacherProfile?.mode === "grader"
   const [tab, setTab] = useQueryState("tab", parseAsString.withDefault("mock"))
   const activeTab = normalizeExamsHubTab(tab)
   const [mockKind, setMockKind] = React.useState<"mock" | "practice" | "all">("mock")
@@ -54,14 +63,24 @@ export default function TeacherMaterialsExamsPage() {
     const isPracticeCta =
       activeTab === "practice" || (activeTab === "mock" && mockKind === "practice")
     return (
-      <Button variant="default" size="sm" asChild className="text-xs font-semibold">
-        <Link href={isPracticeCta ? "/teacher/exams/new?kind=practice" : "/teacher/exams/new"}>
-          <IconPlus data-icon="inline-start" aria-hidden />
-          <span>{isPracticeCta ? "Tạo bài luyện tập" : "Tạo đề thi mới"}</span>
-        </Link>
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        {!isGrader && (
+          <Button variant="outline" size="sm" asChild className="text-xs font-semibold">
+            <Link href="/teacher/materials/import">
+              <IconSparkles data-icon="inline-start" aria-hidden />
+              <span>Nhập đề từ file (AI)</span>
+            </Link>
+          </Button>
+        )}
+        <Button variant="default" size="sm" asChild className="text-xs font-semibold">
+          <Link href={isPracticeCta ? "/teacher/exams/new?kind=practice" : "/teacher/exams/new"}>
+            <IconPlus data-icon="inline-start" aria-hidden />
+            <span>{isPracticeCta ? "Tạo bài luyện tập" : "Tạo đề thi mới"}</span>
+          </Link>
+        </Button>
+      </div>
     )
-  }, [activeTab, mockKind])
+  }, [activeTab, isGrader, mockKind])
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-5">

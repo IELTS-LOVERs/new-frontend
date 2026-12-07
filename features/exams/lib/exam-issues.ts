@@ -1,5 +1,6 @@
 import { QUESTION_GROUP_TYPE_LABEL, SKILL_LABEL } from "@/lib/format"
 import type { BuilderExam, CandidateExam } from "@/lib/api/types"
+import { isOpenEndedSkill } from "@/features/exam-engine/lib/exam-flow"
 import { isRichDocEmpty } from "@/features/rich-text/plain-text"
 
 export interface Issue {
@@ -67,7 +68,39 @@ export function computeExamIssues(
           sectionIndex: index,
         })
       }
-      if (section.skill !== "writing") {
+      if (section.skill === "speaking") {
+        const expectedGroupType = `speaking_part_${section.part}`
+        if (g.groupType !== expectedGroupType) {
+          list.push({
+            level: "error",
+            message: `${section.title}: Speaking Part ${section.part} chỉ cho phép nhóm câu hỏi ${expectedGroupType}.`,
+            sectionIndex: index,
+          })
+        }
+        const isPart2 = section.part === 2 || g.groupType === "speaking_part_2"
+        if (isPart2 && g.questions.length > 0 && g.questions.length !== 1) {
+          list.push({
+            level: "error",
+            message: `${section.title}: Speaking Part 2 chỉ được phép có đúng 1 câu hỏi (Cue Card).`,
+            sectionIndex: index,
+          })
+        }
+        const cueCardText =
+          typeof g.config?.cueCard === "string" ? g.config.cueCard.trim() : ""
+        g.questions.forEach((q) => {
+          const hasQuestionPrompt =
+            Boolean(q.prompt?.trim()) ||
+            !isRichDocEmpty(q.promptDoc) ||
+            (isPart2 && cueCardText.length > 0)
+          if (!hasQuestionPrompt) {
+            list.push({
+              level: "error",
+              message: `${section.title}: Câu hỏi Speaking số ${numbering?.get(q.id) ?? q.questionNumber} chưa có nội dung câu hỏi.`,
+              sectionIndex: index,
+            })
+          }
+        })
+      } else if (!isOpenEndedSkill(section.skill)) {
         g.questions.forEach((q) => {
           const answers = getAcceptedAnswers(q)
           if (answers.length === 0) {

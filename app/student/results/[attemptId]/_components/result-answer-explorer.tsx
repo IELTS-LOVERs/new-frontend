@@ -113,6 +113,7 @@ export function ResultAnswerExplorer({
           availableSkills={availableSkills}
           hasWritingSection={hasWritingSection}
           isScoreHidden={isScoreHidden}
+          richMedia={result.richMedia}
           currentTab={currentTab}
           filter={filter}
           onSelectTab={onSelectTab}

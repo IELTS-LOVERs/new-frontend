@@ -1,6 +1,9 @@
 import { apiClient } from "./client"
 import type { PaginatedMeta } from "./assignments"
-import type { SpeakingEvaluationItem } from "./types"
+import type {
+  SpeakingEvaluationItem,
+  SpeakingPerQuestionFeedback,
+} from "./types"
 
 export interface SpeakingEvaluationInput {
   studentId: string
@@ -13,6 +16,13 @@ export interface SpeakingEvaluationInput {
   notes?: string
   nextFocus?: string
   audioMediaId?: string
+  perQuestion?: SpeakingPerQuestionFeedback[]
+}
+
+export interface AttemptSpeakingEvaluationInput
+  extends Omit<SpeakingEvaluationInput, "studentId"> {
+  attemptId: string
+  studentId?: string
 }
 
 export interface SpeakingEvaluationBatchInput {
@@ -25,11 +35,14 @@ export interface SpeakingEvaluationBatchInput {
 export interface SpeakingEvaluationListParams {
   classId?: string
   studentId?: string
+  attemptId?: string
   page?: number
   limit?: number
 }
 
-export async function createSpeakingEvaluationApi(input: SpeakingEvaluationInput): Promise<SpeakingEvaluationItem> {
+export async function createSpeakingEvaluationApi(
+  input: SpeakingEvaluationInput | AttemptSpeakingEvaluationInput
+): Promise<SpeakingEvaluationItem> {
   const { data } = await apiClient<SpeakingEvaluationItem>("/api/speaking-evaluations", {
     method: "POST",
     body: JSON.stringify(input),
@@ -49,6 +62,7 @@ export async function getSpeakingEvaluationsApi(params: SpeakingEvaluationListPa
   const search = new URLSearchParams()
   if (params.classId) search.set("classId", params.classId)
   if (params.studentId) search.set("studentId", params.studentId)
+  if (params.attemptId) search.set("attemptId", params.attemptId)
   if (params.page) search.set("page", String(params.page))
   if (params.limit) search.set("limit", String(params.limit))
   const { data } = await apiClient<SpeakingEvaluationList>(
@@ -68,6 +82,19 @@ export interface MySpeakingEvaluations extends SpeakingEvaluationList {
 
 export async function getMySpeakingEvaluationsApi(): Promise<MySpeakingEvaluations> {
   const { data } = await apiClient<MySpeakingEvaluations>("/api/speaking-evaluations/me")
+  return data
+}
+
+export async function getMySpeakingEvaluationsByQueryApi(
+  params: Pick<SpeakingEvaluationListParams, "attemptId" | "page" | "limit"> = {}
+): Promise<MySpeakingEvaluations> {
+  const search = new URLSearchParams()
+  if (params.attemptId) search.set("attemptId", params.attemptId)
+  if (params.page) search.set("page", String(params.page))
+  if (params.limit) search.set("limit", String(params.limit))
+  const { data } = await apiClient<MySpeakingEvaluations>(
+    `/api/speaking-evaluations/me${search.size ? `?${search}` : ""}`
+  )
   return data
 }
 

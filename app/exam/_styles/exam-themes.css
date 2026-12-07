@@ -158,3 +158,10 @@
     --elevation-popover: 0 4px 16px -2px rgb(17 22 31 / 0.10), 0 2px 6px -2px rgb(17 22 31 / 0.05);
     --elevation-modal: 0 12px 32px -4px rgb(17 22 31 / 0.16), 0 4px 12px -4px rgb(17 22 31 / 0.06);
 }
+
+/* Suppress browser grammar-checker extensions inside Writing editors */
+.writing-studio-editor grammarly-extension,
+.writing-studio-editor grammarly-extension-v2,
+.writing-studio-editor [data-grammarly-shadow-root] {
+    display: none !important;
+}

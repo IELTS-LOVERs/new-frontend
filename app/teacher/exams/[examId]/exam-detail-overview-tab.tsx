@@ -10,6 +10,7 @@ import {
   IconBallpen,
   IconBook,
   IconHeadphones,
+  IconMicrophone,
   IconMusic,
   type TablerIcon,
 } from "@tabler/icons-react"
@@ -22,6 +23,7 @@ const SKILL_ICON: Record<SkillType, TablerIcon> = {
   listening: IconHeadphones,
   reading: IconBook,
   writing: IconBallpen,
+  speaking: IconMicrophone,
 }
 
 export interface ExamDetailOverviewTabProps {

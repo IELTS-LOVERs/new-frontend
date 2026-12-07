@@ -12,10 +12,13 @@ import {
 } from "@/features/exam-engine/components/shared-listening-audio-bar"
 import { SubmitReviewDialog } from "@/features/exam-engine/components/submit-review-dialog"
 import { WritingSection } from "@/features/exam-engine/components/writing-section"
+import { SpeakingMockRunner } from "@/features/speaking/components/speaking-mock-runner"
+import { SpeakingPracticeRoom } from "@/features/speaking/components/speaking-practice-room"
 import { useExamRoomController } from "@/features/exam-engine/hooks/use-exam-room-controller"
 import {
   EXAM_PROSE_SIZE_PX,
   getExamThemeClass,
+  useExamSessionStore,
 } from "@/stores/exam-session.store"
 import { ExamBottomPalette } from "./_components/exam-bottom-palette"
 import { ExamContentUpdateBanner } from "./_components/exam-content-update-banner"
@@ -101,6 +104,7 @@ function RealExamEngine({
         sections={c.exam.sections}
         activeSectionIndex={c.activeSectionIndex}
         onSelectSection={c.setActiveSectionIndex}
+        sectionSwitchLocked={c.isSectionSwitchLocked}
         saveStatus={c.saveStatus}
         secondsLeft={c.secondsLeft}
         elapsedSeconds={c.elapsedSeconds}
@@ -138,6 +142,7 @@ function RealExamEngine({
             audioMedia={c.exam.listeningAudio}
             audioMode={c.exam.kind === "practice" ? "practice" : "exam"}
             audioScope={attemptId}
+            introEndSeconds={c.exam.listeningIntroEndSeconds}
           />
         )}
         {c.currentSection.skill === "listening" &&
@@ -186,30 +191,55 @@ function RealExamEngine({
               examKind={c.exam.kind}
               mobilePane={c.mobilePane}
               onMobilePaneChange={c.setMobilePane}
+              attemptId={attemptId}
+              onRegisterTelemetryBridge={c.registerWritingTelemetryBridge}
+            />
+          )}
+          {c.currentSection.skill === "speaking" && c.exam.kind === "mock" && (
+            <SpeakingMockRunner
+              attemptId={attemptId}
+              exam={c.exam}
+              onSubmitAttempt={() => c.handleSubmit(true)}
+              onQuestionAnswered={(qid, mediaId) => {
+                c.setAnswer(qid, mediaId)
+                useExamSessionStore.getState().markAnswersSynced([qid], Date.now())
+              }}
+            />
+          )}
+          {c.currentSection.skill === "speaking" && c.exam.kind !== "mock" && (
+            <SpeakingPracticeRoom
+              attemptId={attemptId}
+              exam={c.exam}
+              onAnswerSaved={(qid, mediaId) => {
+                c.setAnswer(qid, mediaId)
+                useExamSessionStore.getState().markAnswersSynced([qid], Date.now())
+              }}
             />
           )}
         </div>
       </main>
 
-      <ExamBottomPalette
-        allQuestions={c.allQuestions}
-        answers={c.answers}
-        flagged={c.flagged}
-        answeredCount={c.answeredCount}
-        totalQuestions={c.totalQuestions}
-        activeSectionIndex={c.activeSectionIndex}
-        totalSections={c.exam.sections.length}
-        activeQuestionId={c.activeQuestionId}
-        onJumpToQuestion={c.jumpToQuestion}
-        onPrevSection={() =>
-          c.setActiveSectionIndex(Math.max(0, c.activeSectionIndex - 1))
-        }
-        onNextSection={() =>
-          c.setActiveSectionIndex(
-            Math.min(c.exam!.sections.length - 1, c.activeSectionIndex + 1)
-          )
-        }
-      />
+      {c.currentSection.skill !== "speaking" && (
+        <ExamBottomPalette
+          allQuestions={c.allQuestions}
+          answers={c.answers}
+          flagged={c.flagged}
+          answeredCount={c.answeredCount}
+          totalQuestions={c.totalQuestions}
+          activeSectionIndex={c.activeSectionIndex}
+          totalSections={c.exam.sections.length}
+          activeQuestionId={c.activeQuestionId}
+          onJumpToQuestion={c.jumpToQuestion}
+          onPrevSection={() =>
+            c.setActiveSectionIndex(Math.max(0, c.activeSectionIndex - 1))
+          }
+          onNextSection={() =>
+            c.setActiveSectionIndex(
+              Math.min(c.exam!.sections.length - 1, c.activeSectionIndex + 1)
+            )
+          }
+        />
+      )}
 
       <SubmitReviewDialog
         open={c.isSubmitOpen}

@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest"
 import { apiClient } from "./client"
-import { getRegisteredStudentsApi, getUsersApi } from "./users"
+import {
+  getRegisteredStudentsApi,
+  getTeacherProfileApi,
+  getUsersApi,
+  updateTeacherProfileApi,
+} from "./users"
 
 vi.mock("./client", () => ({
   apiClient: vi.fn(),
@@ -88,5 +93,64 @@ describe("getUsersApi", () => {
       byRole: { student: 35, teacher: 6, admin: 1 },
       byStatus: { pending: 4, active: 35, inactive: 1, suspended: 2, rejected: 0 },
     })
+  })
+})
+
+describe("teacherProfile APIs", () => {
+  it("getTeacherProfileApi gọi GET /api/users/:id/teacher-profile và trả TeacherProfileDetail", async () => {
+    const profile = {
+      mode: "grader" as const,
+      assignedClassIds: ["c1"],
+      assignedStudentIds: ["s1"],
+      assignedClasses: [
+        { id: "c1", name: "IELTS 6.5", code: "ABC123", teacherName: "Thầy Hùng" },
+      ],
+      assignedStudents: [
+        { id: "s1", fullName: "Nguyễn An", email: "an@example.com" },
+      ],
+      canGradeWriting: true,
+      canGradeSpeaking: false,
+      canGradePaidRequests: false,
+      updatedAt: "2026-12-06T10:00:00.000Z",
+    }
+    mockClient.mockResolvedValueOnce({ data: profile })
+
+    const result = await getTeacherProfileApi("t1")
+
+    expect(mockClient).toHaveBeenCalledWith("/api/users/t1/teacher-profile")
+    expect(result).toEqual(profile)
+  })
+
+  it("updateTeacherProfileApi gọi PATCH /api/users/:id/teacher-profile với payload JSON", async () => {
+    const updatedUser = {
+      id: "t1",
+      email: "gv@example.com",
+      fullName: "Cô Lan",
+      role: "teacher" as const,
+      status: "active" as const,
+      teacherProfile: {
+        mode: "grader" as const,
+        assignedClassIds: ["c1"],
+        assignedStudentIds: [],
+        canGradeWriting: true,
+        canGradeSpeaking: true,
+      },
+    }
+    mockClient.mockResolvedValueOnce({ data: updatedUser })
+
+    const payload = {
+      mode: "grader" as const,
+      assignedClassIds: ["c1"],
+      assignedStudentIds: [],
+      canGradeWriting: true,
+      canGradeSpeaking: true,
+    }
+    const result = await updateTeacherProfileApi("t1", payload)
+
+    expect(mockClient).toHaveBeenCalledWith("/api/users/t1/teacher-profile", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    })
+    expect(result.teacherProfile?.mode).toBe("grader")
   })
 })

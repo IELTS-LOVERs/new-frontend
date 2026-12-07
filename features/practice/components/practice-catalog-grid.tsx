@@ -19,6 +19,8 @@ import { PracticeCard } from "./practice-card"
 
 export interface PracticeCatalogGridProps {
   activeSkill: PracticeSkill
+  speakingTabActive?: boolean
+  activeFilterCount?: number
   isLoading: boolean
   catalogError: string | null
   displayItems: PracticeCatalogItem[]
@@ -29,11 +31,14 @@ export interface PracticeCatalogGridProps {
   onResetFilters: () => void
   onStartPractice?: (item: PracticeCatalogItem) => void
   onRequestUpgrade: () => void
+  onOpenExamHistory?: (item: PracticeCatalogItem) => void
   onRetry?: () => void
 }
 
 export function PracticeCatalogGrid({
   activeSkill,
+  speakingTabActive = false,
+  activeFilterCount = 0,
   isLoading,
   catalogError,
   displayItems,
@@ -44,6 +49,7 @@ export function PracticeCatalogGrid({
   onResetFilters,
   onStartPractice = () => {},
   onRequestUpgrade,
+  onOpenExamHistory,
   onRetry,
 }: PracticeCatalogGridProps) {
   if (isLoading) {
@@ -88,7 +94,12 @@ export function PracticeCatalogGrid({
     )
   }
 
-  if (activeSkill === "writing" && displayItems.length === 0) {
+  if (
+    !speakingTabActive &&
+    activeSkill === "writing" &&
+    displayItems.length === 0 &&
+    activeFilterCount === 0
+  ) {
     return (
       <EmptyState
         icon={IconSparkles}
@@ -153,6 +164,7 @@ export function PracticeCatalogGrid({
                   isPremiumUser={isPremiumUser}
                   onStartPractice={onStartPractice}
                   onRequestUpgrade={onRequestUpgrade}
+                  onOpenHistory={onOpenExamHistory}
                   headingLevel={3}
                 />
               ))}
@@ -172,6 +184,7 @@ export function PracticeCatalogGrid({
           isPremiumUser={isPremiumUser}
           onStartPractice={onStartPractice}
           onRequestUpgrade={onRequestUpgrade}
+          onOpenHistory={onOpenExamHistory}
           headingLevel={3}
         />
       ))}

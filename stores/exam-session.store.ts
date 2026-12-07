@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { CandidateExam } from "@/lib/api/types"
+import type { CandidateExam, WritingOutlineDto } from "@/lib/api/types"
 import type { ExamHighlightItem } from "@/features/exam-engine/lib/highlight"
 
 export type ExamPhase =
@@ -122,6 +122,7 @@ interface ExamSessionState {
   answers: Record<string, LocalAnswer>
   flagged: Record<string, true>
   highlights: ExamHighlightItem[]
+  writingOutlines: Record<string, WritingOutlineDto>
   activeSectionIndex: number
   activeQuestionId: string | null
   saveStatus: SaveStatus
@@ -150,6 +151,8 @@ interface ExamSessionState {
   markAnswersSynced: (questionIds: string[], sentAt: number) => void
   toggleFlag: (questionId: string) => void
   setHighlights: (highlights: ExamHighlightItem[]) => void
+  hydrateWritingOutlines: (outlines: WritingOutlineDto[]) => void
+  setWritingOutline: (outline: WritingOutlineDto) => void
   setSaveStatus: (status: SaveStatus) => void
   resyncTimer: (serverRemainingSeconds: number) => void
   setAudioPosition: (sectionIndex: number, position: number) => void
@@ -178,6 +181,7 @@ const initialState = {
   answers: {},
   flagged: {},
   highlights: [] as ExamHighlightItem[],
+  writingOutlines: {} as Record<string, WritingOutlineDto>,
   activeSectionIndex: 0,
   activeQuestionId: null,
   saveStatus: "idle" as SaveStatus,
@@ -212,6 +216,7 @@ export const useExamSessionStore = create<ExamSessionState>()((set, get) => ({
       answers: {},
       flagged: {},
       highlights: [],
+      writingOutlines: {},
       activeSectionIndex: 0,
       activeQuestionId: null,
       saveStatus: "idle",
@@ -342,6 +347,23 @@ export const useExamSessionStore = create<ExamSessionState>()((set, get) => ({
     }),
 
   setHighlights: (highlights) => set({ highlights }),
+
+  hydrateWritingOutlines: (outlines) =>
+    set(() => {
+      const next: Record<string, WritingOutlineDto> = {}
+      for (const item of outlines) {
+        next[item.questionId] = item
+      }
+      return { writingOutlines: next }
+    }),
+
+  setWritingOutline: (outline) =>
+    set((state) => ({
+      writingOutlines: {
+        ...state.writingOutlines,
+        [outline.questionId]: outline,
+      },
+    })),
 
   setSaveStatus: (saveStatus) => set({ saveStatus }),
 

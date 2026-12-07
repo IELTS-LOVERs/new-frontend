@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test"
 import { ACCOUNTS, disableFullscreenGate } from "./helpers"
-import { loginViaApi, uploadSilentWavMedia } from "./support/api"
+import { apiPatch, loginViaApi, uploadSilentWavMedia } from "./support/api"
 import { createScenario } from "./support/scenario"
 import {
   fillTextAnswer,
@@ -130,6 +130,11 @@ test.describe("Flow 3 — Listening", () => {
         },
       ],
     })
+    await apiPatch(request, `/api/exams/${scenario.examId}/lesson`, scenario.teacher.token, {
+      practiceFlow: {
+        listeningIntroEndSeconds: 15,
+      },
+    })
 
     await disableFullscreenGate(page)
     await openAs(page, scenario.student, "/student/practice")
@@ -147,7 +152,7 @@ test.describe("Flow 3 — Listening", () => {
     const rateSelect = page.getByRole("combobox", { name: "Tốc độ phát" })
     await expect(rateSelect).toBeVisible()
     await rateSelect.click()
-    await page.getByRole("option", { name: "1.2×" }).click()
-    await expect(rateSelect).toContainText("1.2×")
+    await page.getByRole("option", { name: "1.25×" }).click()
+    await expect(rateSelect).toContainText("1.25×")
   })
 })

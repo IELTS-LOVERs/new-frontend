@@ -52,6 +52,7 @@ export interface BankQuestionItemPayload {
   acceptedAnswers?: string[]
   points?: number
   explanation?: string
+  explanationDoc?: RichDoc | null
   mediaIds?: string[]
 }
 

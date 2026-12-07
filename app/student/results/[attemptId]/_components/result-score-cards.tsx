@@ -22,9 +22,11 @@ export function ResultScoreCards({ result, metrics }: ResultScoreCardsProps) {
     isScoreHidden,
     isObjectiveEmpty,
     isWritingGraded,
+    isSpeakingGraded,
     isRawDisplay,
     hasScores,
     hasWritingSection,
+    hasSpeakingSection,
     correctCount,
     wrongCount,
     blankCount,
@@ -34,6 +36,8 @@ export function ResultScoreCards({ result, metrics }: ResultScoreCardsProps) {
   } = metrics
   const listeningQuestions = result.details.filter((detail) => detail.skill === "listening").length
   const readingQuestions = result.details.filter((detail) => detail.skill === "reading").length
+  const speakingBand =
+    result.scores.speakingBand ?? result.speakingEvaluation?.overallBand ?? null
 
   if (isScoreHidden) {
     return (
@@ -47,6 +51,32 @@ export function ResultScoreCards({ result, metrics }: ResultScoreCardsProps) {
   }
 
   if (isObjectiveEmpty) {
+    if (hasSpeakingSection && !hasWritingSection) {
+      return (
+        <Card>
+          <CardContent className="flex items-start gap-3 text-sm">
+            <IconClock size={16} className="mt-0.5 shrink-0 text-[var(--pending)]" />
+            <div className="flex flex-col gap-1">
+              <p className="font-medium text-foreground">
+                {isSpeakingGraded
+                  ? `Bài Speaking đã được chấm${speakingBand != null ? ` · Band ${formatBand(speakingBand)}` : ""}`
+                  : metrics.isPractice
+                    ? "Bài luyện Speaking đã hoàn thành"
+                    : "Bài Speaking đang chờ giáo viên chấm"}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {isSpeakingGraded
+                  ? "Xem nhận xét và điểm chi tiết bên dưới."
+                  : metrics.isPractice
+                    ? "Bạn có thể nghe lại bản ghi âm và bấm Chấm bằng AI bên dưới."
+                    : "Giáo viên phụ trách sẽ nghe bản ghi âm và cập nhật điểm chi tiết."}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )
+    }
+
     return (
       <Card>
         <CardContent className="flex items-start gap-3 text-sm">
@@ -158,8 +188,16 @@ export function ResultScoreCards({ result, metrics }: ResultScoreCardsProps) {
   }
 
   if (hasScores) {
+    const waitingWriting = hasWritingSection && !isWritingGraded
+    const waitingSpeaking = hasSpeakingSection && !isSpeakingGraded
     return (
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+      <div
+        className={
+          hasSpeakingSection
+            ? "grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-5"
+            : "grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4"
+        }
+      >
         <Card padding="compact">
           <CardHeader className="mb-1">
             <CardDescription className="text-[11px] font-medium tracking-wide">
@@ -170,9 +208,11 @@ export function ResultScoreCards({ result, metrics }: ResultScoreCardsProps) {
             </CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
-            {isWritingGraded || !hasWritingSection
+            {!waitingWriting && !waitingSpeaking
               ? "Làm tròn theo chuẩn IELTS 0.5"
-              : "Sẽ cập nhật khi Writing được chấm"}
+              : waitingSpeaking && !waitingWriting
+                ? "Sẽ cập nhật khi Speaking được chấm"
+                : "Sẽ cập nhật khi hoàn tất chấm điểm"}
           </CardContent>
         </Card>
 
@@ -230,23 +270,48 @@ export function ResultScoreCards({ result, metrics }: ResultScoreCardsProps) {
             )}
           </CardContent>
         </Card>
+
+        {hasSpeakingSection && (
+          <Card padding="compact">
+            <CardHeader className="mb-1">
+              <CardDescription className="text-[11px] font-medium tracking-wide">
+                SPEAKING
+              </CardDescription>
+              <CardTitle className="text-2xl font-semibold tracking-[-0.03em] text-foreground tabular-nums sm:text-3xl">
+                {formatBand(speakingBand)}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs">
+              {isSpeakingGraded ? (
+                <span className="text-muted-foreground">Đã chấm bởi giáo viên</span>
+              ) : (
+                <span className="inline-flex items-center gap-1 font-medium text-[var(--pending)]">
+                  <IconClock size={12} aria-hidden />
+                  Chờ giáo viên chấm
+                </span>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
     )
   }
 
-  if (hasWritingSection) {
+  if (hasWritingSection || hasSpeakingSection) {
+    const isGraded = hasSpeakingSection && !hasWritingSection ? isSpeakingGraded : isWritingGraded
+    const skillName = hasSpeakingSection && !hasWritingSection ? "Speaking" : "Writing"
     return (
       <Card>
         <CardContent className="flex items-start gap-3 text-sm">
           <IconClock size={16} className="mt-0.5 shrink-0 text-[var(--pending)]" />
           <div className="flex flex-col gap-1">
             <p className="font-medium text-foreground">
-              {isWritingGraded
-                ? "Bài Writing đã được giáo viên chấm"
-                : "Bài Writing đang chờ giáo viên chấm"}
+              {isGraded
+                ? `Bài ${skillName} đã được giáo viên chấm`
+                : `Bài ${skillName} đang chờ giáo viên chấm`}
             </p>
             <p className="text-xs text-muted-foreground">
-              {isWritingGraded
+              {isGraded
                 ? "Xem nhận xét và điểm chi tiết bên dưới."
                 : "Giáo viên phụ trách sẽ sớm chấm và cập nhật điểm band chính thức."}
             </p>

@@ -1,9 +1,16 @@
 import { Extension } from "@tiptap/core"
 import Highlight from "@tiptap/extension-highlight"
 import Placeholder from "@tiptap/extension-placeholder"
+import { TableKit } from "@tiptap/extension-table"
 import TextAlign from "@tiptap/extension-text-align"
-import { FontSize, TextStyle } from "@tiptap/extension-text-style"
+import {
+  BackgroundColor,
+  Color,
+  FontSize,
+  TextStyle,
+} from "@tiptap/extension-text-style"
 import StarterKit from "@tiptap/starter-kit"
+import { RichImage } from "./extensions/rich-image"
 import { clampLineHeight, TEXT_ALIGN_VALUES } from "./style-utils"
 
 export {
@@ -13,6 +20,16 @@ export {
   LINE_HEIGHT_OPTIONS,
   MIN_LINE_HEIGHT,
   MAX_LINE_HEIGHT,
+  RICH_TEXT_COLORS,
+  RICH_HIGHLIGHT_COLORS,
+  RICH_COLOR_PALETTE,
+  RICH_TEXT_COLOR_LABELS,
+  RICH_HIGHLIGHT_COLOR_LABELS,
+  parseCssColorToRgb,
+  clampRichTextColor,
+  clampRichHighlightColor,
+  mapToPaletteColor,
+  clampWidthPct,
   clampFontSize,
   clampLineHeight,
   type TextAlignValue,
@@ -87,7 +104,6 @@ export function createRichTextExtensions(options?: { placeholder?: string }) {
   return [
     StarterKit.configure({
       heading: { levels: [1, 2, 3] },
-      codeBlock: false,
       link: {
         openOnClick: false,
         autolink: false,
@@ -95,6 +111,8 @@ export function createRichTextExtensions(options?: { placeholder?: string }) {
       },
     }),
     TextStyle,
+    Color,
+    BackgroundColor,
     FontSize,
     BlockLineHeight,
     TextAlign.configure({
@@ -102,7 +120,13 @@ export function createRichTextExtensions(options?: { placeholder?: string }) {
       alignments: TEXT_ALIGN_VALUES,
       defaultAlignment: "left",
     }),
-    Highlight.configure({ multicolor: false }),
+    Highlight.configure({ multicolor: true }),
+    TableKit.configure({
+      table: {
+        resizable: false,
+      },
+    }),
+    RichImage,
     ...(options?.placeholder
       ? [Placeholder.configure({ placeholder: options.placeholder })]
       : []),

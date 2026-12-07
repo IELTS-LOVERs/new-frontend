@@ -214,9 +214,46 @@ vi.mock("@/hooks/use-admin", () => ({
   }),
   useApproveUserMutation: () => ({ isPending: false, mutate: mockApproveMutate }),
   useUpdateUserTierMutation: () => ({ isPending: false, mutate: mockUpdateTierMutate }),
+  useTeacherProfileQuery: () => ({
+    isLoading: false,
+    isError: false,
+    data: {
+      mode: "full",
+      assignedClassIds: [],
+      assignedStudentIds: [],
+      assignedClasses: [],
+      assignedStudents: [],
+      canGradeWriting: true,
+      canGradeSpeaking: true,
+      canGradePaidRequests: false,
+      updatedAt: null,
+    },
+    refetch: vi.fn(),
+  }),
+  useUpdateTeacherProfileMutation: () => ({ isPending: false, mutate: vi.fn() }),
+}))
+
+vi.mock("@/hooks/use-classes", () => ({
+  useClassesQuery: () => ({
+    isLoading: false,
+    isError: false,
+    data: [],
+    refetch: vi.fn(),
+  }),
 }))
 
 beforeEach(() => {
+  if (typeof globalThis.ResizeObserver === "undefined") {
+    globalThis.ResizeObserver = class ResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  }
+  if (typeof Element !== "undefined" && !Element.prototype.scrollIntoView) {
+    Element.prototype.scrollIntoView = () => {}
+  }
+
   mockQueryStateDefaults = {}
   mockCreatePending = false
   mockResetPending = false
@@ -788,5 +825,52 @@ describe("AdminUsersPage", () => {
       mockExternalSetters.action("")
     })
     expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("shows Phân quyền giáo viên menu action only for teachers and opens TeacherPermissionDialog", () => {
+    mockUseUsersQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+      data: {
+        items: [
+          {
+            id: "u-teacher-1",
+            email: "gv1@example.com",
+            fullName: "Nguyễn Thị Hoa",
+            role: "teacher",
+            status: "active",
+            teacherProfile: {
+              mode: "grader",
+              assignedClassIds: [],
+              assignedStudentIds: [],
+              canGradeWriting: true,
+              canGradeSpeaking: true,
+            },
+            createdAt: "2026-11-01T00:00:00Z",
+          },
+          {
+            id: "u-stu-1",
+            email: "sv1@example.com",
+            fullName: "Trần Minh",
+            role: "student",
+            status: "active",
+            createdAt: "2026-11-01T00:00:00Z",
+          },
+        ],
+        meta: { total: 2, page: 1, limit: 20, totalPages: 1 },
+      },
+    })
+
+    render(<AdminUsersPage />)
+
+    // Desktop table + mobile cards each render one button per teacher row (2 total), 0 for student
+    const permButtons = screen.getAllByRole("button", { name: /Phân quyền giáo viên/i })
+    expect(permButtons).toHaveLength(2)
+
+    fireEvent.click(permButtons[0])
+    const dialog = screen.getByRole("dialog")
+    expect(within(dialog).getByRole("heading", { name: /Phân quyền giáo viên/i })).toBeTruthy()
+    expect(within(dialog).getByText(/Nguyễn Thị Hoa/)).toBeTruthy()
   })
 })

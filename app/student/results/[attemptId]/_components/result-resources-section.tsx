@@ -11,12 +11,14 @@ export interface ResultResourcesSectionProps {
   isScoreHidden?: boolean
   resourcesLocked?: boolean
   resources?: IExamPostSubmissionResources | null
+  richMedia?: Record<string, string>
 }
 
 export function ResultResourcesSection({
   isScoreHidden = false,
   resourcesLocked,
   resources,
+  richMedia,
 }: ResultResourcesSectionProps) {
   if (isScoreHidden) return null
 
@@ -46,5 +48,5 @@ export function ResultResourcesSection({
 
   if (!resources) return null
 
-  return <PostSubmissionResources resources={resources} />
+  return <PostSubmissionResources resources={resources} richMedia={richMedia} />
 }

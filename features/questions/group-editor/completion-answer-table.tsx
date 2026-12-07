@@ -4,7 +4,10 @@ import * as React from "react"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 import { IconTrash } from "@tabler/icons-react"
+import { RICH_EDITOR_ENABLED } from "@/features/rich-text/feature-flag"
+import { RichTextEditor } from "@/features/rich-text/lazy-editor"
 import { cn } from "@/lib/utils"
 import { extractTemplatePlaceholders } from "../lib/completion-template"
 import { AcceptedAnswersField } from "../accepted-answers-field"
@@ -24,6 +27,7 @@ export interface CompletionAnswerTableProps {
   examReadonly: boolean
   isSummaryWithOptions: boolean
   optionsPool: Array<{ id: string; text: string }>
+  richMedia?: Record<string, string>
   onUpdateQuestion: (questionId: string, patch: Partial<QuestionItem>) => void
   onRemoveBlank: (q: QuestionItem) => void
 }
@@ -41,10 +45,13 @@ export function CompletionAnswerTable({
   examReadonly,
   isSummaryWithOptions,
   optionsPool,
+  richMedia,
   onUpdateQuestion,
   onRemoveBlank,
 }: CompletionAnswerTableProps) {
   const questions = group.questions
+  const richEditorEnabled =
+    RICH_EDITOR_ENABLED && process.env.NEXT_PUBLIC_RICH_EDITOR !== "false"
   /**
    * Vị trí hiển thị của từng ô trống.
    *
@@ -112,7 +119,7 @@ export function CompletionAnswerTable({
                 <th className="w-20 border-b border-l border-border px-3 py-2 text-center font-semibold">
                   Điểm
                 </th>
-                <th className="border-b border-l border-border px-3 py-2 font-semibold">
+                <th className="min-w-[260px] border-b border-l border-border px-3 py-2 font-semibold">
                   Giải thích
                 </th>
                 <th className="w-10 border-b border-l border-border px-2 py-2" />
@@ -196,18 +203,41 @@ export function CompletionAnswerTable({
                         className="h-7 w-14 text-center font-mono text-xs"
                       />
                     </td>
-                    <td className="border-b border-l border-border px-3 py-2 align-middle">
-                      <Input
-                        value={q.explanation ?? ""}
-                        disabled={examReadonly}
-                        onChange={(e) =>
-                          onUpdateQuestion(q.id, {
-                            explanation: e.target.value,
-                          })
-                        }
-                        className="h-7 text-[11px] text-muted-foreground"
-                        placeholder="Giải thích (tuỳ chọn)..."
-                      />
+                    <td className="border-b border-l border-border px-3 py-2 align-top">
+                      {richEditorEnabled ? (
+                        <RichTextEditor
+                          key={`${q.id}-explanation`}
+                          value={q.explanationDoc ?? null}
+                          legacyText={q.explanation ?? ""}
+                          richMedia={richMedia}
+                          disabled={examReadonly}
+                          compact
+                          minHeight={64}
+                          placeholder="Giải thích (tuỳ chọn)..."
+                          ariaLabel={`Giải thích đáp án câu ${qNum}`}
+                          onChange={(doc, plainText) =>
+                            onUpdateQuestion(q.id, {
+                              explanationDoc: doc,
+                              explanation: plainText,
+                            })
+                          }
+                        />
+                      ) : (
+                        <Textarea
+                          value={q.explanation ?? ""}
+                          disabled={examReadonly}
+                          rows={2}
+                          aria-label={`Giải thích đáp án câu ${qNum}`}
+                          onChange={(e) =>
+                            onUpdateQuestion(q.id, {
+                              explanation: e.target.value,
+                              explanationDoc: null,
+                            })
+                          }
+                          className="min-w-[200px] resize-y text-xs leading-relaxed text-muted-foreground"
+                          placeholder="Giải thích (tuỳ chọn)..."
+                        />
+                      )}
                     </td>
                     <td className="border-b border-l border-border px-2 py-2 text-center align-middle">
                       {!examReadonly && (

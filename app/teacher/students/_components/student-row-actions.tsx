@@ -41,6 +41,7 @@ export interface StudentRowActionsProps {
   onOpenWarnings: (user: LifecycleTargetUser) => void
   onOpenDelete: (user: LifecycleTargetUser) => void
   onOpenTracking?: (student: RegisteredStudent) => void
+  readOnly?: boolean
 }
 
 export function StudentRowActions({
@@ -57,7 +58,20 @@ export function StudentRowActions({
   onOpenWarnings,
   onOpenDelete,
   onOpenTracking,
+  readOnly = false,
 }: StudentRowActionsProps) {
+  if (readOnly) {
+    return (
+      <div className="flex items-center justify-end gap-1">
+        <Button asChild variant="ghost" size="sm">
+          <Link href={`/teacher/students/${student.id}/progress`}>
+            <IconChartBar data-icon="inline-start" aria-hidden />
+            <span>Tiến độ</span>
+          </Link>
+        </Button>
+      </div>
+    )
+  }
   if (student.status === "pending") {
     return (
       <div className="flex items-center justify-end gap-1">

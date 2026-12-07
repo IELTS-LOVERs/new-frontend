@@ -11,8 +11,8 @@ describe("orderSkills", () => {
     ])
   })
 
-  it("ignores unknown skills and empty input", () => {
-    expect(orderSkills(["speaking", "reading"])).toEqual(["reading"])
+  it("orders all 4 IELTS skills including speaking and ignores unknown skills", () => {
+    expect(orderSkills(["speaking", "reading", "unknown"])).toEqual(["reading", "speaking"])
     expect(orderSkills([])).toEqual([])
     expect(orderSkills(undefined)).toEqual([])
     expect(orderSkills(null)).toEqual([])
@@ -38,10 +38,17 @@ describe("SkillBadges", () => {
 
   it("uses semantic design tokens with zero violet or purple classes", () => {
     const { container } = render(
-      <SkillBadges skills={["listening", "reading", "writing"]} />
+      <SkillBadges skills={["listening", "reading", "writing", "speaking"]} />
     )
     const badges = Array.from(container.querySelectorAll("[data-slot=badge]"))
-    expect(badges).toHaveLength(3)
+    expect(badges).toHaveLength(4)
+    expect(badges.map((b) => b.textContent)).toEqual([
+      "Listening",
+      "Reading",
+      "Writing",
+      "Speaking",
+    ])
+    expect(badges[3].getAttribute("data-variant")).toBe("categoryYellow")
     for (const badge of badges) {
       expect(badge.className).not.toMatch(/\b(violet|purple|sky|emerald)-/)
       expect(badge.className).toContain("border-transparent")

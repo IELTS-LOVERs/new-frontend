@@ -9,3 +9,85 @@
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:where(.dark, .dark *, .force-dark, .force-dark *):not(:where(.force-light, .force-light *)));
+
+/* ─── TipTap / RichDoc table scroll container (Sapphire Studio + Cream/Dark exam themes) ─── */
+.rich-table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg, 0.5rem);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+}
+
+.rich-table-scroll:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.rich-table-scroll table {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--text-primary);
+}
+
+.rich-table-scroll th,
+.rich-table-scroll td {
+    border: 1px solid var(--border-subtle);
+    padding: 0.5rem 0.75rem;
+    vertical-align: top;
+    color: var(--text-primary);
+}
+
+.rich-table-scroll thead th,
+.rich-table-scroll th {
+    background-color: var(--bg-subtle);
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* ─── TipTap Suggest Mode (#8c) marks & states ─── */
+.sg-ins {
+    background-color: color-mix(in srgb, var(--status-success-muted) 55%, transparent);
+    color: var(--status-success-foreground);
+    text-decoration: underline;
+    text-decoration-color: var(--status-success);
+    text-underline-offset: 2px;
+    border-radius: 2px;
+    padding: 0 1px;
+    cursor: pointer;
+}
+
+.sg-del {
+    background-color: color-mix(in srgb, var(--status-error-muted) 55%, transparent);
+    color: var(--status-error-foreground);
+    text-decoration: line-through;
+    text-decoration-color: var(--status-error);
+    border-radius: 2px;
+    padding: 0 1px;
+    cursor: pointer;
+}
+
+.sg-ins.sg-status-accepted {
+    background-color: color-mix(in srgb, var(--status-success-muted) 25%, transparent);
+}
+
+.sg-ins.sg-status-rejected {
+    opacity: 0.45;
+    text-decoration: line-through;
+}
+
+.sg-del.sg-status-accepted {
+    opacity: 0.45;
+}
+
+.sg-del.sg-status-rejected {
+    background-color: transparent;
+    color: inherit;
+    text-decoration: none;
+}
+
+.sg-focused {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+}

@@ -656,4 +656,118 @@ describe("AuthGate", () => {
     expect(observedTokensOnMount).toEqual([validToken])
     expect(mockReplace).not.toHaveBeenCalled()
   })
+
+  it("chuyển hướng tức thì giáo viên chế độ grader khỏi các route cấm về /teacher/submissions trước khi render children", async () => {
+    const tokenWithFullClaim = makeToken(3600, { role: "teacher", tm: "full" })
+    const graderUser: User = {
+      ...makeUser("teacher"),
+      teacherProfile: {
+        mode: "grader",
+        assignedClassIds: ["c1"],
+        assignedStudentIds: [],
+        canGradeWriting: true,
+        canGradeSpeaking: true,
+      },
+    }
+    useAuthStore.getState().setAuth(graderUser, tokenWithFullClaim)
+
+    for (const forbiddenPath of [
+      "/teacher",
+      "/teacher/materials/exams",
+      "/teacher/exams/ex-1",
+      "/teacher/questions",
+      "/teacher/collections/col-1",
+      "/teacher/media",
+      "/teacher/practices",
+      "/teacher/analytics",
+      "/teacher/classes/c1/reports",
+    ]) {
+      mockReplace.mockReset()
+      mockPathname = forbiddenPath
+      window.history.replaceState({}, "", forbiddenPath)
+
+      const { unmount } = render(
+        <AuthGate allowedRoles={["teacher", "admin"]}>
+          <div>Forbidden Teacher Content</div>
+        </AuthGate>
+      )
+
+      await waitFor(() => {
+        expect(mockReplace).toHaveBeenCalledWith("/teacher/submissions")
+      })
+      expect(screen.queryByText("Forbidden Teacher Content")).toBeNull()
+      unmount()
+    }
+  })
+
+  it("chuyển hướng ngay sau getMeApi nếu JWT cũ chưa đổi tm nhưng profile mới là grader", async () => {
+    const tokenWithFullClaim = makeToken(3600, { role: "teacher", tm: "full" })
+    useAuthStore.getState().setAccessToken(tokenWithFullClaim)
+    mockPathname = "/teacher/materials/exams"
+    window.history.replaceState({}, "", "/teacher/materials/exams")
+
+    const graderUser: User = {
+      ...makeUser("teacher"),
+      teacherProfile: {
+        mode: "grader",
+        assignedClassIds: [],
+        assignedStudentIds: [],
+        canGradeWriting: true,
+        canGradeSpeaking: false,
+      },
+    }
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse({ success: true, data: graderUser }))
+    )
+
+    render(
+      <AuthGate allowedRoles={["teacher", "admin"]}>
+        <div>Materials Page</div>
+      </AuthGate>
+    )
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith("/teacher/submissions")
+    })
+    expect(screen.queryByText("Materials Page")).toBeNull()
+  })
+
+  it("cho phép grader truy cập /teacher/submissions, /teacher/grading/*, /teacher/classes, /teacher/students", async () => {
+    const token = makeToken(3600, { role: "teacher", tm: "grader" })
+    const graderUser: User = {
+      ...makeUser("teacher"),
+      teacherProfile: {
+        mode: "grader",
+        assignedClassIds: ["c1"],
+        assignedStudentIds: [],
+        canGradeWriting: true,
+        canGradeSpeaking: true,
+      },
+    }
+    useAuthStore.getState().setAuth(graderUser, token)
+
+    for (const allowedPath of [
+      "/teacher/submissions",
+      "/teacher/grading/att-1",
+      "/teacher/classes",
+      "/teacher/classes/c1",
+      "/teacher/students",
+    ]) {
+      mockReplace.mockReset()
+      mockPathname = allowedPath
+      window.history.replaceState({}, "", allowedPath)
+
+      const { unmount } = render(
+        <AuthGate allowedRoles={["teacher", "admin"]}>
+          <div>Grader Allowed Content</div>
+        </AuthGate>
+      )
+
+      expect(await screen.findByText("Grader Allowed Content")).toBeTruthy()
+      expect(mockReplace).not.toHaveBeenCalled()
+      unmount()
+    }
+  })
 })

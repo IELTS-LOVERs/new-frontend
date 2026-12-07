@@ -33,6 +33,7 @@ export interface StudentMilestoneCardProps {
   }
   tracking: StudentTrackingSummary
   canEdit?: boolean
+  hideSensitiveFields?: boolean
   compact?: boolean
 }
 
@@ -40,6 +41,7 @@ export function StudentMilestoneCard({
   student,
   tracking,
   canEdit = true,
+  hideSensitiveFields = false,
   compact = false,
 }: StudentMilestoneCardProps) {
   const [editOpen, setEditOpen] = React.useState(false)
@@ -97,7 +99,9 @@ export function StudentMilestoneCard({
       <div
         className={cn(
           "grid gap-3 rounded-md border border-border bg-subtle/60 p-3 text-xs",
-          compact ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5"
+          compact || hideSensitiveFields
+            ? "grid-cols-1 sm:grid-cols-2"
+            : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5"
         )}
       >
         <div className="flex flex-col gap-0.5">
@@ -120,35 +124,39 @@ export function StudentMilestoneCard({
           </span>
         </div>
 
-        <div className="flex flex-col gap-0.5">
-          <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-            <IconPhone size={12} aria-hidden />
-            SĐT học viên
-          </span>
-          <span className="font-mono text-foreground tabular-nums">
-            {tracking.phone || "—"}
-          </span>
-        </div>
+        {!hideSensitiveFields && (
+          <>
+            <div className="flex flex-col gap-0.5">
+              <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                <IconPhone size={12} aria-hidden />
+                SĐT học viên
+              </span>
+              <span className="font-mono text-foreground tabular-nums">
+                {tracking.phone || "—"}
+              </span>
+            </div>
 
-        <div className="flex flex-col gap-0.5">
-          <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-            <IconPhone size={12} aria-hidden />
-            SĐT phụ huynh
-          </span>
-          <span className="font-mono text-foreground tabular-nums">
-            {tracking.parentPhone || "—"}
-          </span>
-        </div>
+            <div className="flex flex-col gap-0.5">
+              <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                <IconPhone size={12} aria-hidden />
+                SĐT phụ huynh
+              </span>
+              <span className="font-mono text-foreground tabular-nums">
+                {tracking.parentPhone || "—"}
+              </span>
+            </div>
 
-        <div className="flex flex-col gap-0.5">
-          <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-            <IconReceipt2 size={12} aria-hidden />
-            Học phí
-          </span>
-          <span className="truncate font-medium text-foreground" title={tracking.tuitionFee ?? undefined}>
-            {tracking.tuitionFee || "—"}
-          </span>
-        </div>
+            <div className="flex flex-col gap-0.5">
+              <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                <IconReceipt2 size={12} aria-hidden />
+                Học phí
+              </span>
+              <span className="truncate font-medium text-foreground" title={tracking.tuitionFee ?? undefined}>
+                {tracking.tuitionFee || "—"}
+              </span>
+            </div>
+          </>
+        )}
       </div>
 
       <div
@@ -233,7 +241,7 @@ export function StudentMilestoneCard({
         </table>
       </div>
 
-      {tracking.academicNotes && (
+      {!hideSensitiveFields && tracking.academicNotes && (
         <div className="rounded-md border border-border bg-subtle/50 px-3 py-2 text-xs text-muted-foreground">
           <span className="font-semibold text-foreground">Ghi chú: </span>
           <span className="whitespace-pre-line">{tracking.academicNotes}</span>

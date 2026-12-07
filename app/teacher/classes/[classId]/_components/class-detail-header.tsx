@@ -15,6 +15,7 @@ import type { ClassDetail } from "@/lib/api/types"
 
 export interface ClassDetailHeaderProps {
   klass: ClassDetail
+  readOnly?: boolean
   onCopyCode: () => void
   onExportCsv: () => void
   onCopyInvite: () => void
@@ -24,6 +25,7 @@ export interface ClassDetailHeaderProps {
 
 export function ClassDetailHeader({
   klass,
+  readOnly = false,
   onCopyCode,
   onExportCsv,
   onCopyInvite,
@@ -53,12 +55,14 @@ export function ClassDetailHeader({
       description={klass.description}
       actions={
         <div className="flex flex-wrap items-center gap-1.5">
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/teacher/classes/${klass.id}/reports`}>
-              <IconCalendar data-icon="inline-start" aria-hidden />
-              <span>Báo cáo tuần</span>
-            </Link>
-          </Button>
+          {!readOnly && (
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/teacher/classes/${klass.id}/reports`}>
+                <IconCalendar data-icon="inline-start" aria-hidden />
+                <span>Báo cáo tuần</span>
+              </Link>
+            </Button>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -68,23 +72,27 @@ export function ClassDetailHeader({
             <IconFileDownload data-icon="inline-start" aria-hidden />
             <span>Xuất bảng điểm CSV</span>
           </Button>
-          <Button variant="outline" size="sm" onClick={onCopyInvite}>
-            <IconLink data-icon="inline-start" aria-hidden />
-            <span>Sao chép lời mời</span>
-          </Button>
-          <Button variant="outline" size="sm" onClick={onOpenAddStudents}>
-            <IconUserPlus data-icon="inline-start" aria-hidden />
-            <span>Thêm học sinh</span>
-          </Button>
-          <Button
-            variant="default"
-            size="sm"
-            className="font-semibold"
-            onClick={onOpenAssignClass}
-          >
-            <IconChecklist data-icon="inline-start" aria-hidden />
-            <span>Giao bài cho lớp</span>
-          </Button>
+          {!readOnly && (
+            <>
+              <Button variant="outline" size="sm" onClick={onCopyInvite}>
+                <IconLink data-icon="inline-start" aria-hidden />
+                <span>Sao chép lời mời</span>
+              </Button>
+              <Button variant="outline" size="sm" onClick={onOpenAddStudents}>
+                <IconUserPlus data-icon="inline-start" aria-hidden />
+                <span>Thêm học sinh</span>
+              </Button>
+              <Button
+                variant="default"
+                size="sm"
+                className="font-semibold"
+                onClick={onOpenAssignClass}
+              >
+                <IconChecklist data-icon="inline-start" aria-hidden />
+                <span>Giao bài cho lớp</span>
+              </Button>
+            </>
+          )}
         </div>
       }
     />

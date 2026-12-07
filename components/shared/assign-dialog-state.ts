@@ -43,7 +43,10 @@ export function useAssignDialogState({
   const examsQuery = useExamsQuery({ status: "published", limit: 100 })
   const classesQuery = useClassesQuery()
 
-  const publishedExams = examsQuery.data?.items ?? []
+  const publishedExams = React.useMemo(
+    () => (examsQuery.data?.items ?? []).filter((exam) => exam.purpose !== "placement"),
+    [examsQuery.data?.items]
+  )
   const classes = React.useMemo(() => classesQuery.data ?? [], [classesQuery.data])
 
   const [examId, setExamId] = React.useState(initialExamId ?? "")

@@ -3,6 +3,7 @@
 import { IconCircleCheck, IconCircleX } from "@tabler/icons-react"
 import { Badge } from "@/components/ui/badge"
 import { RichText } from "@/features/exam-engine/components/rich-text"
+import { RichDocView } from "@/features/rich-text/render"
 import type { SkillType } from "@/lib/api/types"
 import { QUESTION_GROUP_TYPE_LABEL } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -19,6 +20,7 @@ export interface ResultDetailTableProps {
   availableSkills: SkillType[]
   hasWritingSection: boolean
   isScoreHidden?: boolean
+  richMedia?: Record<string, string>
   currentTab: SkillType
   filter: string
   onSelectTab: (tab: SkillType) => void
@@ -30,6 +32,7 @@ export function ResultDetailTable({
   availableSkills,
   hasWritingSection,
   isScoreHidden = false,
+  richMedia,
   currentTab,
   filter,
   onSelectTab,
@@ -66,6 +69,9 @@ export function ResultDetailTable({
         {TABS.map((t) => {
           const rows = rowsBySkill[t.id]
           if (t.id === "writing" && !hasWritingSection && rows.length === 0) {
+            return null
+          }
+          if (t.id === "speaking" && rows.length === 0) {
             return null
           }
           return (
@@ -121,6 +127,9 @@ export function ResultDetailTable({
             const isCorrect = d?.isCorrect ?? false
             const isWritingRow =
               d?.skill === "writing" || !!row.groupType?.startsWith("writing_")
+            const isSpeakingRow =
+              d?.skill === "speaking" || !!row.groupType?.startsWith("speaking_")
+            const isOpenEndedRow = isWritingRow || isSpeakingRow
 
             return (
               <div
@@ -149,9 +158,9 @@ export function ResultDetailTable({
                           Đã ẩn kết quả
                         </Badge>
                       )
-                    ) : isWritingRow ? (
+                    ) : isOpenEndedRow ? (
                       <Badge variant="secondary" withDot>
-                        Giáo viên chấm
+                        {isSpeakingRow ? "Bài nói Speaking" : "Giáo viên chấm"}
                       </Badge>
                     ) : isBlank ? (
                       <Badge variant="secondary" withDot>
@@ -184,7 +193,7 @@ export function ResultDetailTable({
                   </div>
                 )}
 
-                {d && !isWritingRow && (
+                {d && !isOpenEndedRow && (
                   <div
                     className={cn(
                       "grid grid-cols-1 gap-2 pt-0.5 text-xs",
@@ -225,12 +234,22 @@ export function ResultDetailTable({
                   </div>
                 )}
 
-                {!isScoreHidden && d?.explanation && (
-                  <div className="mt-1 rounded-md border border-border bg-bg-subtle/60 p-2.5 text-xs text-muted-foreground">
+                {!isScoreHidden && (d?.explanationDoc || d?.explanation) && (
+                  <div className="mt-1 flex flex-col gap-1 rounded-md border border-border bg-bg-subtle/60 p-2.5 text-xs text-muted-foreground">
                     <span className="font-medium text-foreground">
-                      Giải thích:{" "}
+                      Giải thích:
                     </span>
-                    {d.explanation}
+                    {d.explanationDoc ? (
+                      <RichDocView
+                        doc={d.explanationDoc}
+                        richMedia={richMedia}
+                        className="text-xs leading-relaxed text-muted-foreground"
+                      />
+                    ) : (
+                      <div className="whitespace-pre-line leading-relaxed">
+                        {d.explanation}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
