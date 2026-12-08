@@ -232,7 +232,8 @@ test.describe("Phase 3 E2E — Reading 4-Step Practice Lesson", () => {
       request,
       `${suffix}@e2e.test`,
       "Student@123",
-      `Reading Lesson ${suffix}`
+      `Reading Lesson ${suffix}`,
+      { tier: "premium" }
     )
 
     await disableFullscreenGate(page)

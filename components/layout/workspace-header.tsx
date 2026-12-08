@@ -27,6 +27,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { useLogoutMutation } from "@/hooks/use-auth"
+import { NotificationBellPopover } from "@/features/notifications/components/notification-bell-popover"
 import { cn } from "@/lib/utils"
 import { useAuthStore } from "@/stores/auth.store"
 import { useSidebarStore } from "@/stores/sidebar.store"
@@ -67,6 +68,8 @@ export function deriveSectionTitleFromPathname(pathname: string): string {
     return "Tiến độ & Kết quả"
   }
   if (pathname.startsWith("/student/classes")) return "Lớp học"
+  if (pathname.startsWith("/student/courses")) return "Khóa học"
+  if (pathname.startsWith("/student/upgrade")) return "Nâng cấp PRO"
   if (pathname.startsWith("/student/profile")) return "Hồ sơ & Mục tiêu"
 
   if (pathname === "/teacher") return "Tổng quan"
@@ -74,6 +77,7 @@ export function deriveSectionTitleFromPathname(pathname: string): string {
   if (pathname.startsWith("/teacher/classes")) return "Lớp học"
   if (pathname.startsWith("/teacher/students")) return "Học viên"
   if (pathname.startsWith("/teacher/assignments")) return "Giao bài"
+  if (pathname.startsWith("/teacher/courses")) return "Khóa học"
   if (pathname.startsWith("/teacher/submissions") || pathname.startsWith("/teacher/grading")) {
     return "Bài nộp & Chấm điểm"
   }
@@ -100,6 +104,7 @@ export function deriveSectionTitleFromPathname(pathname: string): string {
     return "Quản lý người dùng"
   }
   if (pathname.startsWith("/admin/monitoring")) return "Giám sát & Chống gian lận"
+  if (pathname.startsWith("/admin/billing")) return "Thanh toán & Gói PRO"
 
   return "IELTS LOVERs"
 }
@@ -158,9 +163,10 @@ export function WorkspaceHeaderBar({
         </h1>
       </div>
 
-      {actions && (
-        <div className="flex shrink-0 items-center gap-2">{actions}</div>
-      )}
+      <div className="flex shrink-0 items-center gap-2">
+        <NotificationBellPopover />
+        {actions}
+      </div>
     </header>
   )
 }
@@ -286,6 +292,7 @@ export function MobileTopBar({
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5">
+        <NotificationBellPopover />
         <Button
           variant="ghost"
           size="icon-sm"

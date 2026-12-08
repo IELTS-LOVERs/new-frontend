@@ -67,10 +67,11 @@ export function GroupImagePanel({
             <Button
               variant="ghost"
               size="icon-sm"
+              aria-label="Gỡ ảnh của nhóm"
               onClick={onRemoveImage}
               className="text-muted-foreground hover:text-destructive"
             >
-              <IconTrash size={13} />
+              <IconTrash size={13} aria-hidden />
             </Button>
           )}
         </div>

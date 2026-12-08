@@ -118,11 +118,12 @@ function QuestionGroupEditorInner({
                 <Button
                   variant="ghost"
                   size="icon-sm"
+                  aria-label="Lưu nhóm câu hỏi vào ngân hàng"
                   disabled={savingToBank || examReadonly}
                   className="text-muted-foreground hover:text-primary"
                   onClick={onSaveToBank}
                 >
-                  <IconBookmarkPlus size={14} />
+                  <IconBookmarkPlus size={14} aria-hidden />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
@@ -135,11 +136,12 @@ function QuestionGroupEditorInner({
               <Button
                 variant="ghost"
                 size="icon-sm"
+                aria-label="Xóa nhóm câu hỏi"
                 disabled={examReadonly}
                 className="text-muted-foreground hover:text-destructive"
                 onClick={onRemoveGroup}
               >
-                <IconTrash size={14} />
+                <IconTrash size={14} aria-hidden />
               </Button>
             </TooltipTrigger>
             <TooltipContent>Xóa nhóm câu hỏi này</TooltipContent>

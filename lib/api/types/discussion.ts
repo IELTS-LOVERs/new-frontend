@@ -12,7 +12,8 @@ export interface CommentAuthorDto {
 
 export interface CommentDto {
   id: string
-  examId: string
+  examId?: string
+  courseLessonId?: string
   rootId: string | null
   replyToUserId?: string | null
   replyToName?: string | null
@@ -57,7 +58,8 @@ export interface ListDiscussionsParams {
 }
 
 export interface CreateDiscussionPayload {
-  examId: string
+  examId?: string
+  courseLessonId?: string
   body: string
   bodyDoc?: RichDoc | null
   rootId?: string | null

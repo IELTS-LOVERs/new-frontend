@@ -138,10 +138,10 @@ export function SelectableRichDoc({
               : "Bấm để thêm ghi chú"
           }
           className={cn(
-            "cursor-pointer rounded bg-amber-200 px-0.5 font-medium text-stone-900 transition-colors",
-            "hover:bg-amber-300 dark:bg-amber-400/70 dark:text-stone-950 dark:hover:bg-amber-400/90",
+            "cursor-pointer rounded bg-[var(--exam-mark-bg)] px-0.5 font-medium text-[var(--exam-mark-fg)] transition-colors",
+            "hover:brightness-95",
             segment.item.note &&
-              "exam-highlight-note underline decoration-amber-600 decoration-dotted underline-offset-2"
+              "exam-highlight-note underline decoration-[var(--exam-mark-fg)]/70 decoration-dotted underline-offset-2"
           )}
         >
           {content}

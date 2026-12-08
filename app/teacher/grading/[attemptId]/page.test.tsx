@@ -201,7 +201,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
     expect(previewHeading?.textContent).toContain("7.0")
   }, 15_000)
 
-  it("tự động chọn tab Task 2, ẩn thẻ chấm Task 1 và tính band theo task duy nhất khi đề chỉ có Task 2", () => {
+  it("tự động chọn tab Task 2, ẩn thẻ chấm Task 1 và tính band theo task duy nhất khi đề chỉ có Task 2", async () => {
     vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
       isLoading: false,
       isError: false,
@@ -221,7 +221,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
 
     expect(screen.getByText(/Chỉ có Task 2/)).toBeTruthy()
     expect(screen.getByText("Yêu cầu ≥ 250 từ")).toBeTruthy()
-    expect(screen.getByText("My Task 2 essay body content")).toBeTruthy()
+    expect(await screen.findByText("My Task 2 essay body content")).toBeTruthy()
     expect(screen.queryByText("Điểm Band Task 1")).toBeNull()
     expect(screen.getByText("Điểm Band Task 2")).toBeTruthy()
     expect(screen.getByText("Theo band Task duy nhất")).toBeTruthy()

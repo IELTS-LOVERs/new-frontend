@@ -2,12 +2,12 @@
 
 import * as React from "react"
 import {
-  BookOpen,
-  Headphones,
-  Layers,
-  NotebookPen,
-  type KubaiIconComponent,
-} from "kubai-icons-react"
+  IconBook,
+  IconHeadphones,
+  IconLayersLinked,
+  IconMicrophone,
+  IconPencil,
+} from "@tabler/icons-react"
 import type { PracticeCollectionOption } from "@/features/practice/hooks/use-practice-catalog"
 import {
   PRACTICE_PART_OPTIONS,
@@ -18,7 +18,9 @@ import { cn } from "@/lib/utils"
 
 export interface PracticeCatalogSidebarProps {
   activeSkill: PracticeSkill
+  speakingTabActive?: boolean
   onSelectSkill: (skill: PracticeSkill) => void
+  onSelectSpeaking?: () => void
   subPart: number
   onSelectSubPart: (part: number) => void
   collectionName: string
@@ -30,29 +32,33 @@ export interface PracticeCatalogSidebarProps {
 const SKILL_ITEMS: Array<{
   value: PracticeSkill
   label: string
-  icon: KubaiIconComponent
-  color: string
+  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>
+  colorClass: string
 }> = [
-  { value: "reading", label: "Reading", icon: BookOpen, color: "#0F766E" },
-  { value: "listening", label: "Listening", icon: Headphones, color: "#1749B8" },
-  { value: "writing", label: "Writing", icon: NotebookPen, color: "#B83B14" },
+  { value: "reading", label: "Reading", icon: IconBook, colorClass: "text-[var(--chart-reading)]" },
+  { value: "listening", label: "Listening", icon: IconHeadphones, colorClass: "text-[var(--chart-listening)]" },
+  { value: "writing", label: "Writing", icon: IconPencil, colorClass: "text-[var(--chart-writing)]" },
+  { value: "speaking", label: "Speaking", icon: IconMicrophone, colorClass: "text-[var(--chart-speaking)]" },
 ]
 
 function getNodeSkillCount(
   node: Pick<
     CollectionTreeNode,
-    "examCount" | "readingCount" | "listeningCount" | "writingCount"
+    "examCount" | "readingCount" | "listeningCount" | "writingCount" | "speakingCount"
   >,
   skill: PracticeSkill
 ): number {
   if (skill === "reading") return node.readingCount ?? node.examCount ?? 0
   if (skill === "listening") return node.listeningCount ?? node.examCount ?? 0
+  if (skill === "speaking") return node.speakingCount ?? node.examCount ?? 0
   return node.writingCount ?? node.examCount ?? 0
 }
 
 export function PracticeCatalogSidebar({
   activeSkill,
+  speakingTabActive,
   onSelectSkill,
+  onSelectSpeaking,
   subPart,
   onSelectSubPart,
   collectionName,
@@ -60,7 +66,8 @@ export function PracticeCatalogSidebar({
   collectionTree,
   onSelectCollectionName,
 }: PracticeCatalogSidebarProps) {
-  const partOptions = PRACTICE_PART_OPTIONS[activeSkill]
+  const effectiveSkill: PracticeSkill = speakingTabActive ? "speaking" : activeSkill
+  const partOptions = PRACTICE_PART_OPTIONS[effectiveSkill]
 
   const [expandedRootId, setExpandedRootId] = React.useState<string | null>(null)
 
@@ -69,24 +76,24 @@ export function PracticeCatalogSidebar({
       const nodeMatchesSkill =
         !node.skills ||
         node.skills.length === 0 ||
-        node.skills.includes(activeSkill)
-      const rootCount = getNodeSkillCount(node, activeSkill)
+        node.skills.includes(effectiveSkill)
+      const rootCount = getNodeSkillCount(node, effectiveSkill)
       const childHasItems = (node.children ?? []).some((c) => {
         const childMatches =
           !c.skills || c.skills.length === 0
             ? nodeMatchesSkill
-            : c.skills.includes(activeSkill)
-        return childMatches && (getNodeSkillCount(c, activeSkill) > 0 || Boolean(c.skills?.includes(activeSkill)))
+            : c.skills.includes(effectiveSkill)
+        return childMatches && (getNodeSkillCount(c, effectiveSkill) > 0 || Boolean(c.skills?.includes(effectiveSkill)))
       })
       if (!nodeMatchesSkill && !childHasItems) return false
       return (
         rootCount > 0 ||
         childHasItems ||
-        (Boolean(node.skills?.includes(activeSkill)) && (node.children?.length ?? 0) === 0) ||
+        (Boolean(node.skills?.includes(effectiveSkill)) && (node.children?.length ?? 0) === 0) ||
         (node.children?.length ?? 0) > 0 && nodeMatchesSkill
       )
     })
-  }, [collectionTree, activeSkill])
+  }, [collectionTree, effectiveSkill])
 
   const activeCollectionLower = collectionName.trim().toLowerCase()
 
@@ -96,8 +103,8 @@ export function PracticeCatalogSidebar({
       className="hidden lg:sticky lg:top-4 lg:flex lg:flex-col lg:gap-2.5"
     >
       {/* Separate compact skill cards */}
-      {SKILL_ITEMS.map(({ value, label, icon: Icon, color }) => {
-        const isActive = activeSkill === value
+      {SKILL_ITEMS.map(({ value, label, icon: Icon, colorClass }) => {
+        const isActive = effectiveSkill === value
         return (
           <div
             key={value}
@@ -110,7 +117,13 @@ export function PracticeCatalogSidebar({
           >
             <button
               type="button"
-              onClick={() => onSelectSkill(value)}
+              onClick={() => {
+                if (value === "speaking" && onSelectSpeaking) {
+                  onSelectSpeaking()
+                } else {
+                  onSelectSkill(value)
+                }
+              }}
               aria-pressed={isActive}
               className={cn(
                 "flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-[13px] transition-colors",
@@ -120,9 +133,7 @@ export function PracticeCatalogSidebar({
               )}
             >
               <Icon
-                variant="color"
-                color={color}
-                className="size-4 shrink-0"
+                className={cn("size-4 shrink-0", colorClass)}
                 aria-hidden
               />
               <span className="flex-1">{label}</span>
@@ -177,10 +188,8 @@ export function PracticeCatalogSidebar({
       <div className="rounded-xl border border-border bg-surface p-3">
         <div className="mb-2 flex items-center justify-between gap-2 px-1">
           <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-foreground">
-            <Layers
-              variant="color"
-              color="#1749B8"
-              className="size-4 shrink-0"
+            <IconLayersLinked
+              className="size-4 shrink-0 text-primary"
               aria-hidden
             />
             Nhóm bộ đề
@@ -227,7 +236,7 @@ export function PracticeCatalogSidebar({
                   rootSelected ||
                   hasSelectedChild ||
                   expandedRootId === node._id
-                const rootCount = getNodeSkillCount(node, activeSkill)
+                const rootCount = getNodeSkillCount(node, effectiveSkill)
 
                 return (
                   <div
@@ -277,7 +286,7 @@ export function PracticeCatalogSidebar({
                             activeCollectionLower === child.name.toLowerCase()
                           const childCount = getNodeSkillCount(
                             child,
-                            activeSkill
+                            effectiveSkill
                           )
                           return (
                             <button

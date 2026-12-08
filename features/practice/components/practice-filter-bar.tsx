@@ -3,13 +3,15 @@
 import * as React from "react"
 import {
   IconAdjustmentsHorizontal,
+  IconBook,
+  IconHeadphones,
   IconHistory,
   IconMicrophone,
+  IconPencil,
   IconRotate,
   IconSearch,
   IconX,
 } from "@tabler/icons-react"
-import { BookOpen, Headphones, NotebookPen } from "kubai-icons-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -173,21 +175,21 @@ export function PracticeFilterBar({
               value="reading"
               className="gap-1.5 px-2.5 text-xs sm:px-3 sm:text-sm"
             >
-              <BookOpen variant="color" color="#0F766E" className="size-4 shrink-0" aria-hidden />
+              <IconBook className="size-4 shrink-0 text-[var(--chart-reading)]" aria-hidden />
               <span>Reading</span>
             </ToggleGroupItem>
             <ToggleGroupItem
               value="listening"
               className="gap-1.5 px-2.5 text-xs sm:px-3 sm:text-sm"
             >
-              <Headphones variant="color" color="#1749B8" className="size-4 shrink-0" aria-hidden />
+              <IconHeadphones className="size-4 shrink-0 text-[var(--chart-listening)]" aria-hidden />
               <span>Listening</span>
             </ToggleGroupItem>
             <ToggleGroupItem
               value="writing"
               className="gap-1.5 px-2.5 text-xs sm:px-3 sm:text-sm"
             >
-              <NotebookPen variant="color" color="#B83B14" className="size-4 shrink-0" aria-hidden />
+              <IconPencil className="size-4 shrink-0 text-[var(--chart-writing)]" aria-hidden />
               <span>Writing</span>
             </ToggleGroupItem>
             <ToggleGroupItem

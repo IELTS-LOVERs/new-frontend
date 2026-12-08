@@ -185,6 +185,7 @@ export function ExamBuilderSidebar({
                         <Button
                           variant="ghost"
                           size="icon-sm"
+                          aria-label={`Nhân bản phần ${section.title || index + 1}`}
                           disabled={atMaxParts}
                           onClick={(e) => {
                             e.stopPropagation()
@@ -197,11 +198,12 @@ export function ExamBuilderSidebar({
                               : "Nhân bản phần này"
                           }
                         >
-                          <IconCopy />
+                          <IconCopy aria-hidden />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon-sm"
+                          aria-label={`Xóa phần ${section.title || index + 1}`}
                           onClick={(e) => {
                             e.stopPropagation()
                             onRequestRemoveSection(index)
@@ -209,7 +211,7 @@ export function ExamBuilderSidebar({
                           className="size-5 min-h-5 p-0 text-muted-foreground hover:text-destructive"
                           title="Xoá phần này"
                         >
-                          <IconTrash />
+                          <IconTrash aria-hidden />
                         </Button>
                       </div>
                     )}

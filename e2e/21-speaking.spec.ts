@@ -249,7 +249,8 @@ test.describe("Flow 21 — Speaking End-to-End (Authoring, Practice, Mock, Gradi
       request,
       `${suffix}@e2e.test`,
       "Student@123",
-      `Speaking Practice ${seq}`
+      `Speaking Practice ${seq}`,
+      { tier: "premium" }
     )
 
     // Tạo đủ 4 dạng trong catalog: Part 1, Part 2, Part 3, Full đề (1+2+3)
@@ -443,10 +444,25 @@ test.describe("Flow 21 — Speaking End-to-End (Authoring, Practice, Mock, Gradi
             stressVi: "Nhấn trọng âm từ khóa chính xác.",
             endingSoundsVi: "Âm cuối rõ ràng.",
             rhythmVi: "Nhịp nói đều và dễ nghe.",
-            audioIssues: [],
+            audioIssues: [
+              {
+                quote: "helps",
+                issueType: "ending_sound",
+                startSec: 1.4,
+                explanationVi: "Âm cuối /s/ chưa bật rõ khi nối câu.",
+                tipVi: "Giữ nhẹ luồng hơi ở cuối từ để rõ âm /s/.",
+              },
+            ],
           },
           strengths: ["Mở đầu trực tiếp vào trọng tâm"],
-          issues: [],
+          issues: [
+            {
+              category: "vocabulary",
+              quote: "really enjoy",
+              better: "thoroughly relish",
+              explanationVi: "Nâng cấp cụm động từ giúp tăng điểm từ vựng học thuật.",
+            },
+          ],
           improvedAnswer:
             "Absolutely, travelling is one of my favorite ways to unwind and discover new cultures.",
           improvedVocab: "broaden my horizons, recharge my batteries",
@@ -516,6 +532,28 @@ test.describe("Flow 21 — Speaking End-to-End (Authoring, Practice, Mock, Gradi
     await expect(
       page.getByText("Yes, I really enjoy travelling because it helps me unwind.")
     ).toBeVisible()
+
+    // Kiểm tra 3 tab lọc lỗi trên Transcript Player (Tất cả / Trôi chảy & Phát âm / Từ vựng & Ngữ pháp)
+    const transcriptFilter = page.getByRole("tablist", {
+      name: "Lọc lỗi trong transcript",
+    })
+    await expect(page.getByText("Lỗi phát âm & ngữ điệu cần chú ý:")).toBeVisible()
+    await expect(page.getByText("Từ vựng & Ngữ pháp cần cải thiện:")).toBeVisible()
+
+    await transcriptFilter
+      .getByRole("tab", { name: "Trôi chảy, Ngữ điệu & Phát âm" })
+      .click()
+    await expect(page.getByText("Lỗi phát âm & ngữ điệu cần chú ý:")).toBeVisible()
+    await expect(page.getByText("Từ vựng & Ngữ pháp cần cải thiện:")).toHaveCount(0)
+
+    await transcriptFilter.getByRole("tab", { name: "Từ vựng & Ngữ pháp" }).click()
+    await expect(page.getByText("Từ vựng & Ngữ pháp cần cải thiện:")).toBeVisible()
+    await expect(page.getByText("Lỗi phát âm & ngữ điệu cần chú ý:")).toHaveCount(0)
+
+    await transcriptFilter.getByRole("tab", { name: /Tất cả/ }).click()
+    await expect(page.getByText("Lỗi phát âm & ngữ điệu cần chú ý:")).toBeVisible()
+    await expect(page.getByText("Từ vựng & Ngữ pháp cần cải thiện:")).toBeVisible()
+
     await expect(page.getByText(vocabWord)).toBeVisible()
 
     // Lưu từ vựng qua SaveWordButton (gọi POST /api/vocabulary thật)
@@ -546,7 +584,7 @@ test.describe("Flow 21 — Speaking End-to-End (Authoring, Practice, Mock, Gradi
     const mockExam = await createSpeakingExamViaApi(request, teacher.token, {
       title: `E2E Mock Speaking ${suffix}`,
       kind: "mock",
-      parts: [1, 2],
+      parts: [1, 2, 3],
     })
 
     const klass = await apiPost<{ id: string }>(
@@ -660,6 +698,22 @@ test.describe("Flow 21 — Speaking End-to-End (Authoring, Practice, Mock, Gradi
       await page.waitForTimeout(1_300)
       await page.getByRole("button", { name: "Kết thúc Part 2" }).click()
 
+      // Step 4: Part 3 Intro -> QuestionShow -> Recording -> FlushQueue -> Submit
+      const startP3Btn = page.getByRole("button", { name: "Bắt đầu Part 3" })
+      await expect(startP3Btn).toBeVisible({ timeout: 15_000 })
+      await expect(page.getByRole("button", { name: /Quay lại/i })).toHaveCount(0)
+      await startP3Btn.click()
+
+      const startP3Answer = page.getByRole("button", {
+        name: "Bắt đầu trả lời ngay",
+      })
+      if (await startP3Answer.isVisible({ timeout: 2_000 }).catch(() => false)) {
+        await startP3Answer.click()
+      }
+      await expect(page.getByText(/Đang thu ·/)).toBeVisible({ timeout: 15_000 })
+      await page.waitForTimeout(1_300)
+      await page.getByRole("button", { name: "Kết thúc câu trả lời" }).click()
+
       // Tự động FlushQueue -> Submit -> chuyển tới /student/results/[attemptId]?justSubmitted=1
       await page.waitForURL(
         new RegExp(`/student/results/${attemptId}(?:\\?.*justSubmitted=1)?`),
@@ -732,7 +786,7 @@ test.describe("Flow 21 — Speaking End-to-End (Authoring, Practice, Mock, Gradi
     await expect(
       visPage.getByText("Đánh giá Speaking từ Giáo viên")
     ).toBeVisible({ timeout: 20_000 })
-    await expect(visPage.getByText("Overall 7.0").first()).toBeVisible()
+    await expect(visPage.getByText("Band tổng 7.0").first()).toBeVisible()
     await expect(visPage.getByText(teacherNote).first()).toBeVisible()
     visMonitor.assertClean()
     await visCtx.close()

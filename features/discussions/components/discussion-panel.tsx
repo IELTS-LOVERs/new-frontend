@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { QueryClientContext } from "@tanstack/react-query"
-import { IconRefresh } from "@tabler/icons-react"
+import { IconMessageCircle, IconRefresh } from "@tabler/icons-react"
 import { MessageCircle, MessageCircleLock } from "kubai-icons-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -140,7 +140,7 @@ function DiscussionPanelInner({
     <Card className={className} data-slot="discussion-panel">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div className="flex items-center gap-2">
-          <MessageCircle className="size-4 text-primary" aria-hidden />
+          <IconMessageCircle className="size-4 text-primary" aria-hidden />
           <CardTitle className="font-heading text-sm font-bold text-foreground sm:text-base">
             Thảo luận &amp; Lời giải
             {!listQuery.isLoading && !isLocked && (

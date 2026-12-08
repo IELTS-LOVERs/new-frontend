@@ -361,6 +361,8 @@ describe("middleware", () => {
         "/teacher/practices",
         "/teacher/analytics",
         "/teacher/assignments",
+        "/teacher/courses",
+        "/teacher/courses/c-1/edit",
         "/teacher/classes/c1/reports",
         "/teacher/classes/c1/reports/weekly",
       ]

@@ -33,6 +33,7 @@ function isGraderForbiddenTeacherPath(pathname: string): boolean {
     "/teacher/analytics",
     "/teacher/assignments",
     "/teacher/placement",
+    "/teacher/courses",
   ]
   if (forbiddenPrefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) {
     return true

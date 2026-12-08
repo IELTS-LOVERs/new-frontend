@@ -4,8 +4,10 @@ import * as React from "react"
 import { QueryClientContext } from "@tanstack/react-query"
 import { IconAward, IconClock, IconMicrophone, IconSparkles } from "@tabler/icons-react"
 import { toast } from "sonner"
+import { QueryError } from "@/components/shared/query-states"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { SpeakingFeedbackCard } from "@/features/ai-feedback/speaking-feedback-card"
 import { useMyAiQuotaQuery } from "@/features/ai-feedback/use-ai-job"
@@ -15,7 +17,12 @@ import {
 } from "@/features/ai-feedback/use-ai-speaking-feedback"
 import { useAttemptRecordingsQuery } from "@/hooks/use-speaking"
 import { formatApiError } from "@/lib/api/error-messages"
-import type { ExamKind, SpeakingEvaluation } from "@/lib/api/types"
+import type {
+  AttemptGradingRequestSummary,
+  ExamKind,
+  SpeakingEvaluation,
+} from "@/lib/api/types"
+import { BookTeacherGradingButton } from "@/features/billing/components/book-teacher-grading-button"
 import { formatBand, formatDuration } from "@/lib/format"
 
 export interface ResultSpeakingReviewProps {
@@ -25,6 +32,7 @@ export interface ResultSpeakingReviewProps {
   hasSpeakingSection: boolean
   isScoreHidden?: boolean
   speakingEvaluation: SpeakingEvaluation | null | undefined
+  gradingRequests?: AttemptGradingRequestSummary[]
 }
 
 export function ResultSpeakingReview(props: ResultSpeakingReviewProps) {
@@ -39,7 +47,9 @@ function ResultSpeakingReviewInner({
   attemptId = "",
   examId,
   examKind,
+  isScoreHidden = false,
   speakingEvaluation,
+  gradingRequests,
 }: ResultSpeakingReviewProps) {
   const [activeTab, setActiveTab] = React.useState<"teacher" | "ai">("teacher")
 
@@ -92,7 +102,7 @@ function ResultSpeakingReviewInner({
                   <span>Đánh giá Speaking từ Giáo viên</span>
                 </CardTitle>
                 <Badge variant="default" className="font-mono font-bold tabular-nums">
-                  Overall {formatBand(speakingEvaluation.overallBand)}
+                  Band tổng {formatBand(speakingEvaluation.overallBand)}
                 </Badge>
               </div>
             </CardHeader>
@@ -100,10 +110,10 @@ function ResultSpeakingReviewInner({
               {speakingEvaluation.criteria && (
                 <dl className="grid grid-cols-2 divide-x divide-border rounded-lg border border-border bg-bg-subtle/40 py-2.5 sm:grid-cols-4">
                   {[
-                    { label: "Fluency & Coherence", val: speakingEvaluation.criteria.fc },
-                    { label: "Lexical Resource", val: speakingEvaluation.criteria.lr },
-                    { label: "Grammar", val: speakingEvaluation.criteria.gra },
-                    { label: "Pronunciation", val: speakingEvaluation.criteria.p },
+                    { label: "Độ trôi chảy & mạch lạc (FC)", val: speakingEvaluation.criteria.fc },
+                    { label: "Vốn từ vựng (LR)", val: speakingEvaluation.criteria.lr },
+                    { label: "Ngữ pháp (GRA)", val: speakingEvaluation.criteria.gra },
+                    { label: "Phát âm (P)", val: speakingEvaluation.criteria.p },
                   ].map((c) => (
                     <div key={c.label} className="px-3 text-center">
                       <dt className="text-[11px] text-muted-foreground">{c.label}</dt>
@@ -165,24 +175,52 @@ function ResultSpeakingReviewInner({
             </CardContent>
           </Card>
         ) : (
-          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-bg-subtle/30 p-5 text-center">
-            <div className="inline-flex size-9 items-center justify-center rounded-lg bg-[var(--pending-bg)] text-[var(--pending)]">
-              <IconClock size={18} aria-hidden />
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-bg-subtle/30 p-5 text-center">
+              <div className="inline-flex size-9 items-center justify-center rounded-lg bg-[var(--pending-bg)] text-[var(--pending)]">
+                <IconClock size={18} aria-hidden />
+              </div>
+              <h2 className="font-heading text-sm font-semibold text-foreground">
+                {examKind === "practice"
+                  ? "Bài luyện Speaking chưa có đánh giá của giáo viên"
+                  : "Chờ chấm Speaking"}
+              </h2>
+              <p className="max-w-md text-xs text-muted-foreground">
+                {examKind === "practice"
+                  ? "Bạn có thể nghe lại các bản thu âm bên dưới hoặc chuyển sang tab AI chấm Speaking để nhận phân tích tự động."
+                  : "Giáo viên sẽ nghe bản ghi âm của bạn và cập nhật điểm cùng nhận xét chi tiết."}
+              </p>
             </div>
-            <h2 className="font-heading text-sm font-semibold text-foreground">
-              {examKind === "practice"
-                ? "Bài luyện Speaking chưa có đánh giá của giáo viên"
-                : "Chờ chấm Speaking"}
-            </h2>
-            <p className="max-w-md text-xs text-muted-foreground">
-              {examKind === "practice"
-                ? "Bạn có thể nghe lại các bản thu âm bên dưới hoặc chuyển sang tab AI chấm Speaking để nhận phân tích tự động."
-                : "Giáo viên sẽ nghe bản ghi âm của bạn và cập nhật điểm cùng nhận xét chi tiết."}
-            </p>
+
+            {attemptId && (
+              <BookTeacherGradingButton
+                attemptId={attemptId}
+                skill="speaking"
+                hasHumanReview={Boolean(speakingEvaluation)}
+                isScoreHidden={isScoreHidden}
+                initialRequests={gradingRequests}
+              />
+            )}
           </div>
         )}
 
-        {displayRecordings.length > 0 && (
+        {recordingsQuery.isLoading ? (
+          <Card>
+            <CardHeader className="border-b border-border pb-3">
+              <Skeleton className="h-5 w-44" />
+            </CardHeader>
+            <CardContent className="flex flex-col gap-2 pt-4">
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
+            </CardContent>
+          </Card>
+        ) : recordingsQuery.isError ? (
+          <QueryError
+            error={recordingsQuery.error}
+            fallbackMessage="Không tải được danh sách bản ghi âm đã nộp."
+            onRetry={() => void recordingsQuery.refetch()}
+          />
+        ) : displayRecordings.length > 0 && (
           <Card>
             <CardHeader className="border-b border-border pb-3">
               <CardTitle className="flex items-center gap-2 text-sm">
@@ -215,6 +253,13 @@ function ResultSpeakingReviewInner({
       </TabsContent>
 
       <TabsContent value="ai" className="mt-0">
+        {aiQuery.isError ? (
+          <QueryError
+            error={aiQuery.error}
+            fallbackMessage="Không tải được kết quả AI chấm Speaking."
+            onRetry={() => void aiQuery.refetch()}
+          />
+        ) : (
         <SpeakingFeedbackCard
           feedback={aiQuery.data?.feedback}
           quota={quotaQuery.data?.items?.speaking_feedback ?? null}
@@ -228,6 +273,7 @@ function ResultSpeakingReviewInner({
           requestError={requestAiMutation.error}
           onRequestFeedback={(force) => void handleRequestAi(Boolean(force))}
         />
+        )}
       </TabsContent>
     </Tabs>
   )

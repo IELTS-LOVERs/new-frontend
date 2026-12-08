@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { QueryClientContext } from "@tanstack/react-query"
 import {
   IconAlertTriangle,
@@ -286,9 +287,18 @@ function DictionaryPopupFrame({
         <Alert className="border-[var(--pending-border)] bg-[var(--pending-bg)]">
           <IconCrown className="text-[var(--pending)]" aria-hidden />
           <AlertTitle>Tính năng dành cho Tài khoản Nâng cao</AlertTitle>
-          <AlertDescription className="text-xs text-text-secondary">
-            Tra từ nhanh inline và dịch ngữ cảnh bằng AI chỉ mở ở Tài khoản
-            Nâng cao. Liên hệ giáo viên hoặc quản trị viên để nâng cấp.
+          <AlertDescription className="flex flex-col gap-2 text-xs text-text-secondary">
+            <span>
+              Tra từ nhanh inline và dịch ngữ cảnh bằng AI chỉ mở ở Tài khoản
+              Nâng cao (PRO).
+            </span>
+            <div>
+              <Button asChild size="sm" variant="default">
+                <Link href="/student/upgrade" onClick={onClose}>
+                  Nâng cấp PRO ngay
+                </Link>
+              </Button>
+            </div>
           </AlertDescription>
         </Alert>
       ) : isQuotaExceeded ? (

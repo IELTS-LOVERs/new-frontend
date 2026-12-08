@@ -94,6 +94,32 @@ export const ERROR_CODE_VI_MAP: Record<string, string> = {
   PLAN_INPUT_INVALID: "Thông tin thiết lập lộ trình học tập chưa hợp lệ.",
   COURSE_LESSON_LOCKED: "Bài học này đang bị khoá. Vui lòng hoàn thành bài trước đó.",
 
+  // ===== Billing, SePay & Teacher Grading (10) =====
+  BILLING_PLAN_NOT_FOUND: "Gói dịch vụ không tồn tại.",
+  BILLING_PLAN_INACTIVE: "Gói dịch vụ hiện tạm ngừng bán.",
+  ORDER_NOT_FOUND: "Không tìm thấy đơn thanh toán.",
+  ORDER_EXPIRED: "Đơn thanh toán đã hết hạn. Vui lòng tạo đơn mới.",
+  ORDER_ALREADY_PAID: "Đơn hàng này đã được thanh toán trước đó.",
+  ORDER_CANCEL_FORBIDDEN: "Không thể huỷ đơn hàng ở trạng thái hiện tại.",
+  WEBHOOK_SIGNATURE_INVALID: "Chữ ký xác thực thanh toán không hợp lệ.",
+  TEACHER_GRADING_ALREADY_REQUESTED: "Bài làm này đã có yêu cầu giáo viên chấm đang chờ xử lý.",
+  TEACHER_GRADING_NOT_ELIGIBLE: "Bài làm này chưa đủ điều kiện gửi giáo viên chấm.",
+  INSUFFICIENT_GRADING_CREDITS: "Bạn không còn lượt đặt giáo viên chấm. Vui lòng mua thêm lượt.",
+
+  // ===== Courses, Google OAuth & Notifications (11) =====
+  COURSE_NOT_FOUND: "Khóa học không tồn tại hoặc đã bị gỡ.",
+  COURSE_NOT_PUBLISHED: "Khóa học này chưa được xuất bản.",
+  COURSE_ALREADY_ENROLLED: "Bạn đã sở hữu khóa học này rồi.",
+  COURSE_NOT_ENROLLED: "Bạn cần đăng ký hoặc nâng cấp PRO để học khóa học này.",
+  COURSE_SLUG_CONFLICT: "Đường dẫn khóa học đã tồn tại. Vui lòng chọn tên khác.",
+  COURSE_LESSON_NOT_FOUND: "Bài học trong khóa không tồn tại.",
+  COURSE_PDF_NOT_FOUND: "Tài liệu PDF không tồn tại hoặc đã bị gỡ.",
+  GOOGLE_AUTH_NOT_CONFIGURED: "Đăng nhập bằng Google hiện chưa được cấu hình trên hệ thống.",
+  GOOGLE_TOKEN_INVALID: "Phiên xác thực Google không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.",
+  GOOGLE_EMAIL_UNVERIFIED: "Tài khoản Google của bạn chưa xác minh email.",
+  NOTIFICATION_NOT_FOUND: "Không tìm thấy thông báo.",
+  GRADING_CLAIMED_BY_OTHER: "Bài làm này hiện đang được một giáo viên khác giữ quyền chấm.",
+
   // ===== Client Transport / HTTP =====
   NETWORK_ERROR: "Không thể kết nối tới máy chủ. Vui lòng kiểm tra mạng và thử lại.",
   REQUEST_TIMEOUT: "Yêu cầu quá thời gian chờ. Vui lòng thử lại.",

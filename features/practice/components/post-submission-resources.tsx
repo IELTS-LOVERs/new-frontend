@@ -38,6 +38,7 @@ import type {
 } from "@/lib/api/types"
 import { bulkSaveVocabularyApi } from "@/lib/api/vocabulary"
 import { cn } from "@/lib/utils"
+import { parseVideoEmbed } from "@/lib/video-embed"
 
 const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/
 
@@ -75,35 +76,7 @@ function formatFileSize(bytes?: number | null): string | null {
 }
 
 function parseVideoEmbedUrl(url: string): string | null {
-  if (!url) return null
-
-  try {
-    const parsed = new URL(url)
-
-    if (parsed.hostname.includes("youtube.com")) {
-      const v = parsed.searchParams.get("v")
-      if (v) return `https://www.youtube-nocookie.com/embed/${v}`
-      if (parsed.pathname.startsWith("/embed/")) {
-        return `https://www.youtube-nocookie.com${parsed.pathname}`
-      }
-    }
-    if (parsed.hostname.includes("youtu.be")) {
-      const v = parsed.pathname.slice(1)
-      if (v) return `https://www.youtube-nocookie.com/embed/${v}`
-    }
-
-    if (parsed.hostname.includes("vimeo.com")) {
-      const parts = parsed.pathname.split("/").filter(Boolean)
-      const last = parts[parts.length - 1]
-      if (last && /^\d+$/.test(last)) {
-        return `https://player.vimeo.com/video/${last}`
-      }
-    }
-  } catch {
-    return null
-  }
-
-  return null
+  return parseVideoEmbed(url)?.embedUrl ?? null
 }
 
 function hasRichDocContent(doc: IExamPostSubmissionResources["solutionNotesDoc"]): boolean {

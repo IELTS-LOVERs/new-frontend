@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import dynamic from "next/dynamic"
 import { useParams } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { ListeningSection } from "@/features/exam-engine/components/listening-section"
@@ -12,8 +13,6 @@ import {
 } from "@/features/exam-engine/components/shared-listening-audio-bar"
 import { SubmitReviewDialog } from "@/features/exam-engine/components/submit-review-dialog"
 import { WritingSection } from "@/features/exam-engine/components/writing-section"
-import { SpeakingMockRunner } from "@/features/speaking/components/speaking-mock-runner"
-import { SpeakingPracticeRoom } from "@/features/speaking/components/speaking-practice-room"
 import { useExamRoomController } from "@/features/exam-engine/hooks/use-exam-room-controller"
 import {
   EXAM_PROSE_SIZE_PX,
@@ -30,6 +29,22 @@ import {
   ExamLoadingState,
   ExamResumeGateState,
 } from "./_components/exam-recovery-gates"
+
+const SpeakingMockRunner = dynamic(
+  () =>
+    import("@/features/speaking/components/speaking-mock-runner").then(
+      (mod) => mod.SpeakingMockRunner
+    ),
+  { ssr: false, loading: () => <ExamLoadingState /> }
+)
+
+const SpeakingPracticeRoom = dynamic(
+  () =>
+    import("@/features/speaking/components/speaking-practice-room").then(
+      (mod) => mod.SpeakingPracticeRoom
+    ),
+  { ssr: false, loading: () => <ExamLoadingState /> }
+)
 
 export default function ExamEnginePage() {
   const params = useParams<{ attemptId: string }>()

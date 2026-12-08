@@ -36,6 +36,19 @@ export interface ChangePasswordPayload {
   newPassword: string
 }
 
+export interface GoogleLoginPayload {
+  idToken: string
+  pendingClassCode?: string
+}
+
+export interface GoogleLoginResponse {
+  user: User
+  pendingApproval?: boolean
+  accessToken?: string
+  sessionReplaced?: boolean
+  message?: string
+}
+
 export async function loginApi(email: string, password: string): Promise<LoginResponse> {
   const { data } = await apiClient<LoginResponse>("/api/auth/login", {
     method: "POST",
@@ -47,6 +60,17 @@ export async function loginApi(email: string, password: string): Promise<LoginRe
 
 export async function registerApi(payload: RegisterPayload): Promise<RegisterResponse> {
   const { data } = await apiClient<RegisterResponse>("/api/auth/register", {
+    method: "POST",
+    body: JSON.stringify(payload),
+    skipAuth: true,
+  })
+  return data
+}
+
+export async function googleLoginApi(
+  payload: GoogleLoginPayload
+): Promise<GoogleLoginResponse> {
+  const { data } = await apiClient<GoogleLoginResponse>("/api/auth/google", {
     method: "POST",
     body: JSON.stringify(payload),
     skipAuth: true,

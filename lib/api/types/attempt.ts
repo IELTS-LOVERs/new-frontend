@@ -171,6 +171,19 @@ export interface AttemptResultDetail {
   prompt?: string
 }
 
+export interface AttemptGradingRequestSummary {
+  id: string
+  skill: "writing" | "speaking"
+  status:
+    | "pending_assignment"
+    | "queued"
+    | "assigned"
+    | "completed"
+    | "cancelled"
+  createdAt: string
+  completedAt?: string | null
+}
+
 export interface AttemptResult extends ResultDiagnostics {
   attemptId: string
   examId?: string
@@ -181,6 +194,7 @@ export interface AttemptResult extends ResultDiagnostics {
   status: "submitted" | "expired"
   showScore?: boolean
   revisionAvailable?: boolean
+  gradingRequests?: AttemptGradingRequestSummary[]
   isLateSubmission?: boolean
   startedAt?: string
   submittedAt?: string

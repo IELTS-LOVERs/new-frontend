@@ -238,7 +238,13 @@ function StudentVocabularyInner() {
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <WorkspaceHeader title="Sổ từ vựng" actions={headerActions} />
 
-      <VocabularyMetricStrip stats={stats} isLoading={statsQuery.isLoading} />
+      <VocabularyMetricStrip
+        stats={stats}
+        isLoading={statsQuery.isLoading}
+        isError={statsQuery.isError}
+        error={statsQuery.error}
+        onRetry={() => void statsQuery.refetch()}
+      />
 
       {/* Flat Filter Bar */}
       <div className="flex flex-col gap-3 border-b border-border pb-3">

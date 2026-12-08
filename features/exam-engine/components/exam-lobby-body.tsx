@@ -584,8 +584,13 @@ export function ExamLobbyBody({
             <AlertTitle>Nội dung dành cho tài khoản Nâng cao</AlertTitle>
             <AlertDescription className="flex flex-col gap-2.5">
               <span>{premiumBlockedMessage}</span>
-              {practiceMode === "premium" && !exam.isPremium && onSwitchToFree && (
-                <div>
+              <div className="flex flex-wrap items-center gap-2">
+                {ENABLE_PREMIUM_TIERS && (
+                  <Button asChild size="sm" variant="default">
+                    <Link href="/student/upgrade">Nâng cấp PRO ngay</Link>
+                  </Button>
+                )}
+                {practiceMode === "premium" && !exam.isPremium && onSwitchToFree && (
                   <Button
                     type="button"
                     size="sm"
@@ -594,8 +599,8 @@ export function ExamLobbyBody({
                   >
                     Chuyển sang Luyện đề miễn phí
                   </Button>
-                </div>
-              )}
+                )}
+              </div>
             </AlertDescription>
           </Alert>
         )}

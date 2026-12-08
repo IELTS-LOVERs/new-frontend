@@ -29,6 +29,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "sonner"
+import { GoogleSignInButton } from "@/features/auth/components/google-sign-in-button"
 import { useRegisterMutation } from "@/hooks/use-auth"
 import { ApiError } from "@/lib/api/client"
 import { formatApiError } from "@/lib/api/error-messages"
@@ -252,6 +253,17 @@ function RegisterForm() {
             {registerMutation.isPending && <Spinner data-icon="inline-start" aria-hidden />}
             <span>{registerMutation.isPending ? "Đang tạo tài khoản..." : "Đăng ký học"}</span>
           </Button>
+
+          <GoogleSignInButton
+            pendingClassCode={classCode.trim().toUpperCase() || undefined}
+            label="Đăng nhập bằng Google"
+            onPendingApproval={(msg, googleEmail) => {
+              if (googleEmail) setEmail(googleEmail)
+              setPendingNotice(msg)
+              toast.success("Đã gửi yêu cầu đăng ký", { description: msg })
+            }}
+            onError={(msg) => setFormError(msg)}
+          />
         </CardContent>
       </form>
 

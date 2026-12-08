@@ -1,12 +1,14 @@
 "use client"
 
 import * as React from "react"
-import { IconCheck, IconLock } from "@tabler/icons-react"
+import Link from "next/link"
+import { IconCheck, IconCrown, IconLock } from "@tabler/icons-react"
 import { ResultDetailTable } from "@/app/student/results/[attemptId]/_components/result-detail-table"
 import { buildRowsBySkill } from "@/app/student/results/[attemptId]/_components/result-helpers"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
@@ -101,10 +103,18 @@ export function ResourcesStep({
             <EmptyTitle>Học liệu nâng cao đang được khoá</EmptyTitle>
             <EmptyDescription>
               Video bài giảng, tài liệu PDF và bộ từ vựng chuyên sâu dành cho
-              tài khoản Nâng cao. Bạn vẫn có thể xem phần giải thích đáp án bên
-              dưới.
+              tài khoản Nâng cao (PRO). Bạn vẫn có thể xem phần giải thích đáp án
+              bên dưới.
             </EmptyDescription>
           </EmptyHeader>
+          <EmptyContent>
+            <Button size="sm" asChild>
+              <Link href="/student/upgrade">
+                <IconCrown data-icon="inline-start" aria-hidden />
+                <span>Nâng cấp PRO ngay</span>
+              </Link>
+            </Button>
+          </EmptyContent>
         </Empty>
       ) : (
         resources && (

@@ -1,5 +1,5 @@
 import * as React from "react"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import LandingPage from "./page"
 import type { User } from "@/lib/api/types"
@@ -15,16 +15,21 @@ vi.mock("next/link", () => ({
   default: ({
     href,
     children,
+    prefetch: _prefetch,
     ...props
   }: {
     href: string
     children: React.ReactNode
+    prefetch?: boolean
     [key: string]: unknown
-  }) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  ),
+  }) => {
+    void _prefetch
+    return (
+      <a href={href} {...props}>
+        {children}
+      </a>
+    )
+  },
 }))
 
 vi.mock("@/components/layout/brand-logo", () => ({
@@ -61,13 +66,14 @@ afterEach(() => {
 })
 
 describe("LandingPage", () => {
-  it("resolves every in-page #anchor including #students, #features, #teachers, and #main-content", () => {
+  it("resolves every in-page #anchor including #cach-hoc, #nen-tang, #lop-hoc, #top, and #main-content", () => {
     const { container } = render(<LandingPage />)
 
     expect(container.querySelector("main#main-content")).toBeTruthy()
-    expect(document.getElementById("features")).toBeTruthy()
-    expect(document.getElementById("students")).toBeTruthy()
-    expect(document.getElementById("teachers")).toBeTruthy()
+    expect(document.getElementById("top")).toBeTruthy()
+    expect(document.getElementById("cach-hoc")).toBeTruthy()
+    expect(document.getElementById("nen-tang")).toBeTruthy()
+    expect(document.getElementById("lop-hoc")).toBeTruthy()
 
     const anchorLinks = Array.from(container.querySelectorAll('a[href^="#"]'))
     expect(anchorLinks.length).toBeGreaterThanOrEqual(4)
@@ -94,88 +100,69 @@ describe("LandingPage", () => {
       prevLevel = level
     }
 
-    const studentsSection = document.getElementById("students")
-    expect(studentsSection).toBeTruthy()
-    const studentHeadings = Array.from(
-      studentsSection!.querySelectorAll("h1, h2, h3, h4, h5, h6")
+    const platformSection = document.getElementById("nen-tang")
+    expect(platformSection).toBeTruthy()
+    const platformHeadings = Array.from(
+      platformSection!.querySelectorAll("h1, h2, h3, h4, h5, h6")
     ).map((el) => el.tagName)
-    expect(studentHeadings[0]).toBe("H2")
-    expect(studentHeadings).toEqual(["H2", "H3", "H3", "H3"])
+    expect(platformHeadings[0]).toBe("H2")
+    expect(platformHeadings).toEqual(["H2", "H3"])
   })
 
-  it("renders unauthenticated CTAs and student feature routes without redirecting", () => {
+  it("renders unauthenticated CTAs and workspace links without redirecting", () => {
     const { container } = render(<LandingPage />)
 
     expect(mockReplace).not.toHaveBeenCalled()
     expect(screen.getAllByRole("link", { name: "Đăng nhập" })[0]?.getAttribute("href")).toBe("/login")
-    expect(container.querySelector('a[href="/student/practice"]')).toBeTruthy()
-    expect(container.querySelector('a[href="/student/exams"]')).toBeTruthy()
-    expect(container.querySelector('a[href="/student/progress"]')).toBeTruthy()
+    expect(container.querySelector('a[href="/student"]')).toBeTruthy()
+    expect(container.querySelector('a[href="/teacher"]')).toBeTruthy()
   })
 
   it("redirects authenticated users by role using getDefaultDashboardForRole", () => {
     mockAuthUser = makeUser("student")
     const { rerender } = render(<LandingPage />)
     expect(mockReplace).toHaveBeenCalledWith("/student")
-    expect(screen.getByRole("link", { name: /Vào bảng điều khiển \(Học sinh\)/ }).getAttribute("href")).toBe("/student")
+    expect(screen.getByRole("link", { name: "Vào bảng điều khiển" }).getAttribute("href")).toBe("/student")
 
     mockAuthUser = makeUser("teacher")
     rerender(<LandingPage />)
     expect(mockReplace).toHaveBeenCalledWith("/teacher")
-    expect(screen.getByRole("link", { name: /Vào bảng điều khiển \(Giáo viên\)/ }).getAttribute("href")).toBe("/teacher")
+    expect(screen.getByRole("link", { name: "Vào bảng điều khiển" }).getAttribute("href")).toBe("/teacher")
 
     mockAuthUser = makeUser("admin")
     rerender(<LandingPage />)
     expect(mockReplace).toHaveBeenCalledWith("/admin")
-    expect(screen.getByRole("link", { name: /Vào bảng điều khiển \(Quản trị viên\)/ }).getAttribute("href")).toBe("/admin")
+    expect(screen.getByRole("link", { name: "Vào bảng điều khiển" }).getAttribute("href")).toBe("/admin")
   })
 
-  it("supports interactive Split-Pane Exam Simulator Reading choices and live Writing word counter", () => {
+  it("supports interactive PlatformPreview Reading choices and live Writing word counter", () => {
     const { container } = render(<LandingPage />)
 
-    // Reading mode default: click FALSE and verify instant selection state
-    const readingTab = screen.getByRole("tab", { name: "Reading" })
-    const writingTab = screen.getByRole("tab", { name: "Writing" })
-    expect(readingTab.getAttribute("aria-selected")).toBe("true")
-    expect(writingTab.getAttribute("aria-selected")).toBe("false")
+    // Reading mode default: click False / Not given and verify instant selection state
+    const preview = within(screen.getByRole("region", { name: "Bản xem thử phòng thi" }))
+    const readingBtn = preview.getByRole("button", { name: "Reading", pressed: true })
+    const writingBtn = preview.getByRole("button", { name: "Writing", pressed: false })
+    expect(readingBtn).toBeTruthy()
+    expect(writingBtn).toBeTruthy()
 
-    const falseRadio = screen.getByRole("radio", { name: "FALSE" })
+    const falseRadio = preview.getByRole("radio", { name: "False" }) as HTMLInputElement
     fireEvent.click(falseRadio)
-    expect(falseRadio.getAttribute("aria-checked")).toBe("true")
-    expect(screen.getByText("Đã chọn: FALSE")).toBeTruthy()
+    expect(falseRadio.checked).toBe(true)
 
-    const notGivenRadio = screen.getByRole("radio", { name: "NOT GIVEN" })
+    const notGivenRadio = preview.getByRole("radio", { name: "Not given" }) as HTMLInputElement
     fireEvent.click(notGivenRadio)
-    expect(notGivenRadio.getAttribute("aria-checked")).toBe("true")
-    expect(screen.getByText("Đã chọn: NOT GIVEN")).toBeTruthy()
+    expect(notGivenRadio.checked).toBe(true)
+    expect(falseRadio.checked).toBe(false)
 
-    // Switch through palette questions 4 and 5: never render inverted range, map to distinct questions
-    expect(screen.getByText("Câu 1 / 5 · True / False / Not Given")).toBeTruthy()
-    fireEvent.click(screen.getByRole("button", { name: "Câu 4" }))
-    expect(screen.getByText("Câu 4 / 5 · True / False / Not Given")).toBeTruthy()
-    expect(screen.queryByText(/Câu hỏi [45]–3/)).toBeNull()
-    expect(screen.getByText(/4\. Underwater hydrophone arrays/)).toBeTruthy()
-    expect(screen.getByText("Chưa chọn")).toBeTruthy()
+    // Switch to Writing mode and type to verify live word counter
+    fireEvent.click(writingBtn)
+    expect(writingBtn.getAttribute("aria-pressed")).toBe("true")
 
-    fireEvent.click(screen.getByRole("radio", { name: "TRUE" }))
-    expect(screen.getByText("Đã chọn: TRUE")).toBeTruthy()
-
-    fireEvent.click(screen.getByRole("button", { name: "Câu 5" }))
-    expect(screen.getByText("Câu 5 / 5 · True / False / Not Given")).toBeTruthy()
-    expect(screen.queryByText(/Câu hỏi [45]–3/)).toBeNull()
-    expect(screen.getByText(/5\. Marine biologists agree/)).toBeTruthy()
-
-    // Switch to Writing tab and type to verify live tabular-nums word counter
-    fireEvent.click(writingTab)
-    expect(writingTab.getAttribute("aria-selected")).toBe("true")
-
-    const textarea = screen.getByLabelText(/Bài viết của bạn/i) as HTMLTextAreaElement
+    const textarea = preview.getByLabelText(/Bài viết của bạn/i) as HTMLTextAreaElement
     fireEvent.change(textarea, { target: { value: "One two three four five six" } })
-    expect(screen.getByTestId("landing-word-count").textContent).toBe("6 / 250 từ")
+    expect(preview.getByText("6 từ")).toBeTruthy()
 
-    // Verify no rounded-2xl/rounded-3xl bloat and no "Band TB" abbreviation
+    // Verify no rounded-2xl/rounded-3xl bloat
     expect(container.innerHTML).not.toMatch(/rounded-2xl|rounded-3xl/)
-    expect(container.textContent).not.toContain("Band TB")
-    expect(container.textContent).toContain("Band trung bình: 6.4")
   })
 })

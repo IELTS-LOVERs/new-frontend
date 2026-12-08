@@ -65,7 +65,7 @@ export function applyMarks(
             {wrapped}
           </mark>
         ) : (
-          <mark className="rounded bg-amber-200/70 px-0.5 dark:bg-amber-400/30">
+          <mark className="rounded bg-[var(--exam-mark-bg)] px-0.5 text-[var(--exam-mark-fg)]">
             {wrapped}
           </mark>
         )

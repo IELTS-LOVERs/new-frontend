@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { QueryClientContext, useQueryClient } from "@tanstack/react-query"
 import { IconCheck, IconCrown, IconPlus } from "@tabler/icons-react"
 import { toast } from "sonner"
@@ -171,9 +172,12 @@ function SaveWordButtonBody({
               Tài khoản Nâng cao. Bạn vẫn có thể xem lại các từ đã lưu trước đây.
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="sm:justify-center">
-            <Button type="button" size="sm" onClick={() => setProOpen(false)}>
+          <DialogFooter className="gap-2 sm:justify-center">
+            <Button type="button" variant="outline" size="sm" onClick={() => setProOpen(false)}>
               Đã hiểu
+            </Button>
+            <Button size="sm" asChild onClick={() => setProOpen(false)}>
+              <Link href="/student/upgrade">Nâng cấp PRO</Link>
             </Button>
           </DialogFooter>
         </DialogContent>

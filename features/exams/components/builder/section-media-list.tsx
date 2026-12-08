@@ -46,11 +46,12 @@ export function SectionMediaList({
                 <Button
                   variant="ghost"
                   size="icon-sm"
+                  aria-label={`Gỡ tệp audio ${m.originalName}`}
                   disabled={examReadonly}
                   className="text-muted-foreground hover:text-destructive"
                   onClick={() => onRemoveSectionMedia(activeIndex, m.id)}
                 >
-                  <IconTrash />
+                  <IconTrash aria-hidden />
                 </Button>
               </div>
             ))}
@@ -98,11 +99,12 @@ export function SectionMediaList({
               <Button
                 variant="ghost"
                 size="icon-sm"
+                aria-label={`Gỡ ảnh ${m.originalName || "minh họa"}`}
                 disabled={examReadonly}
                 className="text-muted-foreground hover:text-destructive"
                 onClick={() => onRemoveSectionMedia(activeIndex, m.id)}
               >
-                <IconTrash />
+                <IconTrash aria-hidden />
               </Button>
             </div>
           ))}

@@ -110,7 +110,8 @@ test.describe("Phase 4 E2E — Catalog Multi-Filter & Inline Dictionary", () => 
       request,
       `${suffix}@e2e.test`,
       "Student@123",
-      `Catalog Dict ${suffix}`
+      `Catalog Dict ${suffix}`,
+      { tier: "premium" }
     )
 
     await disableFullscreenGate(page)

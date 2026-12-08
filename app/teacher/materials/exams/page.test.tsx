@@ -565,12 +565,12 @@ describe("TeacherMaterialsExamsPage (/teacher/materials/exams)", () => {
     })
   })
 
-  it("collections tab uses 'Nâng cao' copy, updates router to hub ?tab=collections&c=..., and wires hasCollection='false'", () => {
+  it("collections tab uses 'Nâng cao' copy, updates router to hub ?tab=collections&c=..., and wires hasCollection='false'", async () => {
     mockQueryStates.set("tab", "collections")
     render(<TeacherMaterialsExamsPage />)
 
+    expect((await screen.findAllByText("Nâng cao")).length).toBeGreaterThan(0)
     expect(screen.queryByText("PRO")).toBeNull()
-    expect(screen.getAllByText("Nâng cao").length).toBeGreaterThan(0)
 
     fireEvent.click(screen.getAllByText("Cambridge")[0])
     expect(mockReplace).toHaveBeenCalledWith(

@@ -63,10 +63,11 @@ export function HeadingsPoolConfig({
               <Button
                 variant="ghost"
                 size="icon-sm"
+                aria-label={`Xóa tiêu đề ${h.id}`}
                 onClick={() => onRemoveHeading(hIdx)}
                 className="text-muted-foreground hover:text-destructive"
               >
-                <IconTrash size={12} />
+                <IconTrash size={12} aria-hidden />
               </Button>
             )}
           </div>
@@ -224,10 +225,11 @@ export function FeaturesPoolConfig({
               <Button
                 variant="ghost"
                 size="icon-sm"
+                aria-label={`Xóa đặc điểm ${f.id}`}
                 onClick={() => onRemoveFeature(fIdx)}
                 className="text-muted-foreground hover:text-destructive"
               >
-                <IconTrash size={12} />
+                <IconTrash size={12} aria-hidden />
               </Button>
             )}
           </div>
@@ -292,10 +294,11 @@ export function EndingsPoolConfig({
               <Button
                 variant="ghost"
                 size="icon-sm"
+                aria-label={`Xóa vế kết câu ${e.id}`}
                 onClick={() => onRemoveEnding(eIdx)}
                 className="text-muted-foreground hover:text-destructive"
               >
-                <IconTrash size={12} />
+                <IconTrash size={12} aria-hidden />
               </Button>
             )}
           </div>

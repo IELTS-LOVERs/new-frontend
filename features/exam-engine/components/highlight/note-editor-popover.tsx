@@ -1,8 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { IconTrash, IconX } from "@tabler/icons-react"
-import { NotebookPen } from "kubai-icons-react"
+import { IconNote, IconTrash, IconX } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import type { ExamHighlightItem } from "@/features/exam-engine/lib/highlight"
@@ -47,10 +46,8 @@ export function NoteEditorPopover({
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border/70 px-3.5 py-2.5">
         <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-          <NotebookPen
-            variant="color"
-            color="#B83B14"
-            className="size-4 shrink-0"
+          <IconNote
+            className="size-4 shrink-0 text-[var(--brand-accent)]"
             aria-hidden
           />
           <span>Ghi chú</span>
@@ -67,7 +64,7 @@ export function NoteEditorPopover({
 
       {/* Body */}
       <div className="space-y-2.5 p-3.5">
-        <p className="rounded-lg border border-amber-500/20 bg-amber-500/8 px-2.5 py-2 text-[11.5px] leading-relaxed text-text-secondary italic">
+        <p className="rounded-lg border border-[var(--pending-border)] bg-[var(--pending-bg)] px-2.5 py-2 text-[11.5px] leading-relaxed text-text-secondary italic">
           “{excerpt}”
         </p>
 

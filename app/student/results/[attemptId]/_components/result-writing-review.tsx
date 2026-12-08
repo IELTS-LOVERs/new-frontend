@@ -3,9 +3,11 @@
 import * as React from "react"
 import { IconAward, IconClock, IconEdit, IconSparkles } from "@tabler/icons-react"
 import { toast } from "sonner"
+import { QueryError } from "@/components/shared/query-states"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { writingTagLabel } from "@/features/analytics/components/student-insights"
 import { BandUpRewriteList } from "@/features/ai-feedback/band-up-rewrite-list"
@@ -19,7 +21,12 @@ import { RevisionWorkspace } from "@/features/writing-revision/components/revisi
 import { useWritingRevisionsQuery } from "@/features/writing-revision/hooks/use-revision"
 import { normalizeEssayText } from "@/features/writing-revision/lib/essay-text"
 import { formatApiError } from "@/lib/api/error-messages"
-import type { AttemptResultDetail, WritingReview } from "@/lib/api/types"
+import type {
+  AttemptGradingRequestSummary,
+  AttemptResultDetail,
+  WritingReview,
+} from "@/lib/api/types"
+import { BookTeacherGradingButton } from "@/features/billing/components/book-teacher-grading-button"
 import { formatBand } from "@/lib/format"
 
 export interface ResultWritingReviewProps {
@@ -29,6 +36,7 @@ export interface ResultWritingReviewProps {
   isScoreHidden?: boolean
   revisionAvailable?: boolean
   writingReview: WritingReview | null | undefined
+  gradingRequests?: AttemptGradingRequestSummary[]
   details?: AttemptResultDetail[]
 }
 
@@ -102,6 +110,7 @@ export function ResultWritingReview({
   isScoreHidden = false,
   revisionAvailable = false,
   writingReview,
+  gradingRequests,
   details = [],
 }: ResultWritingReviewProps) {
   const [activeTab, setActiveTab] = React.useState<"teacher" | "revision" | "ai">("teacher")
@@ -300,17 +309,29 @@ export function ResultWritingReview({
             </CardContent>
           </Card>
         ) : (
-          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-bg-subtle/30 p-5 text-center">
-            <div className="inline-flex size-9 items-center justify-center rounded-lg bg-[var(--pending-bg)] text-[var(--pending)]">
-              <IconClock size={18} aria-hidden />
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-bg-subtle/30 p-5 text-center">
+              <div className="inline-flex size-9 items-center justify-center rounded-lg bg-[var(--pending-bg)] text-[var(--pending)]">
+                <IconClock size={18} aria-hidden />
+              </div>
+              <h2 className="font-heading text-sm font-semibold text-foreground">
+                Phần thi Writing đang trong hàng đợi chấm điểm
+              </h2>
+              <p className="max-w-md text-xs text-muted-foreground">
+                Giáo viên phụ trách lớp sẽ sớm chấm và nhận xét chi tiết Task 1 &amp;
+                Task 2. Điểm tổng chính thức sẽ được cập nhật ngay sau đó.
+              </p>
             </div>
-            <h2 className="font-heading text-sm font-semibold text-foreground">
-              Phần thi Writing đang trong hàng đợi chấm điểm
-            </h2>
-            <p className="max-w-md text-xs text-muted-foreground">
-              Giáo viên phụ trách lớp sẽ sớm chấm và nhận xét chi tiết Task 1 &amp;
-              Task 2. Điểm tổng chính thức sẽ được cập nhật ngay sau đó.
-            </p>
+
+            {attemptId && (
+              <BookTeacherGradingButton
+                attemptId={attemptId}
+                skill="writing"
+                hasHumanReview={isWritingGraded}
+                isScoreHidden={isScoreHidden}
+                initialRequests={gradingRequests}
+              />
+            )}
           </div>
         )}
       </TabsContent>
@@ -319,10 +340,17 @@ export function ResultWritingReview({
       <TabsContent value="revision" className="mt-0">
         {revisionsQuery.isLoading ? (
           <Card>
-            <CardContent className="py-6 text-center text-xs text-muted-foreground">
-              Đang tải bài sửa chi tiết…
+            <CardContent className="flex flex-col gap-3 py-5">
+              <Skeleton className="h-5 w-48" />
+              <Skeleton className="h-32 w-full" />
             </CardContent>
           </Card>
+        ) : revisionsQuery.isError ? (
+          <QueryError
+            error={revisionsQuery.error}
+            fallbackMessage="Không tải được bài sửa chi tiết từ giáo viên."
+            onRetry={() => void revisionsQuery.refetch()}
+          />
         ) : activeRevision && attemptId ? (
           <Card>
             <CardHeader className="border-b border-border pb-3">
@@ -377,6 +405,13 @@ export function ResultWritingReview({
 
       {/* Tab 3: AI chấm */}
       <TabsContent value="ai" className="mt-0 flex flex-col gap-4">
+        {aiFeedbackQuery.isError ? (
+          <QueryError
+            error={aiFeedbackQuery.error}
+            fallbackMessage="Không tải được kết quả chấm AI Writing."
+            onRetry={() => void aiFeedbackQuery.refetch()}
+          />
+        ) : (
         <WritingFeedbackCard
           feedback={aiFeedbackQuery.data?.feedback}
           role="student"
@@ -387,6 +422,7 @@ export function ResultWritingReview({
           onActiveTaskChange={setAiTask}
           onRequestFeedback={attemptId ? () => void handleRequestAi() : undefined}
         />
+        )}
 
         {aiFeedbackQuery.data?.feedback?.status === "succeeded" &&
           activeAiTaskFeedback && (

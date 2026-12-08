@@ -115,10 +115,11 @@ export function MCOptionsConfig({
               <Button
                 variant="ghost"
                 size="icon-sm"
+                aria-label={`Xóa lựa chọn ${opt.id}`}
                 onClick={() => onRemoveOption(opt.id)}
                 className="text-muted-foreground hover:text-destructive"
               >
-                <IconTrash size={12} />
+                <IconTrash size={12} aria-hidden />
               </Button>
             )}
           </div>

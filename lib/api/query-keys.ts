@@ -192,4 +192,44 @@ export const queryKeys = {
     unanswered: (params?: object) =>
       params ? (["discussions", "unanswered", params] as const) : (["discussions", "unanswered"] as const),
   },
+  billing: {
+    all: ["billing"] as const,
+    plans: () => ["billing", "plans"] as const,
+    ordersMe: (params?: object) =>
+      params ? (["billing", "orders", "me", params] as const) : (["billing", "orders", "me"] as const),
+    order: (orderCode: string) => ["billing", "orders", "detail", orderCode] as const,
+    subscriptionMe: () => ["billing", "subscription", "me"] as const,
+    gradingRequests: (attemptId?: string) =>
+      attemptId
+        ? (["billing", "gradingRequests", attemptId] as const)
+        : (["billing", "gradingRequests"] as const),
+    adminPlans: () => ["billing", "admin", "plans"] as const,
+    adminOrders: (params?: object) =>
+      params ? (["billing", "admin", "orders", params] as const) : (["billing", "admin", "orders"] as const),
+    adminSummary: () => ["billing", "admin", "summary"] as const,
+  },
+  courses: {
+    all: ["courses"] as const,
+    catalog: (params?: object) =>
+      params ? (["courses", "catalog", params] as const) : (["courses", "catalog"] as const),
+    detail: (slug: string) => ["courses", "detail", slug] as const,
+    lesson: (slug: string, lessonId: string) =>
+      ["courses", "lesson", slug, lessonId] as const,
+    lessonDiscussions: (slug: string, lessonId: string, sort?: string) =>
+      sort
+        ? (["courses", "lessonDiscussions", slug, lessonId, sort] as const)
+        : (["courses", "lessonDiscussions", slug, lessonId] as const),
+    teacherAll: ["courses", "teacher"] as const,
+    teacherList: () => ["courses", "teacher", "list"] as const,
+    teacherDetail: (courseId: string) => ["courses", "teacher", "detail", courseId] as const,
+    teacherEnrollments: (courseId: string, params?: object) =>
+      params
+        ? (["courses", "teacher", "enrollments", courseId, params] as const)
+        : (["courses", "teacher", "enrollments", courseId] as const),
+  },
+  notifications: {
+    all: ["notifications"] as const,
+    list: (params?: object) =>
+      params ? (["notifications", "list", params] as const) : (["notifications", "list"] as const),
+  },
 }

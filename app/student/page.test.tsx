@@ -79,7 +79,7 @@ const sampleDashboard = {
       className: "IELTS 6.5",
       teacherName: "Cô Lan",
       durationMinutes: 60,
-      deadline: "2026-12-01T00:00:00Z",
+      deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
       submissionStatus: "not_started",
       attemptId: null,
       scores: null,

@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { QueryError } from "@/components/shared/query-states"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Tooltip,
@@ -22,9 +23,18 @@ import { cn } from "@/lib/utils"
 interface PracticeHeatmapProps {
   data?: PracticeHeatmapResponse
   isLoading?: boolean
+  isError?: boolean
+  error?: unknown
+  onRetry?: () => void
 }
 
-export function PracticeHeatmap({ data, isLoading }: PracticeHeatmapProps) {
+export function PracticeHeatmap({
+  data,
+  isLoading,
+  isError,
+  error,
+  onRetry,
+}: PracticeHeatmapProps) {
   const days = React.useMemo(() => data?.days ?? [], [data?.days])
   const streak = data?.streak ?? { current: 0, longest: 0 }
   const hasAttemptTotals = days.every((day) => day.attemptsCount != null)
@@ -62,6 +72,12 @@ export function PracticeHeatmap({ data, isLoading }: PracticeHeatmapProps) {
         <div className="order-2 min-w-0 lg:order-1">
           {isLoading ? (
             <Skeleton className="h-40 w-full rounded-lg" />
+          ) : isError ? (
+            <QueryError
+              error={error}
+              fallbackMessage="Không tải được dữ liệu nhịp luyện tập."
+              onRetry={onRetry}
+            />
           ) : days.length === 0 ? (
             <div className="flex h-36 items-center justify-center rounded-lg border border-dashed border-border bg-bg-subtle/40 text-xs text-muted-foreground">
               Chưa có dữ liệu luyện tập trong giai đoạn này.

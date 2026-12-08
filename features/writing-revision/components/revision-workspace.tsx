@@ -28,7 +28,7 @@ import {
   useWritingRevisionController,
   type WritingRevisionController,
 } from "../hooks/use-revision-controller"
-import { RevisionEditor } from "./revision-editor"
+import { LazyRevisionEditor } from "./lazy-revision-editor"
 import { SuggestionSidebar } from "./suggestion-sidebar"
 
 export interface RevisionWorkspaceProps {
@@ -224,7 +224,7 @@ function RevisionWorkspaceView({
       {/* Editor + Sidebar */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <div className="xl:col-span-7">
-          <RevisionEditor
+          <LazyRevisionEditor
             docJson={docJson}
             suggestions={suggestions}
             mode={mode}

@@ -132,6 +132,9 @@ describe("AdminSidebarContent", () => {
     expect(
       screen.getByText("AI & Hạn mức").closest("a")?.getAttribute("href")
     ).toBe("/admin/ai")
+    expect(
+      screen.getByText("Thanh toán & Gói PRO").closest("a")?.getAttribute("href")
+    ).toBe("/admin/billing")
     expect(screen.queryByText("Mở Không gian Giáo viên")).toBeNull()
     expect(document.querySelector('a[href^="/teacher"]')).toBeNull()
     expect(screen.getByText("Cài đặt tài khoản").closest("a")?.getAttribute("href")).toBe("/admin/settings")

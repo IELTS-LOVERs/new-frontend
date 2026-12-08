@@ -3,6 +3,8 @@ import {
   buildPreservedQueryUrl,
   decodeBase64Url,
   getDefaultDashboardForRole,
+  sanitizeCourseReturnPath,
+  sanitizeNotificationPath,
   sanitizeRedirectPath,
 } from "./redirect-utils"
 
@@ -83,5 +85,44 @@ describe("sanitizeRedirectPath & getDefaultDashboardForRole & decodeBase64Url", 
       .replace(/\//g, "_")
       .replace(/=+$/, "")
     expect(decodeBase64Url(b64url)).toBe(raw)
+  })
+
+  it("chỉ chấp nhận returnToCourse bắt đầu bằng /student/courses/ và chặn traversal", () => {
+    expect(sanitizeCourseReturnPath("/student/courses/ielts-found/learn/les-1")).toBe(
+      "/student/courses/ielts-found/learn/les-1"
+    )
+    expect(sanitizeCourseReturnPath("//evil.com/student/courses/x")).toBeNull()
+    expect(sanitizeCourseReturnPath("https://evil.com/student/courses/x")).toBeNull()
+    expect(sanitizeCourseReturnPath("javascript:alert(1)")).toBeNull()
+    expect(sanitizeCourseReturnPath("/student/practice")).toBeNull()
+    expect(sanitizeCourseReturnPath("/student/courses/\\evil")).toBeNull()
+    expect(sanitizeCourseReturnPath("/student/courses/../../evil")).toBeNull()
+    expect(sanitizeCourseReturnPath("/student/courses/%2e%2e/evil")).toBeNull()
+    expect(sanitizeCourseReturnPath("/student/courses/%2E%2E/evil")).toBeNull()
+    expect(sanitizeCourseReturnPath("/\t/student/courses/x")).toBeNull()
+    expect(sanitizeCourseReturnPath("/student/courses/x\n")).toBeNull()
+    expect(sanitizeCourseReturnPath("/student/courses/x\r")).toBeNull()
+  })
+
+  it("chặn control chars, backslash và open-redirect trong sanitizeRedirectPath & sanitizeNotificationPath", () => {
+    expect(sanitizeRedirectPath("/\t/evil.com")).toBeNull()
+    expect(sanitizeRedirectPath("/\n/evil.com")).toBeNull()
+    expect(sanitizeRedirectPath("/\r/evil.com")).toBeNull()
+    expect(sanitizeRedirectPath("/foo\\bar")).toBeNull()
+    expect(sanitizeRedirectPath("/student/\x00evil")).toBeNull()
+    expect(sanitizeRedirectPath("/student/\x7fevil")).toBeNull()
+    expect(sanitizeRedirectPath("/student/courses/ielts?tab=1#top")).toBe(
+      "/student/courses/ielts?tab=1#top"
+    )
+
+    expect(sanitizeNotificationPath("/student/results/att-1")).toBe(
+      "/student/results/att-1"
+    )
+    expect(sanitizeNotificationPath("/\t/evil.com")).toBeNull()
+    expect(sanitizeNotificationPath("/\n/evil.com")).toBeNull()
+    expect(sanitizeNotificationPath("/\r/evil.com")).toBeNull()
+    expect(sanitizeNotificationPath("//evil.com")).toBeNull()
+    expect(sanitizeNotificationPath("/\\evil.com")).toBeNull()
+    expect(sanitizeNotificationPath("https://evil.com")).toBeNull()
   })
 })

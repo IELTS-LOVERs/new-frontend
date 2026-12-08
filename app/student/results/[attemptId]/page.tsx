@@ -30,6 +30,10 @@ import {
 } from "@/hooks/use-attempts"
 import { useExamDetailQuery } from "@/hooks/use-exams"
 import { formatApiError } from "@/lib/api/error-messages"
+import {
+  readAttemptReturnToCourse,
+  sanitizeCourseReturnPath,
+} from "@/lib/redirect-utils"
 import type { AttemptResult, CandidateExam, SkillType } from "@/lib/api/types"
 import { ResultAnswerExplorer } from "./_components/result-answer-explorer"
 import { ResultDiagnosticsPanel } from "./_components/result-diagnostics"
@@ -123,6 +127,13 @@ function ResultDetailView({
     "justSubmitted",
     parseAsString.withDefault("")
   )
+  const [returnToCourseParam] = useQueryState(
+    "returnToCourse",
+    parseAsString.withDefault("")
+  )
+  const returnToCourse =
+    sanitizeCourseReturnPath(returnToCourseParam) ??
+    readAttemptReturnToCourse(attemptId)
   const [bannerDismissed, setBannerDismissed] = React.useState(false)
   const toastedAttemptRef = React.useRef<string | null>(null)
 
@@ -262,7 +273,15 @@ function ResultDetailView({
       )}
 
       {/* Back link */}
-      <div>
+      <div className="flex flex-wrap items-center gap-2">
+        {returnToCourse && (
+          <Button variant="default" size="sm" asChild className="text-xs font-semibold">
+            <Link href={returnToCourse}>
+              <IconChevronLeft data-icon="inline-start" aria-hidden />
+              <span>Quay lại bài học</span>
+            </Link>
+          </Button>
+        )}
         <Button variant="ghost" size="sm" asChild className="text-xs">
           <Link href={metrics.backHref}>
             <IconChevronLeft data-icon="inline-start" aria-hidden />
@@ -326,6 +345,7 @@ function ResultDetailView({
         isScoreHidden={metrics.isScoreHidden}
         revisionAvailable={result.revisionAvailable}
         writingReview={result.writingReview}
+        gradingRequests={result.gradingRequests}
         details={result.details}
       />
 
@@ -336,6 +356,7 @@ function ResultDetailView({
         hasSpeakingSection={metrics.hasSpeakingSection}
         isScoreHidden={metrics.isScoreHidden}
         speakingEvaluation={result.speakingEvaluation}
+        gradingRequests={result.gradingRequests}
       />
 
       <ResultResourcesSection

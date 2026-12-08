@@ -81,6 +81,10 @@ export interface User {
   lastActiveAt?: string | null
   status: UserStatus
   accountTier?: AccountTier
+  proExpiresAt?: string | null
+  proTrialEndsAt?: string | null
+  gradingCredits?: number
+  hasGoogleLinked?: boolean
   approvedAt?: string | null
   rejectedReason?: string | null
   pendingClassCode?: string | null

@@ -327,11 +327,115 @@ test.describe("Flow 20 — Writing Suggest Mode (#8c), 3-Tab Student Result & AI
       reloadedWorkspace.getByTestId("revision-view-original")
     ).toHaveText(expectedBaseText)
 
-    // Chuyển sang tab AI chấm → thấy nút Phân tích bằng AI & lưu ý AI tham khảo
-    await studentPage.getByRole("tab", { name: /AI chấm/i }).click()
-    await expect(studentPage.getByRole("button", { name: /Phân tích bằng AI/i })).toBeVisible({
-      timeout: 10_000,
+    // Chuyển sang tab AI chấm → kích hoạt & kiểm chứng AI Writing 3 tầng
+    let aiWritingRequested = false
+    const mockAiWritingFeedback = {
+      id: "65f000000000000000000301",
+      attemptId,
+      status: "succeeded",
+      overallBand: 6.5,
+      disclaimerVi: "Điểm AI chỉ mang tính tham khảo và không thay thế điểm giáo viên.",
+      tasks: [
+        {
+          task: 2,
+          overallBand: 6.5,
+          criteria: { tr: 6.5, cc: 6.5, lr: 6.5, gra: 6.0 },
+          criteriaComments: {
+            tr: "Trả lời đủ trọng tâm đề bài và nêu rõ quan điểm.",
+            cc: "Mạch liên kết giữa các đoạn tương đối rõ.",
+            lr: "Từ vựng phù hợp nhưng có thể nâng cấp collocations.",
+            gra: "Cần chú ý chia động từ số ít/số nhiều.",
+          },
+          summaryVi: "Bài viết rõ ý, cần sửa lỗi chia động từ cơ bản để lên Band 7.0.",
+          strengths: ["Lập luận nhất quán và đúng trọng tâm"],
+          issues: [
+            {
+              id: "ai-iss-1",
+              category: "grammar",
+              severity: "major",
+              quote: "Students learns",
+              replacement: "Students learn",
+              explanationVi: "Chủ ngữ số nhiều 'Students' đi với động từ nguyên mẫu 'learn'.",
+              startOffset: expectedBaseText.indexOf("Students learns"),
+              endOffset:
+                expectedBaseText.indexOf("Students learns") + "Students learns".length,
+            },
+          ],
+          rewrites: [
+            {
+              original: "Students learns critical skills at school.",
+              improved: "Students acquire essential critical-thinking skills at school.",
+              reasonVi: "Sửa lỗi chia động từ và nâng cấp từ vựng học thuật.",
+            },
+          ],
+          suggestedVocabulary: [
+            {
+              word: "acquire",
+              ipa: "/əˈkwaɪər/",
+              meaningVi: "tiếp thu, lĩnh hội",
+              example: "Students acquire essential skills through practice.",
+            },
+          ],
+        },
+      ],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    }
+
+    await studentPage.route("**/api/ai-feedback/writing", async (route) => {
+      if (route.request().method() === "POST") {
+        aiWritingRequested = true
+        await route.fulfill({
+          status: 202,
+          contentType: "application/json",
+          body: JSON.stringify({
+            success: true,
+            data: {
+              jobId: "65f000000000000000000302",
+              status: "queued",
+            },
+          }),
+        })
+        return
+      }
+      await route.continue()
     })
+    await studentPage.route(`**/api/ai-feedback/writing/${attemptId}`, async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: true,
+          data: {
+            feedback: aiWritingRequested ? mockAiWritingFeedback : null,
+          },
+        }),
+      })
+    })
+
+    await studentPage.getByRole("tab", { name: /AI chấm/i }).click()
+    const analyzeAiBtn = studentPage.getByRole("button", { name: /Phân tích bằng AI/i })
+    await expect(analyzeAiBtn).toBeVisible({ timeout: 10_000 })
+    await analyzeAiBtn.click()
+
+    // Tầng 1: tổng quan band + disclaimer tham khảo
+    await expect(studentPage.getByText(/tham khảo/i).first()).toBeVisible({
+      timeout: 15_000,
+    })
+    // Tầng 2: phân tích lỗi chi tiết trên bài viết
+    await expect(
+      studentPage.getByText(/Chủ ngữ số nhiều|Students learn/).first()
+    ).toBeVisible({ timeout: 15_000 })
+    // Tầng 3: câu viết lại nâng band
+    await expect(
+      studentPage.getByText("Students acquire essential critical-thinking skills at school.")
+    ).toBeVisible({ timeout: 15_000 })
+
+    // Khẳng định điểm AI (6.5) KHÔNG ghi đè điểm WritingReview chính thức của GV
+    const resultAfterAi = await apiGet<{
+      writingReview?: { overallWritingScore?: number } | null
+    }>(request, `/api/attempts/${attemptId}/result`, student.token)
+    expect(resultAfterAi.writingReview?.overallWritingScore ?? null).not.toBe(6.5)
 
     studentMonitor.assertClean()
     await studentContext.close()

@@ -215,6 +215,7 @@ export function MediaLibraryTable({
                         <Button
                           variant="ghost"
                           size="icon-sm"
+                          aria-label="Xem trước ảnh"
                           className="size-7 text-muted-foreground hover:text-foreground"
                           onClick={() =>
                             onPreview({
@@ -224,7 +225,7 @@ export function MediaLibraryTable({
                           }
                           title="Xem trước ảnh"
                         >
-                          <IconEye size={13} />
+                          <IconEye size={13} aria-hidden />
                         </Button>
                       )}
 
@@ -243,12 +244,13 @@ export function MediaLibraryTable({
                       <Button
                         variant="ghost"
                         size="icon-sm"
+                        aria-label="Xóa tệp khỏi thư viện"
                         className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                         onClick={() => onRequestDelete(asset)}
                         disabled={isDeletePending}
                         title="Xoá tệp khỏi thư viện"
                       >
-                        <IconTrash size={13} />
+                        <IconTrash size={13} aria-hidden />
                       </Button>
                     </div>
                   </TableCell>

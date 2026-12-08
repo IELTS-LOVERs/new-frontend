@@ -15,6 +15,7 @@ import {
   ChartBar,
   GraduationCap,
   Route,
+  Video,
   type KubaiIconComponent,
 } from "kubai-icons-react"
 import {
@@ -25,6 +26,7 @@ import {
   ChartBar as ChartBarLine,
   GraduationCap as GraduationCapLine,
   Route as RouteLine,
+  Video as VideoLine,
 } from "kubai-icons-react/line"
 import { SidebarNavIcon } from "@/components/layout/sidebar-nav-icon"
 import { BrandLogo } from "@/components/layout/brand-logo"
@@ -114,6 +116,13 @@ export function StudentSidebarContent({
       icon: BookOpen,
       lineIcon: BookOpenLine,
       iconColor: "#0D9488",
+    },
+    {
+      label: "Khóa học",
+      href: "/student/courses",
+      icon: Video,
+      lineIcon: VideoLine,
+      iconColor: "#1749B8",
     },
     {
       label: "Lộ trình học",

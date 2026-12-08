@@ -248,6 +248,7 @@ export function ExamSettingsPanel({
                     type="button"
                     variant="ghost"
                     size="icon-sm"
+                    aria-label="Gỡ audio chung"
                     disabled={examReadonly}
                     className="text-muted-foreground hover:text-destructive"
                     onClick={() =>

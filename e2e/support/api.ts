@@ -89,8 +89,10 @@ export async function registerStudentViaApi(
   api: APIRequestContext,
   email: string,
   password: string,
-  fullName: string
+  fullName: string,
+  options?: { tier?: "free" | "premium" }
 ): Promise<ApiSession> {
+  const tier = options?.tier ?? "free"
   const res = await api.post(`${API_ORIGIN}/api/auth/register`, {
     data: { email, password, fullName },
   })
@@ -101,11 +103,18 @@ export async function registerStudentViaApi(
     user: ApiUser
   }
   if (data.accessToken) {
+    if (tier === "premium") {
+      const teacherToken = await getTeacherToken(api)
+      await apiPatch(api, `/api/users/${data.user.id}/tier`, teacherToken, {
+        accountTier: "premium",
+      })
+      return loginViaApi(api, email, password)
+    }
     return { token: data.accessToken, user: data.user }
   }
   const teacherToken = await getTeacherToken(api)
   await apiPost(api, `/api/users/${data.user.id}/approve`, teacherToken, {
-    accountTier: "free",
+    accountTier: tier,
   })
   return loginViaApi(api, email, password)
 }

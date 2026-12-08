@@ -494,8 +494,8 @@ describe("HighlightLayer + SelectableHighlightedText", () => {
 
       render(<MobileReadingHarness />)
 
-      // Đang ở pane "right" (Câu hỏi): nội dung bài đọc chưa mount
-      expect(document.querySelector('[data-hl-id="hl-passage-1"]')).toBeNull()
+      // Trên mobile (< md), ReadingSection dùng vertical ResizablePanelGroup nên cả bài đọc và câu hỏi đều được mount
+      expect(document.querySelector('[data-hl-id="hl-passage-1"]')).toBeTruthy()
       expect(screen.getByText("Ghi chú bài đọc")).toBeTruthy()
 
       // Bấm "Xem" trong NotesDrawer

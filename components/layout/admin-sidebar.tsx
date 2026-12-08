@@ -9,6 +9,7 @@ import {
   IconSearch,
 } from "@tabler/icons-react"
 import {
+  CreditCard,
   LayoutDashboard,
   Shield,
   Sparkles,
@@ -16,6 +17,7 @@ import {
   type KubaiIconComponent,
 } from "kubai-icons-react"
 import {
+  CreditCard as CreditCardLine,
   LayoutDashboard as LayoutDashboardLine,
   Shield as ShieldLine,
   Sparkles as SparklesLine,
@@ -124,6 +126,13 @@ export function AdminSidebarContent({
       icon: Sparkles,
       lineIcon: SparklesLine,
       iconColor: "#1749B8",
+    },
+    {
+      label: "Thanh toán & Gói PRO",
+      href: "/admin/billing",
+      icon: CreditCard,
+      lineIcon: CreditCardLine,
+      iconColor: "#8C4D07",
     },
   ]
 

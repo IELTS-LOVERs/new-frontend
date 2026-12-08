@@ -21,6 +21,10 @@ import { isAttemptScoreHidden } from "@/lib/score-format"
 import { useAttemptResultQuery } from "@/hooks/use-attempts"
 import { isOpenEndedSkill } from "@/features/exam-engine/lib/exam-flow"
 import { exitFullscreenSafe } from "@/features/exam-engine/lib/fullscreen"
+import {
+  readAttemptReturnToCourse,
+  sanitizeCourseReturnPath,
+} from "@/lib/redirect-utils"
 import type { AttemptResultDetail } from "@/lib/api/types"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -170,6 +174,13 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
 
   const postLessonSteps = !isScoreHidden ? (result.postLessonSteps ?? []) : []
   const firstPostStep = postLessonSteps[0] ?? null
+  const queryReturnToCourse =
+    typeof window !== "undefined"
+      ? sanitizeCourseReturnPath(
+          new URLSearchParams(window.location.search).get("returnToCourse")
+        )
+      : null
+  const returnToCourse = queryReturnToCourse ?? readAttemptReturnToCourse(attemptId)
 
   return (
     <div className="flex min-h-screen flex-col bg-muted/20">
@@ -369,6 +380,14 @@ function RealSubmitted({ attemptId }: { attemptId: string }) {
         )}
 
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
+          {returnToCourse && (
+            <Button asChild className="gap-2 font-semibold sm:min-w-48">
+              <Link href={returnToCourse}>
+                <IconArrowRight size={16} aria-hidden />
+                <span>Quay lại bài học</span>
+              </Link>
+            </Button>
+          )}
           {firstPostStep && (
             <Button asChild className="gap-2 font-semibold sm:min-w-52">
               <Link href={`/exam/${attemptId}/lesson?step=${firstPostStep}`}>

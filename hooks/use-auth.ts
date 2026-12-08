@@ -7,10 +7,12 @@ import { useAuthStore } from "@/stores/auth.store"
 import {
   loginApi,
   registerApi,
+  googleLoginApi,
   logoutApi,
   changePasswordApi,
   getMeApi,
   updateMeApi,
+  type GoogleLoginPayload,
   type RegisterPayload,
   type ChangePasswordPayload,
 } from "@/lib/api/auth"
@@ -54,6 +56,24 @@ export function useRegisterMutation() {
       if (!data.pendingApproval && data.accessToken) {
         queryClient.clear()
         setAuth(data.user, data.accessToken)
+      }
+    },
+  })
+}
+
+export function useGoogleLoginMutation() {
+  const queryClient = useQueryClient()
+  const { setAuth } = useAuthStore()
+  return useMutation({
+    mutationFn: (payload: GoogleLoginPayload) => googleLoginApi(payload),
+    onSuccess: (data) => {
+      if (!data.pendingApproval && data.accessToken) {
+        queryClient.clear()
+        setAuth(data.user, data.accessToken)
+        if (data.sessionReplaced && typeof window !== "undefined") {
+          window.sessionStorage.setItem(SESSION_REPLACED_FLAG, "1")
+          window.dispatchEvent(new Event("auth:session-replaced"))
+        }
       }
     },
   })

@@ -110,7 +110,8 @@ test.describe("Phase 4 E2E — Personal Vocabulary & SM-2 Flashcards", () => {
       request,
       `${suffix}@e2e.test`,
       "Student@123",
-      `Vocab Student ${suffix}`
+      `Vocab Student ${suffix}`,
+      { tier: "premium" }
     )
 
     await disableFullscreenGate(page)

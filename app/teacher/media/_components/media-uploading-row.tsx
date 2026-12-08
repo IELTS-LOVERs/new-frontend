@@ -74,21 +74,23 @@ export function MediaUploadingRow({
             <Button
               variant="ghost"
               size="icon-sm"
+              aria-label="Thử tải lên lại"
               className="size-7 text-muted-foreground hover:text-foreground"
               onClick={() => onRetry(u)}
               title="Thử lại"
             >
-              <IconRefresh size={13} />
+              <IconRefresh size={13} aria-hidden />
             </Button>
           )}
           <Button
             variant="ghost"
             size="icon-sm"
+            aria-label="Hủy tải lên"
             className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
             onClick={() => onDiscard(u)}
             title="Huỷ tải lên"
           >
-            <IconTrash size={13} />
+            <IconTrash size={13} aria-hidden />
           </Button>
         </div>
       </TableCell>

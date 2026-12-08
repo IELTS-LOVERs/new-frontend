@@ -1,7 +1,6 @@
 "use client"
 
-import { IconTrash } from "@tabler/icons-react"
-import { NotebookPen } from "kubai-icons-react"
+import { IconNote, IconTrash } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useHighlights } from "./highlight-context"
@@ -35,10 +34,11 @@ export function HighlightControls({
             : "text-foreground"
         )}
       >
-        <NotebookPen
-          variant="color"
-          color={totalNotes > 0 ? "#1749B8" : "#B83B14"}
-          className="size-3.5 shrink-0"
+        <IconNote
+          className={cn(
+            "size-3.5 shrink-0",
+            totalNotes > 0 ? "text-primary" : "text-[var(--brand-accent)]"
+          )}
           aria-hidden
         />
         <span>Ghi chú</span>

@@ -237,7 +237,7 @@ export function SpeakingFeedbackCard({
             <span>Nhận xét AI Speaking</span>
             {feedback.overallBand !== undefined && (
               <Badge variant="categoryBlue" className="tabular-nums">
-                Overall {formatBand(feedback.overallBand)}
+                Band tổng {formatBand(feedback.overallBand)}
               </Badge>
             )}
           </CardTitle>

@@ -1,6 +1,7 @@
 "use client"
 
 import { BookCheck, BookMarked, BookStack } from "kubai-icons-react"
+import { QueryError } from "@/components/shared/query-states"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { VocabularyStatsDto } from "@/lib/api/types"
 import { cn } from "@/lib/utils"
@@ -8,12 +9,18 @@ import { cn } from "@/lib/utils"
 export interface VocabularyMetricStripProps {
   stats?: VocabularyStatsDto
   isLoading?: boolean
+  isError?: boolean
+  error?: unknown
+  onRetry?: () => void
   className?: string
 }
 
 export function VocabularyMetricStrip({
   stats,
   isLoading = false,
+  isError = false,
+  error,
+  onRetry,
   className,
 }: VocabularyMetricStripProps) {
   if (isLoading) {
@@ -23,6 +30,16 @@ export function VocabularyMetricStrip({
         <Skeleton className="h-24 rounded-lg" />
         <Skeleton className="h-24 rounded-lg" />
       </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <QueryError
+        error={error}
+        fallbackMessage="Không tải được thống kê sổ từ vựng."
+        onRetry={onRetry}
+      />
     )
   }
 

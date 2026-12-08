@@ -87,7 +87,13 @@ export default function AdminAiPage() {
         }
       />
 
-      <AiHealthBanner health={healthQuery.data} isLoading={healthQuery.isLoading} />
+      <AiHealthBanner
+        health={healthQuery.data}
+        isLoading={healthQuery.isLoading}
+        isError={healthQuery.isError}
+        error={healthQuery.error}
+        onRetry={() => void healthQuery.refetch()}
+      />
 
       {settingsQuery.isLoading ? (
         <AiConsoleSkeleton />

@@ -187,6 +187,9 @@ export default function StudentPlanPage() {
           <PracticeHeatmap
             data={heatmapQuery.data}
             isLoading={heatmapQuery.isLoading}
+            isError={heatmapQuery.isError}
+            error={heatmapQuery.error}
+            onRetry={() => void heatmapQuery.refetch()}
           />
         </div>
       )}

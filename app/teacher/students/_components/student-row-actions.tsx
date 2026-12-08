@@ -111,6 +111,7 @@ export function StudentRowActions({
         <Button
           size="icon-sm"
           variant="ghost"
+          aria-label={`Từ chối tài khoản ${student.fullName}`}
           className="text-destructive hover:bg-destructive/10"
           title="Từ chối"
           onClick={() =>

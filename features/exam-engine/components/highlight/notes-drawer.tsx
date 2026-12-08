@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { IconEye, IconPencil, IconTrash } from "@tabler/icons-react"
+import { IconEye, IconNote, IconPencil, IconTrash } from "@tabler/icons-react"
 import { NotebookPen } from "kubai-icons-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -45,10 +45,8 @@ export function NotesDrawer({
           <div className="flex items-center justify-between gap-2 pr-8">
             <div className="flex items-center gap-2.5">
               <div className="flex size-8 items-center justify-center rounded-lg border border-border bg-bg-subtle">
-                <NotebookPen
-                  variant="color"
-                  color="#B83B14"
-                  className="size-4.5 shrink-0"
+                <IconNote
+                  className="size-4.5 shrink-0 text-[var(--brand-accent)]"
                   aria-hidden
                 />
               </div>
@@ -177,7 +175,7 @@ export function NoteDrawerCard({
       <button
         type="button"
         onClick={onFocus}
-        className="block w-full rounded-lg border border-amber-500/20 bg-amber-500/8 px-3 py-2 text-left text-xs italic leading-relaxed text-text-secondary transition-colors hover:border-amber-500/35 hover:bg-amber-500/12"
+        className="block w-full rounded-lg border border-[var(--pending-border)] bg-[var(--pending-bg)] px-3 py-2 text-left text-xs italic leading-relaxed text-text-secondary transition-colors hover:brightness-95"
       >
         “{excerpt}”
       </button>

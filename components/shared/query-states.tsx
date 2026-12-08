@@ -5,7 +5,7 @@ import { IconRefresh } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { ApiError } from "@/lib/api/client"
+import { formatApiError } from "@/lib/api/error-messages"
 
 export function QueryError({
   error,
@@ -13,10 +13,10 @@ export function QueryError({
   fallbackMessage = "Không tải được dữ liệu.",
 }: {
   error: unknown
-  onRetry: () => void
+  onRetry?: () => void
   fallbackMessage?: string
 }) {
-  const message = error instanceof ApiError ? error.message : fallbackMessage
+  const message = formatApiError(error, fallbackMessage)
 
   return (
     <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-surface p-6 text-center">
@@ -24,15 +24,17 @@ export function QueryError({
         <p className="text-sm font-medium text-foreground">Không tải được dữ liệu</p>
         <p className="text-xs text-muted-foreground">{message}</p>
       </div>
-      <Button
-        variant="outline"
-        size="sm"
-        className="text-xs font-medium"
-        onClick={onRetry}
-      >
-        <IconRefresh data-icon="inline-start" aria-hidden />
-        <span>Thử lại</span>
-      </Button>
+      {onRetry && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="text-xs font-medium"
+          onClick={onRetry}
+        >
+          <IconRefresh data-icon="inline-start" aria-hidden />
+          <span>Thử lại</span>
+        </Button>
+      )}
     </div>
   )
 }

@@ -1,7 +1,9 @@
 "use client"
 
-import { IconLock } from "@tabler/icons-react"
+import Link from "next/link"
+import { IconCrown, IconLock } from "@tabler/icons-react"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { PostSubmissionResources } from "@/features/practice/components/post-submission-resources"
 import type { IExamPostSubmissionResources } from "@/lib/api/types"
@@ -35,12 +37,20 @@ export function ResultResourcesSection({
                 Video chữa bài, Tài liệu &amp; Từ vựng chỉ mở ở Tài khoản Nâng cao
               </p>
               <p className="text-muted-foreground">
-                Bạn đang xem kết quả ở Tài khoản Cơ bản. Liên hệ giáo viên để
-                kích hoạt Tài khoản Nâng cao.
+                Bạn đang xem kết quả ở Tài khoản Cơ bản. Nâng cấp PRO để mở khóa
+                ngay toàn bộ học liệu và bài mẫu.
               </p>
             </div>
           </div>
-          <Badge variant="pending">Nâng cao</Badge>
+          <div className="flex shrink-0 items-center gap-2">
+            <Badge variant="pending">Nâng cao</Badge>
+            <Button size="sm" asChild>
+              <Link href="/student/upgrade">
+                <IconCrown data-icon="inline-start" aria-hidden />
+                <span>Nâng cấp PRO</span>
+              </Link>
+            </Button>
+          </div>
         </CardContent>
       </Card>
     )

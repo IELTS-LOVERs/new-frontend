@@ -215,6 +215,7 @@ export function CollectionDetailPanel({
             <Button
               variant="outline"
               size="icon"
+              aria-label="Chỉnh sửa bộ đề"
               className="size-8"
               onClick={() =>
                   onOpenEdit(
@@ -227,7 +228,7 @@ export function CollectionDetailPanel({
                 )
               }
             >
-              <IconPencil className="size-3.5" />
+              <IconPencil className="size-3.5" aria-hidden />
             </Button>
           </div>
         </div>

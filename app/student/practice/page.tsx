@@ -17,6 +17,7 @@ import { PracticeUpgradeDialog } from "@/features/practice/components/practice-u
 import { usePracticeCatalog } from "@/features/practice/hooks/use-practice-catalog"
 import type { PracticeCatalogItem } from "@/lib/api/types"
 import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
+import { hasClientProAccess } from "@/lib/pro-access"
 import { useAuthStore } from "@/stores/auth.store"
 
 type HistoryDrawerTarget =
@@ -25,8 +26,7 @@ type HistoryDrawerTarget =
 
 export default function StudentPracticePage() {
   const authUser = useAuthStore((s) => s.user)
-  const isPremiumUser =
-    authUser?.role !== "student" || authUser?.accountTier === "premium"
+  const isPremiumUser = hasClientProAccess(authUser)
 
   const [upgradeModalOpen, setUpgradeModalOpen] = React.useState(false)
   const [historyOpen, setHistoryOpen] = React.useState(false)
@@ -125,7 +125,9 @@ export default function StudentPracticePage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start">
         <PracticeCatalogSidebar
           activeSkill={catalog.activeSkill}
+          speakingTabActive={catalog.speakingTabActive}
           onSelectSkill={catalog.selectSkill}
+          onSelectSpeaking={catalog.activateSpeakingTab}
           subPart={catalog.subPart}
           onSelectSubPart={catalog.setSubPart}
           collectionName={catalog.collectionName}

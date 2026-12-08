@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import dynamic from "next/dynamic"
 import Link from "next/link"
 import { parseAsString, useQueryState } from "nuqs"
 import {
@@ -12,12 +13,28 @@ import {
 } from "@tabler/icons-react"
 import { WorkspaceHeader } from "@/components/layout/workspace-header"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useMaterialsSummaryQuery } from "@/hooks/use-dashboard"
 import { useAuthStore } from "@/stores/auth.store"
-import { CollectionsPanel } from "./_components/collections-panel"
 import { MockExamsPanel } from "./_components/mock-exams-panel"
 import { PracticeExamsPanel } from "./_components/practice-exams-panel"
+
+const CollectionsPanel = dynamic(
+  () =>
+    import("./_components/collections-panel").then(
+      (mod) => mod.CollectionsPanel
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-12 w-full rounded-xl" />
+        <Skeleton className="h-80 w-full rounded-xl" />
+      </div>
+    ),
+  }
+)
 
 type ExamsHubTab = "mock" | "practice" | "collections"
 

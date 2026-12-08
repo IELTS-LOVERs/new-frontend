@@ -193,10 +193,11 @@ export function QuestionItemList({
                   <Button
                     variant="ghost"
                     size="icon-sm"
+                    aria-label="Xóa câu hỏi"
                     onClick={() => onRemoveQuestion(q.id)}
                     className="mt-1 text-muted-foreground hover:text-destructive"
                   >
-                    <IconTrash size={13} />
+                    <IconTrash size={13} aria-hidden />
                   </Button>
                 )}
               </div>

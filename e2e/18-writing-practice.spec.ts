@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test"
+import { disableFullscreenGate } from "./helpers"
 import { apiGet, apiPatch, apiPost, loginViaApi, registerStudentViaApi } from "./support/api"
+import { DESKTOP_VIEWPORT } from "./support/assertions"
 import {
   currentAttemptId,
   dispatchPaste,
@@ -183,6 +185,99 @@ test.describe("Flow 18 — Writing Practice Studio, Outline Builder, Sample & Cu
     expect(gradingView.writingOutlines?.[0].task2?.paragraphs?.length).toBe(3)
     expect(gradingView.writingTelemetry?.length).toBe(1)
     expect(gradingView.writingTelemetry?.[0].blockedPasteCount ?? 0).toBeGreaterThanOrEqual(1)
+
+    // 6. Mở UI Studio giáo viên (/teacher/grading/[attemptId]) xác nhận hiển thị dàn ý & telemetry
+    const teacherCtx = await page.context().browser()!.newContext({ viewport: DESKTOP_VIEWPORT })
+    const teacherPage = await teacherCtx.newPage()
+    try {
+      await openAs(teacherPage, teacher, `/teacher/grading/${attemptId}`)
+      await expect(
+        teacherPage.getByText(`Position_${suffix}: Both theory and practice matter.`)
+      ).toBeVisible({ timeout: 25_000 })
+      await expect(teacherPage.getByText(/dán|paste/i).first()).toBeVisible({
+        timeout: 10_000,
+      })
+    } finally {
+      await teacherCtx.close()
+    }
+  })
+
+  test("Mock Writing ẩn hoàn toàn tab Dàn ý, Collocations, Tra từ và công tắc Xem bài mẫu", async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(120_000)
+    const suffix = uniqueSuffix()
+    const teacher = await loginViaApi(request, TEACHER.email, TEACHER.password)
+
+    const mockExam = await apiPost<{ id: string }>(request, "/api/exams", teacher.token, {
+      title: `E2E Mock Writing Strict ${suffix}`,
+      kind: "mock",
+      durationMinutes: 40,
+      sections: [
+        {
+          skill: "writing",
+          part: 2,
+          title: "Writing Task 2",
+          questionGroups: [
+            {
+              groupType: "writing_task_2",
+              instructions: "Write at least 250 words.",
+              config: {
+                minWords: 250,
+                writingTaskType: "opinion",
+                sampleVisibility: "during_practice",
+                sampleAnswer: "SECRET_MOCK_SAMPLE_SHOULD_STAY_HIDDEN",
+              },
+              questions: [
+                {
+                  questionNumber: 1,
+                  prompt: `MOCK_PROMPT_${suffix}: Strict mock writing prompt.`,
+                  acceptedAnswers: [],
+                  points: 1,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    })
+    await apiPatch(request, `/api/exams/${mockExam.id}/publish`, teacher.token)
+
+    const klass = await apiPost<{ id: string }>(request, "/api/classes", teacher.token, {
+      name: `Mock Writing Class ${suffix}`,
+    })
+    const student = await registerStudentViaApi(
+      request,
+      `mock-writing-${suffix}@e2e.test`,
+      "Student@123",
+      `Mock Writing Student ${suffix}`
+    )
+    await apiPost(request, `/api/classes/${klass.id}/students`, teacher.token, {
+      email: student.user.email,
+    })
+    const assignment = await apiPost<{ id: string }>(request, "/api/assignments", teacher.token, {
+      examId: mockExam.id,
+      classId: klass.id,
+      deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      maxAttempts: 1,
+      showScoreAfterSubmit: true,
+    })
+
+    await disableFullscreenGate(page)
+    await openAs(page, student, `/exam/start/${assignment.id}`)
+    await page.getByRole("checkbox").check()
+    await page.getByRole("button", { name: "Bắt đầu làm bài thi" }).click()
+    await page.waitForURL(/\/exam\/(?!start\/)([^/?#]+)$/, { timeout: 30_000 })
+
+    await expect(page.getByText(new RegExp(`MOCK_PROMPT_${suffix}`))).toBeVisible({
+      timeout: 30_000,
+    })
+    await expect(page.getByRole("tab", { name: "Dàn ý" })).toHaveCount(0)
+    await expect(page.getByRole("tab", { name: "Collocations" })).toHaveCount(0)
+    await expect(page.getByRole("tab", { name: "Tra từ" })).toHaveCount(0)
+    await expect(page.getByText("Xem bài mẫu")).toHaveCount(0)
+    await expect(page.getByText("SECRET_MOCK_SAMPLE_SHOULD_STAY_HIDDEN")).toHaveCount(0)
   })
 
   test("API hỗ trợ dạng Rare questions cho Task 1 và PATCH /api/exams/curriculum/reorder", async ({

@@ -19,6 +19,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "sonner"
+import { GoogleSignInButton } from "@/features/auth/components/google-sign-in-button"
 import { useLoginMutation } from "@/hooks/use-auth"
 import { formatApiError } from "@/lib/api/error-messages"
 import {
@@ -150,6 +151,12 @@ function LoginForm() {
             {loginMutation.isPending && <Spinner data-icon="inline-start" aria-hidden />}
             <span>{loginMutation.isPending ? "Đang đăng nhập..." : "Đăng nhập"}</span>
           </Button>
+
+          <GoogleSignInButton
+            next={next}
+            label="Đăng nhập bằng Google"
+            onError={(msg) => setFormError(msg)}
+          />
         </CardContent>
       </form>
 

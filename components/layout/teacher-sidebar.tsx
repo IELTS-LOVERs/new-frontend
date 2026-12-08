@@ -20,6 +20,7 @@ import {
   Library,
   Target,
   Users,
+  Video,
   type KubaiIconComponent,
 } from "kubai-icons-react"
 import {
@@ -33,6 +34,7 @@ import {
   Library as LibraryLine,
   Target as TargetLine,
   Users as UsersLine,
+  Video as VideoLine,
 } from "kubai-icons-react/line"
 import { BrandLogo } from "@/components/layout/brand-logo"
 import { SidebarNavIcon } from "@/components/layout/sidebar-nav-icon"
@@ -209,6 +211,13 @@ export function TeacherSidebarContent({ onNavigate, isMobile = false }: TeacherS
               icon: CloudUpload,
               lineIcon: CloudUploadLine,
               iconColor: "#0D9488",
+            },
+            {
+              label: "Khóa học",
+              href: "/teacher/courses",
+              icon: Video,
+              lineIcon: VideoLine,
+              iconColor: "#1749B8",
             },
           ],
         },

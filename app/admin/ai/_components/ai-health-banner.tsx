@@ -6,6 +6,7 @@ import {
   IconCpu,
   IconKey,
 } from "@tabler/icons-react"
+import { QueryError } from "@/components/shared/query-states"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import type { AiHealth } from "@/lib/api/types/ai"
@@ -14,10 +15,26 @@ import { formatVnDateTime } from "./ai-labels"
 export function AiHealthBanner({
   health,
   isLoading,
+  isError,
+  error,
+  onRetry,
 }: {
   health?: AiHealth
   isLoading?: boolean
+  isError?: boolean
+  error?: unknown
+  onRetry?: () => void
 }) {
+  if (isError) {
+    return (
+      <QueryError
+        error={error}
+        fallbackMessage="Không tải được trạng thái kết nối AI & Worker."
+        onRetry={onRetry}
+      />
+    )
+  }
+
   if (isLoading || !health) {
     return null
   }

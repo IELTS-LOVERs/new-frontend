@@ -15,6 +15,10 @@ import { VocabularyIntro } from "@/features/lesson-flow/components/vocabulary-in
 import { WarmupExercise } from "@/features/lesson-flow/components/warmup-exercise"
 import { usePreLessonQuery } from "@/features/lesson-flow/hooks/use-lesson"
 import {
+  sanitizeCourseReturnPath,
+  saveAttemptReturnToCourse,
+} from "@/lib/redirect-utils"
+import {
   IconAlertTriangle,
   IconArrowDown,
   IconBook,
@@ -88,11 +92,28 @@ function PracticeLobbyInner() {
   const rawMode = searchParams.get("mode")
   const initialPracticeMode =
     rawMode === "free" || rawMode === "premium" ? rawMode : undefined
+  const returnToCourse = sanitizeCourseReturnPath(
+    searchParams.get("returnToCourse")
+  )
 
   const lobby = usePracticeLobby({
     examId: params.examId,
     initialPracticeMode,
+    onNavigate: returnToCourse
+      ? (url) => {
+          const match = url.match(/^\/exam\/([^/?]+)/)
+          if (match?.[1]) {
+            saveAttemptReturnToCourse(match[1], returnToCourse)
+          }
+        }
+      : undefined,
   })
+
+  React.useEffect(() => {
+    if (returnToCourse && lobby.activePracticeAttempt?.id) {
+      saveAttemptReturnToCourse(lobby.activePracticeAttempt.id, returnToCourse)
+    }
+  }, [returnToCourse, lobby.activePracticeAttempt?.id])
 
   const preLessonQuery = usePreLessonQuery(
     params.examId,
@@ -143,7 +164,9 @@ function PracticeLobbyInner() {
                 <span>Thử lại</span>
               </Button>
               <Button variant="outline" size="sm" asChild>
-                <Link href="/student/practice">Về danh mục luyện tập</Link>
+                <Link href={returnToCourse ?? "/student/practice"}>
+                  {returnToCourse ? "Quay lại bài học" : "Về danh mục luyện tập"}
+                </Link>
               </Button>
             </div>
           </CardContent>
@@ -167,9 +190,9 @@ function PracticeLobbyInner() {
         <div className="mx-auto flex h-12 max-w-4xl items-center justify-between px-4 sm:px-6">
           <BrandLogo size="sm" href="/student" />
           <Button variant="ghost" size="sm" asChild>
-            <Link href="/student/practice">
+            <Link href={returnToCourse ?? "/student/practice"}>
               <IconChevronLeft data-icon="inline-start" aria-hidden />
-              <span>Quay lại luyện tập</span>
+              <span>{returnToCourse ? "Quay lại bài học" : "Quay lại luyện tập"}</span>
             </Link>
           </Button>
         </div>
@@ -287,8 +310,8 @@ function PracticeLobbyInner() {
             soundCheck={lobby.soundCheck}
             isPending={lobby.isPending}
             onStart={() => void lobby.handleStart()}
-            backHref="/student/practice"
-            backLabel="Để sau"
+            backHref={returnToCourse ?? "/student/practice"}
+            backLabel={returnToCourse ? "Quay lại bài học" : "Để sau"}
             practiceState={{
               practiceMode: lobby.practiceMode,
               onPracticeModeChange: (mode) => {

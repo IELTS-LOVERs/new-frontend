@@ -1,6 +1,7 @@
 "use client"
 
-import { IconCheck, IconCrown, IconLock } from "@tabler/icons-react"
+import Link from "next/link"
+import { IconArrowRight, IconCheck, IconCrown, IconLock } from "@tabler/icons-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -11,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { ENABLE_PREMIUM_TIERS } from "@/lib/feature-flags"
 
 export interface PracticeUpgradeDialogProps {
   open: boolean
@@ -91,12 +93,27 @@ export function PracticeUpgradeDialog({
         </div>
 
         <DialogFooter className="gap-2 sm:justify-between">
-          <p className="self-center text-[11px] text-muted-foreground">
-            Liên hệ giáo viên phụ trách hoặc quản trị viên để nâng cấp tài khoản.
-          </p>
-          <Button size="sm" onClick={() => onOpenChange(false)}>
-            Đã hiểu
-          </Button>
+          {ENABLE_PREMIUM_TIERS ? (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onOpenChange(false)}
+              >
+                Để sau
+              </Button>
+              <Button size="sm" asChild onClick={() => onOpenChange(false)}>
+                <Link href="/student/upgrade">
+                  <span>Nâng cấp PRO ngay</span>
+                  <IconArrowRight data-icon="inline-end" aria-hidden />
+                </Link>
+              </Button>
+            </>
+          ) : (
+            <Button size="sm" onClick={() => onOpenChange(false)}>
+              Đã hiểu
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
