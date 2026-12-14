@@ -7,9 +7,9 @@ const eslintConfig = defineConfig([
   ...nextTs,
   {
     rules: {
-      // Codebase dùng `any` cho envelope JSON / DTO động từ backend.
-      // Tắt rule này để tránh vi phạm hàng loạt không cần thiết.
-      "@typescript-eslint/no-explicit-any": "off",
+      // Zero-any policy: keep the rule on so new explicit `any` shows up as a
+      // warning during review instead of silently spreading through the app.
+      "@typescript-eslint/no-explicit-any": "warn",
     },
   },
   // Override default ignores of eslint-config-next.
