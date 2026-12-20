@@ -86,6 +86,8 @@ export function useMicCheck(): UseMicCheckReturn {
   const testRecorderRef = React.useRef<MediaRecorder | null>(null)
   const testTimerRef = React.useRef<ReturnType<typeof setInterval> | null>(null)
   const testUrlRef = React.useRef<string | null>(null)
+  const mountedRef = React.useRef(false)
+  const requestIdRef = React.useRef(0)
 
   const cleanupTestTimer = React.useCallback(() => {
     if (testTimerRef.current) {
@@ -95,14 +97,18 @@ export function useMicCheck(): UseMicCheckReturn {
   }, [])
 
   const stopStream = React.useCallback(() => {
+    requestIdRef.current++
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current)
       rafRef.current = null
     }
     cleanupTestTimer()
-    if (testRecorderRef.current && testRecorderRef.current.state !== "inactive") {
+    const testRecorder = testRecorderRef.current
+    testRecorderRef.current = null
+    if (testRecorder && testRecorder.state !== "inactive") {
+      testRecorder.onstop = null
       try {
-        testRecorderRef.current.stop()
+        testRecorder.stop()
       } catch {
         // Ignore
       }
@@ -117,11 +123,17 @@ export function useMicCheck(): UseMicCheckReturn {
       void audioCtxRef.current.close().catch(() => {})
       audioCtxRef.current = null
     }
-    setAnalyser(null)
+    if (mountedRef.current) {
+      setAnalyser(null)
+      setIsTesting5s(false)
+      setTestSecondsLeft(0)
+    }
   }, [cleanupTestTimer])
 
   React.useEffect(() => {
+    mountedRef.current = true
     return () => {
+      mountedRef.current = false
       stopStream()
       if (testUrlRef.current) {
         URL.revokeObjectURL(testUrlRef.current)
@@ -129,12 +141,13 @@ export function useMicCheck(): UseMicCheckReturn {
     }
   }, [stopStream])
 
-  const refreshDevices = React.useCallback(async () => {
+  const refreshDevices = React.useCallback(async (isCurrent: () => boolean) => {
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.enumerateDevices) {
       return
     }
     try {
       const list = await navigator.mediaDevices.enumerateDevices()
+      if (!isCurrent()) return
       const inputs = list.filter((d) => d.kind === "audioinput")
       setDevices(inputs)
       if (inputs.length > 0) {
@@ -159,6 +172,8 @@ export function useMicCheck(): UseMicCheckReturn {
       }
 
       stopStream()
+      const requestId = requestIdRef.current
+      const isCurrent = () => mountedRef.current && requestIdRef.current === requestId
       setStatus("requesting")
       setErrorType(null)
       setErrorMessage(null)
@@ -178,8 +193,13 @@ export function useMicCheck(): UseMicCheckReturn {
           },
         })
 
+        if (!isCurrent()) {
+          stream.getTracks().forEach((track) => track.stop())
+          return false
+        }
         streamRef.current = stream
-        await refreshDevices()
+        await refreshDevices(isCurrent)
+        if (!isCurrent()) return false
 
         const AudioContextCtor =
           typeof window !== "undefined"
@@ -221,6 +241,8 @@ export function useMicCheck(): UseMicCheckReturn {
         setStatus("ready")
         return true
       } catch (err) {
+        if (!isCurrent()) return false
+        stopStream()
         const classified = classifyMicError(err)
         setStatus("error")
         setErrorType(classified.type)
@@ -234,7 +256,7 @@ export function useMicCheck(): UseMicCheckReturn {
   const setSelectedDeviceId = React.useCallback(
     (deviceId: string) => {
       setSelectedDeviceIdState(deviceId)
-      if (status === "ready") {
+      if (status === "ready" || status === "requesting") {
         void requestMic(deviceId)
       }
     },
@@ -268,6 +290,8 @@ export function useMicCheck(): UseMicCheckReturn {
       }
     }
     rec.onstop = () => {
+      if (!mountedRef.current || testRecorderRef.current !== rec) return
+      testRecorderRef.current = null
       const blob = new Blob(chunks, { type: rec.mimeType || mime || "audio/webm" })
       const url = URL.createObjectURL(blob)
       testUrlRef.current = url

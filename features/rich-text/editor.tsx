@@ -296,8 +296,13 @@ export function RichTextEditor({
   React.useEffect(() => {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current)
+      const instance = editorRef.current
+      if (instance && isUserDirtyRef.current) {
+        isUserDirtyRef.current = false
+        emit(instance)
+      }
     }
-  }, [])
+  }, [emit])
 
   const handleToolbarImageFiles = React.useCallback(
     (files: File[]) => {

@@ -134,6 +134,7 @@ export function SpeakingPracticeRoom({
   const [micBypassed, setMicBypassed] = React.useState(false)
   const [recordingsByQ, setRecordingsByQ] = React.useState<Record<string, SpeakingRecording[]>>({})
   const [localPendingByQ, setLocalPendingByQ] = React.useState<Record<string, LocalPendingTake[]>>({})
+  const localPreviewUrls = React.useRef(new Set<string>())
   const [selectingId, setSelectingId] = React.useState<string | null>(null)
   const [mobileToolsOpen, setMobileToolsOpen] = React.useState(false)
 
@@ -172,6 +173,24 @@ export function SpeakingPracticeRoom({
       void refreshRecordings()
     },
   })
+
+  React.useEffect(() => {
+    const visibleUrls = new Set(Object.values(localPendingByQ).flatMap((takes) => takes.map((take) => take.localUrl)))
+    for (const url of localPreviewUrls.current) {
+      if (!visibleUrls.has(url)) {
+        URL.revokeObjectURL(url)
+        localPreviewUrls.current.delete(url)
+      }
+    }
+  }, [localPendingByQ])
+
+  React.useEffect(() => {
+    const urls = localPreviewUrls.current
+    return () => {
+      for (const url of urls) URL.revokeObjectURL(url)
+      urls.clear()
+    }
+  }, [])
 
   React.useEffect(() => {
     let active = true
@@ -229,6 +248,7 @@ export function SpeakingPracticeRoom({
           ...activeLocalPending.map((l) => l.take)
         ) + 1
       const localUrl = URL.createObjectURL(output.blob)
+      localPreviewUrls.current.add(localUrl)
       const localId = `local-${Date.now()}`
 
       setLocalPendingByQ((prev) => ({

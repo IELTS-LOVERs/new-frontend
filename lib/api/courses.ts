@@ -84,6 +84,7 @@ export async function updateCourseLessonProgressApi(
     {
       method: "PATCH",
       body: JSON.stringify(payload),
+      keepalive: true,
     }
   )
   return data

@@ -80,6 +80,10 @@ export function ProtectedPdfViewer({
 
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null)
   const pdfDocRef = React.useRef<PdfDocumentHandle | null>(null)
+  const activeRenderTaskRef = React.useRef<{
+    promise: Promise<void>
+    cancel?: () => void
+  } | null>(null)
 
   // Keep selectedDocId synced if documents array changes
   const activeDoc = React.useMemo(
@@ -120,6 +124,10 @@ export function ProtectedPdfViewer({
 
     let cancelled = false
     const controller = new AbortController()
+    let loadingTask: {
+      promise: Promise<unknown>
+      destroy?: () => Promise<void> | void
+    } | null = null
 
     const prevDoc = pdfDocRef.current
     pdfDocRef.current = null
@@ -143,11 +151,15 @@ export function ProtectedPdfViewer({
           ).toString()
         }
 
-        const loadingTask = pdfjsLib.getDocument({ data: buffer })
+        loadingTask = pdfjsLib.getDocument({ data: buffer }) as unknown as {
+          promise: Promise<unknown>
+          destroy?: () => Promise<void> | void
+        }
         const pdfDoc = (await loadingTask.promise) as unknown as PdfDocumentHandle
 
         if (cancelled) {
           if (pdfDoc.destroy) void pdfDoc.destroy()
+          void loadingTask.destroy?.()
           return
         }
 
@@ -177,6 +189,7 @@ export function ProtectedPdfViewer({
     return () => {
       cancelled = true
       controller.abort()
+      void loadingTask?.destroy?.()
       const currentDoc = pdfDocRef.current
       pdfDocRef.current = null
       if (currentDoc?.destroy) {
@@ -195,7 +208,15 @@ export function ProtectedPdfViewer({
     let renderTask: { promise: Promise<void>; cancel?: () => void } | null = null
 
     async function renderPage() {
+      setRenderError(null)
       try {
+        const previousTask = activeRenderTaskRef.current
+        if (previousTask) {
+          previousTask.cancel?.()
+          await previousTask.promise.catch(() => {})
+          if (cancelled) return
+        }
+
         const safePage = Math.min(Math.max(1, pageNumber), doc!.numPages)
         const page = await doc!.getPage(safePage)
         if (cancelled) return
@@ -208,6 +229,7 @@ export function ProtectedPdfViewer({
         canvas!.height = Math.max(1, Math.floor(viewport.height))
 
         renderTask = page.render({ canvas: canvas!, viewport })
+        activeRenderTaskRef.current = renderTask
         await renderTask.promise
       } catch (err) {
         if (cancelled) return
@@ -220,6 +242,10 @@ export function ProtectedPdfViewer({
           return
         }
         setRenderError("Không thể hiển thị trang tài liệu này.")
+      } finally {
+        if (renderTask && activeRenderTaskRef.current === renderTask) {
+          activeRenderTaskRef.current = null
+        }
       }
     }
 
@@ -228,6 +254,7 @@ export function ProtectedPdfViewer({
     return () => {
       cancelled = true
       renderTask?.cancel?.()
+      activeRenderTaskRef.current?.cancel?.()
     }
   }, [pageNumber, scale, numPages, loading, errorMessage])
 
@@ -276,6 +303,7 @@ export function ProtectedPdfViewer({
                     onClick={() => {
                       setSelectedDocId(doc.id)
                       setPageNumber(1)
+                      setRenderError(null)
                     }}
                     className="h-auto min-h-8 gap-1.5 py-1 text-xs"
                   >

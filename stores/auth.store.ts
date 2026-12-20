@@ -2,6 +2,8 @@ import { create } from "zustand"
 import { devtools } from "zustand/middleware"
 import type { User } from "@/lib/api/types"
 import { decodeJwtExpSeconds, decodeJwtRole } from "@/lib/auth-session"
+import { useExamSessionStore } from "@/stores/exam-session.store"
+import { useLessonUiStore } from "@/features/lesson-flow/stores/lesson-ui.store"
 
 interface AuthState {
   user: User | null
@@ -120,6 +122,8 @@ export const useAuthStore = create<AuthState>()(
           sessionStorage.removeItem("ielts_user")
           clearAuthCookies()
         }
+        useExamSessionStore.getState().reset()
+        useLessonUiStore.getState().resetLessonUi()
         set({ user: null, accessToken: null, isAuthenticated: false, isHydrated: true })
       },
     }),

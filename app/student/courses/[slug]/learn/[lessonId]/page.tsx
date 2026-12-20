@@ -60,6 +60,8 @@ export default function CourseLessonClassroomPage() {
 
   const lessonQuery = useCourseLessonQuery(slug, lessonId)
   const progressMutation = useUpdateLessonProgressMutation(slug, lessonId)
+  const { mutate: saveProgress } = progressMutation
+  const canSaveProgress = isAuthenticated && Boolean(lessonQuery.data?.course.hasAccess)
 
   const handleSaveProgress = React.useCallback(
     (payload: {
@@ -67,10 +69,10 @@ export default function CourseLessonClassroomPage() {
       videoCompleted?: boolean
       markCompleted?: boolean
     }) => {
-      if (!isAuthenticated) return
-      progressMutation.mutate(payload)
+      if (!canSaveProgress) return
+      saveProgress(payload)
     },
-    [isAuthenticated, progressMutation]
+    [canSaveProgress, saveProgress]
   )
 
   if (lessonQuery.isLoading) {
@@ -207,6 +209,7 @@ export default function CourseLessonClassroomPage() {
           </div>
 
           <CourseVideoPlayer
+            key={data.lesson.id}
             slug={data.course.slug}
             lessonId={data.lesson.id}
             lessonTitle={data.lesson.title}
@@ -215,6 +218,7 @@ export default function CourseLessonClassroomPage() {
               data.progress?.watchedSec ?? data.progress?.maxWatchedSec ?? 0
             }
             isCompleted={Boolean(data.progress?.completedAt)}
+            canMarkCompleted={canSaveProgress && (data.course.unlockMode !== "sequential" || !data.lesson.video)}
             prevLessonId={data.prevLessonId}
             nextLessonId={data.nextLessonId}
             onSaveProgress={handleSaveProgress}
@@ -280,7 +284,7 @@ export default function CourseLessonClassroomPage() {
                   progressMutation.mutateAsync({ personalNote })
                 }
                 isSaving={progressMutation.isPending}
-                canSaveNote={isAuthenticated}
+                canSaveNote={canSaveProgress}
               />
             </TabsContent>
 

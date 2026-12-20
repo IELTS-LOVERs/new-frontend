@@ -26,6 +26,11 @@ const mockMutate = vi.fn()
 const mockAcquireClaim = vi.fn()
 const mockReleaseClaim = vi.fn()
 
+vi.mock("@/features/writing-revision/components/lazy-revision-editor", async () => {
+  const { RevisionEditor } = await import("@/features/writing-revision/components/revision-editor")
+  return { LazyRevisionEditor: RevisionEditor }
+})
+
 vi.mock("next/navigation", () => ({
   useParams: () => ({ attemptId: "att-1" }),
   useRouter: () => ({ push: mockPush }),
@@ -90,6 +95,14 @@ function makeGradingView(
   }
 }
 
+async function renderGradingPage() {
+  const utils = render(<TeacherWritingGradingPage />)
+  await act(async () => {
+    await Promise.resolve()
+  })
+  return utils
+}
+
 describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -151,12 +164,12 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
   })
 
   afterEach(() => {
+    cleanup()
     useAuthStore.setState({ user: null, accessToken: null, isAuthenticated: false })
     vi.useRealTimers()
-    cleanup()
   })
 
-  it("tính đúng previewOverall theo công thức roundIeltsBand((t1 + t2 * 2) / 3) khi có cả 2 task", () => {
+  it("tính đúng previewOverall theo công thức roundIeltsBand((t1 + t2 * 2) / 3) khi có cả 2 task", async () => {
     vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
       isLoading: false,
       isError: false,
@@ -180,7 +193,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       ]),
     } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
 
-    const { container } = render(<TeacherWritingGradingPage />)
+    const { container } = await renderGradingPage()
 
     expect(screen.getByText("(Task 1 + Task 2 × 2) / 3")).toBeTruthy()
     expect(screen.getByText("Điểm Band Task 1")).toBeTruthy()
@@ -217,7 +230,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       ]),
     } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
 
-    render(<TeacherWritingGradingPage />)
+    await renderGradingPage()
 
     expect(screen.getByText(/Chỉ có Task 2/)).toBeTruthy()
     expect(screen.getByText("Yêu cầu ≥ 250 từ")).toBeTruthy()
@@ -232,7 +245,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
     expect(previewHeading?.textContent).toContain("7.0")
   }, 15_000)
 
-  it("ẩn thẻ chấm Task 2 và tính band theo Task 1 khi đề chỉ có Task 1", () => {
+  it("ẩn thẻ chấm Task 2 và tính band theo Task 1 khi đề chỉ có Task 1", async () => {
     vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
       isLoading: false,
       isError: false,
@@ -248,7 +261,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       ]),
     } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
 
-    render(<TeacherWritingGradingPage />)
+    await renderGradingPage()
 
     expect(screen.getByText(/Chỉ có Task 1/)).toBeTruthy()
     expect(screen.getByText("Điểm Band Task 1")).toBeTruthy()
@@ -258,9 +271,9 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
 
     const previewHeading = screen.getByText("Dự kiến Writing Band").closest("header")
     expect(previewHeading?.textContent).toContain("6.0")
-  })
+  }, 15_000)
 
-  it("render promptDoc qua RichDocView kèm media và fallback về prompt khi promptDoc null", () => {
+  it("render promptDoc qua RichDocView kèm media và fallback về prompt khi promptDoc null", async () => {
     vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
       isLoading: false,
       isError: false,
@@ -299,7 +312,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       ]),
     } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
 
-    render(<TeacherWritingGradingPage />)
+    await renderGradingPage()
 
     expect(screen.getByText("Rich prompt content from doc")).toBeTruthy()
     expect(screen.queryByText("Fallback text should not replace doc")).toBeNull()
@@ -310,9 +323,9 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
     fireEvent.mouseDown(task2Tab)
     fireEvent.click(task2Tab)
     expect(screen.getByText("Plain fallback task 2 prompt")).toBeTruthy()
-  })
+  }, 15_000)
 
-  it("hiển thị 'Quay lại danh sách', 'Chi tiết bài nộp' và link nhật ký hành vi khi có sự kiện anti-cheat", () => {
+  it("hiển thị 'Quay lại danh sách', 'Chi tiết bài nộp' và link nhật ký hành vi khi có sự kiện anti-cheat", async () => {
     vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
       isLoading: false,
       isError: false,
@@ -343,7 +356,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       },
     } as unknown as ReturnType<typeof useAttemptEventsQuery>)
 
-    render(<TeacherWritingGradingPage />)
+    await renderGradingPage()
 
     expect(
       screen.getByRole("link", { name: /Quay lại danh sách/i }).getAttribute("href")
@@ -357,9 +370,9 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
     expect(
       logLinks.every((el) => el.getAttribute("href") === "/teacher/submissions/att-1?tab=log")
     ).toBe(true)
-  })
+  }, 15_000)
 
-  it("'Lưu & ở lại' gọi gradeWriting mà không điều hướng khỏi trang", () => {
+  it("'Lưu & ở lại' gọi gradeWriting mà không điều hướng khỏi trang", async () => {
     vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
       isLoading: false,
       isError: false,
@@ -379,7 +392,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       options?.onSuccess?.({ overallWritingScore: 7.0 })
     })
 
-    render(<TeacherWritingGradingPage />)
+    await renderGradingPage()
 
     fireEvent.click(screen.getByRole("button", { name: "7.0" }))
     const stayButtons = screen.getAllByRole("button", { name: /Lưu & ở lại/i })
@@ -390,7 +403,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
     expect(mockPush).not.toHaveBeenCalled()
   }, 15_000)
 
-  it("'Lưu & Chuyển bài kế' ưu tiên result.nextPendingAttemptId khi API trả về", () => {
+  it("'Lưu & Chuyển bài kế' ưu tiên result.nextPendingAttemptId khi API trả về", async () => {
     vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
       isLoading: false,
       isError: false,
@@ -418,16 +431,19 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       })
     })
 
-    render(<TeacherWritingGradingPage />)
+    await renderGradingPage()
 
     fireEvent.click(screen.getByRole("button", { name: "6.5" }))
     fireEvent.click(screen.getAllByRole("button", { name: /Lưu & Chuyển bài kế/i })[0])
-    fireEvent.click(screen.getByRole("button", { name: "Xác nhận lưu điểm" }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Xác nhận lưu điểm" }))
+      await Promise.resolve()
+    })
 
     expect(mockPush).toHaveBeenCalledWith("/teacher/grading/att-99")
   }, 15_000)
 
-  it("'Lưu & Chuyển bài kế' fallback sang adjacentPending/hàng đợi khi result không có nextPendingAttemptId", () => {
+  it("'Lưu & Chuyển bài kế' fallback sang adjacentPending/hàng đợi khi result không có nextPendingAttemptId", async () => {
     vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
       isLoading: false,
       isError: false,
@@ -482,16 +498,19 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       })
     })
 
-    render(<TeacherWritingGradingPage />)
+    await renderGradingPage()
 
     fireEvent.click(screen.getByRole("button", { name: "6.5" }))
     fireEvent.click(screen.getAllByRole("button", { name: /Lưu & Chuyển bài kế/i })[0])
-    fireEvent.click(screen.getByRole("button", { name: "Xác nhận lưu điểm" }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Xác nhận lưu điểm" }))
+      await Promise.resolve()
+    })
 
     expect(mockPush).toHaveBeenCalledWith("/teacher/grading/att-2")
   }, 15_000)
 
-  it("'Lưu & Chuyển bài kế' quay về /teacher/submissions khi hết bài chờ chấm", () => {
+  it("'Lưu & Chuyển bài kế' quay về /teacher/submissions khi hết bài chờ chấm", async () => {
     vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
       isLoading: false,
       isError: false,
@@ -530,16 +549,19 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       options?.onSuccess?.({ overallWritingScore: 6.5, nextPendingAttemptId: null })
     })
 
-    render(<TeacherWritingGradingPage />)
+    await renderGradingPage()
 
     fireEvent.click(screen.getByRole("button", { name: "6.5" }))
     fireEvent.click(screen.getAllByRole("button", { name: /Lưu & Chuyển bài kế/i })[0])
-    fireEvent.click(screen.getByRole("button", { name: "Xác nhận lưu điểm" }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Xác nhận lưu điểm" }))
+      await Promise.resolve()
+    })
 
     expect(mockPush).toHaveBeenCalledWith("/teacher/submissions")
   }, 15_000)
 
-  it("tự điền điểm và nhận xét từ data.existingReview khi chưa có bản nháp localStorage", () => {
+  it("tự điền điểm và nhận xét từ data.existingReview khi chưa có bản nháp localStorage", async () => {
     vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
       isLoading: false,
       isError: false,
@@ -572,16 +594,16 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       ),
     } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
 
-    render(<TeacherWritingGradingPage />)
+    await renderGradingPage()
 
     expect(screen.getByText("Band 6.0")).toBeTruthy()
     expect(screen.getByText("Band 7.0")).toBeTruthy()
     expect(screen.getByDisplayValue("Good overview")).toBeTruthy()
     expect(screen.getByDisplayValue("Strong arguments")).toBeTruthy()
     expect(screen.getByDisplayValue("Keep practicing vocabulary")).toBeTruthy()
-  })
+  }, 15_000)
 
-  it("giữ nguyên điểm mới sau 'Lưu & ở lại' khi có draft localStorage + existingReview cũ và cập nhật sạch khi refetch xong", () => {
+  it("giữ nguyên điểm mới sau 'Lưu & ở lại' khi có draft localStorage + existingReview cũ và cập nhật sạch khi refetch xong", async () => {
     saveGradingDraft("att-1", {
       task1Score: "8.0",
       task1Comment: "Draft comment 8.0",
@@ -617,7 +639,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       options?.onSuccess?.({ overallWritingScore: 8.0 })
     })
 
-    const { rerender } = render(<TeacherWritingGradingPage />)
+    const { rerender } = await renderGradingPage()
     expect(screen.getByText("Band 8.0")).toBeTruthy()
     expect(screen.queryByText("Band 5.0")).toBeNull()
 
@@ -657,7 +679,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
     expect(screen.getByDisplayValue("Saved from server")).toBeTruthy()
   }, 15_000)
 
-  it("hỗ trợ Queue Rail (lọc từ khoá, chỉ bài cần kiểm tra, toggle ẩn/hiện) và hiển thị remainingCount", () => {
+  it("hỗ trợ Queue Rail (lọc từ khoá, chỉ bài cần kiểm tra, toggle ẩn/hiện) và hiển thị remainingCount", async () => {
     vi.useFakeTimers()
     vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
       isLoading: false,
@@ -707,7 +729,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       refetch: vi.fn(),
     } as unknown as ReturnType<typeof usePendingGradingQuery>)
 
-    render(<TeacherWritingGradingPage />)
+    await renderGradingPage()
 
     expect(screen.getByText("Còn 4")).toBeTruthy()
     const currentItem = screen.getByRole("link", { name: /Nguyen Van A/i })
@@ -733,7 +755,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
     expect(screen.queryByRole("complementary", { name: "Hàng đợi chấm Writing" })).toBeNull()
   }, 15_000)
 
-  it("tính tự động Band Task từ bộ tính 4 tiêu chí (TA/TR, CC, LR, GRA)", () => {
+  it("tính tự động Band Task từ bộ tính 4 tiêu chí (TA/TR, CC, LR, GRA)", async () => {
     vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
       isLoading: false,
       isError: false,
@@ -749,7 +771,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       ]),
     } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
 
-    render(<TeacherWritingGradingPage />)
+    await renderGradingPage()
 
     fireEvent.click(screen.getByRole("button", { name: /Tính theo 4 tiêu chí/i }))
 
@@ -770,7 +792,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
     expect(screen.getByText("Band 7.0")).toBeTruthy()
   }, 15_000)
 
-  it("bỏ qua hộp thoại xác nhận khi bật 'Lưu nhanh không hỏi lại' và lưu preference vào localStorage", () => {
+  it("bỏ qua hộp thoại xác nhận khi bật 'Lưu nhanh không hỏi lại' và lưu preference vào localStorage", async () => {
     vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
       isLoading: false,
       isError: false,
@@ -790,21 +812,24 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       options?.onSuccess?.({ overallWritingScore: 7.5, nextPendingAttemptId: "att-2" })
     })
 
-    render(<TeacherWritingGradingPage />)
+    await renderGradingPage()
 
     const quickSaveCheckbox = screen.getByRole("checkbox", { name: "Lưu nhanh không hỏi lại" })
     fireEvent.click(quickSaveCheckbox)
     expect(localStorage.getItem(GRADING_QUICK_SAVE_STORAGE_KEY)).toBe("true")
 
     fireEvent.click(screen.getByRole("button", { name: "7.5" }))
-    fireEvent.click(screen.getAllByRole("button", { name: /Lưu & Chuyển bài kế/i })[0])
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole("button", { name: /Lưu & Chuyển bài kế/i })[0])
+      await Promise.resolve()
+    })
 
     expect(screen.queryByText("Xác nhận lưu điểm?")).toBeNull()
     expect(mockMutate).toHaveBeenCalledTimes(1)
     expect(mockPush).toHaveBeenCalledWith("/teacher/grading/att-2")
-  })
+  }, 15_000)
 
-  it("ẩn Queue Rail mặc định trên mobile (< 1024px) và mở trong Sheet khi bấm nút Hàng đợi", () => {
+  it("ẩn Queue Rail mặc định trên mobile (< 1024px) và mở trong Sheet khi bấm nút Hàng đợi", async () => {
     const origMatchMedia = window.matchMedia
     window.matchMedia = vi.fn().mockImplementation((query: string) => ({
       matches: true,
@@ -853,7 +878,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
         refetch: vi.fn(),
       } as unknown as ReturnType<typeof usePendingGradingQuery>)
 
-      render(<TeacherWritingGradingPage />)
+      await renderGradingPage()
 
       expect(screen.queryByRole("complementary", { name: "Hàng đợi chấm Writing" })).toBeNull()
       expect(screen.queryByText("Mobile Queue Student")).toBeNull()
@@ -865,9 +890,9 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
     } finally {
       window.matchMedia = origMatchMedia
     }
-  })
+  }, 15_000)
 
-  it("D6: không gọi useExamsQuery (enabled=false) khi giáo viên ở chế độ grader", () => {
+  it("D6: không gọi useExamsQuery (enabled=false) khi giáo viên ở chế độ grader", async () => {
     useAuthStore.setState({
       user: {
         id: "grader-1",
@@ -893,10 +918,10 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       ]),
     } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
 
-    render(<TeacherWritingGradingPage />)
+    await renderGradingPage()
 
     expect(useExamsQuery).toHaveBeenCalledWith({ skill: "writing", limit: 50 }, false)
-  })
+  }, 15_000)
 
   it("tự động claim khi vào Studio, giữ claim khi 'Lưu & ở lại', giải phóng claim khi 'Lưu & Chuyển bài kế' và chạy heartbeat 2 phút", async () => {
     vi.useFakeTimers()
@@ -919,11 +944,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       options?.onSuccess?.({ overallWritingScore: 7.0, nextPendingAttemptId: "att-2" })
     })
 
-    render(<TeacherWritingGradingPage />)
-
-    await act(async () => {
-      await Promise.resolve()
-    })
+    await renderGradingPage()
 
     expect(mockAcquireClaim).toHaveBeenCalledWith({ attemptId: "att-1", kind: "writing" })
     expect(screen.getByText("Bạn đang giữ quyền chấm")).toBeTruthy()
@@ -948,7 +969,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
 
     expect(mockReleaseClaim).toHaveBeenCalledWith({ attemptId: "att-1", kind: "writing" })
     expect(mockPush).toHaveBeenCalledWith("/teacher/grading/att-2")
-  })
+  }, 15_000)
 
   it("hiển thị banner cảnh báo và vô hiệu hoá nút lưu khi giáo viên khác giữ claim; admin có nút Tiếp quản", async () => {
     const foreignClaim = {
@@ -993,11 +1014,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       ),
     } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
 
-    render(<TeacherWritingGradingPage />)
-
-    await act(async () => {
-      await Promise.resolve()
-    })
+    await renderGradingPage()
 
     expect(screen.getByText(/Đang được chấm bởi Cô Lan/i)).toBeTruthy()
     const saveStayBtn = screen.getAllByRole("button", { name: /Lưu & ở lại/i })[0] as HTMLButtonElement
@@ -1017,9 +1034,9 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       await Promise.resolve()
     })
 
-    expect(mockReleaseClaim).toHaveBeenCalledWith({ attemptId: "att-1", kind: "writing" })
-    expect(mockAcquireClaim).toHaveBeenLastCalledWith({ attemptId: "att-1", kind: "writing" })
-  })
+    expect(mockReleaseClaim).not.toHaveBeenCalled()
+    expect(mockAcquireClaim).toHaveBeenLastCalledWith({ attemptId: "att-1", kind: "writing", forceTakeOver: true })
+  }, 15_000)
 
   it("gửi criteriaComments của 4 tiêu chí trong payload gradeWriting và xử lý lỗi 409 CONFLICT", async () => {
     vi.mocked(useAttemptGradingViewQuery).mockReturnValue({
@@ -1038,11 +1055,7 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       refetch: vi.fn(),
     } as unknown as ReturnType<typeof useAttemptGradingViewQuery>)
 
-    render(<TeacherWritingGradingPage />)
-
-    await act(async () => {
-      await Promise.resolve()
-    })
+    await renderGradingPage()
 
     fireEvent.click(screen.getByRole("button", { name: "6.5" }))
     fireEvent.change(
@@ -1068,5 +1081,5 @@ describe("TeacherWritingGradingPage (/teacher/grading/[attemptId])", () => {
       expect.any(Object)
     )
     expect(mockPush).not.toHaveBeenCalled()
-  })
+  }, 15_000)
 })

@@ -380,6 +380,7 @@ export function HighlightLayer({
         createPortal(
           <HighlightTooltip
             tooltip={tooltip}
+            onDismissTooltip={() => setTooltip(null)}
             onAddNote={handleAddNote}
             onHighlight={handleHighlight}
           />,

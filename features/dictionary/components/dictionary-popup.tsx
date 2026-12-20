@@ -263,8 +263,15 @@ function DictionaryPopupFrame({
       }
     }
     document.addEventListener("keydown", onKeyDown)
-    return () => document.removeEventListener("keydown", onKeyDown)
-  }, [open, onClose])
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Element && !event.target.closest(`[${DICT_POPUP_ATTR}]`)) onClose()
+    }
+    if (!isMobile) document.addEventListener("pointerdown", onPointerDown)
+    return () => {
+      document.removeEventListener("keydown", onKeyDown)
+      document.removeEventListener("pointerdown", onPointerDown)
+    }
+  }, [open, isMobile, onClose])
 
   const activeError = translateError ?? lookupError
   const errorCode = getApiErrorCode(activeError)

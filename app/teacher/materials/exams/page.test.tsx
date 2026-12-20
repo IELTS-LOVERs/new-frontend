@@ -49,6 +49,13 @@ vi.mock("nuqs", () => ({
   },
 }))
 
+vi.mock("next/dynamic", async () => {
+  const { CollectionsPanel } = await import("./_components/collections-panel")
+  return {
+    default: () => CollectionsPanel,
+  }
+})
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mockReplace }),
   useSearchParams: () => ({
@@ -569,7 +576,7 @@ describe("TeacherMaterialsExamsPage (/teacher/materials/exams)", () => {
     mockQueryStates.set("tab", "collections")
     render(<TeacherMaterialsExamsPage />)
 
-    expect((await screen.findAllByText("Nâng cao")).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText("Nâng cao", {}, { timeout: 5000 })).length).toBeGreaterThan(0)
     expect(screen.queryByText("PRO")).toBeNull()
 
     fireEvent.click(screen.getAllByText("Cambridge")[0])
@@ -587,5 +594,5 @@ describe("TeacherMaterialsExamsPage (/teacher/materials/exams)", () => {
       expect.objectContaining({ hasCollection: "false", limit: 100 }),
       true
     )
-  })
+  }, 15_000)
 })

@@ -78,6 +78,23 @@ export async function loadSpeakingChunks(prefix: string): Promise<Blob[]> {
   }
 }
 
+export async function listSpeakingChunkPrefixes(attemptId: string): Promise<string[]> {
+  const store = getSpeakingStore()
+  if (!store) return []
+  try {
+    const allKeys = await keys<string>(store)
+    const prefixes = new Set<string>()
+    for (const key of allKeys) {
+      if (typeof key !== "string" || !key.startsWith(`speaking:${attemptId}:`)) continue
+      const match = /^(speaking:[^:]+:[^:]+:\d+:chunk:)\d+$/.exec(key)
+      if (match) prefixes.add(match[1])
+    }
+    return [...prefixes]
+  } catch {
+    return []
+  }
+}
+
 export async function deleteSpeakingChunks(prefix: string): Promise<void> {
   const store = getSpeakingStore()
   if (!store) return

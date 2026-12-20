@@ -96,8 +96,8 @@ export function AttemptReviewView({
   }, [result.details])
 
   const richMedia = React.useMemo(
-    () => ({ ...(review.exam.richMedia ?? {}), ...(review.richMedia ?? {}) }),
-    [review.exam.richMedia, review.richMedia]
+    () => ({ ...result.richMedia, ...(review.exam.richMedia ?? {}), ...(review.richMedia ?? {}) }),
+    [result.richMedia, review.exam.richMedia, review.richMedia]
   )
 
   if (sections.length === 0) {

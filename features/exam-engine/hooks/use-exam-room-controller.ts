@@ -11,6 +11,7 @@ import { exitFullscreenSafe } from "@/features/exam-engine/lib/fullscreen"
 import { clearAttemptSnapshot } from "@/features/exam-engine/lib/idb"
 import { scrollToQuestion } from "@/features/exam-engine/lib/question-nav"
 import { useAntiCheat } from "@/features/exam-engine/hooks/use-anti-cheat"
+import { flushAttemptWritingOutlines } from "./use-writing-outline"
 import { useAutosave } from "@/features/exam-engine/hooks/use-autosave"
 import { useClipboardGuard } from "@/features/exam-engine/hooks/use-clipboard-guard"
 import {
@@ -74,8 +75,13 @@ export function useExamRoomController(attemptId: string) {
     async () => {}
   )
   const telemetryBridgeRef = React.useRef<WritingTelemetryBridge | null>(null)
+  const pendingTelemetry = React.useRef<WritingTelemetryDelta[]>([])
   const registerWritingTelemetryBridge = React.useCallback(
     (bridge: WritingTelemetryBridge | null) => {
+      if (!bridge && telemetryBridgeRef.current) {
+        pendingTelemetry.current.push(...telemetryBridgeRef.current.consumeDeltas())
+      }
+      if (bridge) bridge.restoreDeltas(pendingTelemetry.current.splice(0))
       telemetryBridgeRef.current = bridge
     },
     []
@@ -102,8 +108,11 @@ export function useExamRoomController(attemptId: string) {
 
   const { flush } = useAutosave(attemptId, {
     onFatal: () => void handleSubmitRef.current(true),
-    consumeWritingTelemetry: () => telemetryBridgeRef.current?.consumeDeltas() ?? [],
-    restoreWritingTelemetry: (deltas) => telemetryBridgeRef.current?.restoreDeltas(deltas),
+    consumeWritingTelemetry: () => telemetryBridgeRef.current?.consumeDeltas() ?? pendingTelemetry.current.splice(0),
+    restoreWritingTelemetry: (deltas) => {
+      if (telemetryBridgeRef.current) telemetryBridgeRef.current.restoreDeltas(deltas)
+      else pendingTelemetry.current.push(...deltas)
+    },
   })
 
   const isMock = exam?.kind === "mock"
@@ -156,7 +165,7 @@ export function useExamRoomController(attemptId: string) {
     setPhase("submitting")
     try {
       await Promise.race([
-        flush(),
+        Promise.all([flush(), flushAttemptWritingOutlines(attemptId)]),
         new Promise((_, rej) =>
           setTimeout(() => rej(new Error("flush-timeout")), 10_000)
         ),

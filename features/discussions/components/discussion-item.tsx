@@ -10,10 +10,12 @@ import {
   IconThumbUp,
   IconThumbUpFilled,
 } from "@tabler/icons-react"
+import { toast } from "sonner"
 import { UserAvatar } from "@/components/shared/user-avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { RichDocView } from "@/features/rich-text/render"
+import { formatApiError } from "@/lib/api/error-messages"
 import { formatRelative } from "@/lib/format"
 import type { CommentDto, CreateDiscussionPayload, UpdateDiscussionPayload } from "@/lib/api/types"
 import { cn } from "@/lib/utils"
@@ -133,6 +135,8 @@ export function DiscussionItem({
       })
       setRepliesCursor(res.nextCursor)
       setHasLoadedReplies(true)
+    } catch (err) {
+      toast.error(formatApiError(err, "Không thể tải thêm phản hồi."))
     } finally {
       setIsLoadingReplies(false)
     }
@@ -262,7 +266,7 @@ export function DiscussionItem({
       ) : showSpoilerGate ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed border-border bg-bg-subtle px-3 py-2">
           <span className="text-xs text-muted-foreground">
-            Nội dung có thể chứa đáp án (Spoiler).
+            Nội dung có thể lộ đáp án.
           </span>
           <Button
             type="button"

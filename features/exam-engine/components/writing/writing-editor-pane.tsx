@@ -227,20 +227,23 @@ export function WritingEditorPane({
     onChange(nextText)
   }
 
+  const handlersRef = React.useRef({ handleFreeTextChange, handleSlotChange })
+  React.useLayoutEffect(() => {
+    handlersRef.current = { handleFreeTextChange, handleSlotChange }
+  })
+
   // Register default editor target so Collocations "Chèn" works even before manual focus
   React.useEffect(() => {
     if (!onRegisterActiveEditor || !questionId) return
     if (editorMode === "free" && freeTextareaRef.current) {
       onRegisterActiveEditor({
         element: freeTextareaRef.current,
-        getValue: () => value,
-        onChange: handleFreeTextChange,
+        onChange: (nextVal) => handlersRef.current.handleFreeTextChange(nextVal),
       })
     } else if (editorMode === "structured" && slotRefs.current[0]) {
       onRegisterActiveEditor({
         element: slotRefs.current[0],
-        getValue: () => slots[0] ?? "",
-        onChange: (nextVal) => handleSlotChange(0, nextVal),
+        onChange: (nextVal) => handlersRef.current.handleSlotChange(0, nextVal),
       })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -368,8 +371,7 @@ export function WritingEditorPane({
                       onFocus={(e) => {
                         onRegisterActiveEditor?.({
                           element: e.currentTarget,
-                          getValue: () => slots[idx] ?? "",
-                          onChange: (nextVal) => handleSlotChange(idx, nextVal),
+                          onChange: (nextVal) => handlersRef.current.handleSlotChange(idx, nextVal),
                         })
                         onRecordSelection?.(e.currentTarget)
                       }}
@@ -413,8 +415,7 @@ export function WritingEditorPane({
               onFocus={(e) => {
                 onRegisterActiveEditor?.({
                   element: e.currentTarget,
-                  getValue: () => value,
-                  onChange: handleFreeTextChange,
+                  onChange: (nextVal) => handlersRef.current.handleFreeTextChange(nextVal),
                 })
                 onRecordSelection?.(e.currentTarget)
               }}

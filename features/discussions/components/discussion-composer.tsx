@@ -248,7 +248,7 @@ export function DiscussionComposer({
                 disabled={isPending}
               />
               <Label htmlFor={spoilerId} className="cursor-pointer text-xs text-muted-foreground">
-                Chứa đáp án (Spoiler)
+                Có thể lộ đáp án
               </Label>
             </div>
           )}

@@ -214,7 +214,7 @@ function SpeakingGradingWorkspace({ attemptId, data, onRefetch }: WorkspaceInner
           overallBand: payload.overallBand,
           notes: payload.notes || undefined,
           nextFocus: payload.nextFocus || undefined,
-          perQuestion: perQuestion.length > 0 ? perQuestion : undefined,
+          perQuestion,
         },
       })
       toast.success("Đã lưu kết quả chấm Speaking")

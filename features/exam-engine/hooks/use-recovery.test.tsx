@@ -19,6 +19,12 @@ vi.mock("@/lib/api/anti-cheat", () => ({
 vi.mock("../lib/idb", () => ({
   loadAttemptSnapshot: vi.fn(),
   clearAttemptSnapshot: vi.fn().mockResolvedValue(undefined),
+  loadSpeakingUploadItems: vi.fn().mockResolvedValue([]),
+  saveSpeakingUploadItem: vi.fn().mockResolvedValue(undefined),
+  deleteSpeakingUploadItem: vi.fn().mockResolvedValue(undefined),
+  listSpeakingChunkPrefixes: vi.fn().mockResolvedValue([]),
+  loadSpeakingChunks: vi.fn().mockResolvedValue([]),
+  deleteSpeakingChunks: vi.fn().mockResolvedValue(undefined),
 }))
 
 const exam: CandidateExam = {

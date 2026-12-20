@@ -73,6 +73,7 @@ export interface MyAttemptItem {
   isLateSubmission?: boolean
   examKind?: "practice" | "mock"
   scoringMode?: "band" | "raw"
+  examPurpose?: "standard" | "placement"
   totalPoints?: number
   rawScore?: number
   percentage?: number

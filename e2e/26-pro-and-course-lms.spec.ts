@@ -803,26 +803,22 @@ test.describe("Flow 26 — PRO Subscription (SePay VietQR) & Course LMS", () => 
 
       // Kiểm tra Tab Tóm tắt & Ghi chú + Tab Hỏi đáp bài học
       await studentPage.getByRole("tab", { name: /Tóm tắt & Ghi chú/i }).click()
-      const noteInput = studentPage.locator("textarea").first()
-      await expect(noteInput).toBeVisible({ timeout: 10_000 })
-      await noteInput.fill(`Ghi chú bài 1 ${suffix}`)
+      const noteInput = studentPage.getByRole("textbox", { name: "Ghi chú cá nhân" })
+      const note = `Ghi chú bài 1 ${suffix}`
+      await noteInput.fill(note)
       const saveNoteBtn = studentPage.getByRole("button", { name: /Lưu ghi chú/i })
-      if (await saveNoteBtn.isVisible({ timeout: 5_000 }).catch(() => false)) {
-        await saveNoteBtn.click()
-      }
+      await saveNoteBtn.click()
+      await expect(studentPage.getByText("Đã lưu ghi chú cá nhân")).toBeVisible()
+      await studentPage.reload()
+      await studentPage.getByRole("tab", { name: /Tóm tắt & Ghi chú/i }).click()
+      await expect(noteInput).toHaveValue(note)
 
       await studentPage.getByRole("tab", { name: "Hỏi đáp" }).click()
-      const qaInput = studentPage.locator("textarea").first()
-      if (await qaInput.isVisible({ timeout: 10_000 }).catch(() => false)) {
-        await qaInput.fill(`Câu hỏi bài 1 ${suffix}?`)
-        const postQaBtn = studentPage.getByRole("button", { name: /Gửi câu hỏi|Đăng/i }).first()
-        if (await postQaBtn.isVisible({ timeout: 5_000 }).catch(() => false)) {
-          await postQaBtn.click()
-          await expect(studentPage.getByText(`Câu hỏi bài 1 ${suffix}?`)).toBeVisible({
-            timeout: 15_000,
-          })
-        }
-      }
+      const qaInput = studentPage.getByRole("tabpanel").getByRole("textbox")
+      const question = `Câu hỏi bài 1 ${suffix}?`
+      await qaInput.fill(question)
+      await studentPage.getByRole("button", { name: "Gửi thảo luận" }).click()
+      await expect(studentPage.getByText(question)).toBeVisible({ timeout: 15_000 })
 
       // Đạt ngưỡng xem video >= 80% (100/120s) theo chuẩn #10.10 rồi hoàn thành Lesson 1 -> mở khóa Lesson 2
       await apiPatch(

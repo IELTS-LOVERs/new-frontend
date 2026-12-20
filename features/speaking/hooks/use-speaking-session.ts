@@ -29,7 +29,8 @@ export interface SpeakingFlattenedStepQuestion {
 
 export interface UseSpeakingSessionOptions {
   exam: CandidateExam
-  onStartRecording: (questionId: string, part: 1 | 2 | 3) => Promise<void>
+  answeredQuestionIds?: ReadonlySet<string>
+  onStartRecording: (questionId: string, part: 1 | 2 | 3) => Promise<boolean | void>
   onStopAndQueue: (questionId: string, part: 1 | 2 | 3) => Promise<void>
   onFlushQueue: () => Promise<{ pendingCount: number; timedOut: boolean }>
   onSubmitAttempt: () => Promise<void>
@@ -90,6 +91,7 @@ function buildSpeakingQueue(exam: CandidateExam): SpeakingFlattenedStepQuestion[
 
 export function useSpeakingSession({
   exam,
+  answeredQuestionIds,
   onStartRecording,
   onStopAndQueue,
   onFlushQueue,
@@ -143,8 +145,10 @@ export function useSpeakingSession({
 
   const advanceAfterQuestion = React.useCallback(
     async (completedIndex: number) => {
-      const nextIdx = completedIndex + 1
-      if (nextIdx >= queue.length) {
+      const nextIdx = queue.findIndex((item, index) =>
+        index > completedIndex && !answeredQuestionIds?.has(item.question.id)
+      )
+      if (nextIdx < 0) {
         await runFlushAndSubmit()
         return
       }
@@ -160,19 +164,21 @@ export function useSpeakingSession({
         stepRef.current = "QuestionShow"
       }
     },
-    [queue, runFlushAndSubmit]
+    [answeredQuestionIds, queue, runFlushAndSubmit]
   )
 
   const completeMicCheck = React.useCallback(() => {
-    if (queue.length === 0) {
+    if (stepRef.current !== "MicCheck") return
+    const firstUnanswered = queue.findIndex((item) => !answeredQuestionIds?.has(item.question.id))
+    if (firstUnanswered < 0) {
       void runFlushAndSubmit()
       return
     }
-    setCursor(0)
-    cursorRef.current = 0
+    setCursor(firstUnanswered)
+    cursorRef.current = firstUnanswered
     setStep("PartIntro")
     stepRef.current = "PartIntro"
-  }, [queue.length, runFlushAndSubmit])
+  }, [answeredQuestionIds, queue, runFlushAndSubmit])
 
   const beginPart = React.useCallback(() => {
     const item = queue[cursorRef.current]
@@ -189,8 +195,10 @@ export function useSpeakingSession({
 
   const beginQuestionRecording = React.useCallback(async () => {
     const item = queue[cursorRef.current]
-    if (!item) return
-    await callbacksRef.current.onStartRecording(item.question.id, item.part)
+    if (!item || advancingRef.current || stepRef.current !== "QuestionShow") return
+    advancingRef.current = true
+    try {
+      if (await callbacksRef.current.onStartRecording(item.question.id, item.part) === false) return
     if (item.part === 2) {
       setStep("Part2Speak")
       stepRef.current = "Part2Speak"
@@ -199,6 +207,9 @@ export function useSpeakingSession({
       setStep("Recording")
       stepRef.current = "Recording"
       setStepSecondsLeft(item.answerTimeSeconds)
+    }
+    } finally {
+      advancingRef.current = false
     }
   }, [queue])
 
@@ -209,7 +220,7 @@ export function useSpeakingSession({
     if (stepRef.current !== "Part2Prep") return
     advancingRef.current = true
     try {
-      await callbacksRef.current.onStartRecording(item.question.id, 2)
+      if (await callbacksRef.current.onStartRecording(item.question.id, 2) === false) return
       setStep("Part2Speak")
       stepRef.current = "Part2Speak"
       setStepSecondsLeft(item.speakTimeSeconds)

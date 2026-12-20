@@ -67,6 +67,7 @@ export function ListeningSection({
       {/* Sticky audio player (hidden when shared exam-wide Listening audio is active) */}
       {!hasSharedAudio && audioMedia?.url && (
         <SharedListeningAudioBar
+          key={audioMedia.id}
           audioMedia={audioMedia}
           audioMode={audioMode}
           audioScope={audioScope}

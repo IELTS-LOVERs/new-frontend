@@ -90,6 +90,36 @@ describe("useExamAudioPlayer", () => {
     expect(result.current.position).toBe(0)
   })
 
+  it("clears playback position, ended, started, duration, isPlaying, and errors when switching tracks", async () => {
+    const { result, rerender } = renderHook(
+      ({ src }) => useExamAudioPlayer(src, { mode: "practice" }),
+      { initialProps: { src: "/part1" } }
+    )
+    await act(async () => {
+      FakeAudio.instances[0].duration = 300
+      FakeAudio.instances[0].emit("loadedmetadata")
+      result.current.play()
+      FakeAudio.instances[0].emit("play")
+      FakeAudio.instances[0].currentTime = 120
+      FakeAudio.instances[0].emit("timeupdate")
+      FakeAudio.instances[0].emit("ended")
+      FakeAudio.instances[0].emit("error")
+    })
+    expect(result.current.position).toBe(120)
+    expect(result.current.duration).toBe(300)
+    expect(result.current.started).toBe(true)
+    expect(result.current.ended).toBe(true)
+    expect(result.current.error).not.toBeNull()
+
+    rerender({ src: "/part2" })
+    expect(result.current.position).toBe(0)
+    expect(result.current.duration).toBe(0)
+    expect(result.current.isPlaying).toBe(false)
+    expect(result.current.ended).toBe(false)
+    expect(result.current.started).toBe(false)
+    expect(result.current.error).toBeNull()
+  })
+
   it("tạo audio với preload auto và âm lượng 0.8", () => {
     renderHook(() => useExamAudioPlayer("https://cdn/audio.mp3"))
 

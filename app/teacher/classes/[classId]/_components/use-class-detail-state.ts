@@ -42,7 +42,7 @@ export function useClassDetailState(classId: string) {
       return {
         id: s.id,
         fullName: s.fullName,
-        email: s.email,
+        email: s.email ?? "",
         targetBand: s.targetBand ?? null,
         examDate: s.examDate ?? null,
         daysToExam: s.daysToExam ?? null,

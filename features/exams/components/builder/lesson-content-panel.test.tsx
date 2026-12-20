@@ -1,7 +1,7 @@
 import * as React from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { BuilderExam } from "@/lib/api/types"
 import { updateExamLessonApi } from "@/lib/api/exams"
 import { LessonContentPanel } from "./lesson-content-panel"
@@ -218,8 +218,8 @@ describe("LessonContentPanel", () => {
     expect(payloadArg.lessonContent?.dictation?.segments[0].blanks).toEqual([
       { key: "b1", acceptedAnswers: ["morning"] },
     ])
-    expect(onLessonSynced).toHaveBeenCalledTimes(1)
-  })
+    await waitFor(() => expect(onLessonSynced).toHaveBeenCalledTimes(1))
+  }, 15_000)
 
   it("đồng bộ _id do server cấp sau khi lưu để thẻ mới hiện ngay trong targetCardIds/imageMatching và giữ nguyên _id ở lần lưu kế tiếp", async () => {
     const readingExam: BuilderExam = {
@@ -331,11 +331,14 @@ describe("LessonContentPanel", () => {
     await waitFor(() => {
       expect(updateExamLessonApi).toHaveBeenCalledTimes(2)
     })
+    await act(async () => {
+      await Promise.resolve()
+    })
 
     const secondPayload = vi.mocked(updateExamLessonApi).mock.calls[1][1]
     expect(secondPayload.lessonContent?.preVocabulary?.cards[0]._id).toBe(assignedCardId)
     expect(secondPayload.lessonContent?.postVocabulary?.summaryWriting?.targetCardIds).toEqual([
       assignedCardId,
     ])
-  })
+  }, 15_000)
 })

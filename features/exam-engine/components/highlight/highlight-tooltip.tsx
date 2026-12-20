@@ -27,9 +27,11 @@ export function HighlightTooltip({
   tooltip,
   onAddNote,
   onHighlight,
+  onDismissTooltip,
 }: {
   tooltip: TooltipState
   onAddNote: () => void
+  onDismissTooltip?: () => void
   onHighlight: () => void
 }) {
   const inlineLookup = useInlineLookupOptional()
@@ -45,6 +47,7 @@ export function HighlightTooltip({
       contextSentence,
       rect: tooltip.rect,
     })
+    onDismissTooltip?.()
   }
 
   return (

@@ -107,12 +107,13 @@ const ALL_BACKEND_STANDARD_ERROR_CODES = [
   "GOOGLE_AUTH_NOT_CONFIGURED",
   "GOOGLE_TOKEN_INVALID",
   "GOOGLE_EMAIL_UNVERIFIED",
+  "GOOGLE_ACCOUNT_MISMATCH",
   "NOTIFICATION_NOT_FOUND",
 ] as const
 
 describe("ERROR_CODE_VI_MAP", () => {
-  it("maps every single one of the 100 backend StandardErrorCode values plus client transport codes", () => {
-    expect(ALL_BACKEND_STANDARD_ERROR_CODES).toHaveLength(100)
+  it("maps every single one of the 101 backend StandardErrorCode values plus client transport codes", () => {
+    expect(ALL_BACKEND_STANDARD_ERROR_CODES).toHaveLength(101)
     for (const code of ALL_BACKEND_STANDARD_ERROR_CODES) {
       expect(ERROR_CODE_VI_MAP[code]).toBeTruthy()
     }

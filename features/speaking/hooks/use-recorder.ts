@@ -33,6 +33,8 @@ export function useRecorder({ attemptId, deviceId }: UseRecorderOptions) {
   const rafRef = React.useRef<number | null>(null)
   const tickRef = React.useRef<ReturnType<typeof setInterval> | null>(null)
   const startedAtRef = React.useRef(0)
+  const mountedRef = React.useRef(false)
+  const requestIdRef = React.useRef(0)
 
   const cleanupMedia = React.useCallback(() => {
     if (rafRef.current !== null) {
@@ -53,19 +55,33 @@ export function useRecorder({ attemptId, deviceId }: UseRecorderOptions) {
       void audioCtxRef.current.close().catch(() => {})
       audioCtxRef.current = null
     }
-    setAnalyser(null)
-    setCurrentDbFS(-100)
+    if (mountedRef.current) {
+      setAnalyser(null)
+      setCurrentDbFS(-100)
+    }
   }, [])
 
   React.useEffect(() => {
+    mountedRef.current = true
+    const reqIdRef = requestIdRef
     return () => {
-      void recorderRef.current?.discard()
+      mountedRef.current = false
+      reqIdRef.current++
+      const handle = recorderRef.current
+      recorderRef.current = null
+      // Keep saved chunks available if the user leaves during a recording.
+      void handle?.stop().catch(() => {})
       cleanupMedia()
     }
   }, [cleanupMedia])
 
+  React.useEffect(() => () => { requestIdRef.current++ }, [deviceId, attemptId])
+
   const startRecording = React.useCallback(
     async (questionId: string, take: number, persistChunks = true) => {
+      if (recorderRef.current) return true
+      const requestId = ++requestIdRef.current
+      const isCurrent = () => mountedRef.current && requestIdRef.current === requestId
       setError(null)
       if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
         const msg = "Thiết bị không hỗ trợ ghi âm."
@@ -80,10 +96,19 @@ export function useRecorder({ attemptId, deviceId }: UseRecorderOptions) {
           noiseSuppression: true,
           autoGainControl: true,
         },
+      }).catch((error: unknown) => {
+        if (isCurrent()) throw error
+        return null
       })
+      if (!stream) return false
+      if (!isCurrent()) {
+        stream.getTracks().forEach((track) => track.stop())
+        return false
+      }
       streamRef.current = stream
       vadRef.current.reset()
 
+      try {
       const AudioContextCtor =
         typeof window !== "undefined"
           ? window.AudioContext ||
@@ -121,21 +146,30 @@ export function useRecorder({ attemptId, deviceId }: UseRecorderOptions) {
         questionId,
         take,
         persistChunks,
-        onError: (err) => setError(err.message),
+        onError: (err) => { if (isCurrent()) setError(err.message) },
       })
       recorderRef.current = handle
       await handle.start()
+      if (!isCurrent()) return false
 
       setElapsedMs(0)
       setIsRecording(true)
       tickRef.current = setInterval(() => {
         setElapsedMs(Date.now() - startedAtRef.current)
       }, 200)
+      return true
+      } catch (error) {
+        if (!isCurrent()) return false
+        recorderRef.current = null
+        cleanupMedia()
+        throw error
+      }
     },
-    [attemptId, deviceId]
+    [attemptId, cleanupMedia, deviceId]
   )
 
   const stopRecording = React.useCallback(async (): Promise<RecorderOutput | null> => {
+    requestIdRef.current++
     const handle = recorderRef.current
     if (!handle) {
       cleanupMedia()
@@ -161,6 +195,7 @@ export function useRecorder({ attemptId, deviceId }: UseRecorderOptions) {
   }, [cleanupMedia])
 
   const cancelRecording = React.useCallback(async () => {
+    requestIdRef.current++
     const handle = recorderRef.current
     recorderRef.current = null
     if (handle) {

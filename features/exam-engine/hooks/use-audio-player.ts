@@ -58,6 +58,33 @@ export const PLAYBACK_RATES = PRACTICE_PLAYBACK_RATES
 
 const RATE_STORAGE_KEY = "ielts:audio-rate"
 
+const rateListeners = new Set<() => void>()
+
+function subscribeRateStorage(listener: () => void): () => void {
+  rateListeners.add(listener)
+  if (typeof window === "undefined") {
+    return () => {
+      rateListeners.delete(listener)
+    }
+  }
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === RATE_STORAGE_KEY || event.key === null) {
+      listener()
+    }
+  }
+  window.addEventListener("storage", onStorage)
+  return () => {
+    rateListeners.delete(listener)
+    window.removeEventListener("storage", onStorage)
+  }
+}
+
+function notifyRateListeners(): void {
+  for (const listener of rateListeners) {
+    listener()
+  }
+}
+
 /** Nhớ tốc độ đã chọn giữa các lần vào (đổi part, tải lại trang). */
 function readStoredRate(): number {
   if (typeof window === "undefined") return 1
@@ -135,15 +162,32 @@ export function useExamAudioPlayer(
    */
   const [volumeControlSupported, setVolumeControlSupported] = React.useState(true)
   /**
-   * Chỉ chế độ luyện tập mới được đổi tốc độ; thi thật luôn 1×. Khởi tạo 1× rồi
-   * đọc lựa chọn đã lưu trong effect (localStorage không có lúc SSR → tránh
-   * lệch hydration).
+   * Chỉ chế độ luyện tập mới được đổi tốc độ; thi thật luôn 1×. Dùng
+   * `useSyncExternalStore` với server snapshot `1` để SSR/hydration không lệch
+   * khi đọc lựa chọn đã lưu từ `localStorage`.
    */
-  const [rate, setRateState] = React.useState(1)
+  const storedRate = React.useSyncExternalStore(
+    subscribeRateStorage,
+    readStoredRate,
+    () => 1
+  )
+  const [rateOverride, setRateOverride] = React.useState<number | null>(null)
+  const rate = isPractice ? (rateOverride ?? storedRate) : 1
   const [unsupportedRates, setUnsupportedRates] = React.useState<number[]>([])
   /** Giữ tốc độ hiện tại để áp lại khi phần tử audio được tạo lại (đổi part). */
-  const rateRef = React.useRef(1)
+  const rateRef = React.useRef<number | null>(null)
   const rangeRef = React.useRef<{ endSec: number } | null>(null)
+
+  const [prevSrc, setPrevSrc] = React.useState(src)
+  if (src !== prevSrc) {
+    setPrevSrc(src)
+    setPosition(0)
+    setDuration(0)
+    setIsPlaying(false)
+    setError(null)
+    setEnded(false)
+    setStarted(false)
+  }
 
   const initialVolume = options?.initialVolume ?? DEFAULT_VOLUME
   const autoplay = options?.autoplay ?? false
@@ -153,7 +197,9 @@ export function useExamAudioPlayer(
   }, [options?.onEnded])
 
   React.useEffect(() => {
+    rangeRef.current = null
     if (!src) return
+    let cancelled = false
     const audio = new Audio(src)
     audioRef.current = audio
     audio.preload = "auto"
@@ -165,27 +211,24 @@ export function useExamAudioPlayer(
       // Lựa chọn đã lưu (nếu có) được áp lại mỗi khi phần tử audio được tạo.
       // `rateRef` thắng khi storage bị chặn (chế độ riêng tư) để tốc độ không
       // tự nhảy về 1× lúc chuyển part.
-      const storedRate = rateRef.current !== 1 ? rateRef.current : readStoredRate()
-      const { applied, unsupported } = applyPlaybackRate(audio, storedRate)
+      const targetRate = rateRef.current ?? readStoredRate()
+      const { applied, unsupported } = applyPlaybackRate(audio, targetRate)
       if (unsupported) {
         const fallbackRate = (PRACTICE_PLAYBACK_RATES as readonly number[]).includes(applied)
           ? applied
-          : ([...PRACTICE_PLAYBACK_RATES].reverse().find((r) => r < storedRate) ?? 1)
+          : ([...PRACTICE_PLAYBACK_RATES].reverse().find((r) => r < targetRate) ?? 1)
         rateRef.current = fallbackRate
         queueMicrotask(() => {
           if (cancelled) return
           setUnsupportedRates((prev) =>
-            prev.includes(storedRate) ? prev : [...prev, storedRate]
+            prev.includes(targetRate) ? prev : [...prev, targetRate]
           )
-          setRateState(fallbackRate)
+          setRateOverride(fallbackRate)
         })
       } else {
-        rateRef.current = storedRate
-        if (storedRate !== 1) setRateState(storedRate)
+        rateRef.current = targetRate
       }
     }
-
-    let cancelled = false
     // Chế độ thi: khôi phục đúng chỗ đã nghe dở (nếu có) thay vì phát lại.
     // Key gồm `scope` (attemptId) để lượt thi mới không dùng lại vị trí cũ,
     // ưu tiên `mediaId` hoặc URL đã chuẩn hoá để chịu được presigned URL rotation.
@@ -444,9 +487,10 @@ export function useExamAudioPlayer(
       }
 
       rateRef.current = nextRate
-      setRateState(nextRate)
+      setRateOverride(nextRate)
       try {
         window.localStorage.setItem(RATE_STORAGE_KEY, String(nextRate))
+        notifyRateListeners()
       } catch {
         // Chế độ riêng tư / chặn storage: bỏ qua, chỉ mất phần ghi nhớ.
       }

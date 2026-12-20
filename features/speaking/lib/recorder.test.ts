@@ -47,8 +47,8 @@ describe("recorder.ts", () => {
     const allSupported = vi.fn(() => true)
     expect(pickSupportedAudioMime(allSupported)).toBe("audio/webm;codecs=opus")
 
-    const aacOnly = vi.fn((mime: string) => mime === "audio/mp4;mp4a.40.2")
-    expect(pickSupportedAudioMime(aacOnly)).toBe("audio/mp4;mp4a.40.2")
+    const aacOnly = vi.fn((mime: string) => mime === "audio/mp4;codecs=mp4a.40.2")
+    expect(pickSupportedAudioMime(aacOnly)).toBe("audio/mp4;codecs=mp4a.40.2")
 
     const noneSupported = vi.fn(() => false)
     expect(pickSupportedAudioMime(noneSupported)).toBe("")

@@ -13,7 +13,10 @@ import { ApiError } from "@/lib/api/client"
 import { useAuthStore } from "@/stores/auth.store"
 import type { CourseDocumentDto } from "@/lib/api/types/courses"
 
-const mockRender = vi.fn(() => ({ promise: Promise.resolve() }))
+const mockRender = vi.fn(() => ({
+  promise: Promise.resolve(),
+  cancel: vi.fn(),
+}))
 const mockGetViewport = vi.fn(({ scale }: { scale: number }) => ({
   width: 600 * scale,
   height: 800 * scale,
@@ -23,12 +26,14 @@ const mockGetPage = vi.fn(async () => ({
   render: mockRender,
 }))
 const mockDestroy = vi.fn(async () => {})
+const mockLoadingTaskDestroy = vi.fn(async () => {})
 const mockGetDocument = vi.fn(() => ({
   promise: Promise.resolve({
     numPages: 2,
     getPage: mockGetPage,
     destroy: mockDestroy,
   }),
+  destroy: mockLoadingTaskDestroy,
 }))
 
 vi.mock("pdfjs-dist", () => ({
@@ -68,6 +73,22 @@ const sampleDocs: CourseDocumentDto[] = [
 describe("ProtectedPdfViewer", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockRender.mockImplementation(() => ({
+      promise: Promise.resolve(),
+      cancel: vi.fn(),
+    }))
+    mockGetPage.mockImplementation(async () => ({
+      getViewport: mockGetViewport,
+      render: mockRender,
+    }))
+    mockGetDocument.mockImplementation(() => ({
+      promise: Promise.resolve({
+        numPages: 2,
+        getPage: mockGetPage,
+        destroy: mockDestroy,
+      }),
+      destroy: mockLoadingTaskDestroy,
+    }))
     useAuthStore.getState().setAuth(
       {
         id: "student-99",
@@ -182,5 +203,231 @@ describe("ProtectedPdfViewer", () => {
 
     expect(await screen.findByText("Bài học đang bị khóa.")).toBeTruthy()
     expect(screen.getByRole("button", { name: /Thử lại/i })).toBeTruthy()
+  })
+
+  it("chờ renderTask trước đó hủy xong trước khi gọi page.render mới khi chuyển trang/zoom nhanh", async () => {
+    const buffer = new ArrayBuffer(16)
+    vi.mocked(fetchProtectedLessonPdfBytes).mockResolvedValue(buffer)
+
+    let rejectFirstRender!: (err: unknown) => void
+    const firstRenderPromise = new Promise<void>((_resolve, reject) => {
+      rejectFirstRender = reject
+    })
+    const firstCancel = vi.fn()
+    let activeRenders = 0
+    let overlapDetected = false
+
+    mockRender
+      .mockImplementationOnce(() => {
+        activeRenders += 1
+        if (activeRenders > 1) overlapDetected = true
+        return {
+          promise: firstRenderPromise.finally(() => {
+            activeRenders -= 1
+          }),
+          cancel: firstCancel,
+        }
+      })
+      .mockImplementation(() => {
+        activeRenders += 1
+        if (activeRenders > 1) overlapDetected = true
+        return {
+          promise: Promise.resolve().finally(() => {
+            activeRenders -= 1
+          }),
+          cancel: vi.fn(),
+        }
+      })
+
+    render(
+      <ProtectedPdfViewer
+        slug="ielts-foundation"
+        lessonId="les-1"
+        documents={sampleDocs}
+      />
+    )
+
+    await waitFor(() => {
+      expect(mockRender).toHaveBeenCalledTimes(1)
+    })
+
+    // Rapidly click "Trang sau" while page 1 render is still in flight
+    fireEvent.click(screen.getByRole("button", { name: /Trang sau/i }))
+
+    await waitFor(() => {
+      expect(firstCancel).toHaveBeenCalled()
+    })
+    // Second render MUST NOT start while first render promise is still pending
+    expect(mockRender).toHaveBeenCalledTimes(1)
+
+    // Settle cancelled first render
+    rejectFirstRender({ name: "RenderingCancelledException" })
+
+    await waitFor(() => {
+      expect(mockRender).toHaveBeenCalledTimes(2)
+    })
+    expect(overlapDetected).toBe(false)
+  })
+
+  it("gọi loadingTask.destroy() khi unmount hoặc chuyển tài liệu đang tải", async () => {
+    const buffer = new ArrayBuffer(16)
+    vi.mocked(fetchProtectedLessonPdfBytes).mockResolvedValue(buffer)
+
+    let resolvePendingDoc!: (val: unknown) => void
+    const pendingDocPromise = new Promise((resolve) => {
+      resolvePendingDoc = resolve
+    })
+    const pendingDestroy = vi.fn(async () => {})
+    mockGetDocument.mockImplementationOnce(() => ({
+      promise: pendingDocPromise as Promise<{
+        numPages: number
+        getPage: typeof mockGetPage
+        destroy: typeof mockDestroy
+      }>,
+      destroy: pendingDestroy,
+    }))
+
+    const { unmount } = render(
+      <ProtectedPdfViewer
+        slug="ielts-foundation"
+        lessonId="les-1"
+        documents={sampleDocs}
+      />
+    )
+
+    await waitFor(() => {
+      expect(mockGetDocument).toHaveBeenCalledTimes(1)
+    })
+
+    unmount()
+    expect(pendingDestroy).toHaveBeenCalledTimes(1)
+    resolvePendingDoc({
+      numPages: 2,
+      getPage: mockGetPage,
+      destroy: mockDestroy,
+    })
+  })
+
+  it("xóa renderError trước đó khi người dùng chuyển sang tài liệu khác", async () => {
+    const buffer = new ArrayBuffer(16)
+    vi.mocked(fetchProtectedLessonPdfBytes).mockResolvedValue(buffer)
+
+    // First document fails during page.render
+    mockRender.mockImplementationOnce(() => ({
+      promise: Promise.reject(new Error("Canvas render failed")),
+      cancel: vi.fn(),
+    }))
+
+    render(
+      <ProtectedPdfViewer
+        slug="ielts-foundation"
+        lessonId="les-1"
+        documents={sampleDocs}
+      />
+    )
+
+    expect(
+      await screen.findByText("Không thể hiển thị trang tài liệu này.")
+    ).toBeTruthy()
+
+    // Switch to doc-2 -> renderError must clear and doc-2 must render cleanly
+    fireEvent.click(screen.getByRole("button", { name: /Homework Worksheet 1/i }))
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText("Không thể hiển thị trang tài liệu này.")
+      ).toBeNull()
+      expect(mockRender).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  it("stress: chuyển tài liệu + zoom + đổi trang liên tiếp không bao giờ chồng page.render trên cùng canvas và luôn destroy loadingTask", async () => {
+    const buffer = new ArrayBuffer(16)
+    vi.mocked(fetchProtectedLessonPdfBytes).mockResolvedValue(buffer)
+
+    let activeRenders = 0
+    let overlapDetected = false
+    const pendingResolvers: Array<{ resolve: () => void; reject: (e: unknown) => void }> = []
+    const loadingTaskDestroys: ReturnType<typeof vi.fn>[] = []
+
+    mockGetDocument.mockImplementation(() => {
+      const destroyFn = vi.fn(async () => {})
+      loadingTaskDestroys.push(destroyFn)
+      return {
+        promise: Promise.resolve({
+          numPages: 4,
+          getPage: mockGetPage,
+          destroy: mockDestroy,
+        }),
+        destroy: destroyFn,
+      }
+    })
+
+    mockRender.mockImplementation(() => {
+      activeRenders += 1
+      if (activeRenders > 1) overlapDetected = true
+      let resolve!: () => void
+      let reject!: (err: unknown) => void
+      const promise = new Promise<void>((res, rej) => {
+        resolve = res
+        reject = rej
+      }).finally(() => {
+        activeRenders -= 1
+      })
+      pendingResolvers.push({ resolve, reject })
+      return {
+        promise,
+        cancel: vi.fn(() => reject({ name: "RenderingCancelledException" })),
+      }
+    })
+
+    render(
+      <ProtectedPdfViewer
+        slug="ielts-foundation"
+        lessonId="les-1"
+        documents={sampleDocs}
+      />
+    )
+
+    await waitFor(
+      () => {
+        expect(mockRender).toHaveBeenCalledTimes(1)
+      },
+      { timeout: 5000 }
+    )
+
+    // Rapid page + zoom + doc switches while renders are in flight
+    fireEvent.click(screen.getByRole("button", { name: /Trang sau/i }))
+    fireEvent.click(screen.getByRole("button", { name: /Phóng to/i }))
+    fireEvent.click(screen.getByRole("button", { name: /Homework Worksheet 1/i }))
+
+    await waitFor(
+      () => {
+        expect(mockGetDocument).toHaveBeenCalledTimes(2)
+      },
+      { timeout: 5000 }
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: /Lecture Slides/i }))
+    fireEvent.click(screen.getByRole("button", { name: /Thu nhỏ/i }))
+
+    await waitFor(
+      () => {
+        expect(mockGetDocument).toHaveBeenCalledTimes(3)
+        expect(mockRender.mock.calls.length).toBeGreaterThanOrEqual(2)
+      },
+      { timeout: 5000 }
+    )
+
+    // Settle any pending render promises cleanly
+    while (pendingResolvers.length > 0) {
+      pendingResolvers.shift()?.resolve()
+      await Promise.resolve()
+    }
+
+    expect(overlapDetected).toBe(false)
+    expect(loadingTaskDestroys.length).toBe(3)
+    expect(loadingTaskDestroys[0]).toHaveBeenCalled()
+    expect(loadingTaskDestroys[1]).toHaveBeenCalled()
   })
 })

@@ -18,7 +18,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
 import { RichText } from "@/features/exam-engine/components/rich-text"
 import { RichDocView } from "@/features/rich-text/render"
+import { listAttemptRecordingsApi } from "@/lib/api/speaking-recordings"
 import type { CandidateExam } from "@/lib/api/types"
+import type { LocalAnswer } from "@/stores/exam-session.store"
 import { formatDuration } from "@/lib/format"
 import { useMicCheck } from "../hooks/use-mic-check"
 import { useRecorder } from "../hooks/use-recorder"
@@ -33,6 +35,7 @@ import { WaveformMeter } from "./waveform-meter"
 export interface SpeakingMockRunnerProps {
   attemptId: string
   exam: CandidateExam
+  answers: Record<string, LocalAnswer>
   onSubmitAttempt: () => Promise<void>
   onQuestionAnswered?: (questionId: string, mediaId: string) => void
 }
@@ -40,6 +43,7 @@ export interface SpeakingMockRunnerProps {
 export function SpeakingMockRunner({
   attemptId,
   exam,
+  answers,
   onSubmitAttempt,
   onQuestionAnswered,
 }: SpeakingMockRunnerProps) {
@@ -53,15 +57,40 @@ export function SpeakingMockRunner({
       onQuestionAnswered?.(rec.questionId, rec.mediaId)
     },
   })
+  const [uploadedQuestionIds, setUploadedQuestionIds] = React.useState<string[] | null>(null)
+  React.useEffect(() => {
+    let active = true
+    void listAttemptRecordingsApi(attemptId).then(
+      ({ items }) => {
+        if (active) {
+          setUploadedQuestionIds(items.filter((recording) => recording.status === "uploaded").map((recording) => recording.questionId))
+        }
+      },
+      () => { if (active) setUploadedQuestionIds([]) }
+    )
+    return () => { active = false }
+  }, [attemptId])
+
+  const answeredQuestionIds = React.useMemo(() => new Set([
+    ...(uploadedQuestionIds ?? []),
+    ...Object.keys(answers).filter((questionId) => answers[questionId].value.trim()),
+    ...uploadQueue.items.filter((item) => !item.terminal).map((item) => item.questionId),
+  ]), [answers, uploadedQuestionIds, uploadQueue.items])
 
   const activeQuestionRef = React.useRef<{ id: string; part: 1 | 2 | 3 } | null>(null)
   const questionAudioRef = React.useRef<HTMLAudioElement | null>(null)
 
   const session = useSpeakingSession({
     exam,
+    answeredQuestionIds,
     onStartRecording: async (questionId, part) => {
       activeQuestionRef.current = { id: questionId, part }
-      await recorder.startRecording(questionId, 1, true)
+      try {
+        return await recorder.startRecording(questionId, 1, true)
+      } catch {
+        toast.error("Không thể bật micro để ghi âm.")
+        return false
+      }
     },
     onStopAndQueue: async (questionId) => {
       const output = await recorder.stopRecording()
@@ -87,10 +116,10 @@ export function SpeakingMockRunner({
 
   // Auto-request mic when entering MicCheck step
   React.useEffect(() => {
-    if (session.step === "MicCheck" && micCheck.status === "idle") {
+    if (uploadedQuestionIds !== null && session.step === "MicCheck" && micCheck.status === "idle") {
       void micCheck.requestMic()
     }
-  }, [session.step, micCheck])
+  }, [session.step, micCheck, uploadedQuestionIds])
 
   const {
     step: sessionStep,
@@ -165,7 +194,7 @@ export function SpeakingMockRunner({
 
       {/* Step 1: MicCheck Modal */}
       <MicCheckDialog
-        open={session.step === "MicCheck"}
+        open={session.step === "MicCheck" && uploadedQuestionIds !== null}
         mode="mock"
         micState={micCheck}
         onContinue={handleCompleteMicCheck}
@@ -409,6 +438,9 @@ export function SpeakingMockRunner({
                       Còn {session.flushInfo.pendingCount} bản ghi chưa tải lên — hệ thống sẽ tiếp tục tải trong 10 phút khi mạng ổn định.
                     </AlertDescription>
                   </Alert>
+                )}
+                {uploadQueue.failedCount > 0 && uploadQueue.pendingCount === 0 && (
+                  <UploadStatusChip {...uploadQueue} />
                 )}
               </>
             )}

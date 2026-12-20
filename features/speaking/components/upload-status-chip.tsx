@@ -27,17 +27,19 @@ export function UploadStatusChip({
   onRetry,
   className,
 }: UploadStatusChipProps) {
-  if (failedCount > 0 && pendingCount > 0) {
+  if (failedCount > 0) {
     return (
       <div className={className}>
         <div className="inline-flex flex-wrap items-center gap-2">
           <Badge variant="destructive" className="gap-1.5" title={lastError ?? undefined}>
             <IconAlertTriangle className="size-3.5" aria-hidden />
             <span className="tabular-nums">
-              Lưu tạm trên máy ({pendingCount} chờ tải)
+              {pendingCount > 0
+                ? `Lưu tạm trên máy (${pendingCount} chờ tải)`
+                : `${failedCount} bản ghi không tải lên được`}
             </span>
           </Badge>
-          {onRetry && (
+          {onRetry && pendingCount > 0 && (
             <Button
               type="button"
               size="sm"

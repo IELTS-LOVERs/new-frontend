@@ -265,21 +265,21 @@ function CourseLessonQaInner({ slug, lessonId, className }: CourseLessonQaProps)
               allowReply
               allowRichText={isStaffFull}
               isPendingAction={isPendingAction}
-              onToggleVote={(commentId) => void voteMutation.mutateAsync(commentId)}
+              onToggleVote={(commentId) => voteMutation.mutate(commentId)}
               onReplySubmit={async (payload) => {
                 await createMutation.mutateAsync(payload)
               }}
               onEditSubmit={async (commentId, payload) => {
                 await updateMutation.mutateAsync({ commentId, payload })
               }}
-              onDelete={(commentId) => void deleteMutation.mutateAsync(commentId)}
-              onPin={(commentId) => void pinMutation.mutateAsync(commentId)}
-              onUnpin={(commentId) => void unpinMutation.mutateAsync(commentId)}
+              onDelete={(commentId) => deleteMutation.mutate(commentId)}
+              onPin={(commentId) => pinMutation.mutate(commentId)}
+              onUnpin={(commentId) => unpinMutation.mutate(commentId)}
               onHide={(commentId, reason) =>
-                void hideMutation.mutateAsync({ commentId, reason })
+                hideMutation.mutate({ commentId, reason })
               }
-              onRestore={(commentId) => void restoreMutation.mutateAsync(commentId)}
-              onReport={(commentId) => void reportMutation.mutateAsync(commentId)}
+              onRestore={(commentId) => restoreMutation.mutate(commentId)}
+              onReport={(commentId) => reportMutation.mutate(commentId)}
             />
 
             {pinned.length === 0 && items.length === 0 ? (
@@ -306,21 +306,21 @@ function CourseLessonQaInner({ slug, lessonId, className }: CourseLessonQaProps)
                     allowReply
                     allowRichText={isStaffFull}
                     isPendingAction={isPendingAction}
-                    onToggleVote={(commentId) => void voteMutation.mutateAsync(commentId)}
+                    onToggleVote={(commentId) => voteMutation.mutate(commentId)}
                     onReplySubmit={async (payload) => {
                       await createMutation.mutateAsync(payload)
                     }}
                     onEditSubmit={async (commentId, payload) => {
                       await updateMutation.mutateAsync({ commentId, payload })
                     }}
-                    onDelete={(commentId) => void deleteMutation.mutateAsync(commentId)}
-                    onPin={(commentId) => void pinMutation.mutateAsync(commentId)}
-                    onUnpin={(commentId) => void unpinMutation.mutateAsync(commentId)}
+                    onDelete={(commentId) => deleteMutation.mutate(commentId)}
+                    onPin={(commentId) => pinMutation.mutate(commentId)}
+                    onUnpin={(commentId) => unpinMutation.mutate(commentId)}
                     onHide={(commentId, reason) =>
-                      void hideMutation.mutateAsync({ commentId, reason })
+                      hideMutation.mutate({ commentId, reason })
                     }
-                    onRestore={(commentId) => void restoreMutation.mutateAsync(commentId)}
-                    onReport={(commentId) => void reportMutation.mutateAsync(commentId)}
+                    onRestore={(commentId) => restoreMutation.mutate(commentId)}
+                    onReport={(commentId) => reportMutation.mutate(commentId)}
                   />
                 ))}
               </div>

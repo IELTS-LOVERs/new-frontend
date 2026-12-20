@@ -301,10 +301,12 @@ export default function StudentDashboardPage() {
           typeof heroAttemptExam?.durationMinutes === "number" && heroAttemptExam.durationMinutes > 0
             ? heroAttemptExam.durationMinutes
             : (matchedAssignment?.durationMinutes ?? 0),
-        isPractice:
+        isPlacement: inProgressAttempt.examPurpose === "placement",
+        isPractice: inProgressAttempt.examPurpose !== "placement" && (
           inProgressAttempt.examKind === "practice" ||
           heroAttemptExam?.kind === "practice" ||
-          inProgressAttempt.assignmentId == null,
+          inProgressAttempt.assignmentId == null
+        ),
         className: matchedAssignment?.className ?? null,
         deadline: matchedAssignment?.deadline ?? null,
       }

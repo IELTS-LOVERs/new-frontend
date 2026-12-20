@@ -46,6 +46,7 @@ export interface CourseVideoPlayerProps {
   } | null
   initialWatchedSec?: number
   isCompleted?: boolean
+  canMarkCompleted?: boolean
   prevLessonId: string | null
   nextLessonId: string | null
   onSaveProgress: (payload: {
@@ -65,6 +66,7 @@ export function CourseVideoPlayer({
   video,
   initialWatchedSec = 0,
   isCompleted = false,
+  canMarkCompleted = true,
   prevLessonId,
   nextLessonId,
   onSaveProgress,
@@ -78,6 +80,7 @@ export function CourseVideoPlayer({
   const iframeRef = React.useRef<HTMLIFrameElement | null>(null)
   const currentTimeRef = React.useRef<number>(initialWatchedSec)
   const lastSavedTimeRef = React.useRef<number>(initialWatchedSec)
+  const endedRef = React.useRef(false)
   const [playbackRate, setPlaybackRate] = React.useState<string>("1")
   const [displaySec, setDisplaySec] = React.useState<number>(initialWatchedSec)
   const [isPlaying, setIsPlaying] = React.useState(false)
@@ -98,6 +101,7 @@ export function CourseVideoPlayer({
   React.useEffect(() => {
     currentTimeRef.current = frozenVideo.startSec
     lastSavedTimeRef.current = frozenVideo.startSec
+    endedRef.current = false
   }, [frozenVideo])
 
   const embedInfo = React.useMemo(() => {
@@ -118,12 +122,29 @@ export function CourseVideoPlayer({
     }
     return embedInfo.embedUrl
   }, [embedInfo, frozenVideo.startSec])
+  const embedOrigin = embedSrc ? new URL(embedSrc).origin : null
+
+  const updateCurrentTime = React.useEffectEvent((time: unknown) => {
+    if (typeof time !== "number" || !Number.isFinite(time) || time < 0) return
+    currentTimeRef.current = time
+    setDisplaySec(time)
+    onTimeUpdate?.(time)
+  })
+
+  const saveProgress = React.useEffectEvent((ended = false) => {
+    const watchedSec = Math.floor(currentTimeRef.current)
+    const videoCompleted = ended && !endedRef.current
+    if (watchedSec === lastSavedTimeRef.current && !videoCompleted) return
+    lastSavedTimeRef.current = watchedSec
+    if (videoCompleted) endedRef.current = true
+    onSaveProgress({ watchedSec, ...(videoCompleted ? { videoCompleted: true } : {}) })
+  })
 
   // Sync playback rate via IFrame postMessage API
   const applyPlaybackRate = React.useCallback(
     (rate: number) => {
       const win = iframeRef.current?.contentWindow
-      if (!win || !embedInfo) return
+      if (!win || !embedInfo || !embedOrigin) return
       if (embedInfo.provider === "youtube") {
         win.postMessage(
           JSON.stringify({
@@ -131,7 +152,7 @@ export function CourseVideoPlayer({
             func: "setPlaybackRate",
             args: [rate],
           }),
-          "*"
+          embedOrigin
         )
       } else {
         win.postMessage(
@@ -139,116 +160,99 @@ export function CourseVideoPlayer({
             method: "setPlaybackRate",
             value: rate,
           }),
-          "*"
+          embedOrigin
         )
       }
     },
-    [embedInfo]
+    [embedInfo, embedOrigin]
   )
 
   const sendSubscribe = React.useCallback(() => {
     const win = iframeRef.current?.contentWindow
-    if (!win || !embedInfo) return
+    if (!win || !embedInfo || !embedOrigin) return
     if (embedInfo.provider === "youtube") {
       win.postMessage(
         JSON.stringify({ event: "listening", id: 1, channel: "widget" }),
-        "*"
+        embedOrigin
       )
     } else {
-      win.postMessage(JSON.stringify({ method: "addEventListener", value: "play" }), "*")
-      win.postMessage(JSON.stringify({ method: "addEventListener", value: "pause" }), "*")
-      win.postMessage(JSON.stringify({ method: "addEventListener", value: "ended" }), "*")
+      win.postMessage(JSON.stringify({ method: "addEventListener", value: "play" }), embedOrigin)
+      win.postMessage(JSON.stringify({ method: "addEventListener", value: "pause" }), embedOrigin)
+      win.postMessage(JSON.stringify({ method: "addEventListener", value: "ended" }), embedOrigin)
       win.postMessage(
         JSON.stringify({ method: "addEventListener", value: "timeupdate" }),
-        "*"
+        embedOrigin
       )
     }
-  }, [embedInfo])
+  }, [embedInfo, embedOrigin])
 
   // Listen to YouTube / Vimeo postMessage events for currentTime / state changes
   React.useEffect(() => {
-    if (!embedInfo) return
+    if (!embedInfo || !embedOrigin) return
 
     const handleMessage = (event: MessageEvent) => {
-      if (!event.data || typeof event.data !== "string") return
+      const frameWindow = iframeRef.current?.contentWindow
+      if (!frameWindow || event.source !== frameWindow || event.origin !== embedOrigin) return
+
       let msg: Record<string, unknown>
       try {
-        msg = JSON.parse(event.data) as Record<string, unknown>
+        msg = typeof event.data === "string" ? JSON.parse(event.data) : event.data
       } catch {
         return
       }
+      if (typeof msg !== "object" || msg === null) return
 
       if (embedInfo.provider === "youtube") {
         if (msg.event === "infoDelivery" && typeof msg.info === "object" && msg.info !== null) {
           const info = msg.info as { currentTime?: unknown; playerState?: unknown }
-          if (typeof info.currentTime === "number" && Number.isFinite(info.currentTime)) {
-            currentTimeRef.current = info.currentTime
-            setDisplaySec(info.currentTime)
-            onTimeUpdate?.(info.currentTime)
-          }
+          updateCurrentTime(info.currentTime)
           if (info.playerState === 1) {
             setIsPlaying(true)
           } else if (info.playerState === 2) {
             setIsPlaying(false)
-            onSaveProgress({ watchedSec: Math.floor(currentTimeRef.current) })
+            saveProgress()
           } else if (info.playerState === 0) {
             setIsPlaying(false)
-            onSaveProgress({
-              watchedSec: Math.floor(
-                video?.durationSec || currentTimeRef.current
-              ),
-              videoCompleted: true,
-            })
+            saveProgress(true)
           }
         }
       } else if (embedInfo.provider === "vimeo") {
+        if (msg.data && typeof msg.data === "object") {
+          updateCurrentTime((msg.data as { seconds?: unknown }).seconds)
+        }
         if (msg.event === "play") {
           setIsPlaying(true)
         } else if (msg.event === "pause") {
           setIsPlaying(false)
-          onSaveProgress({ watchedSec: Math.floor(currentTimeRef.current) })
+          saveProgress()
         } else if (msg.event === "ended" || msg.event === "finish") {
           setIsPlaying(false)
-          onSaveProgress({
-            watchedSec: Math.floor(video?.durationSec || currentTimeRef.current),
-            videoCompleted: true,
-          })
-        } else if (
-          msg.event === "timeupdate" &&
-          typeof msg.data === "object" &&
-          msg.data !== null
-        ) {
-          const seconds = (msg.data as { seconds?: unknown }).seconds
-          if (typeof seconds === "number" && Number.isFinite(seconds)) {
-            currentTimeRef.current = seconds
-            setDisplaySec(seconds)
-            onTimeUpdate?.(seconds)
-          }
+          saveProgress(true)
         }
       }
     }
 
     window.addEventListener("message", handleMessage)
-    const helloTimer = window.setTimeout(sendSubscribe, 800)
+    const handlePageHide = () => saveProgress()
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") saveProgress()
+    }
+    document.addEventListener("visibilitychange", handleVisibilityChange)
+    window.addEventListener("pagehide", handlePageHide)
 
     return () => {
       window.removeEventListener("message", handleMessage)
-      window.clearTimeout(helloTimer)
+      document.removeEventListener("visibilitychange", handleVisibilityChange)
+      window.removeEventListener("pagehide", handlePageHide)
+      saveProgress()
     }
-  }, [embedInfo, sendSubscribe, video?.durationSec, onSaveProgress, onTimeUpdate])
+  }, [embedInfo, embedOrigin])
 
-  // Periodic save every 10s while playing (and fallback timer increment if postMessage muted)
   React.useEffect(() => {
-    if (!video || !isPlaying) return
-    const timer = window.setInterval(() => {
-      const sec = Math.floor(currentTimeRef.current)
-      if (sec !== lastSavedTimeRef.current) {
-        lastSavedTimeRef.current = sec
-        onSaveProgress({ watchedSec: sec })
-      }
-    }, 10_000)
+    if (!embedOrigin || !isPlaying) return
+    const timer = window.setInterval(() => saveProgress(), 10_000)
     return () => window.clearInterval(timer)
-  }, [video, isPlaying, onSaveProgress])
+  }, [embedOrigin, isPlaying])
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
@@ -336,7 +340,7 @@ export function CourseVideoPlayer({
               <IconCheck size={12} aria-hidden />
               <span>Đã hoàn thành</span>
             </Badge>
-          ) : (
+          ) : canMarkCompleted ? (
             <Button
               type="button"
               variant="outline"
@@ -344,10 +348,7 @@ export function CourseVideoPlayer({
               disabled={isSavingProgress}
               onClick={() =>
                 onSaveProgress({
-                  watchedSec: Math.floor(
-                    Math.max(currentTimeRef.current, video?.durationSec ?? 0)
-                  ),
-                  videoCompleted: true,
+                  watchedSec: Math.floor(currentTimeRef.current),
                   markCompleted: true,
                 })
               }
@@ -356,7 +357,7 @@ export function CourseVideoPlayer({
               <IconCheck data-icon="inline-start" aria-hidden />
               <span>Đánh dấu hoàn thành</span>
             </Button>
-          )}
+          ) : null}
         </div>
 
         <div className="flex items-center gap-2">

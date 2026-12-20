@@ -139,7 +139,7 @@ export function ResourcesStep({
             availableSkills={availableSkills}
             hasWritingSection={availableSkills.includes("writing")}
             isScoreHidden={isScoreHidden}
-            richMedia={richMedia ?? result.richMedia}
+            richMedia={{ ...result.richMedia, ...richMedia }}
             currentTab={currentTab}
             filter={filter}
             onSelectTab={(t) => setActiveTab(t)}

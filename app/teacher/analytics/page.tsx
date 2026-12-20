@@ -219,7 +219,10 @@ export default function TeacherAnalyticsPage() {
             key={selectedClassId}
             analytics={classAnalyticsQuery.data}
             ranking={mergeClassRoster(
-              classDetailQuery.data?.students ?? [],
+              (classDetailQuery.data?.students ?? []).map((student) => ({
+                ...student,
+                email: student.email ?? "",
+              })),
               classAnalyticsQuery.data.students ?? []
             ).sort((a, b) => (b.overall ?? -1) - (a.overall ?? -1))}
             onOpenStudent={setProgressStudent}

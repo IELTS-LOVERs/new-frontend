@@ -9,7 +9,7 @@ export const RECORDING_TIMESLICE_MS = 1000
 export const AUDIO_MIME_PRIORITY = [
   "audio/webm;codecs=opus",
   "audio/ogg;codecs=opus",
-  "audio/mp4;mp4a.40.2",
+  "audio/mp4;codecs=mp4a.40.2",
   "audio/mp4",
 ] as const
 
@@ -175,6 +175,7 @@ export function createSpeakingRecorder({
   }
 
   const discard = async () => {
+    if (recorder) recorder.ondataavailable = null
     if (recorder && recorder.state !== "inactive") {
       try {
         recorder.stop()
@@ -185,6 +186,7 @@ export function createSpeakingRecorder({
     active = false
     chunks.length = 0
     if (persistChunks) {
+      await Promise.allSettled(chunkWritePromises)
       await deleteSpeakingChunks(chunkPrefix)
     }
   }

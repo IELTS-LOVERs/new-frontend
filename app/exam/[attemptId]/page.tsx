@@ -51,7 +51,7 @@ export default function ExamEnginePage() {
   const [retryKey, setRetryKey] = React.useState(0)
   return (
     <RealExamEngine
-      key={retryKey}
+      key={`${params.attemptId}:${retryKey}`}
       attemptId={params.attemptId}
       onRetry={() => setRetryKey((k) => k + 1)}
     />
@@ -214,6 +214,7 @@ function RealExamEngine({
             <SpeakingMockRunner
               attemptId={attemptId}
               exam={c.exam}
+              answers={c.answers}
               onSubmitAttempt={() => c.handleSubmit(true)}
               onQuestionAnswered={(qid, mediaId) => {
                 c.setAnswer(qid, mediaId)

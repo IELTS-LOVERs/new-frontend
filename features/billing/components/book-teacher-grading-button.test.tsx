@@ -238,6 +238,7 @@ describe("BookTeacherGradingButton", () => {
         itemType: "plan",
         itemId: "GRADING_1",
         targetAttemptId: "att-1",
+        targetSkill: "speaking",
       })
     })
 

@@ -2,6 +2,36 @@ import { useAuthStore } from "@/stores/auth.store"
 import { forceLogout, type ForcedLogoutReason } from "@/lib/auth-session"
 import { refreshAccessTokenSingleFlight } from "./refresh"
 import { formatApiError, formatHttpStatusError } from "./error-messages"
+import type { User } from "./types"
+
+const ME_PATH = "/api/users/me"
+let teacherModeSync: { userId: string; task: Promise<void> } | null = null
+
+function syncTeacherMode(userId?: string) {
+  const user = useAuthStore.getState().user
+  if (user?.role !== "teacher" || user.id !== userId || user.teacherProfile?.mode === "grader") {
+    return
+  }
+  if (teacherModeSync?.userId === user.id) return
+
+  const task = (async () => {
+    const { token } = await refreshAccessTokenSingleFlight()
+    if (useAuthStore.getState().user?.id !== user.id) return
+    // The profile endpoint remains available to teachers in either mode.
+    const { data: me } = await apiClient<User>(ME_PATH)
+    const current = useAuthStore.getState()
+    if (current.user?.id === user.id && (!token || current.accessToken === token)) {
+      current.setUser(me)
+    }
+  })()
+    .catch(() => {
+      // Preserve the original permission error if the background sync fails.
+    })
+    .finally(() => {
+      if (teacherModeSync?.task === task) teacherModeSync = null
+    })
+  teacherModeSync = { userId: user.id, task }
+}
 
 export class ApiError extends Error {
   constructor(
@@ -86,6 +116,7 @@ export async function apiClient<T = unknown>(
     "Content-Type": "application/json",
     ...(headers as Record<string, string>),
   }
+  const requestUserId = skipAuth ? undefined : useAuthStore.getState().user?.id
 
   if (!skipAuth) {
     const token = useAuthStore.getState().accessToken
@@ -157,6 +188,9 @@ export async function apiClient<T = unknown>(
     if (!res.ok || json.success === false) {
       const err = json.error || {}
       const code = typeof err.code === "string" && err.code ? err.code : "UNKNOWN_ERROR"
+      if (res.status === 403 && code === "TEACHER_MODE_FORBIDDEN" && normalizedUrl !== ME_PATH) {
+        syncTeacherMode(requestUserId)
+      }
       const message = formatApiError(
         {
           status: res.status,

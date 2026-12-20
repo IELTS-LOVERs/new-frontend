@@ -44,7 +44,7 @@ export interface ClassDetail extends ClassSummary {
   teacher?: { id: string; fullName: string }
   students: Array<{
     id: string
-    email: string
+    email?: string
     fullName: string
     targetBand?: number | null
     phone?: string | null

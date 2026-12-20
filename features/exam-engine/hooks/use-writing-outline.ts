@@ -58,6 +58,114 @@ export interface UseWritingOutlineOptions {
   onSynced?: (outline: WritingOutlineDto) => void
 }
 
+interface OutlineDraft {
+  attemptId: string | null
+  key: string
+  outline: WritingOutlineDto
+  dirty: boolean
+  saving: Promise<void> | null
+  notify?: (status: OutlineSaveStatus) => void
+  onSynced?: (outline: WritingOutlineDto) => void
+}
+
+const pendingDrafts = new Map<string, OutlineDraft>()
+
+function parseUpdatedAtMs(updatedAt: string | undefined): number {
+  if (!updatedAt) return NaN
+  return Date.parse(updatedAt)
+}
+
+function getOrCreateDraft(
+  localDrafts: Map<string, OutlineDraft>,
+  attemptId: string | null,
+  questionId: string | null | undefined,
+  task: 1 | 2
+): OutlineDraft {
+  const key = outlineStorageKey(attemptId ?? "", questionId ?? "")
+  const existing = pendingDrafts.get(key) ?? localDrafts.get(key)
+  if (existing) {
+    existing.attemptId = attemptId
+    return existing
+  }
+  const created: OutlineDraft = {
+    attemptId,
+    key,
+    dirty: false,
+    saving: null,
+    outline: createDefaultWritingOutline(questionId ?? "", task),
+  }
+  localDrafts.set(key, created)
+  return created
+}
+
+async function safeIdbGet<T>(key: string): Promise<T | undefined> {
+  try {
+    return await get<T>(key)
+  } catch {
+    return undefined
+  }
+}
+
+async function safeIdbSet(key: string, value: unknown): Promise<void> {
+  try {
+    await set(key, value)
+  } catch {
+    // Ignore IndexedDB errors (unavailable, quota exceeded, private mode)
+  }
+}
+
+function persistDraft(draft: OutlineDraft) {
+  return safeIdbSet(draft.key, {
+    outline: draft.outline,
+    dirty: draft.dirty,
+    updatedAtMs: parseUpdatedAtMs(draft.outline.updatedAt) || Date.now(),
+  } satisfies StoredOutlineEntry)
+}
+
+function saveDraft(draft: OutlineDraft): Promise<void> {
+  if (draft.saving) return draft.saving
+  const attemptId = draft.attemptId
+  if (!attemptId || !draft.dirty) return Promise.resolve()
+  draft.saving = (async () => {
+    while (draft.dirty) {
+      const sent = draft.outline
+      draft.notify?.("saving")
+      const { questionId, task, task1, task2 } = sent
+      const { outline } = await upsertWritingOutlineApi(attemptId, {
+        questionId,
+        task,
+        task1,
+        task2,
+      })
+      if (draft.outline !== sent) continue
+      draft.outline = outline
+      draft.dirty = false
+      draft.notify?.("saved")
+      draft.onSynced?.(outline)
+      await persistDraft(draft)
+    }
+    if (!draft.dirty) {
+      pendingDrafts.delete(draft.key)
+    }
+  })()
+    .catch((error) => {
+      draft.notify?.("offline")
+      throw error
+    })
+    .finally(() => {
+      draft.saving = null
+    })
+  return draft.saving
+}
+
+export async function flushAttemptWritingOutlines(attemptId: string) {
+  await Promise.all(
+    [...pendingDrafts.values()]
+      .filter((draft) => draft.attemptId === attemptId)
+      .map(saveDraft)
+  )
+}
+
 export function useWritingOutline({
   attemptId,
   questionId,
@@ -66,177 +174,126 @@ export function useWritingOutline({
   enabled = true,
   onSynced,
 }: UseWritingOutlineOptions) {
-  const [outline, setOutline] = React.useState<WritingOutlineDto>(() =>
-    serverOutline ?? createDefaultWritingOutline(questionId ?? "", task)
-  )
-  const [saveStatus, setSaveStatus] = React.useState<OutlineSaveStatus>(
-    serverOutline ? "saved" : "idle"
-  )
+  const latestServer = React.useRef(serverOutline)
+  const synced = React.useRef(onSynced)
+  React.useLayoutEffect(() => {
+    latestServer.current = serverOutline
+    synced.current = onSynced
+  }, [serverOutline, onSynced])
 
-  const dirtyRef = React.useRef(false)
-  const debounceTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
-  const latestOutlineRef = React.useRef<WritingOutlineDto>(outline)
-  const onSyncedRef = React.useRef(onSynced)
+  const localDraftsRef = React.useRef<Map<string, OutlineDraft>>(new Map())
+  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const currentKey = outlineStorageKey(attemptId ?? "", questionId ?? "")
+
+  const [snapshot, setSnapshot] = React.useState<{
+    key: string
+    outline: WritingOutlineDto
+    status: OutlineSaveStatus
+  }>(() => ({
+    key: currentKey,
+    outline: serverOutline ?? createDefaultWritingOutline(questionId ?? "", task),
+    status: serverOutline ? "saved" : "idle",
+  }))
+
+  const [prevKey, setPrevKey] = React.useState(currentKey)
+  if (currentKey !== prevKey) {
+    setPrevKey(currentKey)
+    setSnapshot({
+      key: currentKey,
+      outline: serverOutline ?? createDefaultWritingOutline(questionId ?? "", task),
+      status: serverOutline ? "saved" : "idle",
+    })
+  }
+
+  const flushOutline = React.useCallback(() => {
+    if (!attemptId || !questionId) return Promise.resolve()
+    const draft = getOrCreateDraft(localDraftsRef.current, attemptId, questionId, task)
+    return saveDraft(draft)
+  }, [attemptId, questionId, task])
 
   React.useLayoutEffect(() => {
-    onSyncedRef.current = onSynced
-  }, [onSynced])
-
-  const flushOutline = React.useCallback(async () => {
     if (!enabled || !attemptId || !questionId) return
-    if (!dirtyRef.current) return
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current)
-      debounceTimerRef.current = null
-    }
-
-    const current = latestOutlineRef.current
-    setSaveStatus("saving")
-    try {
-      const payload =
-        current.task === 1
-          ? {
-              questionId,
-              task: 1 as const,
-              task1: current.task1,
-            }
-          : {
-              questionId,
-              task: 2 as const,
-              task2: current.task2,
-            }
-      const res = await upsertWritingOutlineApi(attemptId, payload)
-      dirtyRef.current = false
-      latestOutlineRef.current = res.outline
-      setOutline(res.outline)
-      setSaveStatus("saved")
-      onSyncedRef.current?.(res.outline)
-      await set(outlineStorageKey(attemptId, questionId), {
-        outline: res.outline,
-        dirty: false,
-        updatedAtMs: Date.parse(res.outline.updatedAt) || Date.now(),
-      } satisfies StoredOutlineEntry).catch(() => {})
-    } catch {
-      setSaveStatus("offline")
-    }
-  }, [attemptId, enabled, questionId])
-
-  // Hydrate & reconcile IDB vs server on question/attempt change
-  React.useEffect(() => {
-    if (!enabled || !attemptId || !questionId) return
-    let cancelled = false
-
-    async function hydrate() {
-      let local: StoredOutlineEntry | undefined
-      try {
-        local = await get<StoredOutlineEntry>(
-          outlineStorageKey(attemptId!, questionId!)
-        )
-      } catch {
-        local = undefined
+    let active = true
+    const draft = getOrCreateDraft(localDraftsRef.current, attemptId, questionId, task)
+    const server = latestServer.current
+    const notify = (status: OutlineSaveStatus) => {
+      if (active) {
+        setSnapshot({ key: draft.key, outline: draft.outline, status })
       }
-      if (cancelled) return
+    }
+    draft.notify = notify
+    draft.onSynced = (outline) => {
+      synced.current?.(outline)
+    }
 
-      const serverMs = serverOutline?.updatedAt
-        ? Date.parse(serverOutline.updatedAt) || 0
-        : 0
-      const localMs = local?.updatedAtMs ?? 0
-
-      if (local && local.dirty && localMs >= serverMs) {
-        dirtyRef.current = true
-        latestOutlineRef.current = local.outline
-        setOutline(local.outline)
-        setSaveStatus("saving")
-        void flushOutline()
-      } else if (serverOutline) {
-        dirtyRef.current = false
-        latestOutlineRef.current = serverOutline
-        setOutline(serverOutline)
-        setSaveStatus("saved")
-        await set(outlineStorageKey(attemptId!, questionId!), {
-          outline: serverOutline,
-          dirty: false,
-          updatedAtMs: serverMs || Date.now(),
-        } satisfies StoredOutlineEntry).catch(() => {})
-      } else if (local?.outline) {
-        dirtyRef.current = false
-        latestOutlineRef.current = local.outline
-        setOutline(local.outline)
-        setSaveStatus("saved")
-      } else {
-        const fresh = createDefaultWritingOutline(questionId!, task)
-        dirtyRef.current = false
-        latestOutlineRef.current = fresh
-        setOutline(fresh)
-        setSaveStatus("idle")
+    if (!draft.dirty && server) {
+      const serverUpdatedAtMs = parseUpdatedAtMs(server.updatedAt)
+      const draftUpdatedAtMs = parseUpdatedAtMs(draft.outline.updatedAt) || 0
+      if (!Number.isFinite(serverUpdatedAtMs) || draftUpdatedAtMs <= serverUpdatedAtMs) {
+        draft.outline = server
       }
     }
 
-    void hydrate()
-    return () => {
-      cancelled = true
-    }
-  }, [attemptId, questionId, task, enabled, serverOutline, flushOutline])
+    const beforeHydration = draft.outline
+    notify(draft.dirty ? "saving" : server || parseUpdatedAtMs(draft.outline.updatedAt) > 0 ? "saved" : "idle")
 
-  const updateOutline = React.useCallback(
-    (patch: { task1?: WritingOutlineTask1; task2?: WritingOutlineTask2 }) => {
-      if (!questionId) return
-      const nowIso = new Date().toISOString()
-      const next: WritingOutlineDto = {
-        ...latestOutlineRef.current,
-        questionId,
-        task,
-        ...(task === 1 && patch.task1 !== undefined ? { task1: patch.task1 } : {}),
-        ...(task === 2 && patch.task2 !== undefined ? { task2: patch.task2 } : {}),
-        updatedAt: nowIso,
-      }
-      latestOutlineRef.current = next
-      dirtyRef.current = true
-      setOutline(next)
-      setSaveStatus("saving")
+    void safeIdbGet<StoredOutlineEntry>(draft.key)
+      .then((local) => {
+        if (!active || !local || draft.dirty || draft.outline !== beforeHydration) return
+        const serverUpdatedAtMs = parseUpdatedAtMs(server?.updatedAt)
+        const preferServer =
+          Boolean(server) &&
+          (!local.dirty || local.updatedAtMs < serverUpdatedAtMs) &&
+          (!Number.isFinite(serverUpdatedAtMs) || local.updatedAtMs <= serverUpdatedAtMs)
+        if (preferServer) return
+        draft.outline = local.outline
+        draft.dirty = local.dirty
+        notify(local.dirty ? "saving" : "saved")
+        if (local.dirty) {
+          pendingDrafts.set(draft.key, draft)
+          void saveDraft(draft).catch(() => {})
+        }
+      })
+      .catch(() => {})
 
-      if (attemptId) {
-        void set(outlineStorageKey(attemptId, questionId), {
-          outline: next,
-          dirty: true,
-          updatedAtMs: Date.now(),
-        } satisfies StoredOutlineEntry).catch(() => {})
-      }
-
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current)
-      }
-      debounceTimerRef.current = setTimeout(() => {
-        debounceTimerRef.current = null
-        void flushOutline()
-      }, 2_000)
-    },
-    [attemptId, flushOutline, questionId, task]
-  )
-
-  React.useEffect(() => {
-    if (!enabled || !attemptId || !questionId) return
     const onVisibility = () => {
-      if (document.visibilityState === "hidden" && dirtyRef.current) {
-        void flushOutline()
-      }
+      if (document.visibilityState === "hidden") void saveDraft(draft).catch(() => {})
     }
     document.addEventListener("visibilitychange", onVisibility)
     return () => {
+      active = false
+      draft.notify = undefined
       document.removeEventListener("visibilitychange", onVisibility)
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current)
-        debounceTimerRef.current = null
-      }
-      if (dirtyRef.current) {
-        void flushOutline()
-      }
+      if (timer.current) clearTimeout(timer.current)
+      void saveDraft(draft).catch(() => {})
     }
-  }, [attemptId, enabled, flushOutline, questionId])
+  }, [attemptId, questionId, task, enabled])
+
+  const updateOutline = React.useCallback(
+    (patch: { task1?: WritingOutlineTask1; task2?: WritingOutlineTask2 }) => {
+      if (!enabled || !questionId) return
+      const draft = getOrCreateDraft(localDraftsRef.current, attemptId, questionId, task)
+      draft.outline = {
+        ...draft.outline,
+        ...patch,
+        updatedAt: new Date().toISOString(),
+      }
+      draft.dirty = true
+      draft.notify?.("saving")
+      if (!attemptId) return
+      pendingDrafts.set(draft.key, draft)
+      void persistDraft(draft)
+      if (timer.current) clearTimeout(timer.current)
+      timer.current = setTimeout(() => {
+        void saveDraft(draft).catch(() => {})
+      }, 2000)
+    },
+    [attemptId, questionId, task, enabled]
+  )
 
   return {
-    outline,
-    saveStatus,
+    outline: snapshot.outline,
+    saveStatus: snapshot.status,
     updateOutline,
     flushOutline,
   }

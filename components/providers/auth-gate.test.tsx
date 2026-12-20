@@ -680,6 +680,7 @@ describe("AuthGate", () => {
       "/teacher/media",
       "/teacher/practices",
       "/teacher/analytics",
+      "/teacher/courses/c-1/preview",
       "/teacher/classes/c1/reports",
     ]) {
       mockReplace.mockReset()

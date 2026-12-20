@@ -72,6 +72,7 @@ export interface WritingRevisionController {
     suggestions?: WritingSuggestion[]
     publishedToStudent?: boolean
   }) => Promise<WritingRevision | null>
+  flushRevision: () => Promise<boolean>
   handleDocChange: (nextDoc: SuggestDoc, nextSuggestions: WritingSuggestion[]) => void
   handleResolve: (sid: string, action: "accept" | "reject" | "reopen") => Promise<void>
   handleBulkResolve: (action: "accept" | "reject") => Promise<void>
@@ -124,6 +125,7 @@ export function useWritingRevisionController({
   )
   const [isDirty, setIsDirty] = React.useState(false)
 
+  const inFlight = React.useRef<Promise<WritingRevision | null> | null>(null)
   const dirtyRef = React.useRef(isDirty)
   const docJsonRef = React.useRef(docJson)
   const suggestionsRef = React.useRef(suggestions)
@@ -146,7 +148,12 @@ export function useWritingRevisionController({
     const nextUpdated = serverRevision.updatedAt ?? ""
     const versionChanged = serverRevision.version !== lastServerVersionRef.current
     const updatedChanged = nextUpdated !== lastServerUpdatedRef.current
-    if (!dirtyRef.current || versionChanged || updatedChanged) {
+    if (serverRevision.version < lastServerVersionRef.current || inFlight.current) return
+    if (dirtyRef.current) {
+      if (versionChanged || updatedChanged) setConflictOpen(true)
+      return
+    }
+    if (versionChanged || updatedChanged || docJsonRef.current !== serverRevision.docJson) {
       const nextSuggestions = serverRevision.suggestions ?? []
       docJsonRef.current = serverRevision.docJson
       suggestionsRef.current = nextSuggestions
@@ -159,7 +166,7 @@ export function useWritingRevisionController({
       lastServerVersionRef.current = serverRevision.version
       lastServerUpdatedRef.current = nextUpdated
     }
-  }, [serverRevision])
+  }, [serverRevision, version, updateMutation.isPending])
 
   const author = React.useMemo<SuggestAuthorInfo>(
     () => ({
@@ -170,7 +177,7 @@ export function useWritingRevisionController({
     [user]
   )
 
-  const saveRevision = React.useCallback(
+  const persistRevision = React.useCallback(
     async (override?: {
       docJson?: SuggestDoc
       suggestions?: WritingSuggestion[]
@@ -194,21 +201,23 @@ export function useWritingRevisionController({
           payload: {
             docJson: nextDoc,
             suggestions: nextSuggestions,
-            baseVersion: version,
+            baseVersion: lastServerVersionRef.current,
             publishedToStudent: nextPublished,
           },
         })
         lastServerVersionRef.current = saved.version
         lastServerUpdatedRef.current = saved.updatedAt ?? ""
         const savedSuggestions = saved.suggestions ?? []
-        docJsonRef.current = saved.docJson
-        suggestionsRef.current = savedSuggestions
-        dirtyRef.current = false
         setVersion(saved.version)
-        setDocJson(saved.docJson)
-        setSuggestions(savedSuggestions)
+        if (docJsonRef.current === nextDoc && suggestionsRef.current === nextSuggestions) {
+          docJsonRef.current = saved.docJson
+          suggestionsRef.current = savedSuggestions
+          dirtyRef.current = false
+          setDocJson(saved.docJson)
+          setSuggestions(savedSuggestions)
+          setIsDirty(false)
+        }
         setPublishedToStudent(Boolean(saved.publishedToStudent))
-        setIsDirty(false)
         onRevisionUpdated?.(saved)
         return saved
       } catch (err) {
@@ -226,16 +235,36 @@ export function useWritingRevisionController({
       publishedToStudent,
       updateMutation,
       task,
-      version,
       onRevisionUpdated,
     ]
   )
 
+  const saveRevision = React.useCallback<WritingRevisionController["saveRevision"]>(async (override) => {
+    if (conflictOpen) return null
+    while (inFlight.current) {
+      const saved = await inFlight.current
+      if (!saved || (!dirtyRef.current && !override)) return saved
+    }
+    const saving = persistRevision(override).finally(() => { inFlight.current = null })
+    inFlight.current = saving
+    return saving
+  }, [conflictOpen, persistRevision])
+
+  const flushRevision = React.useCallback(async () => {
+    if (inFlight.current && !(await inFlight.current)) return false
+    while (dirtyRef.current) {
+      if (!(await saveRevision())) return false
+    }
+    return true
+  }, [saveRevision])
+
+  const saveRef = React.useRef(saveRevision)
+  React.useLayoutEffect(() => { saveRef.current = saveRevision }, [saveRevision])
   React.useEffect(() => {
-    if (!enabled || role !== "teacher" || readOnly || !isDirty) return
+    if (!enabled || role !== "teacher" || readOnly || !isDirty || conflictOpen) return
     autosaveTimerRef.current = setTimeout(() => {
       autosaveTimerRef.current = null
-      void saveRevision()
+      void saveRef.current()
     }, AUTOSAVE_DELAY_MS)
     return () => {
       if (autosaveTimerRef.current) {
@@ -243,7 +272,7 @@ export function useWritingRevisionController({
         autosaveTimerRef.current = null
       }
     }
-  }, [enabled, role, readOnly, isDirty, saveRevision])
+  }, [enabled, role, readOnly, isDirty, docJson, suggestions, conflictOpen])
 
   const handleDocChange = React.useCallback(
     (nextDoc: SuggestDoc, nextSuggestions: WritingSuggestion[]) => {
@@ -351,7 +380,9 @@ export function useWritingRevisionController({
     const nextPublished = !publishedToStudent
     setPublishedToStudent(nextPublished)
     const saved = await saveRevision({ publishedToStudent: nextPublished })
-    if (saved) {
+    if (!saved) {
+      setPublishedToStudent(!nextPublished)
+    } else {
       toast.success(
         nextPublished
           ? "Đã gửi bài sửa cho học viên."
@@ -361,11 +392,14 @@ export function useWritingRevisionController({
   }, [role, readOnly, publishedToStudent, saveRevision])
 
   const handleReloadAfterConflict = React.useCallback(async () => {
-    setConflictOpen(false)
-    setIsDirty(false)
     const result = await revisionsQuery.refetch()
     const fresh = task === 1 ? result.data?.task1 : result.data?.task2
     if (fresh) {
+      dirtyRef.current = false
+      docJsonRef.current = fresh.docJson
+      suggestionsRef.current = fresh.suggestions ?? []
+      setConflictOpen(false)
+      setIsDirty(false)
       lastServerVersionRef.current = fresh.version
       lastServerUpdatedRef.current = fresh.updatedAt ?? ""
       setDocJson(fresh.docJson)
@@ -396,6 +430,7 @@ export function useWritingRevisionController({
     publishedToStudent,
     isDirty,
     isSaving: updateMutation.isPending,
+    flushRevision,
     fallbackText: serverRevision?.baseText ?? fallbackStudentContent,
     saveRevision,
     handleDocChange,

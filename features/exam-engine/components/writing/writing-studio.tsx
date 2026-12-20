@@ -190,8 +190,8 @@ export function WritingStudio({
   const blockClipboard = writingDiscipline?.blockClipboard ?? true
   useClipboardGuard(
     blockClipboard,
-    () => {
-      telemetry.recordBlockedPaste()
+    (action) => {
+      if (action === "PASTE" || action === "DROP") telemetry.recordBlockedPaste()
     },
     {
       targetRef: editorContainerRef,

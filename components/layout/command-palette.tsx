@@ -264,10 +264,11 @@ export function CommandPalette({
   const [query, setQuery] = React.useState("")
 
   const isAdmin = user?.role === "admin"
-  const canAccessTeacherTools = isTeacher && (isAdmin || user?.role === "teacher")
+  const isGrader = isTeacher && user?.role === "teacher" && user.teacherProfile?.mode === "grader"
+  const canAccessTeacherTools = isTeacher && (isAdmin || user?.role === "teacher") && !isGrader
   const isDark = resolvedTheme === "dark"
 
-  const classesQuery = useClassesQuery(open && canAccessTeacherTools)
+  const classesQuery = useClassesQuery(open && (canAccessTeacherTools || isGrader))
   const examsQuery = useExamsQuery({ limit: 50 }, open && canAccessTeacherTools)
 
   const realClasses = React.useMemo(() => classesQuery.data ?? [], [classesQuery.data])
@@ -313,6 +314,14 @@ export function CommandPalette({
 
   const allItems = React.useMemo(() => {
     if (isAdmin && !isTeacher) return [...ADMIN_PAGES, themeAction]
+    if (isGrader) {
+      return [
+        ...QUICK_ACTIONS.filter((item) => item.id === "qa-grade"),
+        ...TEACHER_PAGES.filter((item) => ["t-submissions", "t-classes", "t-students", "t-settings"].includes(item.id)),
+        ...classItems,
+        themeAction,
+      ]
+    }
     if (canAccessTeacherTools) {
       return [
         ...(isAdmin ? ADMIN_PAGES : []),
@@ -324,7 +333,7 @@ export function CommandPalette({
       ]
     }
     return [...STUDENT_PAGES, themeAction]
-  }, [isAdmin, isTeacher, canAccessTeacherTools, classItems, examItems, themeAction])
+  }, [isAdmin, isTeacher, isGrader, canAccessTeacherTools, classItems, examItems, themeAction])
 
   const [prevOpen, setPrevOpen] = React.useState(open)
   if (open !== prevOpen) {

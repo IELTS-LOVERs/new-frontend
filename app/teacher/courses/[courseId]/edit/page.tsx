@@ -73,9 +73,9 @@ export default function TeacherCourseEditPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" asChild>
-              <Link href={`/student/courses/${course.slug}`}>
+              <Link href={`/teacher/courses/${courseId}/preview`}>
                 <IconExternalLink data-icon="inline-start" aria-hidden />
-                <span>Xem trang học viên</span>
+                <span>Xem trước trang học viên</span>
               </Link>
             </Button>
             <Button variant="outline" size="sm" asChild>

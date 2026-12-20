@@ -107,7 +107,7 @@ describe("CourseVideoPlayer", () => {
     expect(updatedIframe.getAttribute("src")).toContain("start=45")
   })
 
-  it("calls sendSubscribe inside iframe onLoad in addition to the fallback timer", () => {
+  it("calls sendSubscribe and applyPlaybackRate inside iframe onLoad with strict embedOrigin", () => {
     const postMessageSpy = vi.fn()
     render(
       <CourseVideoPlayer
@@ -138,14 +138,11 @@ describe("CourseVideoPlayer", () => {
 
     expect(postMessageSpy).toHaveBeenCalledWith(
       JSON.stringify({ event: "listening", id: 1, channel: "widget" }),
-      "*"
+      "https://www.youtube-nocookie.com"
     )
-
-    postMessageSpy.mockClear()
-    vi.advanceTimersByTime(800)
     expect(postMessageSpy).toHaveBeenCalledWith(
-      JSON.stringify({ event: "listening", id: 1, channel: "widget" }),
-      "*"
+      JSON.stringify({ event: "command", func: "setPlaybackRate", args: [1] }),
+      "https://www.youtube-nocookie.com"
     )
   })
 

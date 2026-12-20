@@ -1,9 +1,12 @@
 import {
   deleteSpeakingChunks,
   deleteSpeakingUploadItem,
+  listSpeakingChunkPrefixes,
+  loadSpeakingChunks,
   loadSpeakingUploadItems,
   saveSpeakingUploadItem,
 } from "@/features/exam-engine/lib/idb"
+import { ApiError } from "@/lib/api/client"
 import { formatApiError } from "@/lib/api/error-messages"
 import {
   confirmSpeakingRecordingApi,
@@ -14,6 +17,7 @@ import type {
   SpeakingRecordingMimeType,
   SpeechActivitySegment,
 } from "@/lib/api/types"
+import { normalizeBaseAudioMime, RECORDING_TIMESLICE_MS } from "./recorder"
 
 export interface QueuedSpeakingUpload {
   id: string
@@ -30,6 +34,11 @@ export interface QueuedSpeakingUpload {
   nextRetryAt: number
   lastError?: string
   createdAt: number
+  recordingId?: string
+  uploadUrl?: string
+  uploadExpiresAt?: number
+  putSucceeded?: boolean
+  terminal?: boolean
 }
 
 export interface EnqueueSpeakingUploadInput {
@@ -55,6 +64,7 @@ export interface UploadQueueSnapshot {
 export interface FlushUploadResult {
   pendingCount: number
   timedOut: boolean
+  failedCount: number
 }
 
 export function computeBackoffMs(
@@ -71,15 +81,32 @@ export interface UploadQueueManagerOptions {
   addOnlineListener?: (cb: () => void) => () => void
   baseBackoffMs?: number
   maxBackoffMs?: number
-  onConfirmed?: (recording: SpeakingRecording) => void
+  onConfirmed?: (recording: SpeakingRecording, attemptId: string) => void
   onChange?: (snapshot: UploadQueueSnapshot) => void
 }
 
 function makeUploadId(input: EnqueueSpeakingUploadInput): string {
+  if (input.chunkPrefix) return input.chunkPrefix
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return `${input.attemptId}:${input.questionId}:${input.take}:${crypto.randomUUID()}`
   }
   return `${input.attemptId}:${input.questionId}:${input.take}:${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+}
+
+export function getUploadQueueSnapshot(items: QueuedSpeakingUpload[], uploading: boolean): UploadQueueSnapshot {
+  const pendingCount = items.filter((item) => !item.terminal).length
+  return {
+    pendingCount,
+    uploading: uploading && pendingCount > 0,
+    failedCount: items.filter((item) => item.attempts > 0).length,
+    lastError: items.findLast((item) => item.lastError)?.lastError ?? null,
+    items,
+  }
+}
+
+function isPermanentUploadError(error: unknown): boolean {
+  return error instanceof ApiError && error.status >= 400 && error.status < 500 &&
+    ![401, 408, 425, 429].includes(error.status) && error.code !== "MEDIA_NOT_UPLOADED"
 }
 
 export function createUploadQueueManager(options: UploadQueueManagerOptions = {}) {
@@ -92,10 +119,11 @@ export function createUploadQueueManager(options: UploadQueueManagerOptions = {}
   let uploading = false
   let disposed = false
   let retryTimer: ReturnType<typeof setTimeout> | null = null
-  let lastError: string | null = null
   let processingPromise: Promise<void> | null = null
+  let retryAt: number | null = null
+  const recoveries = new Map<string, Promise<void>>()
   const listeners = new Set<(snapshot: UploadQueueSnapshot) => void>()
-  const confirmedListeners = new Set<(recording: SpeakingRecording) => void>()
+  const confirmedListeners = new Set<(recording: SpeakingRecording, attemptId: string) => void>()
 
   if (options.onChange) {
     listeners.add(options.onChange)
@@ -104,54 +132,62 @@ export function createUploadQueueManager(options: UploadQueueManagerOptions = {}
     confirmedListeners.add(options.onConfirmed)
   }
 
-  const notify = async (attemptId?: string) => {
-    const items = await loadSpeakingUploadItems<QueuedSpeakingUpload>(attemptId)
-    const snapshot: UploadQueueSnapshot = {
-      pendingCount: items.length,
-      uploading,
-      failedCount: items.filter((i) => i.attempts > 0).length,
-      lastError,
-      items,
-    }
+  const getSnapshot = async (attemptId?: string) =>
+    getUploadQueueSnapshot(await loadSpeakingUploadItems<QueuedSpeakingUpload>(attemptId), uploading)
+
+  const notify = async () => {
+    const snapshot = await getSnapshot()
     for (const cb of listeners) {
       cb(snapshot)
     }
     return snapshot
   }
 
-  const scheduleRetry = (delayMs: number) => {
-    if (disposed) return
+  const scheduleRetry = (nextRetryAt: number) => {
+    if (disposed || (retryAt !== null && retryAt <= nextRetryAt)) return
     if (retryTimer) clearTimeout(retryTimer)
+    retryAt = nextRetryAt
     retryTimer = setTimeout(() => {
       retryTimer = null
+      retryAt = null
       void processAll()
-    }, delayMs)
+    }, Math.max(20, nextRetryAt - Date.now()))
   }
 
-  const processSingle = async (item: QueuedSpeakingUpload): Promise<boolean> => {
+  const processSingle = async (item: QueuedSpeakingUpload): Promise<void> => {
+    let checkingExpiredUpload = false
     try {
-      const presign = await presignSpeakingRecordingApi(item.attemptId, {
-        questionId: item.questionId,
-        mimeType: item.mimeType,
-        size: item.blob.size,
-        durationMs: item.durationMs,
-      })
+      let { recordingId, uploadUrl } = item
+      if (!recordingId || !uploadUrl) {
+        const presign = await presignSpeakingRecordingApi(item.attemptId, {
+          questionId: item.questionId,
+          mimeType: item.mimeType,
+          size: item.blob.size,
+          durationMs: item.durationMs,
+        })
+        recordingId = presign.recordingId
+        uploadUrl = presign.uploadUrl
+        item = { ...item, recordingId, uploadUrl, uploadExpiresAt: Date.now() + presign.expiresIn * 1000 }
+        await saveSpeakingUploadItem(item)
+      }
 
-      const putRes = await fetch(presign.uploadUrl, {
-        method: "PUT",
-        headers: {
-          "Content-Type": item.mimeType,
-        },
-        body: item.blob,
-      })
-
-      if (!putRes.ok) {
-        throw new Error(`Tải tệp ghi âm thất bại (HTTP ${putRes.status}).`)
+      checkingExpiredUpload = !item.putSucceeded && Date.now() >= (item.uploadExpiresAt ?? Infinity)
+      if (!item.putSucceeded && !checkingExpiredUpload) {
+        const putRes = await fetch(uploadUrl, {
+          method: "PUT",
+          headers: { "Content-Type": item.mimeType },
+          body: item.blob,
+        })
+        if (!putRes.ok) {
+          throw new Error(`Tải tệp ghi âm thất bại (HTTP ${putRes.status}).`)
+        }
+        item = { ...item, putSucceeded: true }
+        await saveSpeakingUploadItem(item)
       }
 
       const confirmed = await confirmSpeakingRecordingApi(
         item.attemptId,
-        presign.recordingId,
+        recordingId,
         {
           durationMs: item.durationMs,
           speechActivity: item.speechActivity,
@@ -159,72 +195,59 @@ export function createUploadQueueManager(options: UploadQueueManagerOptions = {}
         }
       )
 
-      await deleteSpeakingUploadItem(item.id)
       if (item.chunkPrefix) {
         await deleteSpeakingChunks(item.chunkPrefix)
       }
-      lastError = null
+      await deleteSpeakingUploadItem(item.id)
       for (const cb of confirmedListeners) {
-        cb(confirmed.recording)
+        cb(confirmed.recording, item.attemptId)
       }
-      return true
     } catch (err) {
       const message = formatApiError(err, "Không thể tải bản ghi lên máy chủ.")
-      const nextAttempts = item.attempts + 1
-      const backoff = computeBackoffMs(item.attempts, baseBackoffMs, maxBackoffMs)
-      const updated: QueuedSpeakingUpload = {
-        ...item,
-        attempts: nextAttempts,
-        nextRetryAt: Date.now() + backoff,
-        lastError: message,
+      if (err instanceof ApiError && err.code === "MEDIA_NOT_UPLOADED") {
+        item = checkingExpiredUpload
+          ? { ...item, recordingId: undefined, uploadUrl: undefined, uploadExpiresAt: undefined, putSucceeded: false }
+          : { ...item, putSucceeded: false }
       }
-      lastError = message
-      await saveSpeakingUploadItem(updated)
-      return false
+      await saveSpeakingUploadItem({
+        ...item,
+        attempts: item.attempts + 1,
+        nextRetryAt: Date.now() + computeBackoffMs(item.attempts, baseBackoffMs, maxBackoffMs),
+        lastError: message,
+        terminal: isPermanentUploadError(err),
+      })
     }
   }
 
-  const processAll = async (forceNow = false): Promise<void> => {
+  const processAll = async (forceNow = false, attemptId?: string): Promise<void> => {
     if (disposed || !isOnline()) return
-    if (processingPromise) return processingPromise
+    if (processingPromise) {
+      await processingPromise
+      return processAll(forceNow, attemptId)
+    }
 
     processingPromise = (async () => {
       uploading = true
-      await notify()
       try {
-        while (!disposed && isOnline()) {
-          const items = await loadSpeakingUploadItems<QueuedSpeakingUpload>()
-          if (items.length === 0) break
-
-          const now = Date.now()
-          const readyItem = forceNow
-            ? items[0]
-            : items.find((i) => i.nextRetryAt <= now)
-
-          if (!readyItem) {
-            const soonest = Math.min(...items.map((i) => i.nextRetryAt))
-            scheduleRetry(Math.max(20, soonest - now))
-            break
-          }
-
-          const ok = await processSingle(readyItem)
-          await notify()
-          if (!ok) {
-            if (!forceNow) {
-              const delay = computeBackoffMs(
-                readyItem.attempts,
-                baseBackoffMs,
-                maxBackoffMs
-              )
-              scheduleRetry(delay)
-            }
-            break
+        const { items } = await notify()
+        const now = Date.now()
+        for (const item of items.sort((a, b) => a.createdAt - b.createdAt)) {
+          if (disposed || !isOnline()) break
+          if (!item.terminal && (!attemptId || item.attemptId === attemptId) &&
+              (forceNow || item.nextRetryAt <= now)) {
+            await processSingle(item)
           }
         }
       } finally {
         uploading = false
-        await notify()
-        processingPromise = null
+        try {
+          const { items } = await notify()
+          for (const item of items) {
+            if (!item.terminal) scheduleRetry(item.nextRetryAt)
+          }
+        } finally {
+          processingPromise = null
+        }
       }
     })()
 
@@ -245,7 +268,7 @@ export function createUploadQueueManager(options: UploadQueueManagerOptions = {}
         })()
       : () => {})
 
-  const enqueue = async (input: EnqueueSpeakingUploadInput): Promise<QueuedSpeakingUpload> => {
+  const persistUpload = async (input: EnqueueSpeakingUploadInput): Promise<QueuedSpeakingUpload> => {
     const item: QueuedSpeakingUpload = {
       id: makeUploadId(input),
       attemptId: input.attemptId,
@@ -262,11 +285,50 @@ export function createUploadQueueManager(options: UploadQueueManagerOptions = {}
       createdAt: Date.now(),
     }
     await saveSpeakingUploadItem(item)
-    await notify(input.attemptId)
-    if (isOnline()) {
-      void processAll(true)
-    }
     return item
+  }
+
+  const enqueue = async (input: EnqueueSpeakingUploadInput): Promise<QueuedSpeakingUpload> => {
+    const item = await persistUpload(input)
+    await notify()
+    void processAll(false, input.attemptId)
+    return item
+  }
+
+  const recoverChunks = (attemptId: string, answeredQuestionIds: ReadonlySet<string>): Promise<void> => {
+    const existing = recoveries.get(attemptId)
+    if (existing) return existing
+
+    const recovery = (async () => {
+      const prefixes = await listSpeakingChunkPrefixes(attemptId)
+      const queued = await loadSpeakingUploadItems<QueuedSpeakingUpload>(attemptId)
+      const queuedPrefixes = new Set(queued.map((item) => item.chunkPrefix))
+      for (const prefix of prefixes) {
+        if (queuedPrefixes.has(prefix)) continue
+        const [, , questionId, rawTake] = prefix.split(":")
+        if (answeredQuestionIds.has(questionId)) {
+          await deleteSpeakingChunks(prefix)
+          continue
+        }
+        const chunks = await loadSpeakingChunks(prefix)
+        if (!chunks.length) continue
+        const mimeType = normalizeBaseAudioMime(chunks[0].type)
+        await persistUpload({
+          attemptId,
+          questionId,
+          take: Number(rawTake),
+          mimeType,
+          durationMs: chunks.length * RECORDING_TIMESLICE_MS,
+          speechActivity: [],
+          blob: new Blob(chunks, { type: mimeType }),
+          chunkPrefix: prefix,
+        })
+      }
+      await notify()
+    })().finally(() => recoveries.delete(attemptId))
+
+    recoveries.set(attemptId, recovery)
+    return recovery
   }
 
   const flush = async (
@@ -274,21 +336,17 @@ export function createUploadQueueManager(options: UploadQueueManagerOptions = {}
     timeoutMs = 60_000
   ): Promise<FlushUploadResult> => {
     const deadline = Date.now() + timeoutMs
-    while (Date.now() < deadline && !disposed) {
-      if (isOnline()) {
-        await processAll(true)
-      }
-      const remaining = await loadSpeakingUploadItems<QueuedSpeakingUpload>(attemptId)
-      if (remaining.length === 0) {
-        return { pendingCount: 0, timedOut: false }
-      }
+    void processAll(false, attemptId)
+    let snapshot = await getSnapshot(attemptId)
+    while (snapshot.pendingCount > 0 && Date.now() < deadline && !disposed) {
       const waitMs = Math.min(250, Math.max(10, deadline - Date.now()))
       await new Promise((r) => setTimeout(r, waitMs))
+      snapshot = await getSnapshot(attemptId)
     }
-    const remaining = await loadSpeakingUploadItems<QueuedSpeakingUpload>(attemptId)
     return {
-      pendingCount: remaining.length,
-      timedOut: remaining.length > 0,
+      pendingCount: snapshot.pendingCount,
+      timedOut: snapshot.pendingCount > 0,
+      failedCount: snapshot.items.filter((item) => item.terminal).length,
     }
   }
 
@@ -299,21 +357,10 @@ export function createUploadQueueManager(options: UploadQueueManagerOptions = {}
     }
   }
 
-  const subscribeConfirmed = (cb: (recording: SpeakingRecording) => void) => {
+  const subscribeConfirmed = (cb: (recording: SpeakingRecording, attemptId: string) => void) => {
     confirmedListeners.add(cb)
     return () => {
       confirmedListeners.delete(cb)
-    }
-  }
-
-  const getSnapshot = async (attemptId?: string): Promise<UploadQueueSnapshot> => {
-    const items = await loadSpeakingUploadItems<QueuedSpeakingUpload>(attemptId)
-    return {
-      pendingCount: items.length,
-      uploading,
-      failedCount: items.filter((i) => i.attempts > 0).length,
-      lastError,
-      items,
     }
   }
 
@@ -330,8 +377,9 @@ export function createUploadQueueManager(options: UploadQueueManagerOptions = {}
 
   return {
     enqueue,
-    processNext: () => processAll(false),
-    retryAll: () => processAll(true),
+    recoverChunks,
+    processNext: (attemptId?: string) => processAll(false, attemptId),
+    retryAll: (attemptId?: string) => processAll(true, attemptId),
     flush,
     subscribe,
     subscribeConfirmed,

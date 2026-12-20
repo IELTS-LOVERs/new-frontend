@@ -189,8 +189,10 @@ export function VietQrCheckoutDialog({
         queryKey: queryKeys.billing.gradingRequests(activeOrder.targetAttemptId),
       })
     }
-    if (activeOrder.itemType === "course") {
-      void queryClient.invalidateQueries({ queryKey: ["courses"] })
+    void queryClient.invalidateQueries({ queryKey: queryKeys.courses.all })
+    if (activeOrder.itemType === "plan") {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.lesson.all })
     }
     onPaid?.(activeOrder)
   }, [open, activeOrder, syncAuth, queryClient, onPaid])

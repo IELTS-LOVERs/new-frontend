@@ -104,6 +104,10 @@ export function useSubmitAttemptMutation() {
       queryClient.invalidateQueries({ queryKey: queryKeys.practice.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.attempts.result(attemptId) })
       queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.placement.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.studyPlan.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.courses.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.lesson.all })
     },
   })
 }

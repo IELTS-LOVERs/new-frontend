@@ -158,7 +158,7 @@ describe("WritingStudio", () => {
     editor.setSelectionRange(10, 10)
     fireEvent.select(editor)
     fireEvent.click(screen.getByRole("button", { name: /Chèn/i }))
-    expect(editor.value).toContain("witness a sharp surge")
+    expect(editor.value).toBe("The chart witness a sharp surge")
 
     // Chặn paste trong vùng editor
     const pasteEvent = new Event("paste", { cancelable: true, bubbles: true })

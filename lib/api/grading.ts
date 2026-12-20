@@ -91,6 +91,7 @@ export async function gradeWritingApi(payload: GradeWritingPayload): Promise<Gra
 }
 
 export interface AcquireGradingClaimPayload {
+  forceTakeOver?: boolean
   attemptId: string
   kind?: GradingClaimKind
 }
@@ -105,7 +106,7 @@ export async function acquireGradingClaimApi(
 ): Promise<AcquireGradingClaimResult> {
   const { data } = await apiClient<AcquireGradingClaimResult>("/api/grading/claims", {
     method: "POST",
-    body: JSON.stringify({ attemptId: payload.attemptId, kind: payload.kind ?? "writing" }),
+    body: JSON.stringify({ ...payload, kind: payload.kind ?? "writing" }),
   })
   return data
 }

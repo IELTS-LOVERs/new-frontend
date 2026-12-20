@@ -46,12 +46,10 @@ export function AiRequestButton({
   onScrollToResult,
   className,
 }: AiRequestButtonProps) {
-  const isQuotaExhausted = Boolean(
-    quota &&
-      quota.tier !== "STAFF" &&
-      quota.daily.limit !== null &&
-      quota.daily.used >= quota.daily.limit
-  )
+  const monthlyExhausted = Boolean(quota && quota.tier !== "STAFF" &&
+    quota.monthly.limit !== null && quota.monthly.used >= quota.monthly.limit)
+  const isQuotaExhausted = monthlyExhausted || Boolean(quota && quota.tier !== "STAFF" &&
+    quota.daily.limit !== null && quota.daily.used >= quota.daily.limit)
 
   const status = job?.status
 
@@ -173,7 +171,9 @@ export function AiRequestButton({
           </span>
         </TooltipTrigger>
         <TooltipContent side="bottom">
-          Đã hết lượt hôm nay · Hạn mức đặt lại lúc 00:00 (giờ Việt Nam)
+          {monthlyExhausted
+            ? "Đã hết lượt trong tháng này"
+            : "Đã hết lượt hôm nay · Hạn mức đặt lại lúc 00:00 (giờ Việt Nam)"}
         </TooltipContent>
       </Tooltip>
     )

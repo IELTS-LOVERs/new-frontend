@@ -204,9 +204,8 @@ export function GradingWorkspace({
   const handleTakeOverClaim = React.useCallback(async () => {
     setIsClaimBusy(true)
     try {
-      await releaseClaimMutation.mutateAsync({ attemptId, kind: "writing" })
       releasedRef.current = false
-      const res = await acquireClaimMutation.mutateAsync({ attemptId, kind: "writing" })
+      const res = await acquireClaimMutation.mutateAsync({ attemptId, kind: "writing", forceTakeOver: true })
       setClaimState({ ...res.claim, heldByMe: res.heldByMe })
       setClaimError(null)
       toast.success("Đã tiếp quản quyền chấm bài.")
@@ -217,7 +216,7 @@ export function GradingWorkspace({
     } finally {
       setIsClaimBusy(false)
     }
-  }, [acquireClaimMutation, attemptId, releaseClaimMutation])
+  }, [acquireClaimMutation, attemptId])
 
   const [activeTask, setActiveTask] = React.useState<"task1" | "task2">("task1")
   const [rightTab, setRightTab] = React.useState<"rubric" | "suggestions" | "ai">("rubric")
@@ -298,10 +297,17 @@ export function GradingWorkspace({
   )
 
   const doSubmit = React.useCallback(
-    (next: boolean) => {
+    async (next: boolean) => {
       if (isForeignClaim) {
         toast.error("Bài làm đang được chấm bởi giáo viên khác.")
         return
+      }
+      if (task1RevisionController.isDirty || task1RevisionController.isSaving ||
+          task2RevisionController.isDirty || task2RevisionController.isSaving) {
+        const saved = await Promise.all([
+          task1RevisionController.flushRevision(), task2RevisionController.flushRevision(),
+        ])
+        if (saved.includes(false)) return
       }
       const task1Rubric = getCriterionPayload(draft.task1Criteria)
       const task2Rubric = getCriterionPayload(draft.task2Criteria)
@@ -392,6 +398,8 @@ export function GradingWorkspace({
     },
     [
       isForeignClaim,
+      task1RevisionController,
+      task2RevisionController,
       data.existingReview?.task1?.criteriaComments,
       data.existingReview?.task2?.criteriaComments,
       data.student.fullName,

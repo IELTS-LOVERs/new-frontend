@@ -46,9 +46,11 @@ describe("HighlightTooltip inline dictionary button", () => {
   })
 
   it("renders 'Tra nghĩa' when InlineLookupProvider enabled=true and opens lookup for tooltip text", () => {
+    const dismiss = vi.fn()
     render(
       <InlineLookupProvider enabled={true}>
         <HighlightTooltip
+          onDismissTooltip={dismiss}
           tooltip={sampleTooltip}
           onAddNote={vi.fn()}
           onHighlight={vi.fn()}
@@ -59,6 +61,7 @@ describe("HighlightTooltip inline dictionary button", () => {
     const lookupBtn = screen.getByRole("button", { name: /Tra nghĩa/i })
     expect(lookupBtn).toBeInTheDocument()
     fireEvent.click(lookupBtn)
+    expect(dismiss).toHaveBeenCalledOnce()
 
     expect(screen.getByTestId("mock-dict-popup")).toHaveTextContent("ubiquitous")
   })

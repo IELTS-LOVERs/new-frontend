@@ -117,6 +117,7 @@ export const ERROR_CODE_VI_MAP: Record<string, string> = {
   GOOGLE_AUTH_NOT_CONFIGURED: "Đăng nhập bằng Google hiện chưa được cấu hình trên hệ thống.",
   GOOGLE_TOKEN_INVALID: "Phiên xác thực Google không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.",
   GOOGLE_EMAIL_UNVERIFIED: "Tài khoản Google của bạn chưa xác minh email.",
+  GOOGLE_ACCOUNT_MISMATCH: "Tài khoản Google này không khớp với tài khoản đã liên kết.",
   NOTIFICATION_NOT_FOUND: "Không tìm thấy thông báo.",
   GRADING_CLAIMED_BY_OTHER: "Bài làm này hiện đang được một giáo viên khác giữ quyền chấm.",
 

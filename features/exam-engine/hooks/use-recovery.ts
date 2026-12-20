@@ -23,9 +23,13 @@ export function useExamRecovery(attemptId: string | null) {
   const setAnswer = useExamSessionStore((s) => s.setAnswer)
   const setActiveSectionIndex = useExamSessionStore((s) => s.setActiveSectionIndex)
 
-  const [status, setStatus] = React.useState<"loading" | "done" | "error" | "finished">("loading")
-  const [error, setError] = React.useState<string | null>(null)
-  const [needsGesture, setNeedsGesture] = React.useState(false)
+  const [recovery, setRecovery] = React.useState<{
+    attemptId: string
+    status: "done" | "error" | "finished"
+    error?: string
+    needsGesture?: boolean
+  } | null>(null)
+  const currentRecovery = recovery?.attemptId === attemptId ? recovery : null
 
   React.useEffect(() => {
     if (!attemptId) return
@@ -46,9 +50,15 @@ export function useExamRecovery(attemptId: string | null) {
         if (cancelled) return
 
         if (server.status === "submitted" || server.status === "expired") {
+          if (server.exam?.sections?.some((sec) => sec.skill === "speaking")) {
+            void getSharedUploadQueueManager()
+              .processNext(attemptId!)
+              .catch(() => {})
+          }
           await clearAttemptSnapshot(attemptId!)
+          if (cancelled) return
           useExamSessionStore.getState().reset()
-          setStatus("finished")
+          setRecovery({ attemptId: attemptId!, status: "finished" })
           setPhase("finished")
           return
         }
@@ -86,7 +96,13 @@ export function useExamRecovery(attemptId: string | null) {
 
         // Resume any pending Speaking recording uploads persisted in IDB
         if (server.exam?.sections?.some((sec) => sec.skill === "speaking")) {
-          void getSharedUploadQueueManager().processNext()
+          const queue = getSharedUploadQueueManager()
+          const answered = new Set(
+            isPractice ? [] : server.answers.filter((answer) => answer.value.trim()).map((answer) => answer.questionId)
+          )
+          await queue.recoverChunks(attemptId!, answered)
+          if (cancelled) return
+          void queue.processNext(attemptId!).catch(() => {})
         }
 
         // Reload / Interruption event (chỉ kích hoạt với đề thi mock)
@@ -107,18 +123,16 @@ export function useExamRecovery(attemptId: string | null) {
         sessionStorage.setItem(`exam-session:${attemptId}`, "1")
 
         // Fullscreen cần user gesture sau F5 (chỉ kích hoạt với đề thi mock; practice không khóa fullscreen)
-        if (!isPractice && !document.fullscreenElement) {
-          setNeedsGesture(true)
-          setPhase("resumeGate")
-        } else {
-          setPhase("active")
-        }
-
-        setStatus("done")
+        const needsGesture = !isPractice && !document.fullscreenElement
+        setPhase(needsGesture ? "resumeGate" : "active")
+        setRecovery({ attemptId: attemptId!, status: "done", needsGesture })
       } catch (err) {
         if (cancelled) return
-        setStatus("error")
-        setError(formatApiError(err, "Không thể khôi phục bài làm."))
+        setRecovery({
+          attemptId: attemptId!,
+          status: "error",
+          error: formatApiError(err, "Không thể khôi phục bài làm."),
+        })
       }
     }
 
@@ -133,9 +147,14 @@ export function useExamRecovery(attemptId: string | null) {
     if (!isPractice) {
       void requestFullscreenSafe("exam-resume")
     }
-    setNeedsGesture(false)
+    setRecovery((state) => state && { ...state, needsGesture: false })
     setPhase("active")
   }, [setPhase])
 
-  return { status, error, needsGesture, confirmResume }
+  return {
+    status: currentRecovery?.status ?? "loading",
+    error: currentRecovery?.error ?? null,
+    needsGesture: currentRecovery?.needsGesture ?? false,
+    confirmResume,
+  }
 }

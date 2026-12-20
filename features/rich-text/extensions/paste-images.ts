@@ -2,6 +2,7 @@ import type { Editor } from "@tiptap/react"
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model"
 import { toast } from "sonner"
 
+import { deleteMediaApi } from "@/lib/api/media"
 import { uploadEditorImage, type UploadedEditorImage } from "../upload-editor-image"
 
 export const MAX_PASTED_IMAGES = 15
@@ -236,22 +237,22 @@ export async function runEditorImageUploadBatch(
       try {
         const result = await uploader(entry.file)
         retryStore.delete(entry.uploadId)
-        updateImageNodeByUploadId(editor, entry.uploadId, {
+        const attached = updateImageNodeByUploadId(editor, entry.uploadId, {
           mediaId: result.mediaId,
           src: result.previewUrl,
           uploading: false,
           error: null,
           uploadId: null,
         })
-        if (entry.objectUrlToRevoke && typeof URL !== "undefined") {
-          URL.revokeObjectURL(entry.objectUrlToRevoke)
-        }
+        if (!attached) await deleteMediaApi(result.mediaId).catch(() => {})
       } catch {
-        retryStore.set(entry.uploadId, entry.file)
-        updateImageNodeByUploadId(editor, entry.uploadId, {
+        const attached = updateImageNodeByUploadId(editor, entry.uploadId, {
           uploading: false,
           error: "Tải ảnh thất bại — bấm để thử lại",
         })
+        if (attached) retryStore.set(entry.uploadId, entry.file)
+      } finally {
+        if (entry.objectUrlToRevoke) URL.revokeObjectURL(entry.objectUrlToRevoke)
       }
     }),
     UPLOAD_CONCURRENCY

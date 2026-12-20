@@ -124,7 +124,7 @@ export default function TeacherCoursesPage() {
     const cleanTitle = title.trim()
     const cleanSlug = (slug || toSlug(cleanTitle)).trim().toLowerCase()
     if (!cleanTitle || cleanSlug.length < 2) {
-      toast.error("Vui lòng nhập tên khóa học và slug hợp lệ.")
+      toast.error("Vui lòng nhập tên khóa học và đường dẫn tĩnh hợp lệ.")
       return
     }
     const parsedPrice = Number(priceVnd)
@@ -180,7 +180,7 @@ export default function TeacherCoursesPage() {
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Tìm theo tên khóa học hoặc slug..."
+          placeholder="Tìm theo tên khóa học hoặc đường dẫn tĩnh..."
           aria-label="Tìm kiếm khóa học"
           className="pl-9 text-xs"
         />
@@ -317,7 +317,7 @@ export default function TeacherCoursesPage() {
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="new-course-slug">Đường dẫn (Slug)</FieldLabel>
+              <FieldLabel htmlFor="new-course-slug">Đường dẫn tĩnh</FieldLabel>
               <Input
                 id="new-course-slug"
                 value={slug}

@@ -19,10 +19,10 @@ import { isValidObjectId } from "@/features/exams/lib/exam-builder-helpers"
 import {
   LESSON_STEP_LABEL,
   computeLessonSteps,
+  hasRichContent,
 } from "@/features/lesson-flow/lib/lesson-steps"
 import { RichTextEditor } from "@/features/rich-text/lazy-editor"
 import { RICH_EDITOR_ENABLED } from "@/features/rich-text/feature-flag"
-import { isRichDocEmpty } from "@/features/rich-text/plain-text"
 import {
   updateExamLessonApi,
   type LessonQuestionGroupPayload,
@@ -568,7 +568,7 @@ export function LessonContentPanel({
       {
         hasExplanations: exam.sections.some((s) =>
           (s.questionGroups ?? []).some((g) =>
-            g.questions.some((q) => Boolean(q.explanation?.trim()) || !isRichDocEmpty(q.explanationDoc))
+            g.questions.some((q) => Boolean(q.explanation?.trim()) || hasRichContent(q.explanationDoc))
           )
         ),
       }
@@ -712,7 +712,7 @@ export function LessonContentPanel({
     const hasPreContent =
       cards.length > 0 ||
       Boolean(introText.trim()) ||
-      !isRichDocEmpty(introDoc) ||
+      hasRichContent(introDoc) ||
       Boolean(introImageMediaId) ||
       warmupGroups.length > 0
 
@@ -776,7 +776,7 @@ export function LessonContentPanel({
           : {
               preVocabulary: hasPreContent
                 ? {
-                    introDoc: !isRichDocEmpty(introDoc) ? introDoc : null,
+                    introDoc: hasRichContent(introDoc) ? introDoc : null,
                     introText: introText.trim() || null,
                     introImageMediaId: introImageMediaId || null,
                     cards: cards.map((c) => ({
@@ -839,7 +839,7 @@ export function LessonContentPanel({
                       : null,
                     miniReading: hasPostMiniReading
                       ? {
-                          passageDoc: !isRichDocEmpty(postVocabulary.miniReading?.passageDoc)
+                          passageDoc: hasRichContent(postVocabulary.miniReading?.passageDoc)
                             ? postVocabulary.miniReading?.passageDoc
                             : null,
                           passageText:
@@ -854,7 +854,7 @@ export function LessonContentPanel({
                       : null,
                     summaryWriting: hasPostSummary && postVocabulary.summaryWriting
                       ? {
-                          promptDoc: !isRichDocEmpty(
+                          promptDoc: hasRichContent(
                             postVocabulary.summaryWriting.promptDoc
                           )
                             ? postVocabulary.summaryWriting.promptDoc

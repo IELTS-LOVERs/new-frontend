@@ -4,7 +4,6 @@ import * as React from "react"
 
 export interface ActiveEditorRegistration {
   element: HTMLTextAreaElement
-  getValue: () => string
   onChange: (nextValue: string) => void
 }
 
@@ -42,7 +41,7 @@ export function useInsertAtCursor() {
   const insertAtCursor = React.useCallback((rawText: string): boolean => {
     const reg = activeRef.current
     if (!reg) return false
-    const current = reg.getValue()
+    const current = reg.element.value
     const start = Math.min(
       Math.max(0, reg.element.selectionStart ?? selectionRef.current.start),
       current.length

@@ -49,6 +49,28 @@ describe("useWritingRevisionController (single source of truth)", () => {
     cleanup()
   })
 
+  it("keeps edits entered while a prior save is awaiting the server", async () => {
+    const first = createInitialSuggestDoc("First edit")
+    const second = createInitialSuggestDoc("Second edit")
+    let complete!: (saved: WritingRevision) => void
+    vi.mocked(writingRevisionApi.updateWritingRevisionApi).mockImplementationOnce(
+      () => new Promise(resolve => { complete = resolve })
+    )
+    const { result } = renderHook(() => useWritingRevisionController({
+      attemptId: "a", role: "teacher", task: 1,
+    }), { wrapper: createWrapper() })
+    act(() => result.current.handleDocChange(first, []))
+    let saving!: Promise<WritingRevision | null>
+    await act(async () => { saving = result.current.saveRevision() })
+    act(() => result.current.handleDocChange(second, []))
+    await act(async () => {
+      complete({ docJson: first, suggestions: [], version: 1 } as unknown as WritingRevision)
+      await saving
+    })
+    expect(result.current.docJson).toEqual(second)
+    expect(result.current.isDirty).toBe(true)
+  })
+
   it("flushes dirty/unsaved suggestions via PUT instead of calling POST /resolve (prevents 404)", async () => {
     const baseText = "She go home."
     const initialDoc = createInitialSuggestDoc(baseText)

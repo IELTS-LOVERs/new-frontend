@@ -4,6 +4,7 @@ import * as React from "react"
 import type { SpeakingRecording } from "@/lib/api/types"
 import {
   getSharedUploadQueueManager,
+  getUploadQueueSnapshot,
   type EnqueueSpeakingUploadInput,
   type UploadQueueSnapshot,
 } from "../lib/upload-queue"
@@ -34,24 +35,18 @@ export function useUploadQueue(
         setSnapshot(initial)
       }
       if (initial.pendingCount > 0) {
-        void manager.processNext()
+        void manager.processNext(attemptId)
       }
     })
 
     const unsub = manager.subscribe((next) => {
       if (!active) return
       const scopedItems = next.items.filter((i) => i.attemptId === attemptId)
-      setSnapshot({
-        pendingCount: scopedItems.length,
-        uploading: next.uploading && scopedItems.length > 0,
-        failedCount: scopedItems.filter((i) => i.attempts > 0).length,
-        lastError: next.lastError,
-        items: scopedItems,
-      })
+      setSnapshot(getUploadQueueSnapshot(scopedItems, next.uploading))
     })
 
-    const unsubConfirmed = manager.subscribeConfirmed((recording) => {
-      if (!active) return
+    const unsubConfirmed = manager.subscribeConfirmed((recording, confirmedAttemptId) => {
+      if (!active || confirmedAttemptId !== attemptId) return
       onConfirmedRef.current?.(recording)
     })
 
@@ -70,8 +65,8 @@ export function useUploadQueue(
   )
 
   const retryAll = React.useCallback(() => {
-    return manager.retryAll()
-  }, [manager])
+    return manager.retryAll(attemptId)
+  }, [attemptId, manager])
 
   const flush = React.useCallback(
     (timeoutMs = 60_000) => {

@@ -24,6 +24,7 @@ export interface HeroInProgressItem {
   title: string
   durationMinutes: number
   isPractice: boolean
+  isPlacement?: boolean
   className: string | null
   deadline: string | null
 }
@@ -104,7 +105,9 @@ export function StudentActionQueue({
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge status="in_progress" label="Đang làm dở" />
                 <Badge variant="secondary" className="rounded-md text-[11px]">
-                  {heroInProgress.isPractice ? "Luyện tập" : "Bài thi được giao"}
+                  {heroInProgress.isPlacement
+                    ? "Kiểm tra đầu vào"
+                    : heroInProgress.isPractice ? "Luyện tập" : "Bài thi được giao"}
                 </Badge>
                 {heroInProgress.durationMinutes > 0 && (
                   <span className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
@@ -116,7 +119,8 @@ export function StudentActionQueue({
               <h2 className="truncate font-heading text-lg font-semibold tracking-tight text-foreground">
                 {heroInProgress.title}
               </h2>
-              <p className="text-xs text-muted-foreground tabular-nums">
+              {!heroInProgress.isPlacement && (
+                <p className="text-xs text-muted-foreground tabular-nums">
                 {heroInProgress.isPractice
                   ? "Tự luyện tập theo lộ trình cá nhân"
                   : heroInProgress.className
@@ -125,7 +129,8 @@ export function StudentActionQueue({
                 {!heroInProgress.isPractice && heroInProgress.deadline
                   ? ` · ${deadlineLabel(heroInProgress.deadline)}`
                   : ""}
-              </p>
+                </p>
+              )}
             </div>
 
             <div className="shrink-0">

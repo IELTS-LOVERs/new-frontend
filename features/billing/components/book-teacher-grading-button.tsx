@@ -166,6 +166,7 @@ function BookTeacherGradingButtonInner({
         itemType: "plan",
         itemId: plan.code,
         targetAttemptId: attemptId,
+        targetSkill: skill,
       })
       setCheckoutOrder(order)
       setBuyPackOpen(false)

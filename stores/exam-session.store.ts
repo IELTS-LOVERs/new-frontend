@@ -171,7 +171,7 @@ interface ExamSessionState {
   reset: () => void
 }
 
-const initialState = {
+const createInitialState = () => ({
   attemptId: null,
   exam: null,
   phase: "loading" as ExamPhase,
@@ -196,10 +196,10 @@ const initialState = {
   } as ExamUIState,
   notesDrawerOpen: false,
   examRevision: 0,
-}
+})
 
 export const useExamSessionStore = create<ExamSessionState>()((set, get) => ({
-  ...initialState,
+  ...createInitialState(),
 
   init: (attemptId, exam, remainingSeconds, revision = 0, options) => {
     const isUnlimited = Boolean(options?.isUnlimitedTime)
@@ -424,5 +424,5 @@ export const useExamSessionStore = create<ExamSessionState>()((set, get) => ({
   setSplitRatio: (splitRatio) => set((state) => ({ ui: { ...state.ui, splitRatio } })),
   setNotesDrawerOpen: (notesDrawerOpen) => set({ notesDrawerOpen }),
 
-  reset: () => set(initialState),
+  reset: () => set(createInitialState()),
 }))

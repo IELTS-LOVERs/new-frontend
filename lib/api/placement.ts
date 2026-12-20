@@ -79,7 +79,7 @@ export async function updateTeacherPlacementInvitationApi(
 
 export async function listPlacementExamsApi(): Promise<ExamListItem[]> {
   const { data } = await apiClient<ExamListItem[]>(
-    "/api/exams?purpose=placement&limit=100"
+    "/api/exams?purpose=placement&status=published&limit=100"
   )
   return data
 }

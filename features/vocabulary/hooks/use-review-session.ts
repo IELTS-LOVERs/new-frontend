@@ -93,6 +93,8 @@ export function useReviewSession(options: UseReviewSessionOptions = {}) {
     Record<string, VocabularyItemDto>
   >({})
   const forgotLastPostedAtRef = React.useRef<Map<string, number>>(new Map())
+  const isRatingRef = React.useRef(false)
+  const ratedStepRef = React.useRef<{ cardId: string; step: number; clientReviewId: string } | null>(null)
   const flushingRef = React.useRef(false)
 
   const invalidateVocabularyQueries = React.useCallback(() => {
@@ -167,6 +169,7 @@ export function useReviewSession(options: UseReviewSessionOptions = {}) {
       setForgotCount(0)
       setForgotHits({})
       forgotLastPostedAtRef.current = new Map()
+      ratedStepRef.current = null
       const record: Record<string, VocabularyItemDto> = {}
       for (const item of res.items) {
         record[item.id] = item
@@ -229,7 +232,13 @@ export function useReviewSession(options: UseReviewSessionOptions = {}) {
   const rate = React.useCallback(
     async (quality: SrsRatingQuality) => {
       const card = queue[0]
-      if (!card || isRating) return
+      if (!card || isRatingRef.current) return
+      const previousStep = ratedStepRef.current
+      if (previousStep?.cardId === card.id && previousStep.step === reviewedActions) return
+
+      isRatingRef.current = true
+      const clientReviewId = generateClientReviewId()
+      ratedStepRef.current = { cardId: card.id, step: reviewedActions, clientReviewId }
 
       setIsRating(true)
       const nowMs = Date.now()
@@ -267,7 +276,6 @@ export function useReviewSession(options: UseReviewSessionOptions = {}) {
 
       try {
         if (!skipServerPost) {
-          const clientReviewId = generateClientReviewId()
           const enqueueOffline = async () => {
             const existing = await readOfflineQueue()
             const nextQueue = [
@@ -309,10 +317,11 @@ export function useReviewSession(options: UseReviewSessionOptions = {}) {
           }
         }
       } finally {
+        isRatingRef.current = false
         setIsRating(false)
       }
     },
-    [queue, isRating, invalidateVocabularyQueries]
+    [queue, reviewedActions, invalidateVocabularyQueries]
   )
 
   const hardestCard = React.useMemo<VocabularyItemDto | null>(() => {

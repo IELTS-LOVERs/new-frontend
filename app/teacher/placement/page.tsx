@@ -135,7 +135,7 @@ export default function TeacherPlacementPage() {
         note: note.trim() ? note.trim() : null,
       })
       toast.success(
-        `Đã cấp quyền cho ${res.created} học viên${res.skipped > 0 ? ` (bỏ qua ${res.skipped} học viên đã có lượt active)` : ""}`
+        `Đã cấp quyền cho ${res.created} học viên${res.skipped > 0 ? ` (bỏ qua ${res.skipped} học viên đã có lượt đang hoạt động)` : ""}`
       )
       setSelectedStudentIds([])
       setNote("")
@@ -201,7 +201,7 @@ export default function TeacherPlacementPage() {
                   Chưa có đề kiểm tra đầu vào nào
                 </EmptyTitle>
                 <EmptyDescription>
-                  Vui lòng tạo đề thi Mock và đặt mục đích (purpose) là Kiểm tra đầu vào trước khi cấp quyền cho học viên.
+                  Vui lòng tạo đề thi thử và đặt mục đích là Kiểm tra đầu vào trước khi cấp quyền cho học viên.
                 </EmptyDescription>
               </EmptyHeader>
               <EmptyContent>

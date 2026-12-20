@@ -64,6 +64,7 @@ export interface PaymentOrder {
   planCode?: string | null
   courseId?: string | null
   targetAttemptId?: string | null
+  targetSkill?: TeacherGradingSkill | null
   amountVnd: number
   status: PaymentOrderStatus
   paidSource?: PaymentPaidSource | null
@@ -159,6 +160,7 @@ export interface CreatePaymentOrderPayload {
   itemType: PaymentOrderItemType
   itemId: string
   targetAttemptId?: string
+  targetSkill?: TeacherGradingSkill
 }
 
 export interface ListMyOrdersParams {
