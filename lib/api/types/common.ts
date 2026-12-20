@@ -87,10 +87,12 @@ export interface RichDoc {
   content?: RichTextNodeJSON[]
 }
 
+export type MediaType = "audio" | "image" | "document"
+
 export interface MediaItem {
   id: string
   url: string
-  type: "audio" | "image"
+  type: MediaType
   originalName?: string
   mimeType?: string
   size?: number

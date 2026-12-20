@@ -3,7 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { parseAsString, useQueryState } from "nuqs"
-import { IconBook, IconFileText, IconFolders, IconPlus } from "@tabler/icons-react"
+import { IconBook, IconFileText, IconFolders, IconPlus, IconSparkles } from "@tabler/icons-react"
 import { WorkspaceHeader } from "@/components/layout/workspace-header"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -54,12 +54,20 @@ export default function TeacherMaterialsExamsPage() {
     const isPracticeCta =
       activeTab === "practice" || (activeTab === "mock" && mockKind === "practice")
     return (
-      <Button variant="default" size="sm" asChild className="text-xs font-semibold">
-        <Link href={isPracticeCta ? "/teacher/exams/new?kind=practice" : "/teacher/exams/new"}>
-          <IconPlus data-icon="inline-start" aria-hidden />
-          <span>{isPracticeCta ? "Tạo bài luyện tập" : "Tạo đề thi mới"}</span>
-        </Link>
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="sm" asChild className="text-xs font-semibold">
+          <Link href="/teacher/materials/import">
+            <IconSparkles data-icon="inline-start" aria-hidden />
+            <span>Nhập đề từ file (AI)</span>
+          </Link>
+        </Button>
+        <Button variant="default" size="sm" asChild className="text-xs font-semibold">
+          <Link href={isPracticeCta ? "/teacher/exams/new?kind=practice" : "/teacher/exams/new"}>
+            <IconPlus data-icon="inline-start" aria-hidden />
+            <span>{isPracticeCta ? "Tạo bài luyện tập" : "Tạo đề thi mới"}</span>
+          </Link>
+        </Button>
+      </div>
     )
   }, [activeTab, mockKind])
 

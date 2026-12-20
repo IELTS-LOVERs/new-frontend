@@ -75,6 +75,16 @@ export const ERROR_CODE_VI_MAP: Record<string, string> = {
   MEDIA_INVALID_FILE: "Tệp tải lên không hợp lệ hoặc không đúng định dạng cho phép.",
   MEDIA_IN_USE: "Tệp media đang được sử dụng trong đề thi hoặc câu hỏi nên không thể xoá.",
 
+  // ===== AI & Exam Import =====
+  AI_DISABLED: "Tính năng AI đang tạm tắt.",
+  AI_QUOTA_EXCEEDED: "Bạn đã hết lượt sử dụng tính năng AI này.",
+  AI_JOB_IN_PROGRESS: "Yêu cầu AI đang được xử lý. Vui lòng chờ hoàn tất.",
+  AI_PROVIDER_UNAVAILABLE: "Hệ thống AI tạm thời không phản hồi. Vui lòng thử lại sau.",
+  AI_INVALID_RESPONSE: "Phản hồi từ AI không hợp lệ. Vui lòng thử lại.",
+  IMPORT_UNSUPPORTED_FILE: "Định dạng tệp nhập đề không được hỗ trợ (chỉ nhận .pdf, .docx hoặc ảnh PNG/JPG/WebP).",
+  IMPORT_PARSE_FAILED: "Không thể bóc tách nội dung đề thi từ tài liệu này.",
+  IMPORT_ALREADY_COMMITTED: "Lượt nhập đề này đã được tạo thành đề thi.",
+
   // ===== Client Transport / HTTP =====
   NETWORK_ERROR: "Không thể kết nối tới máy chủ. Vui lòng kiểm tra mạng và thử lại.",
   REQUEST_TIMEOUT: "Yêu cầu quá thời gian chờ. Vui lòng thử lại.",

@@ -110,4 +110,18 @@ export const queryKeys = {
     tree: () => ["collections", "tree"] as const,
     detail: (id: string) => ["collections", "detail", id] as const,
   },
+  ai: {
+    all: ["ai"] as const,
+    quotaMe: () => ["ai", "quota", "me"] as const,
+    job: (id: string) => ["ai", "job", id] as const,
+    adminSettings: () => ["ai", "admin", "settings"] as const,
+    adminUsage: (params?: object) => ["ai", "admin", "usage", params] as const,
+    adminHealth: () => ["ai", "admin", "health"] as const,
+  },
+  examImports: {
+    all: ["examImports"] as const,
+    list: (params?: { page?: number; limit?: number; status?: string }) =>
+      params ? (["examImports", "list", params] as const) : (["examImports", "list"] as const),
+    detail: (id: string) => ["examImports", "detail", id] as const,
+  },
 }

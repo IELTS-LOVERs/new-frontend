@@ -11,12 +11,14 @@ import {
 import {
   LayoutDashboard,
   Shield,
+  Sparkles,
   TriangleAlert,
   type KubaiIconComponent,
 } from "kubai-icons-react"
 import {
   LayoutDashboard as LayoutDashboardLine,
   Shield as ShieldLine,
+  Sparkles as SparklesLine,
   TriangleAlert as TriangleAlertLine,
 } from "kubai-icons-react/line"
 import { SidebarNavIcon } from "@/components/layout/sidebar-nav-icon"
@@ -115,6 +117,13 @@ export function AdminSidebarContent({
       iconColor: "#EA580C",
       badge: suspiciousCount > 0 ? String(suspiciousCount) : undefined,
       badgeVariant: "overdue",
+    },
+    {
+      label: "AI & Hạn mức",
+      href: "/admin/ai",
+      icon: Sparkles,
+      lineIcon: SparklesLine,
+      iconColor: "#1749B8",
     },
   ]
 
