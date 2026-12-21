@@ -445,4 +445,132 @@ describe("GroupRenderer & MatchingFeaturesRenderer", () => {
 
     consoleErrorSpy.mockRestore()
   })
+
+  it("MatchingInfoRenderer renders 8 labels A-H as single-DOM radiogroup and handles selection", () => {
+    const onAnswer = vi.fn()
+    const matchInfoGroup: CandidateQuestionGroup = {
+      id: "grp-mi-8",
+      groupType: "matching_information",
+      instructions: "Which paragraph contains the following information?",
+      config: {
+        paragraphLabels: ["A", "B", "C", "D", "E", "F", "G", "H"],
+        allowReuse: true,
+      },
+      questions: [
+        {
+          id: "q-mi-1",
+          questionNumber: 1,
+          prompt: "proposed explanation for the decline",
+        },
+      ],
+    }
+
+    const { container, rerender } = render(
+      <GroupRenderer
+        group={matchInfoGroup}
+        answers={{}}
+        flagged={{}}
+        onAnswer={onAnswer}
+        onToggleFlag={NOOP}
+      />
+    )
+
+    expect(
+      container.querySelectorAll('[data-question-id="q-mi-1"]')
+    ).toHaveLength(1)
+    expect(
+      screen.getAllByText("proposed explanation for the decline")
+    ).toHaveLength(1)
+
+    const radiogroup = screen.getByRole("radiogroup", {
+      name: "Câu 1: Chọn đoạn văn",
+    })
+    expect(radiogroup).toBeTruthy()
+    const radios = screen.getAllByRole("radio")
+    expect(radios).toHaveLength(8)
+
+    fireEvent.click(screen.getByRole("radio", { name: "Câu 1: Chọn đoạn C" }))
+    expect(onAnswer).toHaveBeenCalledWith("q-mi-1", "C")
+
+    rerender(
+      <GroupRenderer
+        group={matchInfoGroup}
+        answers={{ "q-mi-1": { value: "C", updatedAt: 1, dirty: true } }}
+        flagged={{}}
+        onAnswer={onAnswer}
+        onToggleFlag={NOOP}
+      />
+    )
+
+    expect(
+      screen
+        .getByRole("radio", { name: "Câu 1: Chọn đoạn C" })
+        .getAttribute("aria-checked")
+    ).toBe("true")
+    expect(
+      screen
+        .getByRole("radio", { name: "Câu 1: Chọn đoạn A" })
+        .getAttribute("aria-checked")
+    ).toBe("false")
+  })
+
+  it("MatchingFeaturesRenderer (<= 5) renders full researcher names in legend and selected badge", () => {
+    const onAnswer = vi.fn()
+    const group: CandidateQuestionGroup = {
+      id: "grp-mf-researchers",
+      groupType: "matching_features",
+      instructions: "Match each statement with the correct researcher.",
+      config: {
+        featuresPool: [
+          { id: "A", text: "Cameron Petrie" },
+          { id: "B", text: "Ravindanath Singh" },
+          { id: "C", text: "Yama Dixit" },
+          { id: "D", text: "David Hodel" },
+        ],
+      },
+      questions: [
+        {
+          id: "q-mf-11",
+          questionNumber: 11,
+          prompt: "Finding further information is vital.",
+        },
+      ],
+    }
+
+    const { rerender } = render(
+      <GroupRenderer
+        group={group}
+        answers={{}}
+        flagged={{}}
+        onAnswer={onAnswer}
+        onToggleFlag={NOOP}
+      />
+    )
+
+    expect(screen.getByText("Cameron Petrie")).toBeTruthy()
+    expect(screen.getByText("Ravindanath Singh")).toBeTruthy()
+    expect(screen.getByText("Yama Dixit")).toBeTruthy()
+    expect(screen.getByText("David Hodel")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("radio", { name: "Câu 11: Chọn B" }))
+    expect(onAnswer).toHaveBeenCalledWith("q-mf-11", "B")
+
+    rerender(
+      <GroupRenderer
+        group={group}
+        answers={{ "q-mf-11": { value: "B", updatedAt: 1, dirty: true } }}
+        flagged={{}}
+        onAnswer={onAnswer}
+        onToggleFlag={NOOP}
+      />
+    )
+
+    expect(
+      screen
+        .getByRole("radio", { name: "Câu 11: Chọn B" })
+        .getAttribute("aria-checked")
+    ).toBe("true")
+    // Appears once in the legend and once in the mobile selected badge
+    expect(screen.getAllByText("Ravindanath Singh")).toHaveLength(2)
+  })
 })

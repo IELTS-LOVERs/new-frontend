@@ -46,58 +46,84 @@ export function MatchingFeaturesRenderer({
     </div>
   )
 
+  const hasFeatureText = features.some((f) => Boolean(f.text?.trim()))
+
+  const legendBox = hasFeatureText ? (
+    <div className="rounded-lg border border-border bg-muted/20 p-3">
+      <p className="mb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+        Danh sách đặc điểm
+      </p>
+      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+        {features.map((f) => (
+          <div key={f.id} className="flex gap-2 text-sm">
+            <span className="w-5 shrink-0 font-mono font-bold text-primary">
+              {f.id}
+            </span>
+            <span className="min-w-0 break-words text-foreground">
+              {highlightable ? (
+                <SelectableHighlightedText
+                  targetId={`feat-${group.id}-${f.id}`}
+                  text={f.text}
+                />
+              ) : (
+                <RichText text={f.text} />
+              )}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  ) : null
+
   // Small pool → radio matrix (like matching_information)
   if (features.length <= 5) {
     return (
-      <div className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
+      <div className="space-y-4 rounded-lg border border-border bg-card p-3 sm:p-5">
         {header}
-        <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-xs">
-          <table className="w-full table-fixed border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr className="bg-muted/40">
-                <th className="sticky left-0 z-20 bg-muted/90 backdrop-blur-xs border-b border-r border-border px-3.5 py-2.5 text-left text-xs font-semibold text-muted-foreground shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">
+        {legendBox}
+        <div className="@container">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Bảng nối đặc điểm"
+            className="overflow-x-auto rounded-lg border border-border bg-card shadow-xs"
+          >
+            <div className="w-full @[520px]:w-max @[520px]:min-w-full">
+              <div
+                aria-hidden="true"
+                className="hidden border-b border-border bg-muted/40 @[520px]:flex"
+              >
+                <div className="min-w-[220px] flex-1 px-3.5 py-2.5 text-left text-xs font-semibold text-muted-foreground">
                   Phát biểu / Nhận định
-                </th>
+                </div>
                 {features.map((f) => (
-                  <th
+                  <div
                     key={f.id}
                     title={f.text}
-                    className="w-10 min-w-10 max-w-10 sm:w-12 sm:min-w-12 sm:max-w-12 border-b border-l border-border/60 px-0.5 py-2 text-center align-bottom"
+                    className="w-11 shrink-0 border-l border-border/60 px-0.5 py-2.5 text-center font-mono text-sm font-bold text-foreground"
                   >
-                    <div className="flex flex-col items-center gap-0.5">
-                      <span className="font-mono text-sm font-bold text-foreground sm:text-base">
-                        {f.id}
-                      </span>
-                      {f.text && (
-                        <span
-                          className="max-w-16 truncate text-[9px] font-normal text-muted-foreground"
-                          title={f.text}
-                        >
-                          <RichText text={f.text} />
-                        </span>
-                      )}
-                    </div>
-                  </th>
+                    {f.id}
+                  </div>
                 ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {group.questions.map((q) => {
-                const answer = answers[q.id]?.value ?? ""
-                const isFlagged = !!flagged[q.id]
-                return (
-                  <tr
-                    key={q.id}
-                    id={questionAnchorId(q.id)}
-                    data-question-id={q.id}
-                    className="transition-colors hover:bg-muted/20"
-                  >
-                    <td className="sticky left-0 z-10 bg-card border-r border-border px-3.5 py-2.5 align-middle shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">
-                      <div className="flex items-start gap-2">
-                        <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded bg-primary/10 font-mono text-xs font-bold text-primary">
+              </div>
+
+              <div className="divide-y divide-border">
+                {group.questions.map((q) => {
+                  const answer = answers[q.id]?.value ?? ""
+                  const isFlagged = !!flagged[q.id]
+                  const selected = features.find((f) => f.id === answer)
+                  return (
+                    <div
+                      key={q.id}
+                      id={questionAnchorId(q.id)}
+                      data-question-id={q.id}
+                      className="flex flex-col transition-colors hover:bg-muted/20 @[520px]:flex-row @[520px]:items-stretch"
+                    >
+                      <div className="flex items-start gap-2.5 px-3 pt-3 pb-2 @[520px]:min-w-[220px] @[520px]:flex-1 @[520px]:items-center @[520px]:px-3.5 @[520px]:py-2.5">
+                        <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded bg-primary/10 font-mono text-xs font-bold tabular-nums text-primary @[520px]:mt-0 @[520px]:size-5">
                           {q.questionNumber}
                         </span>
-                        <div className="flex-1 min-w-0 text-xs sm:text-sm leading-snug text-foreground select-text break-words">
+                        <div className="min-w-0 flex-1 text-sm leading-relaxed break-words text-foreground select-text @[520px]:leading-snug">
                           <PromptText
                             targetId={`q-${q.id}`}
                             text={q.prompt}
@@ -108,53 +134,72 @@ export function MatchingFeaturesRenderer({
                         <button
                           type="button"
                           onClick={() => onToggleFlag(q.id)}
+                          aria-label={`Đánh dấu câu ${q.questionNumber}`}
+                          aria-pressed={isFlagged}
                           className={cn(
-                            "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md transition-colors md:size-auto",
+                            "flex size-10 shrink-0 items-center justify-center rounded-md transition-colors @[520px]:size-7",
                             isFlagged
                               ? "text-[var(--warning)]"
-                              : "text-muted-foreground/30 hover:text-muted-foreground"
+                              : "text-muted-foreground/35 hover:text-muted-foreground"
                           )}
                           title="Đánh dấu câu này"
                         >
-                          <IconFlag size={14} />
+                          <IconFlag size={15} aria-hidden="true" />
                         </button>
                       </div>
-                    </td>
-                    {features.map((f) => {
-                      const isSelected = answer === f.id
-                      return (
-                        <td
-                          key={f.id}
-                          onClick={() => onAnswer(q.id, f.id)}
-                          className="w-10 min-w-10 max-w-10 sm:w-12 sm:min-w-12 sm:max-w-12 border-l border-border/60 px-0.5 py-2 text-center align-middle cursor-pointer hover:bg-muted/30 transition-colors"
-                        >
-                          <button
-                            type="button"
-                            tabIndex={-1}
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              onAnswer(q.id, f.id)
-                            }}
-                            className={cn(
-                              "mx-auto flex size-5 sm:size-5.5 items-center justify-center rounded-full border transition-all cursor-pointer",
-                              isSelected
-                                ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                                : "border-border-strong bg-background hover:border-primary/60"
-                            )}
-                            aria-label={`Câu ${q.questionNumber}: Chọn ${f.id}`}
-                          >
-                            {isSelected && (
-                              <span className="size-2 rounded-full bg-primary-foreground" />
-                            )}
-                          </button>
-                        </td>
-                      )
-                    })}
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+
+                      <div
+                        role="radiogroup"
+                        aria-label={`Câu ${q.questionNumber}: Chọn đặc điểm`}
+                        className="flex flex-wrap items-center gap-1.5 px-3 pt-1 pb-3 @[520px]:shrink-0 @[520px]:flex-nowrap @[520px]:items-stretch @[520px]:gap-0 @[520px]:p-0"
+                      >
+                        {features.map((f) => {
+                          const isSelected = answer === f.id
+                          return (
+                            <button
+                              key={f.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={isSelected}
+                              title={f.text}
+                              aria-label={`Câu ${q.questionNumber}: Chọn ${f.id}`}
+                              onClick={() => onAnswer(q.id, f.id)}
+                              className={cn(
+                                "flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md border font-mono text-sm font-bold transition-colors @[520px]:min-h-0 @[520px]:min-w-0 @[520px]:w-11 @[520px]:shrink-0 @[520px]:rounded-none @[520px]:border-0 @[520px]:border-l @[520px]:border-border/60 @[520px]:bg-transparent @[520px]:px-0.5 @[520px]:py-2 @[520px]:hover:bg-muted/30",
+                                isSelected
+                                  ? "border-primary bg-primary text-primary-foreground shadow-xs @[520px]:bg-transparent @[520px]:text-foreground @[520px]:shadow-none"
+                                  : "border-border bg-muted/40 text-foreground hover:border-primary/60 hover:bg-muted @[520px]:bg-transparent"
+                              )}
+                            >
+                              <span className="@[520px]:hidden">{f.id}</span>
+                              <span
+                                aria-hidden="true"
+                                className={cn(
+                                  "hidden size-5 items-center justify-center rounded-full border transition-all @[520px]:flex",
+                                  isSelected
+                                    ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                                    : "border-border-strong bg-background hover:border-primary/60"
+                                )}
+                              >
+                                {isSelected && (
+                                  <span className="size-2 rounded-full bg-primary-foreground" />
+                                )}
+                              </span>
+                            </button>
+                          )
+                        })}
+                        {selected?.text && (
+                          <span className="rounded-md bg-primary/10 px-2 py-1 text-xs font-medium break-words text-primary @[520px]:hidden">
+                            <RichText text={selected.text} />
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     )
@@ -162,33 +207,9 @@ export function MatchingFeaturesRenderer({
 
   // Large pool → fixed list + pill buttons with name preview
   return (
-    <div className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
+    <div className="space-y-4 rounded-lg border border-border bg-card p-3 sm:p-5">
       {header}
-
-      <div className="rounded-lg border border-border bg-muted/20 p-3">
-        <p className="mb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-          Danh sách đặc điểm
-        </p>
-        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-          {features.map((f) => (
-            <div key={f.id} className="flex gap-2 text-sm">
-              <span className="w-5 shrink-0 font-mono font-bold text-primary">
-                {f.id}
-              </span>
-              <span className="text-foreground">
-                {highlightable ? (
-                  <SelectableHighlightedText
-                    targetId={`feat-${group.id}-${f.id}`}
-                    text={f.text}
-                  />
-                ) : (
-                  <RichText text={f.text} />
-                )}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
+      {legendBox}
 
       <div className="space-y-3">
         {group.questions.map((q) => {
@@ -206,7 +227,7 @@ export function MatchingFeaturesRenderer({
                 <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 font-mono text-xs font-bold text-primary">
                   {q.questionNumber}
                 </span>
-                <div className="flex-1 min-w-0 text-sm leading-snug text-foreground">
+                <div className="min-w-0 flex-1 text-sm leading-snug text-foreground">
                   <PromptText
                     targetId={`q-${q.id}`}
                     text={q.prompt}
@@ -217,6 +238,9 @@ export function MatchingFeaturesRenderer({
                 <button
                   type="button"
                   onClick={() => onToggleFlag(q.id)}
+                  aria-label={`Đánh dấu câu ${q.questionNumber}`}
+                  aria-pressed={isFlagged}
+                  title="Đánh dấu câu này"
                   className={cn(
                     "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md md:size-auto",
                     isFlagged
@@ -224,16 +248,23 @@ export function MatchingFeaturesRenderer({
                       : "text-muted-foreground/40 hover:text-muted-foreground"
                   )}
                 >
-                  <IconFlag size={14} />
+                  <IconFlag size={14} aria-hidden="true" />
                 </button>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 pl-9">
+              <div
+                role="radiogroup"
+                aria-label={`Câu ${q.questionNumber}: Chọn đặc điểm`}
+                className="flex flex-wrap items-center gap-1.5 sm:pl-9"
+              >
                 {features.map((f) => {
                   const isSelected = answer === f.id
                   return (
                     <button
                       key={f.id}
                       type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      aria-label={`Câu ${q.questionNumber}: Chọn ${f.id}`}
                       title={f.text}
                       onClick={() => onAnswer(q.id, f.id)}
                       className={cn(
@@ -248,7 +279,7 @@ export function MatchingFeaturesRenderer({
                   )
                 })}
                 {selected && (
-                  <span className="ml-1 rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                  <span className="ml-1 rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium break-words text-primary">
                     <RichText text={selected.text} />
                   </span>
                 )}

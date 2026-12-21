@@ -277,7 +277,7 @@ function ReviewGroupCard({
   showScore: boolean
 }) {
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-card p-4">
+    <div className="space-y-3 rounded-lg border border-border bg-card p-2.5 sm:p-4">
       {/* Real exam layout rendered read-only with the student's saved answers */}
       <div className="pointer-events-none select-text opacity-95">
         <GroupRenderer
