@@ -234,9 +234,17 @@ export function getGroupViewMeta(group: CandidateQuestionGroup): GroupViewMeta {
   )
 
   const maxWords = (config.maxWords as number) ?? undefined
-  const wordLimitText = maxWords
-    ? `NO MORE THAN ${maxWords} WORD${maxWords > 1 ? "S" : ""}`
-    : undefined
+  const rawWordLimitText =
+    typeof config.wordLimitText === "string" && config.wordLimitText.trim()
+      ? config.wordLimitText.trim()
+      : undefined
+  const wordLimitText =
+    rawWordLimitText ??
+    (maxWords
+      ? `NO MORE THAN ${maxWords} WORD${maxWords > 1 ? "S" : ""}${
+          config.allowNumbers === true ? " AND/OR A NUMBER" : ""
+        }`
+      : undefined)
 
   const matchPool: MatchPoolItem[] = (() => {
     if (group.groupType === "matching_headings")

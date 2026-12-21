@@ -276,9 +276,15 @@ describe("getGroupViewMeta", () => {
     expect(getGroupViewMeta(group({ groupType: "matching_features" })).isCompletion).toBe(false)
   })
 
-  it("sinh wordLimitText đúng số ít/số nhiều", () => {
+  it("sinh wordLimitText đúng số ít/số nhiều và kèm AND/OR A NUMBER khi allowNumbers=true", () => {
     expect(getGroupViewMeta(group({ config: { maxWords: 1 } })).wordLimitText).toBe("NO MORE THAN 1 WORD")
     expect(getGroupViewMeta(group({ config: { maxWords: 3 } })).wordLimitText).toBe("NO MORE THAN 3 WORDS")
+    expect(
+      getGroupViewMeta(group({ config: { maxWords: 2, allowNumbers: true } })).wordLimitText
+    ).toBe("NO MORE THAN 2 WORDS AND/OR A NUMBER")
+    expect(
+      getGroupViewMeta(group({ config: { maxWords: 2, wordLimitText: "ONE WORD ONLY" } })).wordLimitText
+    ).toBe("ONE WORD ONLY")
     expect(getGroupViewMeta(group({ config: {} })).wordLimitText).toBeUndefined()
   })
 
