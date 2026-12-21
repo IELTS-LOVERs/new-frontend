@@ -199,15 +199,35 @@ export const COMPLETION_GROUP_TYPES = [
   "short_answer",
 ] as const
 
+const DEFAULT_TFNG_OPTIONS: GroupViewMeta["options"] = [
+  { id: "TRUE", text: "TRUE" },
+  { id: "FALSE", text: "FALSE" },
+  { id: "NOT GIVEN", text: "NOT GIVEN" },
+]
+
+const DEFAULT_YNNG_OPTIONS: GroupViewMeta["options"] = [
+  { id: "YES", text: "YES" },
+  { id: "NO", text: "NO" },
+  { id: "NOT GIVEN", text: "NOT GIVEN" },
+]
+
 /** Derive all display-only metadata a question group needs to render. */
 export function getGroupViewMeta(group: CandidateQuestionGroup): GroupViewMeta {
   const config = group.config ?? {}
-  const options = (config.options as GroupViewMeta["options"]) ?? []
+  const rawOptions = (config.options as GroupViewMeta["options"]) ?? []
   const optionsPool = (config.optionsPool as GroupViewMeta["optionsPool"]) ?? []
   const labelsPool = (config.labels as GroupViewMeta["labelsPool"]) ?? []
 
   const isTFNG = group.groupType === "true_false_not_given"
   const isYNNG = group.groupType === "yes_no_not_given"
+  const options =
+    rawOptions.length > 0
+      ? rawOptions
+      : isTFNG
+        ? DEFAULT_TFNG_OPTIONS
+        : isYNNG
+          ? DEFAULT_YNNG_OPTIONS
+          : rawOptions
   const isMatching = group.groupType.startsWith("matching_")
   const isCompletion = (COMPLETION_GROUP_TYPES as readonly string[]).includes(
     group.groupType

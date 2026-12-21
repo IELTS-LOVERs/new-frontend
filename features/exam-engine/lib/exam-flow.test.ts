@@ -250,9 +250,15 @@ describe("resolveInlineBlankQuestion", () => {
 })
 
 describe("getGroupViewMeta", () => {
-  it("nhận diện true/false/not-given và yes/no/not-given", () => {
-    expect(getGroupViewMeta(group({ groupType: "true_false_not_given" })).isTFNG).toBe(true)
-    expect(getGroupViewMeta(group({ groupType: "yes_no_not_given" })).isYNNG).toBe(true)
+  it("nhận diện true/false/not-given và yes/no/not-given và tự điền options mặc định khi rỗng", () => {
+    const tfng = getGroupViewMeta(group({ groupType: "true_false_not_given", config: {} }))
+    expect(tfng.isTFNG).toBe(true)
+    expect(tfng.options.map((o) => o.id)).toEqual(["TRUE", "FALSE", "NOT GIVEN"])
+
+    const ynng = getGroupViewMeta(group({ groupType: "yes_no_not_given", config: {} }))
+    expect(ynng.isYNNG).toBe(true)
+    expect(ynng.options.map((o) => o.id)).toEqual(["YES", "NO", "NOT GIVEN"])
+
     expect(getGroupViewMeta(group({ groupType: "multiple_choice_single" })).isMatching).toBe(false)
   })
 
