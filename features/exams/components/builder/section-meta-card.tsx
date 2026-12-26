@@ -176,7 +176,10 @@ export function SectionMetaCard({
               value={active.instructions ?? ""}
               disabled={examReadonly}
               onChange={(e) =>
-                onUpdateSection(activeIndex, { instructions: e.target.value })
+                onUpdateSection(activeIndex, {
+                  instructions: e.target.value,
+                  instructionsDoc: null,
+                })
               }
               placeholder="VD: Questions 1–10. Complete the notes below..."
               rows={2}
@@ -234,7 +237,10 @@ export function SectionMetaCard({
                 value={active.passageText ?? ""}
                 disabled={examReadonly}
                 onChange={(e) =>
-                  onUpdateSection(activeIndex, { passageText: e.target.value })
+                  onUpdateSection(activeIndex, {
+                    passageText: e.target.value,
+                    passageDoc: null,
+                  })
                 }
                 placeholder={
                   "Paragraph A\nNội dung đoạn A...\n\nParagraph B\nNội dung đoạn B..."

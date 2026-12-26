@@ -189,23 +189,27 @@ export function toImportDraftPayload(editable: EditableImportDraft): ExamImportD
           }
         : {}),
       ...(s.mediaIds.length > 0 ? { mediaIds: s.mediaIds } : {}),
-      questionGroups: s.questionGroups.map((g) => ({
-        ...(g._id && OBJECT_ID_RE.test(g._id) ? { _id: g._id } : {}),
-        groupType: g.groupType,
-        instructions: g.instructions ?? "",
-        instructionsDoc: g.instructionsDoc ?? null,
-        config: { ...(g.config ?? {}) },
-        questions: g.questions.map((q) => ({
-          ...(q._id && OBJECT_ID_RE.test(q._id) ? { _id: q._id } : {}),
-          questionNumber: q.questionNumber,
-          prompt: q.prompt ?? "",
-          promptDoc: q.promptDoc ?? null,
-          acceptedAnswers: q.acceptedAnswers ?? [],
-          points: typeof q.points === "number" && q.points >= 1 ? Math.round(q.points) : 1,
-          explanation: q.explanation ?? "",
-          ...(q.mediaIds?.length ? { mediaIds: q.mediaIds } : {}),
-        })),
-      })),
+      questionGroups: s.questionGroups.map((g) => {
+        const isWritingGroup =
+          g.groupType === "writing_task_1" || g.groupType === "writing_task_2"
+        return {
+          ...(g._id && OBJECT_ID_RE.test(g._id) ? { _id: g._id } : {}),
+          groupType: g.groupType,
+          instructions: g.instructions ?? "",
+          instructionsDoc: g.instructionsDoc ?? null,
+          config: { ...(g.config ?? {}) },
+          questions: g.questions.map((q) => ({
+            ...(q._id && OBJECT_ID_RE.test(q._id) ? { _id: q._id } : {}),
+            questionNumber: q.questionNumber,
+            prompt: q.prompt ?? "",
+            promptDoc: isWritingGroup ? (q.promptDoc ?? null) : null,
+            acceptedAnswers: q.acceptedAnswers ?? [],
+            points: typeof q.points === "number" && q.points >= 1 ? Math.round(q.points) : 1,
+            explanation: q.explanation ?? "",
+            ...(q.mediaIds?.length ? { mediaIds: q.mediaIds } : {}),
+          })),
+        }
+      }),
     })),
   }
 }

@@ -106,6 +106,8 @@ export function buildBankGroupPayload(
   part: number,
   group: EditorGroup
 ): CreateBankGroupPayload {
+  const isWritingGroup =
+    group.groupType === "writing_task_1" || group.groupType === "writing_task_2"
   return {
     skill,
     part,
@@ -115,7 +117,7 @@ export function buildBankGroupPayload(
     config: group.config ?? {},
     questions: group.questions.map((q) => ({
       prompt: q.prompt ?? "",
-      promptDoc: q.promptDoc ?? undefined,
+      promptDoc: isWritingGroup ? (q.promptDoc ?? undefined) : undefined,
       acceptedAnswers: q.acceptedAnswers ?? [],
       points: q.points ?? 1,
       explanation: q.explanation ?? undefined,

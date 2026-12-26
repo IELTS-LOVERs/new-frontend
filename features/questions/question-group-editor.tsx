@@ -171,7 +171,12 @@ function QuestionGroupEditorInner({
             <Textarea
               value={group.instructions}
               disabled={examReadonly}
-              onChange={(e) => onUpdateGroup({ instructions: e.target.value })}
+              onChange={(e) =>
+                onUpdateGroup({
+                  instructions: e.target.value,
+                  instructionsDoc: null,
+                })
+              }
               rows={2}
               className="resize-y text-xs leading-relaxed"
               placeholder="VD: Questions 1–6. Do the following statements agree with the information..."

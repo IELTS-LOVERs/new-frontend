@@ -238,4 +238,42 @@ describe("QuestionItemList <Select> pool selectors", () => {
     }) as HTMLButtonElement
     expect(combobox.disabled).toBe(true)
   })
+
+  it("clears stale promptDoc when editing a non-writing prompt input", () => {
+    const onUpdateQuestion = vi.fn()
+    render(
+      <QuestionItemList
+        {...makeProps({
+          questions: [
+            {
+              id: "q-1",
+              questionNumber: 27,
+              prompt: "Paragraph 27",
+              promptDoc: {
+                type: "doc",
+                content: [
+                  {
+                    type: "paragraph",
+                    content: [{ type: "text", text: "Paragraph 27" }],
+                  },
+                ],
+              },
+              acceptedAnswers: ["i"],
+              points: 1,
+            },
+          ],
+          onUpdateQuestion,
+        })}
+      />
+    )
+
+    fireEvent.change(
+      screen.getByPlaceholderText("Nội dung câu hỏi / nhận định..."),
+      { target: { value: "Paragraph A" } }
+    )
+    expect(onUpdateQuestion).toHaveBeenCalledWith("q-1", {
+      prompt: "Paragraph A",
+      promptDoc: null,
+    })
+  })
 })

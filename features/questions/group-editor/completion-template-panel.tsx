@@ -200,7 +200,9 @@ export function CompletionTemplatePanel({
               ref={textareaRef}
               value={config.template ?? ""}
               disabled={examReadonly}
-              onChange={(e) => onUpdateConfig({ template: e.target.value })}
+              onChange={(e) =>
+                onUpdateConfig({ template: e.target.value, templateDoc: null })
+              }
               onPaste={onTemplatePaste}
               rows={5}
               className="resize-y font-mono text-xs leading-relaxed"

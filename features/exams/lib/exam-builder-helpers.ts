@@ -277,26 +277,30 @@ export function toUpdatePayload(exam: BuilderExam | CandidateExam, openAt: strin
       transcript: s.skill === "listening" ? (s.transcript ?? "") : undefined,
       mediaIds:
         (s.media ?? []).length > 0 ? (s.media ?? []).map((m) => m.id) : (s.mediaIds ?? []),
-      questionGroups: (s.questionGroups ?? []).map((g) => ({
-        _id: isValidObjectId(g.id) ? g.id : undefined,
-        groupType: g.groupType,
-        instructions: g.instructions ?? "",
-        instructionsDoc: g.instructionsDoc ?? undefined,
-        config: g.config ?? {},
-        questions: g.questions.map(
-          (q) =>
-            ({
-              _id: isValidObjectId(q.id) ? q.id : undefined,
-              questionNumber: q.questionNumber,
-              prompt: q.prompt ?? "",
-              promptDoc: q.promptDoc ?? undefined,
-              acceptedAnswers: (q as BuilderQuestionItem).acceptedAnswers ?? [],
-              points: q.points ?? 1,
-              explanation: (q as BuilderQuestionItem).explanation ?? undefined,
-              mediaIds: q.mediaIds,
-            }) as QuestionItemPayload
-        ),
-      })),
+      questionGroups: (s.questionGroups ?? []).map((g) => {
+        const isWritingGroup =
+          g.groupType === "writing_task_1" || g.groupType === "writing_task_2"
+        return {
+          _id: isValidObjectId(g.id) ? g.id : undefined,
+          groupType: g.groupType,
+          instructions: g.instructions ?? "",
+          instructionsDoc: g.instructionsDoc ?? undefined,
+          config: g.config ?? {},
+          questions: g.questions.map(
+            (q) =>
+              ({
+                _id: isValidObjectId(q.id) ? q.id : undefined,
+                questionNumber: q.questionNumber,
+                prompt: q.prompt ?? "",
+                promptDoc: isWritingGroup ? (q.promptDoc ?? undefined) : undefined,
+                acceptedAnswers: (q as BuilderQuestionItem).acceptedAnswers ?? [],
+                points: q.points ?? 1,
+                explanation: (q as BuilderQuestionItem).explanation ?? undefined,
+                mediaIds: q.mediaIds,
+              }) as QuestionItemPayload
+          ),
+        }
+      }),
     }
   })
   return {

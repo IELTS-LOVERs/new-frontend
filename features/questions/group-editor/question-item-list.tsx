@@ -119,7 +119,10 @@ export function QuestionItemList({
                       value={q.prompt}
                       disabled={examReadonly}
                       onChange={(e) =>
-                        onUpdateQuestion(q.id, { prompt: e.target.value })
+                        onUpdateQuestion(q.id, {
+                          prompt: e.target.value,
+                          promptDoc: null,
+                        })
                       }
                       className="h-8 text-xs font-medium"
                       placeholder="Nội dung câu hỏi / nhận định..."
